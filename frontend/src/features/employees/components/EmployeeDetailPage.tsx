@@ -1,0 +1,758 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import {
+  AlertCircle,
+  ArrowLeft,
+  Building2,
+  CreditCard,
+  Edit3,
+  Landmark,
+  Loader2,
+  Save,
+  ScanFace,
+  ShieldCheck,
+  User,
+  Wallet,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { z } from 'zod'
+
+import { Badge } from '@/components/ui/badge'
+import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import { EmployeeFormDialog } from '@/features/employees/components/EmployeeFormDialog'
+import {
+  applyEmployeeServerErrors,
+  formatCurrencyIDR,
+  formatEmployeeDate,
+  getEmployeeStatusBadgeVariant,
+  getEmploymentTypeLabel,
+} from '@/features/employees/components/employeeUtils'
+import { FaceEnrollmentWidget } from '@/features/employees/components/FaceEnrollmentWidget'
+import {
+  useEmployeeDetailQuery,
+  useEmployeeSalaryQuery,
+  useEnrollEmployeeFaceMutation,
+  useUpsertBankTaxMutation,
+  useUpsertSalaryMutation,
+} from '@/features/employees/hooks/useEmployees'
+import {
+  PTKP_STATUSES,
+  type EmployeeDetail,
+} from '@/features/employees/types/employee.types'
+import { MasterErrorState } from '@/features/master-data/components/MasterStateViews'
+import { getApiErrorMessage } from '@/lib/api'
+import { cn } from '@/lib/utils'
+
+type EmployeeDetailTab = 'profile' | 'bank-tax' | 'salary' | 'biometrics'
+
+const bankTaxSchema = z.object({
+  bank_name: z.string().trim().max(50, 'Bank name must be at most 50 characters'),
+  bank_account_number: z.string().trim().max(50, 'Account number must be at most 50 characters'),
+  npwp: z.string().trim().max(50, 'NPWP must be at most 50 characters'),
+  ptkp_status: z.enum(['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3']),
+  bpjs_kes_number: z.string().trim().max(50, 'BPJS Kesehatan number must be at most 50 characters'),
+  bpjs_tk_number: z.string().trim().max(50, 'BPJS Ketenagakerjaan number must be at most 50 characters'),
+})
+
+type BankTaxFormValues = z.infer<typeof bankTaxSchema>
+
+const salarySchema = z.object({
+  basic_salary: z
+    .number({ message: 'Basic salary must be a valid number' })
+    .min(0, 'Basic salary must be 0 or greater'),
+  fixed_allowance: z
+    .number({ message: 'Fixed allowance must be a valid number' })
+    .min(0, 'Fixed allowance must be 0 or greater'),
+})
+
+type SalaryFormValues = z.infer<typeof salarySchema>
+
+function InfoField({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-md border border-border bg-muted/20 p-3">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="text-sm font-medium text-foreground">{value || '-'}</span>
+    </div>
+  )
+}
+
+function ProfileTabPanel({
+  employee,
+  canEdit,
+  onEditClick,
+}: {
+  employee: EmployeeDetail
+  canEdit: boolean
+  onEditClick: () => void
+}) {
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Card>
+        <CardHeader className="flex flex-row items-start justify-between gap-4">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <User className="h-5 w-5 text-primary" aria-hidden="true" />
+              Personal &amp; Identity Info
+            </CardTitle>
+            <CardDescription className="mt-1">
+              Core identity and employment contract details.
+            </CardDescription>
+          </div>
+          {canEdit ? (
+            <Button variant="outline" size="sm" onClick={onEditClick}>
+              <Edit3 className="h-4 w-4" aria-hidden="true" />
+              Edit Profile
+            </Button>
+          ) : null}
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          <InfoField label="Employee NIK" value={employee.nik} />
+          <InfoField label="Full Name" value={employee.full_name} />
+          <InfoField label="Work Email" value={employee.email} />
+          <InfoField label="Phone Number" value={employee.phone} />
+          <InfoField label="Gender" value={employee.gender} />
+          <InfoField label="Join Date" value={formatEmployeeDate(employee.join_date)} />
+          <InfoField
+            label="Employment Type"
+            value={getEmploymentTypeLabel(employee.employment_status)}
+          />
+          <InfoField label="Account Status" value={employee.status} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
+            Organizational Placement
+          </CardTitle>
+          <CardDescription>
+            Branch geofence assignment, reporting structure, and scheduled shift.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          <InfoField label="Branch Office" value={employee.branch.name} />
+          <InfoField
+            label="Branch Geofence Radius"
+            value={`${employee.branch.radius_meters} meters`}
+          />
+          <InfoField label="Department" value={employee.department_name} />
+          <InfoField label="Position" value={employee.position_name} />
+          <InfoField
+            label="Work Shift"
+            value={`${employee.shift_name} (${employee.shift_start_time} - ${employee.shift_end_time})`}
+          />
+          <div className="flex flex-col gap-1 rounded-md border border-border bg-muted/20 p-3">
+            <span className="text-xs font-medium text-muted-foreground">Direct Manager</span>
+            {employee.reports_to_id && employee.reports_to_name ? (
+              <Link
+                to={`/employees/${employee.reports_to_id}`}
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                {employee.reports_to_name}
+              </Link>
+            ) : (
+              <span className="text-sm font-medium text-foreground">
+                None (Top-level / Unassigned)
+              </span>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+function BankTaxTabPanel({
+  employee,
+  canEdit,
+}: {
+  employee: EmployeeDetail
+  canEdit: boolean
+}) {
+  const upsertBankTaxMutation = useUpsertBankTaxMutation(employee.id)
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<BankTaxFormValues>({
+    resolver: zodResolver(bankTaxSchema),
+    mode: 'onBlur',
+    defaultValues: {
+      bank_name: employee.bank_tax?.bank_name ?? '',
+      bank_account_number: employee.bank_tax?.bank_account_number ?? '',
+      npwp: employee.bank_tax?.npwp ?? '',
+      ptkp_status: employee.bank_tax?.ptkp_status ?? 'TK/0',
+      bpjs_kes_number: employee.bank_tax?.bpjs_kes_number ?? '',
+      bpjs_tk_number: employee.bank_tax?.bpjs_tk_number ?? '',
+    },
+  })
+
+  useEffect(() => {
+    reset({
+      bank_name: employee.bank_tax?.bank_name ?? '',
+      bank_account_number: employee.bank_tax?.bank_account_number ?? '',
+      npwp: employee.bank_tax?.npwp ?? '',
+      ptkp_status: employee.bank_tax?.ptkp_status ?? 'TK/0',
+      bpjs_kes_number: employee.bank_tax?.bpjs_kes_number ?? '',
+      bpjs_tk_number: employee.bank_tax?.bpjs_tk_number ?? '',
+    })
+  }, [employee.bank_tax, reset])
+
+  const isPending = isSubmitting || upsertBankTaxMutation.isPending
+
+  const onSubmit = async (values: BankTaxFormValues) => {
+    if (!canEdit) {
+      return
+    }
+    clearErrors('root')
+    try {
+      await upsertBankTaxMutation.mutateAsync({
+        bank_name: values.bank_name.trim() || null,
+        bank_account_number: values.bank_account_number.trim() || null,
+        npwp: values.npwp.trim() || null,
+        ptkp_status: values.ptkp_status,
+        bpjs_kes_number: values.bpjs_kes_number.trim() || null,
+        bpjs_tk_number: values.bpjs_tk_number.trim() || null,
+      })
+    } catch (err) {
+      applyEmployeeServerErrors(
+        err,
+        setError,
+        [
+          'bank_name',
+          'bank_account_number',
+          'npwp',
+          'ptkp_status',
+          'bpjs_kes_number',
+          'bpjs_tk_number',
+        ],
+        'Unable to save bank, tax, and BPJS settings.',
+      )
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Landmark className="h-5 w-5 text-primary" aria-hidden="true" />
+              Bank, NPWP, PTKP &amp; BPJS
+            </CardTitle>
+            <CardDescription className="mt-1">
+              Statutory tax status (PPh 21 TER / PP 58/2023), BPJS numbers, and disbursement bank
+              account.
+            </CardDescription>
+          </div>
+          {!canEdit ? <Badge variant="outline">Read-Only (HC Only Edit)</Badge> : null}
+        </div>
+      </CardHeader>
+
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+          {errors.root?.message ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{errors.root.message}</span>
+            </div>
+          ) : null}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="bank-name">Bank Name</Label>
+              <Input
+                id="bank-name"
+                placeholder="BCA / Mandiri / BNI"
+                disabled={!canEdit || isPending}
+                {...register('bank_name')}
+              />
+              {errors.bank_name?.message ? (
+                <p className="text-xs text-destructive">{errors.bank_name.message}</p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="bank-account">Bank Account Number</Label>
+              <Input
+                id="bank-account"
+                placeholder="1234567890"
+                disabled={!canEdit || isPending}
+                {...register('bank_account_number')}
+              />
+              {errors.bank_account_number?.message ? (
+                <p className="text-xs text-destructive">{errors.bank_account_number.message}</p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="npwp">NPWP (Tax ID)</Label>
+              <Input
+                id="npwp"
+                placeholder="09.254.294.3-407.000"
+                disabled={!canEdit || isPending}
+                {...register('npwp')}
+              />
+              {errors.npwp?.message ? (
+                <p className="text-xs text-destructive">{errors.npwp.message}</p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="ptkp-status">PTKP Status (PPh 21 TER)</Label>
+              <Select
+                id="ptkp-status"
+                disabled={!canEdit || isPending}
+                {...register('ptkp_status')}
+              >
+                {PTKP_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </Select>
+              {errors.ptkp_status?.message ? (
+                <p className="text-xs text-destructive">{errors.ptkp_status.message}</p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="bpjs-kes">BPJS Kesehatan Number</Label>
+              <Input
+                id="bpjs-kes"
+                placeholder="0001234567890"
+                disabled={!canEdit || isPending}
+                {...register('bpjs_kes_number')}
+              />
+              {errors.bpjs_kes_number?.message ? (
+                <p className="text-xs text-destructive">{errors.bpjs_kes_number.message}</p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="bpjs-tk">BPJS Ketenagakerjaan Number</Label>
+              <Input
+                id="bpjs-tk"
+                placeholder="19001234567"
+                disabled={!canEdit || isPending}
+                {...register('bpjs_tk_number')}
+              />
+              {errors.bpjs_tk_number?.message ? (
+                <p className="text-xs text-destructive">{errors.bpjs_tk_number.message}</p>
+              ) : null}
+            </div>
+          </div>
+
+          {canEdit ? (
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                disabled={isPending || (!isDirty && Boolean(employee.bank_tax))}
+              >
+                {isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    Save Bank &amp; Tax Settings
+                  </>
+                )}
+              </Button>
+            </div>
+          ) : null}
+        </form>
+      </CardContent>
+    </Card>
+  )
+}
+
+function SalaryTabPanel({ employeeId }: { employeeId: string }) {
+  const { user } = useAuth()
+  const isHC = user?.active_role === 'HC'
+
+  // double-guard query at hook level so non-HC roles can never trigger salary endpoints
+  const salaryQuery = useEmployeeSalaryQuery(employeeId, isHC)
+  const upsertSalaryMutation = useUpsertSalaryMutation(employeeId)
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<SalaryFormValues>({
+    resolver: zodResolver(salarySchema),
+    mode: 'onBlur',
+    defaultValues: {
+      basic_salary: 0,
+      fixed_allowance: 0,
+    },
+  })
+
+  useEffect(() => {
+    if (salaryQuery.data) {
+      reset({
+        basic_salary: salaryQuery.data.basic_salary,
+        fixed_allowance: salaryQuery.data.fixed_allowance,
+      })
+    }
+  }, [salaryQuery.data, reset])
+
+  if (!isHC) {
+    return null
+  }
+
+  if (salaryQuery.isLoading) {
+    return (
+      <Card>
+        <CardContent className="space-y-4 p-6">
+          <Skeleton className="h-6 w-48" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (salaryQuery.isError) {
+    return (
+      <MasterErrorState
+        title="Unable to load salary configuration"
+        message={getApiErrorMessage(salaryQuery.error, 'Failed to fetch employee salary settings.')}
+        onRetry={() => {
+          void salaryQuery.refetch()
+        }}
+      />
+    )
+  }
+
+  const basicSalary = watch('basic_salary')
+  const fixedAllowance = watch('fixed_allowance')
+  const safeBasic = Number.isFinite(basicSalary) ? basicSalary : 0
+  const safeAllowance = Number.isFinite(fixedAllowance) ? fixedAllowance : 0
+  const monthlyBaseTotal = safeBasic + safeAllowance
+
+  const isPending = isSubmitting || upsertSalaryMutation.isPending
+
+  const onSubmit = async (values: SalaryFormValues) => {
+    clearErrors('root')
+    try {
+      await upsertSalaryMutation.mutateAsync({
+        basic_salary: values.basic_salary,
+        fixed_allowance: values.fixed_allowance,
+      })
+    } catch (err) {
+      applyEmployeeServerErrors(
+        err,
+        setError,
+        ['basic_salary', 'fixed_allowance'],
+        'Unable to save salary configuration.',
+      )
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Wallet className="h-5 w-5 text-primary" aria-hidden="true" />
+              Salary Configuration (HC Confidential)
+            </CardTitle>
+            <CardDescription className="mt-1">
+              Base monthly compensation used for PPh 21 TER, BPJS calculation caps, and Alpha
+              proration.
+            </CardDescription>
+          </div>
+          <Badge variant="success">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            HC Only Access
+          </Badge>
+        </div>
+      </CardHeader>
+
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+          {errors.root?.message ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{errors.root.message}</span>
+            </div>
+          ) : null}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="basic-salary">Basic Salary (IDR)</Label>
+              <Input
+                id="basic-salary"
+                type="number"
+                min={0}
+                step={50000}
+                disabled={isPending}
+                {...register('basic_salary', { valueAsNumber: true })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Preview: <span className="font-medium text-foreground">{formatCurrencyIDR(safeBasic)}</span>
+              </p>
+              {errors.basic_salary?.message ? (
+                <p className="text-xs text-destructive">{errors.basic_salary.message}</p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="fixed-allowance">Fixed Allowance (IDR)</Label>
+              <Input
+                id="fixed-allowance"
+                type="number"
+                min={0}
+                step={50000}
+                disabled={isPending}
+                {...register('fixed_allowance', { valueAsNumber: true })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Preview:{' '}
+                <span className="font-medium text-foreground">{formatCurrencyIDR(safeAllowance)}</span>
+              </p>
+              {errors.fixed_allowance?.message ? (
+                <p className="text-xs text-destructive">{errors.fixed_allowance.message}</p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-muted/30 p-4 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Total Fixed Monthly Compensation
+              </p>
+              <p className="mt-1 text-xl font-bold text-foreground">
+                {formatCurrencyIDR(monthlyBaseTotal)}
+              </p>
+            </div>
+
+            <Button type="submit" disabled={isPending || (!isDirty && Boolean(salaryQuery.data))}>
+              {isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Saving Salary...
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                  Save Salary Config
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  )
+}
+
+export function EmployeeDetailPage() {
+  const { id } = useParams<{ id: string }>()
+  const { user } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [editDialogOpen, setEditDialogOpen] = useState(false)
+
+  const isHC = user?.active_role === 'HC'
+  const detailQuery = useEmployeeDetailQuery(id)
+  const enrollFaceMutation = useEnrollEmployeeFaceMutation(id ?? '')
+
+  const availableTabs: ReadonlyArray<{
+    id: EmployeeDetailTab
+    label: string
+    icon: typeof User
+  }> = [
+    { id: 'profile', label: 'Profile & Organization', icon: User },
+    { id: 'bank-tax', label: 'Bank, NPWP & BPJS', icon: CreditCard },
+    ...(isHC ? [{ id: 'salary' as const, label: 'Salary Configuration', icon: Wallet }] : []),
+    { id: 'biometrics', label: 'Face Biometrics', icon: ScanFace },
+  ]
+
+  const rawTab = searchParams.get('tab')
+  const activeTab: EmployeeDetailTab = availableTabs.some((t) => t.id === rawTab)
+    ? (rawTab as EmployeeDetailTab)
+    : 'profile'
+
+  const handleSelectTab = (tabId: EmployeeDetailTab) => {
+    setSearchParams({ tab: tabId }, { replace: true })
+  }
+
+  if (detailQuery.isLoading) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    )
+  }
+
+  if (detailQuery.isError || !detailQuery.data) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Link to="/employees" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-fit')}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back to Employees
+        </Link>
+        <MasterErrorState
+          title="Unable to load employee profile"
+          message={getApiErrorMessage(detailQuery.error, 'Employee record could not be loaded.')}
+          onRetry={() => {
+            void detailQuery.refetch()
+          }}
+        />
+      </div>
+    )
+  }
+
+  const employee = detailQuery.data
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2">
+          <Link
+            to="/employees"
+            className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Back to Employee Directory
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              {employee.full_name}
+            </h1>
+            <Badge variant={getEmployeeStatusBadgeVariant(employee.status)}>
+              {employee.status}
+            </Badge>
+            <Badge variant={employee.has_face_enrolled ? 'success' : 'secondary'}>
+              <ScanFace className="h-3 w-3" aria-hidden="true" />
+              {employee.has_face_enrolled ? 'Face Enrolled' : 'Face Pending'}
+            </Badge>
+          </div>
+
+          <p className="text-sm text-muted-foreground">
+            <span className="font-mono">{employee.nik}</span> &middot; {employee.position_name} (
+            {employee.department_name}) &middot; {employee.branch.name}
+          </p>
+        </div>
+
+        {isHC ? (
+          <Button variant="outline" onClick={() => setEditDialogOpen(true)}>
+            <Edit3 className="h-4 w-4" aria-hidden="true" />
+            Edit Employee
+          </Button>
+        ) : null}
+      </div>
+
+      <div
+        role="tablist"
+        aria-label="Employee profile sections"
+        className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-muted/50 p-1.5"
+      >
+        {availableTabs.map((tab) => {
+          const Icon = tab.icon
+          const isActive = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              id={`emp-tab-${tab.id}`}
+              aria-selected={isActive}
+              aria-controls={`emp-panel-${tab.id}`}
+              onClick={() => handleSelectTab(tab.id)}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
+                isActive
+                  ? 'border border-border bg-card text-foreground shadow-xs'
+                  : 'border border-transparent text-muted-foreground hover:bg-accent/60 hover:text-accent-foreground',
+              )}
+            >
+              <Icon
+                className={cn('h-4 w-4', isActive ? 'text-primary' : 'text-muted-foreground')}
+                aria-hidden="true"
+              />
+              <span>{tab.label}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      <div
+        role="tabpanel"
+        id={`emp-panel-${activeTab}`}
+        aria-labelledby={`emp-tab-${activeTab}`}
+      >
+        {activeTab === 'profile' ? (
+          <ProfileTabPanel
+            employee={employee}
+            canEdit={isHC}
+            onEditClick={() => setEditDialogOpen(true)}
+          />
+        ) : null}
+
+        {activeTab === 'bank-tax' ? (
+          <BankTaxTabPanel employee={employee} canEdit={isHC} />
+        ) : null}
+
+        {activeTab === 'salary' && isHC ? <SalaryTabPanel employeeId={employee.id} /> : null}
+
+        {activeTab === 'biometrics' ? (
+          <FaceEnrollmentWidget
+            isEnrolled={employee.has_face_enrolled}
+            currentPhotoUrl={employee.face_photo_url}
+            employeeName={employee.full_name}
+            isSubmitting={enrollFaceMutation.isPending}
+            readOnly={!isHC}
+            readOnlyMessage="Company Admins have read-only access to employee biometric status. Only HC or the employee on their own profile page can register or replace face templates."
+            onEnroll={(payload) => enrollFaceMutation.mutateAsync(payload)}
+          />
+        ) : null}
+      </div>
+
+      {isHC ? (
+        <EmployeeFormDialog
+          open={editDialogOpen}
+          onOpenChange={setEditDialogOpen}
+          employee={employee}
+        />
+      ) : null}
+    </div>
+  )
+}

@@ -9,7 +9,7 @@ import {
   Server,
   ShieldCheck,
 } from 'lucide-react'
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
@@ -26,6 +26,9 @@ import { AuditLogsPage } from '@/features/audit-logs/components/AuditLogsPage'
 import { LoginPage } from '@/features/auth/components/LoginPage'
 import { ForbiddenPage, ProtectedRoute } from '@/features/auth/components/ProtectedRoute'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { EmployeeDetailPage } from '@/features/employees/components/EmployeeDetailPage'
+import { EmployeesPage } from '@/features/employees/components/EmployeesPage'
+import { MyProfileFacePage } from '@/features/employees/components/MyProfileFacePage'
 import { MasterDataPage } from '@/features/master-data/components/MasterDataPage'
 import { SuperAdminPage } from '@/features/superadmin/components/SuperAdminPage'
 import { ApiRequestError, apiGet } from '@/lib/api'
@@ -224,15 +227,15 @@ export function App() {
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'HC']} />}>
+            <Route path="/employees" element={<EmployeesPage />} />
+            <Route path="/employees/:id" element={<EmployeeDetailPage />} />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'HC', 'KARYAWAN']} />}>
+            <Route path="/profile" element={<MyProfileFacePage />} />
             <Route
-              path="/employees"
-              element={
-                <ModulePlaceholderPage
-                  title="Employee Directory"
-                  description="Manage employee profiles, reporting lines, tax/PTKP settings, and biometric face enrollment."
-                  scopeLabel="Scope 11 — Admin / HC"
-                />
-              }
+              path="/profile/face-enrollment"
+              element={<Navigate to="/profile" replace />}
             />
           </Route>
 

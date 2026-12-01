@@ -1,0 +1,200 @@
+export type PtkpStatus = 'TK/0' | 'TK/1' | 'TK/2' | 'TK/3' | 'K/0' | 'K/1' | 'K/2' | 'K/3'
+
+export const PTKP_STATUSES: ReadonlyArray<PtkpStatus> = [
+  'TK/0',
+  'TK/1',
+  'TK/2',
+  'TK/3',
+  'K/0',
+  'K/1',
+  'K/2',
+  'K/3',
+]
+
+export type EmploymentStatus = 'PERMANENT' | 'CONTRACT' | 'PROBATION' | 'INTERN'
+
+export const EMPLOYMENT_STATUSES: ReadonlyArray<EmploymentStatus> = [
+  'PERMANENT',
+  'CONTRACT',
+  'PROBATION',
+  'INTERN',
+]
+
+export type EmployeeStatus = 'ACTIVE' | 'INACTIVE' | 'RESIGNED' | 'TERMINATED'
+
+export const EMPLOYEE_STATUSES: ReadonlyArray<EmployeeStatus> = [
+  'ACTIVE',
+  'INACTIVE',
+  'RESIGNED',
+  'TERMINATED',
+]
+
+export type EmployeeGender = 'MALE' | 'FEMALE'
+
+export interface EmployeeBranchDetail {
+  id: string
+  name: string
+  latitude: number
+  longitude: number
+  radius_meters: number
+}
+
+export interface Employee {
+  id: string
+  company_id: string
+  user_id: string
+  nik: string
+  full_name: string
+  email: string
+  phone: string | null
+  gender: EmployeeGender | null
+  join_date: string
+  employment_status: EmploymentStatus
+  reports_to_id: string | null
+  reports_to_name: string | null
+  branch_id: string
+  branch_name: string
+  department_id: string
+  department_name: string
+  position_id: string
+  position_name: string
+  shift_id: string
+  shift_name: string
+  status: EmployeeStatus
+  has_face_enrolled: boolean
+  face_photo_url: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface EmployeeBankTax {
+  id: string
+  company_id: string
+  employee_id: string
+  bank_name: string | null
+  bank_account_number: string | null
+  npwp: string | null
+  ptkp_status: PtkpStatus
+  bpjs_kes_number: string | null
+  bpjs_tk_number: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface EmployeeSalary {
+  id: string
+  company_id: string
+  employee_id: string
+  basic_salary: number
+  fixed_allowance: number
+  created_at: string
+  updated_at: string
+}
+
+export interface EmployeeDetail {
+  id: string
+  company_id: string
+  user_id: string
+  nik: string
+  full_name: string
+  email: string
+  phone: string | null
+  gender: EmployeeGender | null
+  join_date: string
+  employment_status: EmploymentStatus
+  reports_to_id: string | null
+  reports_to_name: string | null
+  branch_id: string
+  branch: EmployeeBranchDetail
+  department_id: string
+  department_name: string
+  position_id: string
+  position_name: string
+  shift_id: string
+  shift_name: string
+  shift_start_time: string
+  shift_end_time: string
+  status: EmployeeStatus
+  is_manager: boolean
+  has_face_enrolled: boolean
+  face_photo_url: string | null
+  bank_tax: EmployeeBankTax | null
+  salary?: EmployeeSalary | null
+  created_at: string
+  updated_at: string
+}
+
+export interface EmployeeListParams {
+  search?: string
+  department_id?: string
+  branch_id?: string
+  status?: EmployeeStatus | ''
+  limit?: number
+  offset?: number
+}
+
+export interface EmployeeListResult {
+  items: Employee[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface CreateEmployeePayload {
+  user_id?: string | null
+  email: string
+  password?: string
+  nik: string
+  full_name: string
+  phone: string | null
+  gender: EmployeeGender | null
+  join_date: string
+  employment_status: EmploymentStatus
+  reports_to_id: string | null
+  branch_id: string
+  department_id: string
+  position_id: string
+  shift_id: string
+  status: EmployeeStatus
+}
+
+export interface UpdateEmployeePayload {
+  nik: string
+  full_name: string
+  phone: string | null
+  gender: EmployeeGender | null
+  join_date: string
+  employment_status: EmploymentStatus
+  reports_to_id: string | null
+  branch_id: string
+  department_id: string
+  position_id: string
+  shift_id: string
+  status: EmployeeStatus
+}
+
+export interface UpsertBankTaxPayload {
+  bank_name: string | null
+  bank_account_number: string | null
+  npwp: string | null
+  ptkp_status: PtkpStatus
+  bpjs_kes_number: string | null
+  bpjs_tk_number: string | null
+}
+
+export interface UpsertSalaryPayload {
+  basic_salary: number
+  fixed_allowance: number
+}
+
+export interface FaceEnrollmentPayload {
+  photo: Blob
+  descriptor: number[]
+}
+
+export interface FaceEnrollmentResult {
+  employee_id: string
+  has_face_enrolled: boolean
+  face_photo_url: string
+  embedding_dim: number
+}

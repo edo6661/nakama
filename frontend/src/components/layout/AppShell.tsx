@@ -11,6 +11,7 @@ import {
   ReceiptText,
   ScrollText,
   Target,
+  UserCheck,
   Users,
   Wallet,
   X,
@@ -47,6 +48,7 @@ const ADMIN_NAV: ReadonlyArray<AppShellNavItem> = [
   { label: 'Organization Master', to: '/master-data', icon: ClipboardList },
   { label: 'Employees', to: '/employees', icon: Users },
   { label: 'Audit Logs', to: '/audit-logs', icon: ScrollText },
+  { label: 'My Profile', to: '/profile', icon: UserCheck },
 ]
 
 const HC_NAV: ReadonlyArray<AppShellNavItem> = [
@@ -57,10 +59,12 @@ const HC_NAV: ReadonlyArray<AppShellNavItem> = [
   { label: 'Payroll', to: '/payroll', icon: Wallet },
   { label: 'Recruitment', to: '/recruitment/pipeline', icon: BriefcaseBusiness },
   { label: 'KPI', to: '/kpi', icon: Target },
+  { label: 'My Profile', to: '/profile', icon: UserCheck },
 ]
 
 const EMPLOYEE_NAV: ReadonlyArray<AppShellNavItem> = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+  { label: 'My Profile', to: '/profile', icon: UserCheck },
   { label: 'My Attendance', to: '/attendance', icon: Fingerprint },
   { label: 'Leave', to: '/leaves', icon: CalendarClock },
   { label: 'My Payslips', to: '/my-payslips', icon: ReceiptText },

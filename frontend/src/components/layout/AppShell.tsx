@@ -60,6 +60,7 @@ const HC_NAV: ReadonlyArray<AppShellNavItem> = [
   { label: 'Leave', to: '/leaves', icon: CalendarClock },
   { label: 'Leave Approvals', to: '/leaves/approvals', icon: CheckSquare },
   { label: 'Payroll', to: '/payroll', icon: Wallet },
+  { label: 'My Payslips', to: '/my-payslips', icon: ReceiptText },
   { label: 'Recruitment', to: '/recruitment/pipeline', icon: BriefcaseBusiness },
   { label: 'KPI', to: '/kpi', icon: Target },
   { label: 'My Profile', to: '/profile', icon: UserCheck },

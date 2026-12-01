@@ -38,6 +38,8 @@ import { MyProfileFacePage } from '@/features/employees/components/MyProfileFace
 import { LeaveApprovalPage } from '@/features/leave/components/LeaveApprovalPage'
 import { LeavePage } from '@/features/leave/components/LeavePage'
 import { MasterDataPage } from '@/features/master-data/components/MasterDataPage'
+import { MyPayslipsPage } from '@/features/payroll/components/MyPayslipsPage'
+import { PayrollConsolePage } from '@/features/payroll/components/PayrollConsolePage'
 import { SuperAdminPage } from '@/features/superadmin/components/SuperAdminPage'
 import { ApiRequestError, apiGet } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -267,15 +269,10 @@ export function App() {
             <Route path="/attendance" element={<AttendancePage />} />
             <Route path="/attendance/manage" element={<AttendanceManageGate />} />
             <Route path="/leaves" element={<LeavePage />} />
+            <Route path="/my-payslips" element={<MyPayslipsPage />} />
             <Route
-              path="/my-payslips"
-              element={
-                <ModulePlaceholderPage
-                  title="My Payslips"
-                  description="View finalized monthly salary breakdowns and download PDF payslips."
-                  scopeLabel="Scope 20 — Employee / HC"
-                />
-              }
+              path="/payroll/my-payslips"
+              element={<Navigate to="/my-payslips" replace />}
             />
             <Route
               path="/kpi"
@@ -291,16 +288,7 @@ export function App() {
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['HC']} />}>
-            <Route
-              path="/payroll"
-              element={
-                <ModulePlaceholderPage
-                  title="Payroll Console (HC Only)"
-                  description="Run monthly payroll calculations including Alpha deductions, BPJS Caps, and PPh 21 TER (PP 58/2023)."
-                  scopeLabel="Scope 20 — HC Only"
-                />
-              }
-            />
+            <Route path="/payroll" element={<PayrollConsolePage />} />
             <Route
               path="/recruitment/pipeline"
               element={

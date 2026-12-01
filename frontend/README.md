@@ -27,6 +27,11 @@ src/
 │   │   ├── components/
 │   │   ├── hooks/
 │   │   └── types/
+│   ├── payroll/    # Payroll Console (HC-Only) & Employee Payslip Viewer (/payroll, /my-payslips)
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   └── types/
 │   └── superadmin/ # Konsol Super Admin: Manajemen Tenant, Settings & Hard Delete CASCADE
 │       ├── api/
 │       ├── components/
@@ -43,7 +48,7 @@ src/
 - **RBAC Navigasi & Route Guard (UI Full English):**
   - `SUPER_ADMIN`: `Dashboard`, `Tenant Companies` (`/superadmin/companies`).
   - `ADMIN`: `Dashboard`, `Organization Master` (`/master-data`), `Employees` (`/employees`), `Audit Logs` (`/audit-logs`). **Menu dan rute Payroll diblokir (`403 Access Denied`).**
-  - `HC`: `Dashboard`, `Employees`, `Attendance` (`/attendance`), `Leave` (`/leaves`), `Payroll` (`/payroll`), `Recruitment` (`/recruitment/pipeline`), `KPI` (`/kpi`).
+  - `HC`: `Dashboard`, `Employees`, `Attendance` (`/attendance`), `Leave` (`/leaves`), `Payroll` (`/payroll`), `My Payslips` (`/my-payslips`), `Recruitment` (`/recruitment/pipeline`), `KPI` (`/kpi`).
   - `KARYAWAN` / Manager: `Dashboard`, `My Attendance` (`/attendance`), `Leave` (`/leaves`), `My Payslips` (`/my-payslips`), `KPI` (`/kpi`), `Team Approvals` (`/leaves/approvals`).
 - **Akun Demo Quick-Login (`src/features/auth/constants/demoAccounts.ts`, password: `Password123!`):**
   - `superadmin@nakama.id` — Super Admin
@@ -62,6 +67,12 @@ src/
 - **Akses:** Dilindungi `ProtectedRoute` (`allowedRoles={['ADMIN']}`) dan terhubung dari sidebar `ADMIN` (tanpa akses rute/menu Payroll).
 - **Master Data (`/master-data`):** 6 tab CRUD tervalidasi Zod + TanStack Query (termasuk penanganan ramah `409 Conflict`): **Branches** (koordinat geofence lat/lng, radius >= 10m, preset demo Jakarta, dan preview Google Maps), **Departments & Positions** (filter jabatan per departemen), **Shifts** (`HH:MM` & toleransi telat), **Holidays** (filter tahun & kategori National/Company), **Leave Types** (kuota tahunan default), dan **User Roles** (assign user, ubah role `ADMIN`/`HC`/`KARYAWAN`, cabut akses).
 - **Audit Logs (`/audit-logs`):** Tabel riwayat aktivitas immutable per perusahaan dengan filter `entity`, `action`, rentang tanggal (`from`/`to`), pagination (`20`/`50`/`100`), badge aksi semantik, dan dialog inspeksi `payload` JSON terformat.
+
+## Payroll Console & Employee Payslips (`/payroll`, `/my-payslips`)
+
+- **Akses RBAC Ketat:** `/payroll` khusus role `HC` (`allowedRoles={['HC']}`); `/my-payslips` untuk `HC` dan `KARYAWAN` (`allowedRoles={['HC', 'KARYAWAN']}`). Role `ADMIN` ditolak dengan `403 Access Denied` serta tidak memiliki menu Payroll di sidebar.
+- **Konsol HC (`/payroll`):** Pembuatan periode bulanan (`CreatePeriodDialog` dengan React Hook Form + Zod), stepper siklus `DRAFT -> CALCULATED -> REVIEWED_BY_HC -> FINALIZED`, kalkulasi gaji massal (Alpha, BPJS Kesehatan/TK Cap, PPh 21 TER PP 58/2023), 4 kartu ringkasan finansial, tabel rincian karyawan (`tabular-nums`), modal inspeksi komponen gaji, dialog konfirmasi finalisasi (*immutable snapshot*), serta unduh PDF via presigned URL Cloudflare R2.
+- **Self-Service (`/my-payslips`):** Daftar slip gaji pribadi berstatus `FINALIZED`, filter tahun, kartu ringkasan slip terbaru, modal rincian Pendapatan vs Potongan, dan unduh PDF Slip Gaji.
 
 ## Menjalankan Secara Lokal
 

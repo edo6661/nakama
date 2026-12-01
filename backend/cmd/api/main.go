@@ -1,0 +1,75 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/nakama-hris/backend/internal/config"
+	httpdelivery "github.com/nakama-hris/backend/internal/delivery/http"
+	"github.com/nakama-hris/backend/internal/delivery/http/handler"
+	"github.com/nakama-hris/backend/internal/repository/postgres"
+)
+
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("failed to load configuration: %v", err)
+	}
+
+	// force wib timezone so attendance, leave, and cron schedules stay consistent
+	loc, err := time.LoadLocation(cfg.AppTZ)
+	if err != nil {
+		log.Fatalf("failed to load timezone %q: %v", cfg.AppTZ, err)
+	}
+	time.Local = loc
+
+	initCtx, initCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer initCancel()
+
+	pool, err := postgres.NewPool(initCtx, cfg.DatabaseURL, cfg.AppTZ)
+	if err != nil {
+		log.Fatalf("failed to connect to PostgreSQL: %v", err)
+	}
+	defer pool.Close()
+
+	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
+	router := httpdelivery.NewRouter(cfg, healthHandler)
+
+	srv := &http.Server{
+		Addr:              ":" + cfg.AppPort,
+		Handler:           router,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		log.Printf("Nakama HRIS API listening on :%s (env=%s, tz=%s)", cfg.AppPort, cfg.AppEnv, cfg.AppTZ)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+	}()
+
+	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	select {
+	case err := <-errCh:
+		log.Fatalf("http server error: %v", err)
+	case <-sigCtx.Done():
+		log.Println("shutting down Nakama HRIS API...")
+	}
+
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer shutdownCancel()
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Printf("http server graceful shutdown error: %v", err)
+	}
+}
+

@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nakama_postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-nakama}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-nakama_secret}
+      POSTGRES_DB: ${DB_NAME:-nakama_hris}
+      TZ: Asia/Jakarta
+      PGTZ: Asia/Jakarta
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-nakama} -d ${DB_NAME:-nakama_hris}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: nakama_minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${R2_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${R2_SECRET_ACCESS_KEY:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nakama_backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_PORT: ${APP_PORT:-8080}
+      APP_TZ: ${APP_TZ:-Asia/Jakarta}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-nakama}
+      DB_PASSWORD: ${DB_PASSWORD:-nakama_secret}
+      DB_NAME: ${DB_NAME:-nakama_hris}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-replace-with-strong-access-secret}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-replace-with-strong-refresh-secret}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-168h}
+      R2_ENDPOINT: http://minio:9000
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-minioadmin}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-minioadmin}
+      R2_BUCKET: ${R2_BUCKET:-nakama-hris}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-http://localhost:9000/nakama-hris}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+  migrate:
+    image: migrate/migrate:v4.18.2
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./migrations:/migrations
+    entrypoint: ["migrate"]
+
+volumes:
+  pg_data:
+  minio_data:
+

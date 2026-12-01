@@ -1,0 +1,38 @@
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Go build artifacts and binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+backend/bin/
+backend/tmp/
+vendor/
+
+# Node.js / Vite / Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+coverage/
+.vite/
+
+# Docker & Volumes
+*.pid
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+

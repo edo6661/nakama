@@ -19,6 +19,7 @@ func NewRouter(
 	authHandler *handler.AuthHandler,
 	superAdminHandler *handler.SuperAdminHandler,
 	masterHandler *handler.MasterHandler,
+	employeeHandler *handler.EmployeeHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -124,6 +125,35 @@ func NewRouter(
 				r.Put("/users/{userId}/role", masterHandler.UpdateUserRole)
 				r.Delete("/users/{userId}", masterHandler.RemoveUserFromCompany)
 				r.Get("/audit-logs", masterHandler.ListAuditLogs)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleAdmin, domain.RoleHC, domain.RoleEmployee))
+				r.Get("/employees/me", employeeHandler.GetMyProfile)
+				r.Post("/employees/me/face-enrollment", employeeHandler.EnrollMyFace)
+				r.Get("/employees/direct-reports", employeeHandler.ListDirectReports)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleAdmin))
+				r.Get("/employees", employeeHandler.ListEmployees)
+				r.Get("/employees/{id}", employeeHandler.GetEmployeeByID)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC))
+				r.Post("/employees", employeeHandler.CreateEmployee)
+				r.Put("/employees/{id}", employeeHandler.UpdateEmployee)
+				r.Delete("/employees/{id}", employeeHandler.DeleteEmployee)
+				r.Put("/employees/{id}/bank-tax", employeeHandler.UpsertBankTax)
+				r.Post("/employees/{id}/face-enrollment", employeeHandler.EnrollEmployeeFace)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.ForbidAdminOnPayroll())
+				r.Use(middleware.RequireRoles(domain.RoleHC))
+				r.Get("/employees/{id}/salary", employeeHandler.GetSalary)
+				r.Put("/employees/{id}/salary", employeeHandler.UpsertSalary)
 			})
 		})
 	})

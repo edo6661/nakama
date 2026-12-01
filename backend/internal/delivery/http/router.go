@@ -10,6 +10,7 @@ import (
 	"github.com/nakama-hris/backend/internal/delivery/http/handler"
 	"github.com/nakama-hris/backend/internal/delivery/http/middleware"
 	"github.com/nakama-hris/backend/internal/delivery/http/response"
+	"github.com/nakama-hris/backend/internal/domain"
 )
 
 func NewRouter(
@@ -17,6 +18,7 @@ func NewRouter(
 	healthHandler *handler.HealthHandler,
 	authHandler *handler.AuthHandler,
 	superAdminHandler *handler.SuperAdminHandler,
+	masterHandler *handler.MasterHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -70,6 +72,59 @@ func NewRouter(
 			r.Get("/companies/{id}", superAdminHandler.GetCompanyByID)
 			r.Put("/companies/{id}", superAdminHandler.UpdateCompany)
 			r.Delete("/companies/{id}", superAdminHandler.DeleteCompany)
+		})
+
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.Authenticate(cfg.JWTAccessSecret))
+			r.Use(middleware.RequireTenant())
+
+			r.Route("/master", func(r chi.Router) {
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleAdmin, domain.RoleHC, domain.RoleEmployee))
+					r.Get("/branches", masterHandler.ListBranches)
+					r.Get("/departments", masterHandler.ListDepartments)
+					r.Get("/positions", masterHandler.ListPositions)
+					r.Get("/shifts", masterHandler.ListShifts)
+					r.Get("/holidays", masterHandler.ListHolidays)
+					r.Get("/leave-types", masterHandler.ListLeaveTypes)
+				})
+
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleAdmin))
+					r.Post("/branches", masterHandler.CreateBranch)
+					r.Put("/branches/{id}", masterHandler.UpdateBranch)
+					r.Delete("/branches/{id}", masterHandler.DeleteBranch)
+
+					r.Post("/departments", masterHandler.CreateDepartment)
+					r.Put("/departments/{id}", masterHandler.UpdateDepartment)
+					r.Delete("/departments/{id}", masterHandler.DeleteDepartment)
+
+					r.Post("/positions", masterHandler.CreatePosition)
+					r.Put("/positions/{id}", masterHandler.UpdatePosition)
+					r.Delete("/positions/{id}", masterHandler.DeletePosition)
+
+					r.Post("/shifts", masterHandler.CreateShift)
+					r.Put("/shifts/{id}", masterHandler.UpdateShift)
+					r.Delete("/shifts/{id}", masterHandler.DeleteShift)
+
+					r.Post("/holidays", masterHandler.CreateHoliday)
+					r.Put("/holidays/{id}", masterHandler.UpdateHoliday)
+					r.Delete("/holidays/{id}", masterHandler.DeleteHoliday)
+
+					r.Post("/leave-types", masterHandler.CreateLeaveType)
+					r.Put("/leave-types/{id}", masterHandler.UpdateLeaveType)
+					r.Delete("/leave-types/{id}", masterHandler.DeleteLeaveType)
+				})
+			})
+
+			r.Route("/admin", func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleAdmin))
+				r.Get("/users", masterHandler.ListCompanyUsers)
+				r.Post("/users", masterHandler.AssignUserRole)
+				r.Put("/users/{userId}/role", masterHandler.UpdateUserRole)
+				r.Delete("/users/{userId}", masterHandler.RemoveUserFromCompany)
+				r.Get("/audit-logs", masterHandler.ListAuditLogs)
+			})
 		})
 	})
 

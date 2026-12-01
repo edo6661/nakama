@@ -75,10 +75,14 @@ func main() {
 	companyRepo := postgres.NewCompanyRepository(pool)
 	companyUsecase := usecase.NewCompanyUsecase(companyRepo, auditService)
 
+	masterRepo := postgres.NewMasterRepository(pool)
+	masterUsecase := usecase.NewMasterUsecase(masterRepo, auditRepo, auditService)
+
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)
 	superAdminHandler := handler.NewSuperAdminHandler(companyUsecase)
-	router := httpdelivery.NewRouter(cfg, healthHandler, authHandler, superAdminHandler)
+	masterHandler := handler.NewMasterHandler(masterUsecase)
+	router := httpdelivery.NewRouter(cfg, healthHandler, authHandler, superAdminHandler, masterHandler)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.AppPort,

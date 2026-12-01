@@ -1,0 +1,6 @@
+DROP TABLE IF EXISTS leave_types;
+DROP TABLE IF EXISTS holidays;
+DROP TABLE IF EXISTS shifts;
+DROP TABLE IF EXISTS branches;
+DROP TABLE IF EXISTS positions;
+DROP TABLE IF EXISTS departments;

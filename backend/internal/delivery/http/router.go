@@ -16,6 +16,7 @@ func NewRouter(
 	cfg *config.Config,
 	healthHandler *handler.HealthHandler,
 	authHandler *handler.AuthHandler,
+	superAdminHandler *handler.SuperAdminHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -58,6 +59,17 @@ func NewRouter(
 				r.Post("/switch-company", authHandler.SwitchCompany)
 				r.Get("/me", authHandler.Me)
 			})
+		})
+
+		r.Route("/superadmin", func(r chi.Router) {
+			r.Use(middleware.Authenticate(cfg.JWTAccessSecret))
+			r.Use(middleware.RequireSuperAdmin())
+
+			r.Get("/companies", superAdminHandler.ListCompanies)
+			r.Post("/companies", superAdminHandler.CreateCompany)
+			r.Get("/companies/{id}", superAdminHandler.GetCompanyByID)
+			r.Put("/companies/{id}", superAdminHandler.UpdateCompany)
+			r.Delete("/companies/{id}", superAdminHandler.DeleteCompany)
 		})
 	})
 

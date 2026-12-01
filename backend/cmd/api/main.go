@@ -70,11 +70,15 @@ func main() {
 
 	auditRepo := postgres.NewAuditRepository(pool)
 	var auditService domain.AuditService = usecase.NewAuditUsecase(auditRepo)
-	_, _ = storageService, auditService
+	_ = storageService
+
+	companyRepo := postgres.NewCompanyRepository(pool)
+	companyUsecase := usecase.NewCompanyUsecase(companyRepo, auditService)
 
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)
-	router := httpdelivery.NewRouter(cfg, healthHandler, authHandler)
+	superAdminHandler := handler.NewSuperAdminHandler(companyUsecase)
+	router := httpdelivery.NewRouter(cfg, healthHandler, authHandler, superAdminHandler)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.AppPort,

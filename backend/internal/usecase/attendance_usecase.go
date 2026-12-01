@@ -23,6 +23,7 @@ type AttendanceUsecase struct {
 	employeeRepo domain.EmployeeRepository
 	storage      domain.StorageService
 	audit        domain.AuditService
+	notifier     domain.NotificationService
 	wibLoc       *time.Location
 }
 
@@ -33,6 +34,7 @@ func NewAttendanceUsecase(
 	employeeRepo domain.EmployeeRepository,
 	storage domain.StorageService,
 	audit domain.AuditService,
+	notifier domain.NotificationService,
 ) *AttendanceUsecase {
 	loc, err := time.LoadLocation(attendanceTimezone)
 	if err != nil {
@@ -44,6 +46,7 @@ func NewAttendanceUsecase(
 		employeeRepo: employeeRepo,
 		storage:      storage,
 		audit:        audit,
+		notifier:     notifier,
 		wibLoc:       loc,
 	}
 }
@@ -433,6 +436,22 @@ func (u *AttendanceUsecase) CreateCorrection(ctx context.Context, input domain.C
 		"attendance_id": att.ID.String(),
 		"employee_id":   me.ID.String(),
 	})
+
+	applicantName := strings.TrimSpace(me.FullName)
+	if applicantName == "" {
+		applicantName = "An employee"
+	}
+	notifySupervisorOrHC(
+		ctx,
+		u.notifier,
+		u.employeeRepo,
+		companyID,
+		me,
+		"New Attendance Correction",
+		fmt.Sprintf("%s requested an attendance correction for %s.", applicantName, att.AttendanceDate),
+		domain.NotificationTypeCorrectionSubmitted,
+		"/attendance/manage",
+	)
 	return created, nil
 }
 
@@ -591,6 +610,28 @@ func (u *AttendanceUsecase) ReviewCorrection(
 		"attendance_id":              reviewed.AttendanceID.String(),
 		"evaluated_attendance_state": evaluatedAttendanceStatus,
 	})
+
+	statusTitle := "Rejected"
+	statusWord := "rejected"
+	if reviewed.Status == domain.CorrectionStatusApproved {
+		statusTitle = "Approved"
+		statusWord = "approved"
+	}
+	attDate := strings.TrimSpace(reviewed.AttendanceDate)
+	if attDate == "" {
+		attDate = corr.AttendanceDate
+	}
+	notifyEmployeeByID(
+		ctx,
+		u.notifier,
+		u.employeeRepo,
+		companyID,
+		reviewed.EmployeeID,
+		"Attendance Correction "+statusTitle,
+		fmt.Sprintf("Your attendance correction for %s has been %s.", attDate, statusWord),
+		domain.NotificationTypeCorrectionReviewed,
+		"/attendance",
+	)
 	return reviewed, nil
 }
 

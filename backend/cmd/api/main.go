@@ -86,14 +86,17 @@ func main() {
 	employeeRepo := postgres.NewEmployeeRepository(pool)
 	employeeUsecase := usecase.NewEmployeeUsecase(employeeRepo, storageService, auditService)
 
+	notificationRepo := postgres.NewNotificationRepository(pool)
+	notificationUsecase := usecase.NewNotificationUsecase(notificationRepo)
+
 	attendanceRepo := postgres.NewAttendanceRepository(pool)
-	attendanceUsecase := usecase.NewAttendanceUsecase(attendanceRepo, employeeRepo, storageService, auditService)
+	attendanceUsecase := usecase.NewAttendanceUsecase(attendanceRepo, employeeRepo, storageService, auditService, notificationUsecase)
 
 	cronRepo := postgres.NewCronRepository(pool)
 	cronUsecase := usecase.NewCronUsecase(cronRepo)
 
 	leaveRepo := postgres.NewLeaveRepository(pool)
-	leaveUsecase := usecase.NewLeaveUsecase(leaveRepo, employeeRepo, storageService, auditService)
+	leaveUsecase := usecase.NewLeaveUsecase(leaveRepo, employeeRepo, storageService, auditService, notificationUsecase)
 
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)
@@ -103,6 +106,7 @@ func main() {
 	attendanceHandler := handler.NewAttendanceHandler(attendanceUsecase)
 	cronHandler := handler.NewCronHandler(cronUsecase)
 	leaveHandler := handler.NewLeaveHandler(leaveUsecase)
+	notificationHandler := handler.NewNotificationHandler(notificationUsecase)
 	router := httpdelivery.NewRouter(
 		cfg,
 		healthHandler,
@@ -113,6 +117,7 @@ func main() {
 		attendanceHandler,
 		cronHandler,
 		leaveHandler,
+		notificationHandler,
 	)
 
 	scheduler := cron.New(cron.WithLocation(jakartaLoc), cron.WithSeconds())

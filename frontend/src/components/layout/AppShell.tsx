@@ -27,6 +27,7 @@ import { Select } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { AuthUser, UserRole } from '@/features/auth/types/auth.types'
+import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 import { ApiRequestError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -495,6 +496,7 @@ export function AppShell({
               ) : null}
 
               {headerActions}
+              {user ? <NotificationBell /> : null}
               <ThemeToggle />
 
               {user ? (

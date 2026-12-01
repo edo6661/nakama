@@ -23,6 +23,7 @@ type LeaveUsecase struct {
 	employeeRepo domain.EmployeeRepository
 	storage      domain.StorageService
 	audit        domain.AuditService
+	notifier     domain.NotificationService
 	wibLoc       *time.Location
 }
 
@@ -33,6 +34,7 @@ func NewLeaveUsecase(
 	employeeRepo domain.EmployeeRepository,
 	storage domain.StorageService,
 	audit domain.AuditService,
+	notifier domain.NotificationService,
 ) *LeaveUsecase {
 	loc, err := time.LoadLocation(leaveTimezone)
 	if err != nil {
@@ -43,12 +45,13 @@ func NewLeaveUsecase(
 		employeeRepo: employeeRepo,
 		storage:      storage,
 		audit:        audit,
+		notifier:     notifier,
 		wibLoc:       loc,
 	}
 }
 
 func (u *LeaveUsecase) GetMyBalances(ctx context.Context, periodYear *int) ([]domain.LeaveBalance, error) {
-	companyID, employeeID, err := u.requireEmployeeActor(ctx)
+	companyID, me, err := u.requireEmployeeActor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +64,7 @@ func (u *LeaveUsecase) GetMyBalances(ctx context.Context, periodYear *int) ([]do
 		return nil, validationErr(map[string]string{"period_year": "must be a valid year"})
 	}
 
-	return u.repo.GetOrInitBalances(ctx, companyID, employeeID, year)
+	return u.repo.GetOrInitBalances(ctx, companyID, me.ID, year)
 }
 
 func (u *LeaveUsecase) AllocateBalances(ctx context.Context, periodYear *int) (*domain.AllocateBalancesResult, error) {
@@ -133,10 +136,11 @@ func (u *LeaveUsecase) PreviewWorkingDays(ctx context.Context, startDate, endDat
 }
 
 func (u *LeaveUsecase) SubmitLeave(ctx context.Context, input domain.SubmitLeaveInput) (*domain.LeaveRequest, error) {
-	companyID, employeeID, err := u.requireEmployeeActor(ctx)
+	companyID, me, err := u.requireEmployeeActor(ctx)
 	if err != nil {
 		return nil, err
 	}
+	employeeID := me.ID
 
 	fields := make(map[string]string)
 	if input.LeaveTypeID == uuid.Nil {
@@ -254,18 +258,41 @@ func (u *LeaveUsecase) SubmitLeave(ctx context.Context, input domain.SubmitLeave
 		"end_date":      created.EndDate,
 		"total_days":    created.TotalDays,
 	})
+
+	applicantName := strings.TrimSpace(created.EmployeeName)
+	if applicantName == "" {
+		applicantName = strings.TrimSpace(me.FullName)
+	}
+	if applicantName == "" {
+		applicantName = "An employee"
+	}
+	leaveLabel := strings.TrimSpace(created.LeaveTypeName)
+	if leaveLabel == "" {
+		leaveLabel = "leave"
+	}
+	notifySupervisorOrHC(
+		ctx,
+		u.notifier,
+		u.employeeRepo,
+		companyID,
+		me,
+		"New Leave Request",
+		fmt.Sprintf("%s submitted a %s request (%s to %s, %d working day(s)).", applicantName, leaveLabel, created.StartDate, created.EndDate, created.TotalDays),
+		domain.NotificationTypeLeaveSubmitted,
+		"/leaves/approvals",
+	)
 	return created, nil
 }
 
 func (u *LeaveUsecase) ListMyLeaves(ctx context.Context, year *int) ([]domain.LeaveRequest, error) {
-	companyID, employeeID, err := u.requireEmployeeActor(ctx)
+	companyID, me, err := u.requireEmployeeActor(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if year != nil && (*year < 2000 || *year > 2100) {
 		return nil, validationErr(map[string]string{"year": "must be a valid year"})
 	}
-	return u.repo.ListMyLeaves(ctx, companyID, employeeID, year)
+	return u.repo.ListMyLeaves(ctx, companyID, me.ID, year)
 }
 
 func (u *LeaveUsecase) GetAttachmentURL(ctx context.Context, requestID uuid.UUID) (*domain.LeaveAttachmentURL, error) {
@@ -315,7 +342,7 @@ func (u *LeaveUsecase) GetAttachmentURL(ctx context.Context, requestID uuid.UUID
 }
 
 func (u *LeaveUsecase) CancelLeave(ctx context.Context, requestID uuid.UUID) (*domain.LeaveRequest, error) {
-	companyID, employeeID, err := u.requireEmployeeActor(ctx)
+	companyID, me, err := u.requireEmployeeActor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -327,7 +354,7 @@ func (u *LeaveUsecase) CancelLeave(ctx context.Context, requestID uuid.UUID) (*d
 	if err != nil {
 		return nil, err
 	}
-	if req.EmployeeID != employeeID {
+	if req.EmployeeID != me.ID {
 		return nil, domain.ErrLeaveOwnerMismatch
 	}
 	if req.Status != domain.LeaveStatusPending {
@@ -438,26 +465,48 @@ func (u *LeaveUsecase) ReviewLeave(
 	u.recordAudit(ctx, "REVIEW_LEAVE_REQUEST", "leave_requests", reviewed.ID, map[string]any{
 		"decision": reviewed.Status,
 	})
+
+	leaveLabel := strings.TrimSpace(reviewed.LeaveTypeName)
+	if leaveLabel == "" {
+		leaveLabel = "leave"
+	}
+	statusTitle := "Rejected"
+	statusWord := "rejected"
+	if reviewed.Status == domain.LeaveStatusApproved {
+		statusTitle = "Approved"
+		statusWord = "approved"
+	}
+	notifyEmployeeByID(
+		ctx,
+		u.notifier,
+		u.employeeRepo,
+		companyID,
+		reviewed.EmployeeID,
+		"Leave Request "+statusTitle,
+		fmt.Sprintf("Your %s request (%s to %s) has been %s.", leaveLabel, reviewed.StartDate, reviewed.EndDate, statusWord),
+		domain.NotificationTypeLeaveReviewed,
+		"/leaves",
+	)
 	return reviewed, nil
 }
 
-func (u *LeaveUsecase) requireEmployeeActor(ctx context.Context) (uuid.UUID, uuid.UUID, error) {
+func (u *LeaveUsecase) requireEmployeeActor(ctx context.Context) (uuid.UUID, *domain.EmployeeDetail, error) {
 	companyID, err := domain.MustCompanyID(ctx)
 	if err != nil {
-		return uuid.Nil, uuid.Nil, err
+		return uuid.Nil, nil, err
 	}
 	claims, ok := domain.GetAuthContext(ctx)
 	if !ok || claims.UserID == uuid.Nil {
-		return uuid.Nil, uuid.Nil, domain.ErrUserNotFound
+		return uuid.Nil, nil, domain.ErrUserNotFound
 	}
 	me, err := u.employeeRepo.GetEmployeeByUserID(ctx, companyID, claims.UserID)
 	if err != nil {
-		return uuid.Nil, uuid.Nil, err
+		return uuid.Nil, nil, err
 	}
 	if me.Status != domain.EmployeeStatusActive {
-		return uuid.Nil, uuid.Nil, domain.ErrEmployeeInactive
+		return uuid.Nil, nil, domain.ErrEmployeeInactive
 	}
-	return companyID, me.ID, nil
+	return companyID, me, nil
 }
 
 func (u *LeaveUsecase) loadCalendarContext(

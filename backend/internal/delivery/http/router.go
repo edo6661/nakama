@@ -23,6 +23,7 @@ func NewRouter(
 	attendanceHandler *handler.AttendanceHandler,
 	cronHandler *handler.CronHandler,
 	leaveHandler *handler.LeaveHandler,
+	notificationHandler *handler.NotificationHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -198,6 +199,14 @@ func NewRouter(
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.RequireRoles(domain.RoleHC))
 				r.Post("/leaves/balances/allocate", leaveHandler.AllocateBalances)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleAdmin, domain.RoleHC, domain.RoleEmployee))
+				r.Get("/notifications", notificationHandler.ListMyNotifications)
+				r.Get("/notifications/stream", notificationHandler.Stream)
+				r.Patch("/notifications/{id}/read", notificationHandler.MarkRead)
+				r.Patch("/notifications/read-all", notificationHandler.MarkAllRead)
 			})
 		})
 	})

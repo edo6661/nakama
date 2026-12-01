@@ -131,7 +131,7 @@ func TestSubmitLeave_RejectsInsufficientBalanceAndOverlap(t *testing.T) {
 		},
 	}
 
-	uc := NewLeaveUsecase(repo, empRepo, nil, nil)
+	uc := NewLeaveUsecase(repo, empRepo, nil, nil, nil)
 	ctx := domain.WithAuthContext(context.Background(), &domain.AuthClaims{
 		UserID:    userID,
 		CompanyID: &companyID,
@@ -201,7 +201,7 @@ func TestSubmitLeave_RejectsWhenPendingReservesExceedBalance(t *testing.T) {
 			userID: {ID: employeeID, CompanyID: companyID, UserID: userID, Status: domain.EmployeeStatusActive},
 		},
 	}
-	uc := NewLeaveUsecase(repo, empRepo, nil, nil)
+	uc := NewLeaveUsecase(repo, empRepo, nil, nil, nil)
 	ctx := domain.WithAuthContext(context.Background(), &domain.AuthClaims{
 		UserID: userID, CompanyID: &companyID, Role: domain.RoleEmployee,
 	})
@@ -273,7 +273,7 @@ func TestReviewLeave_ManagerHCAndForbidden(t *testing.T) {
 			},
 		},
 	}
-	uc := NewLeaveUsecase(repo, empRepo, nil, nil)
+	uc := NewLeaveUsecase(repo, empRepo, nil, nil, nil)
 
 	t.Run("direct manager can approve and deducts balance", func(t *testing.T) {
 		ctx := domain.WithAuthContext(context.Background(), &domain.AuthClaims{

@@ -24,6 +24,7 @@ func NewRouter(
 	cronHandler *handler.CronHandler,
 	leaveHandler *handler.LeaveHandler,
 	notificationHandler *handler.NotificationHandler,
+	payrollHandler *handler.PayrollHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -207,6 +208,30 @@ func NewRouter(
 				r.Get("/notifications/stream", notificationHandler.Stream)
 				r.Patch("/notifications/{id}/read", notificationHandler.MarkRead)
 				r.Patch("/notifications/read-all", notificationHandler.MarkAllRead)
+			})
+
+			r.Route("/payroll", func(r chi.Router) {
+				// company admins are strictly forbidden from any payroll or payslip endpoints
+				r.Use(middleware.ForbidAdminOnPayroll())
+
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleHC))
+					r.Get("/periods", payrollHandler.ListPeriods)
+					r.Post("/periods", payrollHandler.CreatePeriod)
+					r.Get("/periods/{id}", payrollHandler.GetPeriodDetail)
+					r.Delete("/periods/{id}", payrollHandler.DeleteDraftPeriod)
+					r.Post("/periods/{id}/calculate", payrollHandler.CalculatePeriod)
+					r.Post("/periods/{id}/review", payrollHandler.ReviewPeriod)
+					r.Post("/periods/{id}/finalize", payrollHandler.FinalizePeriod)
+					r.Get("/periods/{id}/payslips/{payslipId}/pdf-url", payrollHandler.GetPayslipDownloadURL)
+				})
+
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleEmployee))
+					r.Get("/my-payslips", payrollHandler.ListMyPayslips)
+					r.Get("/my-payslips/{id}", payrollHandler.GetMyPayslipByID)
+					r.Get("/my-payslips/{id}/pdf-url", payrollHandler.GetMyPayslipDownloadURL)
+				})
 			})
 		})
 	})

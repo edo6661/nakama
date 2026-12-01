@@ -98,6 +98,10 @@ func main() {
 	leaveRepo := postgres.NewLeaveRepository(pool)
 	leaveUsecase := usecase.NewLeaveUsecase(leaveRepo, employeeRepo, storageService, auditService, notificationUsecase)
 
+	payrollRepo := postgres.NewPayrollRepository(pool)
+	payslipPDFGen := usecase.NewPayslipPDFGenerator()
+	payrollUsecase := usecase.NewPayrollUsecase(payrollRepo, employeeRepo, storageService, auditService, notificationUsecase, payslipPDFGen)
+
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)
 	superAdminHandler := handler.NewSuperAdminHandler(companyUsecase)
@@ -107,6 +111,7 @@ func main() {
 	cronHandler := handler.NewCronHandler(cronUsecase)
 	leaveHandler := handler.NewLeaveHandler(leaveUsecase)
 	notificationHandler := handler.NewNotificationHandler(notificationUsecase)
+	payrollHandler := handler.NewPayrollHandler(payrollUsecase)
 	router := httpdelivery.NewRouter(
 		cfg,
 		healthHandler,
@@ -118,6 +123,7 @@ func main() {
 		cronHandler,
 		leaveHandler,
 		notificationHandler,
+		payrollHandler,
 	)
 
 	scheduler := cron.New(cron.WithLocation(jakartaLoc), cron.WithSeconds())

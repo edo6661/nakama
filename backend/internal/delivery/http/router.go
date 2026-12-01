@@ -4,20 +4,25 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
+	chimiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/nakama-hris/backend/internal/config"
 	"github.com/nakama-hris/backend/internal/delivery/http/handler"
+	"github.com/nakama-hris/backend/internal/delivery/http/middleware"
 	"github.com/nakama-hris/backend/internal/delivery/http/response"
 )
 
-func NewRouter(cfg *config.Config, healthHandler *handler.HealthHandler) http.Handler {
+func NewRouter(
+	cfg *config.Config,
+	healthHandler *handler.HealthHandler,
+	authHandler *handler.AuthHandler,
+) http.Handler {
 	r := chi.NewRouter()
 
-	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
-	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
+	r.Use(chimiddleware.RequestID)
+	r.Use(chimiddleware.RealIP)
+	r.Use(chimiddleware.Logger)
+	r.Use(chimiddleware.Recoverer)
 
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   cfg.CORSAllowedOrigins,
@@ -42,8 +47,19 @@ func NewRouter(cfg *config.Config, healthHandler *handler.HealthHandler) http.Ha
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", healthHandler.Check)
+
+		r.Route("/auth", func(r chi.Router) {
+			r.Post("/login", authHandler.Login)
+			r.Post("/refresh", authHandler.Refresh)
+			r.Post("/logout", authHandler.Logout)
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.Authenticate(cfg.JWTAccessSecret))
+				r.Post("/switch-company", authHandler.SwitchCompany)
+				r.Get("/me", authHandler.Me)
+			})
+		})
 	})
 
 	return r
 }
-

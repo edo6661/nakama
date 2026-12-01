@@ -14,6 +14,7 @@ import (
 	httpdelivery "github.com/nakama-hris/backend/internal/delivery/http"
 	"github.com/nakama-hris/backend/internal/delivery/http/handler"
 	"github.com/nakama-hris/backend/internal/repository/postgres"
+	"github.com/nakama-hris/backend/internal/usecase"
 )
 
 func main() {
@@ -38,8 +39,18 @@ func main() {
 	}
 	defer pool.Close()
 
+	authRepo := postgres.NewAuthRepository(pool)
+	authUsecase := usecase.NewAuthUsecase(
+		authRepo,
+		cfg.JWTAccessSecret,
+		cfg.JWTRefreshSecret,
+		cfg.JWTAccessTTL,
+		cfg.JWTRefreshTTL,
+	)
+
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
-	router := httpdelivery.NewRouter(cfg, healthHandler)
+	authHandler := handler.NewAuthHandler(authUsecase)
+	router := httpdelivery.NewRouter(cfg, healthHandler, authHandler)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.AppPort,
@@ -72,4 +83,3 @@ func main() {
 		log.Printf("http server graceful shutdown error: %v", err)
 	}
 }
-

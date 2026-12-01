@@ -11,10 +11,20 @@ src/
 │   ├── layout/     # AppShell (Sidebar, Topbar, Role Nav, Company Switcher), ThemeProvider, ThemeToggle
 │   └── ui/         # Atomic UI primitives berbasis semantic design tokens
 ├── features/
+│   ├── audit-logs/ # Audit Log Viewer: Filter Entity/Action/Tanggal, Pagination & JSON Payload Inspector
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   └── types/
 │   ├── auth/       # Modul Autentikasi, ProtectedRoute & 1-Click Quick-Login Demo Switcher
 │   │   ├── api/
 │   │   ├── components/
 │   │   ├── constants/
+│   │   ├── hooks/
+│   │   └── types/
+│   ├── master-data/# Master Data Organisasi (Admin PT): Branches, Org Structure, Shifts, Holidays, Leave Types & User Roles
+│   │   ├── api/
+│   │   ├── components/
 │   │   ├── hooks/
 │   │   └── types/
 │   └── superadmin/ # Konsol Super Admin: Manajemen Tenant, Settings & Hard Delete CASCADE
@@ -46,6 +56,12 @@ src/
 
 - **Akses:** Dilindungi `ProtectedRoute` (`requireSuperAdmin`) dan terhubung dari sidebar `SUPER_ADMIN`.
 - **Manajemen Tenant:** Ringkasan metrik (*Total Tenants*, *Total Registered Accounts*), pencarian ter-debounce, pembuatan perusahaan baru beserta akun Company Admin awal, konfigurasi `company_settings` (`work_days_per_week`, `face_similarity_threshold`, `payroll_cutoff_day`, `manpower_approval_policy`), dan konfirmasi hard-delete (`CASCADE`) dengan input verifikasi kode perusahaan.
+
+## Master Data Organisasi & Audit Logs (`/master-data`, `/audit-logs`)
+
+- **Akses:** Dilindungi `ProtectedRoute` (`allowedRoles={['ADMIN']}`) dan terhubung dari sidebar `ADMIN` (tanpa akses rute/menu Payroll).
+- **Master Data (`/master-data`):** 6 tab CRUD tervalidasi Zod + TanStack Query (termasuk penanganan ramah `409 Conflict`): **Branches** (koordinat geofence lat/lng, radius >= 10m, preset demo Jakarta, dan preview Google Maps), **Departments & Positions** (filter jabatan per departemen), **Shifts** (`HH:MM` & toleransi telat), **Holidays** (filter tahun & kategori National/Company), **Leave Types** (kuota tahunan default), dan **User Roles** (assign user, ubah role `ADMIN`/`HC`/`KARYAWAN`, cabut akses).
+- **Audit Logs (`/audit-logs`):** Tabel riwayat aktivitas immutable per perusahaan dengan filter `entity`, `action`, rentang tanggal (`from`/`to`), pagination (`20`/`50`/`100`), badge aksi semantik, dan dialog inspeksi `payload` JSON terformat.
 
 ## Menjalankan Secara Lokal
 

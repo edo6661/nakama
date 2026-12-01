@@ -22,9 +22,11 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AuditLogsPage } from '@/features/audit-logs/components/AuditLogsPage'
 import { LoginPage } from '@/features/auth/components/LoginPage'
 import { ForbiddenPage, ProtectedRoute } from '@/features/auth/components/ProtectedRoute'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { MasterDataPage } from '@/features/master-data/components/MasterDataPage'
 import { SuperAdminPage } from '@/features/superadmin/components/SuperAdminPage'
 import { ApiRequestError, apiGet } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -217,26 +219,8 @@ export function App() {
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
-            <Route
-              path="/master-data"
-              element={
-                <ModulePlaceholderPage
-                  title="Organization Master"
-                  description="Manage geofence branches, departments, positions, shifts, holidays, and leave types."
-                  scopeLabel="Scope 09 — Company Admin"
-                />
-              }
-            />
-            <Route
-              path="/audit-logs"
-              element={
-                <ModulePlaceholderPage
-                  title="Audit Logs"
-                  description="Inspect immutable activity logs for master data changes and security events."
-                  scopeLabel="Scope 09 — Company Admin"
-                />
-              }
-            />
+            <Route path="/master-data" element={<MasterDataPage />} />
+            <Route path="/audit-logs" element={<AuditLogsPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'HC']} />}>

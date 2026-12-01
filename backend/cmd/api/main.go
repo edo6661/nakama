@@ -106,6 +106,9 @@ func main() {
 	offeringPDFGen := usecase.NewOfferingPDFGenerator()
 	recruitmentUsecase := usecase.NewRecruitmentUsecase(recruitmentRepo, employeeRepo, companyRepo, storageService, auditService, notificationUsecase, offeringPDFGen)
 
+	kpiRepo := postgres.NewKPIRepository(pool)
+	kpiUsecase := usecase.NewKPIUsecase(kpiRepo, employeeRepo, auditService, notificationUsecase)
+
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)
 	superAdminHandler := handler.NewSuperAdminHandler(companyUsecase)
@@ -117,6 +120,7 @@ func main() {
 	notificationHandler := handler.NewNotificationHandler(notificationUsecase)
 	payrollHandler := handler.NewPayrollHandler(payrollUsecase)
 	recruitmentHandler := handler.NewRecruitmentHandler(recruitmentUsecase)
+	kpiHandler := handler.NewKPIHandler(kpiUsecase)
 	router := httpdelivery.NewRouter(
 		cfg,
 		healthHandler,
@@ -130,6 +134,7 @@ func main() {
 		notificationHandler,
 		payrollHandler,
 		recruitmentHandler,
+		kpiHandler,
 	)
 
 	scheduler := cron.New(cron.WithLocation(jakartaLoc), cron.WithSeconds())

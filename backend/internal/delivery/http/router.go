@@ -26,6 +26,7 @@ func NewRouter(
 	notificationHandler *handler.NotificationHandler,
 	payrollHandler *handler.PayrollHandler,
 	recruitmentHandler *handler.RecruitmentHandler,
+	kpiHandler *handler.KPIHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -258,6 +259,17 @@ func NewRouter(
 					r.Post("/applicants/{id}/offering-letter", recruitmentHandler.GenerateOfferingLetter)
 					r.Post("/applicants/{id}/convert", recruitmentHandler.ConvertToEmployee)
 				})
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleEmployee))
+				r.Get("/kpis/me", kpiHandler.GetMyKPIs)
+				r.Patch("/kpis/{id}/actual", kpiHandler.UpdateKPIActual)
+				r.Get("/kpis/team", kpiHandler.GetTeamKPIs)
+				r.Post("/kpis", kpiHandler.CreateKPI)
+				r.Put("/kpis/{id}", kpiHandler.UpdateKPI)
+				r.Patch("/kpis/{id}/review", kpiHandler.ReviewKPI)
+				r.Delete("/kpis/{id}", kpiHandler.DeleteKPI)
 			})
 		})
 	})

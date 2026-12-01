@@ -64,7 +64,8 @@ const HC_NAV: ReadonlyArray<AppShellNavItem> = [
   { label: 'My Payslips', to: '/my-payslips', icon: ReceiptText },
   { label: 'Manpower Requests', to: '/recruitment/manpower', icon: UserPlus },
   { label: 'Recruitment', to: '/recruitment/pipeline', icon: BriefcaseBusiness },
-  { label: 'KPI', to: '/kpi', icon: Target },
+  { label: 'My KPIs', to: '/kpi', icon: Target },
+  { label: 'Team KPIs', to: '/kpi/team', icon: CheckSquare },
   { label: 'My Profile', to: '/profile', icon: UserCheck },
 ]
 
@@ -115,6 +116,13 @@ function getRoleNavItems(user: AuthUser | null): ReadonlyArray<AppShellNavItem> 
             label: 'Manpower Requests',
             to: '/recruitment/manpower',
             icon: BriefcaseBusiness,
+          })
+        }
+        if (item.to === '/kpi') {
+          items.push({
+            label: 'Team KPIs',
+            to: '/kpi/team',
+            icon: CheckSquare,
           })
         }
       }
@@ -208,7 +216,7 @@ function SidebarContent({
               <li key={item.label}>
                 <NavLink
                   to={item.to}
-                  end={item.to === '/'}
+                  end={item.to === '/' || item.to === '/kpi'}
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(

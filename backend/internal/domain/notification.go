@@ -16,6 +16,8 @@ const (
 	NotificationTypePayslipPublished    = "PAYSLIP_PUBLISHED"
 	NotificationTypeManpowerSubmitted   = "MANPOWER_SUBMITTED"
 	NotificationTypeNewApplicant        = "NEW_APPLICANT"
+	NotificationTypeKPITargetCreated    = "KPI_TARGET_CREATED"
+	NotificationTypeKPIReviewed         = "KPI_REVIEWED"
 )
 
 var (

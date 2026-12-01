@@ -17,7 +17,6 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -35,6 +34,8 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { EmployeeDetailPage } from '@/features/employees/components/EmployeeDetailPage'
 import { EmployeesPage } from '@/features/employees/components/EmployeesPage'
 import { MyProfileFacePage } from '@/features/employees/components/MyProfileFacePage'
+import { MyKpiPage } from '@/features/kpi/components/MyKpiPage'
+import { TeamKpiPage } from '@/features/kpi/components/TeamKpiPage'
 import { LeaveApprovalPage } from '@/features/leave/components/LeaveApprovalPage'
 import { LeavePage } from '@/features/leave/components/LeavePage'
 import { MasterDataPage } from '@/features/master-data/components/MasterDataPage'
@@ -173,36 +174,6 @@ function DashboardHomePage() {
   )
 }
 
-function ModulePlaceholderPage({
-  title,
-  description,
-  scopeLabel,
-}: {
-  title: string
-  description: string
-  scopeLabel: string
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <div className="mb-1 flex items-center gap-2">
-          <Badge variant="secondary">{scopeLabel}</Badge>
-          <Badge variant="outline">Protected Route</Badge>
-        </div>
-        <CardTitle className="text-2xl">{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm text-muted-foreground">
-          This route is protected by RBAC route guards and role-based navigation in{' '}
-          <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">AppShell</code>.
-          Full module functionality will be implemented in its dedicated scope.
-        </p>
-      </CardContent>
-    </Card>
-  )
-}
-
 function NotFoundPage() {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
@@ -255,6 +226,14 @@ function RecruitmentIndexGate() {
   return <ForbiddenView activeRole={user?.active_role} />
 }
 
+function TeamKpiGate() {
+  const { user } = useAuth()
+  if (user?.active_role === 'HC' || user?.is_manager === true) {
+    return <TeamKpiPage />
+  }
+  return <ForbiddenView activeRole={user?.active_role} />
+}
+
 export function App() {
   return (
     <Routes>
@@ -297,16 +276,8 @@ export function App() {
               path="/payroll/my-payslips"
               element={<Navigate to="/my-payslips" replace />}
             />
-            <Route
-              path="/kpi"
-              element={
-                <ModulePlaceholderPage
-                  title="Quarterly KPI"
-                  description="Set quarterly KPI targets, submit realizations, and complete manager reviews."
-                  scopeLabel="Scope 23 — HC / Employee"
-                />
-              }
-            />
+            <Route path="/kpi" element={<MyKpiPage />} />
+            <Route path="/kpi/team" element={<TeamKpiGate />} />
             <Route path="/leaves/approvals" element={<LeaveApprovalsGate />} />
             <Route path="/recruitment" element={<RecruitmentIndexGate />} />
             <Route path="/recruitment/manpower" element={<ManpowerRequestsGate />} />

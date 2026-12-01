@@ -1,5 +1,6 @@
 import type {
   CreateEmployeePayload,
+  Employee,
   EmployeeBankTax,
   EmployeeDetail,
   EmployeeListParams,
@@ -46,6 +47,11 @@ export async function listEmployees(params: EmployeeListParams = {}): Promise<Em
     params: queryParams,
   })
   return unwrapApiData(response.data.data, 'Empty employees response from server')
+}
+
+export async function listDirectReports(): Promise<Employee[]> {
+  const response = await apiClient.get<ApiEnvelope<Employee[]>>('/employees/direct-reports')
+  return unwrapApiData(response.data.data, 'Empty direct reports response from server')
 }
 
 export async function getMyProfile(): Promise<EmployeeDetail> {

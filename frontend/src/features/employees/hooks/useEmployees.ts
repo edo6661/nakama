@@ -9,6 +9,7 @@ import {
   getEmployeeById,
   getEmployeeSalary,
   getMyProfile,
+  listDirectReports,
   listEmployees,
   updateEmployee,
   upsertEmployeeBankTax,
@@ -28,6 +29,7 @@ export const EMPLOYEE_QUERY_KEYS = {
   all: ['employees'] as const,
   list: (params: EmployeeListParams) => ['employees', 'list', params] as const,
   lists: () => ['employees', 'list'] as const,
+  directReports: () => ['employees', 'direct-reports'] as const,
   detail: (id: string) => ['employees', 'detail', id] as const,
   salary: (id: string) => ['employees', 'salary', id] as const,
   me: () => ['employees', 'me'] as const,
@@ -56,6 +58,14 @@ export function useEmployeesQuery(params: EmployeeListParams = {}, enabled = tru
   return useQuery({
     queryKey: EMPLOYEE_QUERY_KEYS.list(params),
     queryFn: () => listEmployees(params),
+    enabled,
+  })
+}
+
+export function useDirectReportsQuery(enabled = true) {
+  return useQuery({
+    queryKey: EMPLOYEE_QUERY_KEYS.directReports(),
+    queryFn: listDirectReports,
     enabled,
   })
 }

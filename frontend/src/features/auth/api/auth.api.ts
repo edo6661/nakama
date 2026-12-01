@@ -4,25 +4,18 @@ import type {
   EmployeeMeSummary,
   LoginInput,
 } from '@/features/auth/types/auth.types'
-import { ApiRequestError, apiGet, apiPost } from '@/lib/api'
-
-function unwrapData<T>(data: T | null, fallbackError: string): T {
-  if (data === null) {
-    throw new ApiRequestError(fallbackError)
-  }
-  return data
-}
+import { ApiRequestError, apiGet, apiPost, unwrapApiData } from '@/lib/api'
 
 export async function login(input: LoginInput): Promise<AuthResponse> {
   const response = await apiPost<AuthResponse, LoginInput>('/auth/login', input)
-  return unwrapData(response.data, 'Empty login response from server')
+  return unwrapApiData(response.data, 'Empty login response from server')
 }
 
 export async function refresh(refreshToken: string): Promise<AuthResponse> {
   const response = await apiPost<AuthResponse, { refresh_token: string }>('/auth/refresh', {
     refresh_token: refreshToken,
   })
-  return unwrapData(response.data, 'Empty refresh response from server')
+  return unwrapApiData(response.data, 'Empty refresh response from server')
 }
 
 export async function logout(refreshToken: string | null): Promise<void> {
@@ -35,12 +28,12 @@ export async function switchCompany(companyId: string): Promise<AuthResponse> {
   const response = await apiPost<AuthResponse, { company_id: string }>('/auth/switch-company', {
     company_id: companyId,
   })
-  return unwrapData(response.data, 'Empty switch-company response from server')
+  return unwrapApiData(response.data, 'Empty switch-company response from server')
 }
 
 export async function getMe(): Promise<AuthUser> {
   const response = await apiGet<AuthUser>('/auth/me')
-  return unwrapData(response.data, 'Empty user profile response from server')
+  return unwrapApiData(response.data, 'Empty user profile response from server')
 }
 
 export async function getEmployeeMe(): Promise<EmployeeMeSummary> {

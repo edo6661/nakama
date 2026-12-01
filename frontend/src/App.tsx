@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { LoginPage } from '@/features/auth/components/LoginPage'
 import { ForbiddenPage, ProtectedRoute } from '@/features/auth/components/ProtectedRoute'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { SuperAdminPage } from '@/features/superadmin/components/SuperAdminPage'
 import { ApiRequestError, apiGet } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { HealthStatus } from '@/types/api'
@@ -212,16 +213,7 @@ export function App() {
           <Route path="/" element={<DashboardHomePage />} />
 
           <Route element={<ProtectedRoute requireSuperAdmin />}>
-            <Route
-              path="/superadmin/companies"
-              element={
-                <ModulePlaceholderPage
-                  title="Tenant Companies"
-                  description="Manage tenant companies, global settings, and initial Company Admin accounts."
-                  scopeLabel="Scope 07 — Super Admin"
-                />
-              }
-            />
+            <Route path="/superadmin/companies" element={<SuperAdminPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>

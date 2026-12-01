@@ -1,0 +1,172 @@
+import type { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form'
+
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
+import type { ManpowerApprovalPolicy } from '@/features/superadmin/types/superadmin.types'
+
+interface CompanyPolicyFieldShape {
+  work_days_per_week: number
+  face_similarity_threshold: number
+  payroll_cutoff_day: number
+  manpower_approval_policy: ManpowerApprovalPolicy
+}
+
+export interface CompanyPolicyFieldsProps<TFormValues extends CompanyPolicyFieldShape> {
+  idPrefix: string
+  register: UseFormRegister<TFormValues>
+  setValue: UseFormSetValue<TFormValues>
+  errors: FieldErrors<TFormValues>
+  thresholdValue: number
+  disabled?: boolean
+}
+
+export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>({
+  idPrefix,
+  register,
+  setValue,
+  errors,
+  thresholdValue,
+  disabled = false,
+}: CompanyPolicyFieldsProps<TFormValues>) {
+  const safeThreshold = Number.isFinite(thresholdValue)
+    ? Math.min(0.99, Math.max(0.5, thresholdValue))
+    : 0.8
+
+  // cast field names once so shared component works cleanly with both create & edit form types
+  const workDaysRegister = register('work_days_per_week' as never, { valueAsNumber: true })
+  const thresholdRegister = register('face_similarity_threshold' as never, { valueAsNumber: true })
+  const cutoffRegister = register('payroll_cutoff_day' as never, { valueAsNumber: true })
+  const policyRegister = register('manpower_approval_policy' as never)
+
+  return (
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
+      <div className="flex flex-col gap-0.5">
+        <h2 className="text-sm font-semibold text-foreground">Tenant Policy Settings</h2>
+        <p className="text-xs text-muted-foreground">
+          Configure attendance biometrics, payroll cutoff schedule, and manpower approval routing.
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${idPrefix}-work-days`}>Work Days per Week</Label>
+          <Select
+            id={`${idPrefix}-work-days`}
+            disabled={disabled}
+            aria-invalid={Boolean(errors.work_days_per_week)}
+            aria-describedby={errors.work_days_per_week ? `${idPrefix}-work-days-error` : undefined}
+            {...workDaysRegister}
+          >
+            <option value={5}>5 Days (Mon - Fri)</option>
+            <option value={6}>6 Days (Mon - Sat)</option>
+          </Select>
+          {errors.work_days_per_week?.message ? (
+            <p id={`${idPrefix}-work-days-error`} role="alert" className="text-xs text-destructive">
+              {String(errors.work_days_per_week.message)}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${idPrefix}-cutoff-day`}>Payroll Cutoff Day (1 - 28)</Label>
+          <Input
+            id={`${idPrefix}-cutoff-day`}
+            type="number"
+            min={1}
+            max={28}
+            step={1}
+            disabled={disabled}
+            aria-invalid={Boolean(errors.payroll_cutoff_day)}
+            aria-describedby={errors.payroll_cutoff_day ? `${idPrefix}-cutoff-day-error` : undefined}
+            {...cutoffRegister}
+          />
+          {errors.payroll_cutoff_day?.message ? (
+            <p id={`${idPrefix}-cutoff-day-error`} role="alert" className="text-xs text-destructive">
+              {String(errors.payroll_cutoff_day.message)}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={`${idPrefix}-face-threshold`}>Face Similarity Threshold</Label>
+          <span className="rounded-md border border-border bg-card px-2 py-0.5 font-mono text-xs font-medium text-foreground">
+            {safeThreshold.toFixed(2)}
+          </span>
+        </div>
+        <div className="flex items-center gap-3">
+          <input
+            aria-label="Face similarity threshold slider"
+            type="range"
+            min={0.5}
+            max={0.99}
+            step={0.01}
+            disabled={disabled}
+            value={safeThreshold}
+            onChange={(e) => {
+              const parsed = Number.parseFloat(e.target.value)
+              setValue('face_similarity_threshold' as never, parsed as never, {
+                shouldValidate: true,
+                shouldDirty: true,
+              })
+            }}
+            className="h-2 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          <Input
+            id={`${idPrefix}-face-threshold`}
+            type="number"
+            min={0.5}
+            max={0.99}
+            step={0.01}
+            disabled={disabled}
+            className="w-24 shrink-0 font-mono"
+            aria-invalid={Boolean(errors.face_similarity_threshold)}
+            aria-describedby={
+              errors.face_similarity_threshold ? `${idPrefix}-face-threshold-error` : undefined
+            }
+            {...thresholdRegister}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Minimum cosine similarity score (0.50 - 0.99) required for webcam clock-in verification.
+        </p>
+        {errors.face_similarity_threshold?.message ? (
+          <p
+            id={`${idPrefix}-face-threshold-error`}
+            role="alert"
+            className="text-xs text-destructive"
+          >
+            {String(errors.face_similarity_threshold.message)}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${idPrefix}-manpower-policy`}>Manpower Approval Policy</Label>
+        <Select
+          id={`${idPrefix}-manpower-policy`}
+          disabled={disabled}
+          aria-invalid={Boolean(errors.manpower_approval_policy)}
+          aria-describedby={
+            errors.manpower_approval_policy ? `${idPrefix}-manpower-policy-error` : undefined
+          }
+          {...policyRegister}
+        >
+          <option value="DIRECT_MANAGER">Direct Manager (DIRECT_MANAGER)</option>
+          <option value="HC_DEPARTMENT">HC Department (HC_DEPARTMENT)</option>
+        </Select>
+        {errors.manpower_approval_policy?.message ? (
+          <p
+            id={`${idPrefix}-manpower-policy-error`}
+            role="alert"
+            className="text-xs text-destructive"
+          >
+            {String(errors.manpower_approval_policy.message)}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  )
+}

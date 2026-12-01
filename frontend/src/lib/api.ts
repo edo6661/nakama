@@ -157,6 +157,31 @@ export function isApiErrorDetail(value: unknown): value is ApiErrorDetail {
   return isRecord(value)
 }
 
+export function unwrapApiData<T>(
+  data: T | null,
+  fallbackMessage = 'Empty response from server',
+): T {
+  if (data === null) {
+    throw new ApiRequestError(fallbackMessage)
+  }
+  return data
+}
+
+export function getApiErrorMessage(
+  err: unknown,
+  fallback = 'An unexpected error occurred. Please try again.',
+): string {
+  if (err instanceof ApiRequestError) {
+    return err.status === null
+      ? 'Unable to connect to the API server. Please ensure the backend is running.'
+      : err.message || fallback
+  }
+  if (err instanceof Error && err.message) {
+    return err.message
+  }
+  return fallback
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
 
 export const apiClient = axios.create({

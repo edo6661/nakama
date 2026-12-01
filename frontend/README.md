@@ -11,10 +11,15 @@ src/
 │   ├── layout/     # AppShell (Sidebar, Topbar, Role Nav, Company Switcher), ThemeProvider, ThemeToggle
 │   └── ui/         # Atomic UI primitives berbasis semantic design tokens
 ├── features/
-│   └── auth/       # Modul Autentikasi, ProtectedRoute & 1-Click Quick-Login Demo Switcher
+│   ├── auth/       # Modul Autentikasi, ProtectedRoute & 1-Click Quick-Login Demo Switcher
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── constants/
+│   │   ├── hooks/
+│   │   └── types/
+│   └── superadmin/ # Konsol Super Admin: Manajemen Tenant, Settings & Hard Delete CASCADE
 │       ├── api/
 │       ├── components/
-│       ├── constants/
 │       ├── hooks/
 │       └── types/
 ├── lib/            # HTTP client (apiClient + single-flight 401 refresh interceptor) & helper utils
@@ -36,6 +41,11 @@ src/
   - `hc@nakamatech.id` — Human Capital (HC)
   - `manager@nakamatech.id` — Direct Manager
   - `karyawan@nakamatech.id` — Employee
+
+## Konsol Super Admin (`/superadmin/companies`)
+
+- **Akses:** Dilindungi `ProtectedRoute` (`requireSuperAdmin`) dan terhubung dari sidebar `SUPER_ADMIN`.
+- **Manajemen Tenant:** Ringkasan metrik (*Total Tenants*, *Total Registered Accounts*), pencarian ter-debounce, pembuatan perusahaan baru beserta akun Company Admin awal, konfigurasi `company_settings` (`work_days_per_week`, `face_similarity_threshold`, `payroll_cutoff_day`, `manpower_approval_policy`), dan konfirmasi hard-delete (`CASCADE`) dengan input verifikasi kode perusahaan.
 
 ## Menjalankan Secara Lokal
 

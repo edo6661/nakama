@@ -22,6 +22,7 @@ func NewRouter(
 	employeeHandler *handler.EmployeeHandler,
 	attendanceHandler *handler.AttendanceHandler,
 	cronHandler *handler.CronHandler,
+	leaveHandler *handler.LeaveHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -180,6 +181,23 @@ func NewRouter(
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleAdmin))
 				r.Get("/attendance/cron/logs", cronHandler.ListLogs)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleEmployee))
+				r.Get("/leaves/balances/me", leaveHandler.GetMyBalances)
+				r.Get("/leaves/calculate-days", leaveHandler.CalculateDays)
+				r.Post("/leaves/requests", leaveHandler.SubmitLeave)
+				r.Get("/leaves/requests/me", leaveHandler.ListMyLeaves)
+				r.Get("/leaves/requests/{id}/attachment-url", leaveHandler.GetAttachmentURL)
+				r.Delete("/leaves/requests/{id}", leaveHandler.CancelLeave)
+				r.Get("/leaves/approvals", leaveHandler.ListApprovals)
+				r.Patch("/leaves/requests/{id}/review", leaveHandler.ReviewLeave)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC))
+				r.Post("/leaves/balances/allocate", leaveHandler.AllocateBalances)
 			})
 		})
 	})

@@ -1,49 +1,129 @@
 import {
-  Activity,
+  BriefcaseBusiness,
   Building2,
   CalendarClock,
+  CheckSquare,
+  ClipboardList,
   Fingerprint,
-  LayoutGrid,
+  LayoutDashboard,
+  LogOut,
   Menu,
+  ReceiptText,
+  ScrollText,
+  Target,
   Users,
   Wallet,
   X,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
-import { Badge } from '@/components/ui/badge'
+import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import type { AuthUser, UserRole } from '@/features/auth/types/auth.types'
+import { ApiRequestError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 export interface AppShellNavItem {
   label: string
   to?: string
-  icon: typeof Activity
+  icon: typeof LayoutDashboard
   badge?: string
 }
 
-const DEFAULT_NAVIGATION_ITEMS: ReadonlyArray<AppShellNavItem> = [
-  { label: 'System Status', to: '/', icon: Activity },
-  { label: 'Workspace Shell', icon: LayoutGrid, badge: 'Soon' },
-  { label: 'Organization', icon: Building2, badge: 'Soon' },
-  { label: 'Employees', icon: Users, badge: 'Soon' },
-  { label: 'Attendance', icon: Fingerprint, badge: 'Soon' },
-  { label: 'Leave & Shifts', icon: CalendarClock, badge: 'Soon' },
-  { label: 'Payroll (HC)', icon: Wallet, badge: 'Soon' },
+const SUPER_ADMIN_NAV: ReadonlyArray<AppShellNavItem> = [
+  { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+  { label: 'Tenant Companies', to: '/superadmin/companies', icon: Building2 },
 ]
+
+// admin is intentionally blocked from payroll menus per rbac boundary
+const ADMIN_NAV: ReadonlyArray<AppShellNavItem> = [
+  { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+  { label: 'Organization Master', to: '/master-data', icon: ClipboardList },
+  { label: 'Employees', to: '/employees', icon: Users },
+  { label: 'Audit Logs', to: '/audit-logs', icon: ScrollText },
+]
+
+const HC_NAV: ReadonlyArray<AppShellNavItem> = [
+  { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+  { label: 'Employees', to: '/employees', icon: Users },
+  { label: 'Attendance', to: '/attendance', icon: Fingerprint },
+  { label: 'Leave', to: '/leaves', icon: CalendarClock },
+  { label: 'Payroll', to: '/payroll', icon: Wallet },
+  { label: 'Recruitment', to: '/recruitment/pipeline', icon: BriefcaseBusiness },
+  { label: 'KPI', to: '/kpi', icon: Target },
+]
+
+const EMPLOYEE_NAV: ReadonlyArray<AppShellNavItem> = [
+  { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+  { label: 'My Attendance', to: '/attendance', icon: Fingerprint },
+  { label: 'Leave', to: '/leaves', icon: CalendarClock },
+  { label: 'My Payslips', to: '/my-payslips', icon: ReceiptText },
+  { label: 'KPI', to: '/kpi', icon: Target },
+  { label: 'Team Approvals', to: '/leaves/approvals', icon: CheckSquare },
+]
+
+function getRoleNavItems(user: AuthUser | null): ReadonlyArray<AppShellNavItem> {
+  if (!user) {
+    return []
+  }
+  if (user.active_role === 'SUPER_ADMIN' || (user.is_super_admin && !user.active_company_id)) {
+    return SUPER_ADMIN_NAV
+  }
+  switch (user.active_role) {
+    case 'ADMIN':
+      return ADMIN_NAV
+    case 'HC':
+      return HC_NAV
+    case 'KARYAWAN':
+    default:
+      return EMPLOYEE_NAV
+  }
+}
+
+function getRoleDisplay(user: AuthUser): {
+  label: string
+  variant: NonNullable<BadgeProps['variant']>
+} {
+  if (user.active_role === 'SUPER_ADMIN' || (user.is_super_admin && !user.active_company_id)) {
+    return { label: 'Super Admin', variant: 'default' }
+  }
+  const map: Record<
+    Exclude<UserRole, 'SUPER_ADMIN'>,
+    { label: string; variant: NonNullable<BadgeProps['variant']> }
+  > = {
+    ADMIN: { label: 'Company Admin', variant: 'warning' },
+    HC: { label: 'HC', variant: 'success' },
+    KARYAWAN: {
+      label: user.is_manager ? 'Direct Manager' : 'Employee',
+      variant: user.is_manager ? 'secondary' : 'outline',
+    },
+  }
+  return map[user.active_role]
+}
 
 function SidebarContent({
   items,
+  user,
   footer,
   onNavigate,
+  onLogout,
+  isLoggingOut,
 }: {
   items: ReadonlyArray<AppShellNavItem>
+  user: AuthUser | null
   footer?: ReactNode
   onNavigate?: () => void
+  onLogout: () => void
+  isLoggingOut: boolean
 }) {
+  const roleBadge = user ? getRoleDisplay(user) : null
+
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center gap-3 px-5">
@@ -60,7 +140,7 @@ function SidebarContent({
 
       <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">
         <p className="mb-2 px-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Platform
+          Workspace Menu
         </p>
         <ul className="flex flex-col gap-1">
           {items.map((item) => {
@@ -91,7 +171,7 @@ function SidebarContent({
               <li key={item.label}>
                 <NavLink
                   to={item.to}
-                  end
+                  end={item.to === '/'}
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(
@@ -106,6 +186,11 @@ function SidebarContent({
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     <span>{item.label}</span>
                   </span>
+                  {item.badge ? (
+                    <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                      {item.badge}
+                    </Badge>
+                  ) : null}
                 </NavLink>
               </li>
             )
@@ -117,11 +202,41 @@ function SidebarContent({
 
       <div className="p-4">
         {footer ?? (
-          <div className="rounded-md border border-sidebar-border bg-card p-3 text-xs">
-            <p className="font-medium text-card-foreground">Core Shell v0.1</p>
-            <p className="mt-0.5 text-muted-foreground">
-              Multi-tenant HRIS workspace ready for module integration.
-            </p>
+          <div className="flex flex-col gap-3 rounded-md border border-sidebar-border bg-card p-3 text-xs">
+            {user && roleBadge ? (
+              <>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-medium text-card-foreground">
+                      {user.full_name ?? 'Active Session'}
+                    </span>
+                    <Badge variant={roleBadge.variant} className="shrink-0 px-2 py-0 text-[10px]">
+                      {roleBadge.label}
+                    </Badge>
+                  </div>
+                  <p className="truncate text-muted-foreground" title={user.email}>
+                    {user.email}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onLogout}
+                  disabled={isLoggingOut}
+                  className="w-full justify-center"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isLoggingOut ? 'Signing out...' : 'Sign Out'}
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="font-medium text-card-foreground">Core Shell</p>
+                <p className="text-muted-foreground">
+                  Multi-tenant HRIS workspace ready for module integration.
+                </p>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -140,15 +255,62 @@ export interface AppShellProps {
 
 export function AppShell({
   children,
-  navItems = DEFAULT_NAVIGATION_ITEMS,
+  navItems,
   sidebarFooter,
   headerActions,
-  workspaceTitle = 'Workspace',
-  workspaceBadge = 'Asia/Jakarta (WIB)',
+  workspaceTitle,
+  workspaceBadge,
 }: AppShellProps) {
+  const { user, logout, switchCompany, isLoggingOut, isSwitchingCompany } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const drawerRef = useRef<HTMLDialogElement>(null)
   const pressedOutsideDrawerRef = useRef(false)
+
+  const resolvedNavItems = useMemo(
+    () => navItems ?? getRoleNavItems(user),
+    [navItems, user],
+  )
+
+  const activeCompany = useMemo(() => {
+    if (!user || !user.active_company_id) {
+      return null
+    }
+    return user.companies.find((c) => c.company_id === user.active_company_id) ?? null
+  }, [user])
+
+  const resolvedTitle =
+    workspaceTitle ??
+    (user?.active_role === 'SUPER_ADMIN' || (user?.is_super_admin && !user?.active_company_id)
+      ? 'Super Admin Console'
+      : activeCompany?.company_name ?? 'Workspace')
+
+  const resolvedBadge =
+    workspaceBadge ?? (activeCompany ? activeCompany.company_code : 'Global Tenant')
+
+  const roleBadge = user ? getRoleDisplay(user) : null
+
+  const handleLogout = () => {
+    void logout()
+  }
+
+  const handleCompanyChange = async (companyId: string) => {
+    if (!companyId || companyId === user?.active_company_id) {
+      return
+    }
+    try {
+      const updated = await switchCompany(companyId)
+      const target = updated.user.companies.find((c) => c.company_id === companyId)
+      toast.success('Active company switched', {
+        description: target
+          ? `${target.company_name} (${target.role})`
+          : `Active role: ${updated.user.active_role}`,
+      })
+    } catch (err) {
+      const message =
+        err instanceof ApiRequestError ? err.message : 'Unable to switch active company.'
+      toast.error('Company switch failed', { description: message })
+    }
+  }
 
   useEffect(() => {
     const dialog = drawerRef.current
@@ -185,7 +347,13 @@ export function AppShell({
         {/* desktop sidebar */}
         <aside className="hidden w-64 shrink-0 border-r border-sidebar-border lg:block">
           <div className="sticky top-0 h-dvh">
-            <SidebarContent items={navItems} footer={sidebarFooter} />
+            <SidebarContent
+              items={resolvedNavItems}
+              user={user}
+              footer={sidebarFooter}
+              onLogout={handleLogout}
+              isLoggingOut={isLoggingOut}
+            />
           </div>
         </aside>
 
@@ -230,16 +398,19 @@ export function AppShell({
               <X className="h-4 w-4" aria-hidden="true" />
             </Button>
             <SidebarContent
-              items={navItems}
+              items={resolvedNavItems}
+              user={user}
               footer={sidebarFooter}
               onNavigate={() => setMobileMenuOpen(false)}
+              onLogout={handleLogout}
+              isLoggingOut={isLoggingOut}
             />
           </div>
         </dialog>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-card/85 px-4 backdrop-blur-sm sm:px-6">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <Button
                 variant="outline"
                 size="icon"
@@ -250,19 +421,68 @@ export function AppShell({
               >
                 <Menu className="h-4 w-4" aria-hidden="true" />
               </Button>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-foreground">{workspaceTitle}</span>
-                {workspaceBadge ? (
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-sm font-semibold text-foreground">
+                  {resolvedTitle}
+                </span>
+                {resolvedBadge ? (
                   <Badge variant="secondary" className="hidden sm:inline-flex">
-                    {workspaceBadge}
+                    {resolvedBadge}
                   </Badge>
                 ) : null}
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              {user && user.companies.length > 1 ? (
+                <div className="w-40 sm:w-52">
+                  <Select
+                    aria-label="Select active company"
+                    value={user.active_company_id ?? ''}
+                    disabled={isSwitchingCompany}
+                    onChange={(e) => {
+                      void handleCompanyChange(e.target.value)
+                    }}
+                    className="h-8 text-xs"
+                  >
+                    {user.companies.map((company) => (
+                      <option key={company.company_id} value={company.company_id}>
+                        {company.company_name} ({company.role})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              ) : null}
+
+              {user && roleBadge ? (
+                <div className="hidden items-center gap-2 md:flex">
+                  <span
+                    className="max-w-44 truncate text-xs text-muted-foreground"
+                    title={user.email}
+                  >
+                    {user.full_name ?? user.email}
+                  </span>
+                  <Badge variant={roleBadge.variant}>{roleBadge.label}</Badge>
+                </div>
+              ) : null}
+
               {headerActions}
               <ThemeToggle />
+
+              {user ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                  aria-label="Sign out of active session"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">
+                    {isLoggingOut ? 'Signing out...' : 'Sign Out'}
+                  </span>
+                </Button>
+              ) : null}
             </div>
           </header>
 

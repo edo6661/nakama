@@ -2,15 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import {
   Activity,
   AlertCircle,
+  Building2,
   CheckCircle2,
   Database,
   RefreshCw,
   Server,
   ShieldCheck,
 } from 'lucide-react'
-import { useState } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
-import { toast } from 'sonner'
 
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
@@ -22,63 +21,16 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Select } from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { LoginPage } from '@/features/auth/components/LoginPage'
+import { ForbiddenPage, ProtectedRoute } from '@/features/auth/components/ProtectedRoute'
+import { useAuth } from '@/features/auth/hooks/useAuth'
 import { ApiRequestError, apiGet } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { HealthStatus } from '@/types/api'
 
-const SHELL_CAPABILITIES: ReadonlyArray<{
-  layer: string
-  implementation: string
-  status: string
-}> = [
-  {
-    layer: 'UI Design System',
-    implementation: 'Tailwind CSS v4 + Semantic CSS Variables (Light/Dark)',
-    status: 'Ready',
-  },
-  {
-    layer: 'Server State',
-    implementation: 'TanStack Query v5 + Typed Axios ApiEnvelope<T>',
-    status: 'Ready',
-  },
-  {
-    layer: 'Form & Validation',
-    implementation: 'React Hook Form + Zod Resolver',
-    status: 'Installed',
-  },
-  {
-    layer: 'Authentication & RBAC',
-    implementation: 'Login, Protected Routes & Quick-Login Switcher',
-    status: 'Scope 05',
-  },
-]
-
-function SystemStatusPage() {
-  const [sampleRole, setSampleRole] = useState('hc')
-  const [sampleCompany, setSampleCompany] = useState('PT Nakama Teknologi')
+function DashboardHomePage() {
+  const { user } = useAuth()
 
   const healthQuery = useQuery({
     queryKey: ['system', 'health'],
@@ -93,94 +45,73 @@ function SystemStatusPage() {
         ? healthQuery.error.message
         : 'Unable to reach backend API'
 
+  const activeCompany = user?.companies.find(
+    (company) => company.company_id === user.active_company_id,
+  )
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            System Status & Core Shell
+            Workspace Dashboard
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Live connectivity check against the Nakama HRIS Go API and design system primitives.
+            Overview of your active session, tenant scope, and Nakama HRIS API connectivity.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              void healthQuery.refetch()
-            }}
-            disabled={healthQuery.isFetching}
-          >
-            <RefreshCw
-              className={cn('h-4 w-4', healthQuery.isFetching && 'animate-spin')}
-              aria-hidden="true"
-            />
-            Check Health
-          </Button>
-          <Button
-            onClick={() =>
-              toast.success('Nakama HRIS Shell', {
-                description: 'Semantic toast notifications and theme tokens are active.',
-              })
-            }
-          >
-            Test Notification
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          onClick={() => {
+            void healthQuery.refetch()
+          }}
+          disabled={healthQuery.isFetching}
+        >
+          <RefreshCw
+            className={cn('h-4 w-4', healthQuery.isFetching && 'animate-spin')}
+            aria-hidden="true"
+          />
+          Check Health
+        </Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">API Service</CardTitle>
-            <Server className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Account &amp; Active Role
+            </CardTitle>
+            <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </CardHeader>
           <CardContent>
-            {healthQuery.isLoading ? (
-              <Skeleton className="h-7 w-28" />
-            ) : healthQuery.isError ? (
-              <div className="flex items-center gap-2">
-                <Badge variant="destructive">
-                  <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                  Unreachable
-                </Badge>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Badge variant="success">
-                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                  {healthData?.status?.toUpperCase() ?? 'OK'}
-                </Badge>
-                <span className="text-xs text-muted-foreground">{healthQuery.data?.message}</span>
-              </div>
-            )}
-            <p className="mt-2 text-xs text-muted-foreground">
-              Endpoint: <code>/api/v1/health</code>
-            </p>
+            <p className="truncate text-base font-semibold text-foreground">{user?.email}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Badge variant="default">{user?.active_role}</Badge>
+              {user?.is_manager ? <Badge variant="secondary">Direct Manager</Badge> : null}
+            </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">PostgreSQL</CardTitle>
-            <Database className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Tenant Company
+            </CardTitle>
+            <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </CardHeader>
           <CardContent>
-            {healthQuery.isLoading ? (
-              <Skeleton className="h-7 w-32" />
-            ) : healthQuery.isError ? (
-              <p className="text-sm font-medium text-destructive">{errorMessage}</p>
-            ) : (
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-semibold capitalize text-foreground">
-                  {healthData?.database ?? 'connected'}
-                </span>
-              </div>
-            )}
+            <p className="truncate text-base font-semibold text-foreground">
+              {user?.is_super_admin && !user.active_company_id
+                ? 'Global Platform Scope'
+                : activeCompany?.company_name ?? 'No active company'}
+            </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              Timezone: {healthData?.timezone ?? 'Asia/Jakarta'}
+              {user?.is_super_admin && !user.active_company_id
+                ? 'Managing all registered tenant companies'
+                : activeCompany
+                  ? `Company code: ${activeCompany.company_code}`
+                  : 'Select a company to scope requests'}
             </p>
           </CardContent>
         </Card>
@@ -188,123 +119,68 @@ function SystemStatusPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Last Heartbeat
+              API &amp; PostgreSQL
             </CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <Server className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </CardHeader>
           <CardContent>
             {healthQuery.isLoading ? (
-              <Skeleton className="h-7 w-40" />
+              <Skeleton className="h-6 w-28" />
+            ) : healthQuery.isError ? (
+              <Badge variant="destructive">
+                <AlertCircle className="h-3 w-3" aria-hidden="true" />
+                {errorMessage}
+              </Badge>
             ) : (
-              <p className="truncate text-sm font-medium text-foreground">
-                {healthData?.timestamp ?? 'Waiting for backend response'}
-              </p>
+              <div className="flex items-center gap-2">
+                <Badge variant="success">
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                  {healthData?.status?.toUpperCase() ?? 'OK'}
+                </Badge>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Database className="h-3 w-3" aria-hidden="true" />
+                  {healthData?.database ?? 'connected'}
+                </span>
+              </div>
             )}
-            <p className="mt-2 text-xs text-muted-foreground">
-              Managed via TanStack Query client
+            <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+              <Activity className="h-3 w-3" aria-hidden="true" />
+              Timezone: {healthData?.timezone ?? 'Asia/Jakarta'}
             </p>
           </CardContent>
         </Card>
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Architecture Readiness</CardTitle>
-            <CardDescription>
-              Core frontend modules configured for Nakama HRIS feature-based development.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table aria-label="Frontend architecture readiness">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Layer</TableHead>
-                  <TableHead>Implementation</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {SHELL_CAPABILITIES.map((item) => (
-                  <TableRow key={item.layer}>
-                    <TableCell className="font-medium">{item.layer}</TableCell>
-                    <TableCell className="text-muted-foreground">{item.implementation}</TableCell>
-                    <TableCell>
-                      <Badge variant={item.status === 'Ready' ? 'success' : 'secondary'}>
-                        {item.status}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Interactive Primitives</CardTitle>
-            <CardDescription>
-              Token-driven form controls and native modal dialog preview.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="preview-company">Tenant Name Preview</Label>
-              <Input
-                id="preview-company"
-                value={sampleCompany}
-                onChange={(e) => setSampleCompany(e.target.value)}
-                placeholder="Enter company name"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="preview-role">Role Scope Preview</Label>
-              <Select
-                id="preview-role"
-                value={sampleRole}
-                onChange={(e) => setSampleRole(e.target.value)}
-              >
-                <option value="super_admin">Super Admin</option>
-                <option value="admin">Admin Company</option>
-                <option value="hc">Human Capital (HC)</option>
-                <option value="employee">Employee</option>
-              </Select>
-            </div>
-
-            <Separator />
-
-            <Dialog>
-              <DialogTrigger className={buttonVariants({ variant: 'secondary' })}>
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                Inspect Token Modal
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Design Token Verification</DialogTitle>
-                  <DialogDescription>
-                    This modal uses the native dialog top-layer with semantic surface and border
-                    tokens.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="rounded-md border border-border bg-muted/50 p-3 text-sm">
-                  <p className="font-medium text-foreground">{sampleCompany || 'Unnamed Tenant'}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Selected preview role: <span className="font-semibold">{sampleRole}</span>
-                  </p>
-                </div>
-                <DialogFooter>
-                  <DialogClose className={buttonVariants({ variant: 'outline' })}>
-                    Close
-                  </DialogClose>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </CardContent>
-        </Card>
-      </div>
     </div>
+  )
+}
+
+function ModulePlaceholderPage({
+  title,
+  description,
+  scopeLabel,
+}: {
+  title: string
+  description: string
+  scopeLabel: string
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="mb-1 flex items-center gap-2">
+          <Badge variant="secondary">{scopeLabel}</Badge>
+          <Badge variant="outline">Protected Route</Badge>
+        </div>
+        <CardTitle className="text-2xl">{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <p className="text-sm text-muted-foreground">
+          This route is protected by RBAC route guards and role-based navigation in{' '}
+          <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">AppShell</code>.
+          Full module functionality will be implemented in its dedicated scope.
+        </p>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -316,10 +192,10 @@ function NotFoundPage() {
       </Badge>
       <h1 className="text-3xl font-bold tracking-tight text-foreground">Page Not Found</h1>
       <p className="mt-2 max-w-md text-sm text-muted-foreground">
-        The requested route does not exist in this Nakama HRIS workspace shell.
+        The requested route does not exist in this Nakama HRIS workspace.
       </p>
       <Link to="/" className={cn(buttonVariants({ variant: 'default' }), 'mt-6')}>
-        Back to System Status
+        Back to Dashboard
       </Link>
     </div>
   )
@@ -328,9 +204,140 @@ function NotFoundPage() {
 export function App() {
   return (
     <Routes>
-      <Route element={<AppShell />}>
-        <Route path="/" element={<SystemStatusPage />} />
-        <Route path="*" element={<NotFoundPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/unauthorized" element={<ForbiddenPage />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<DashboardHomePage />} />
+
+          <Route element={<ProtectedRoute requireSuperAdmin />}>
+            <Route
+              path="/superadmin/companies"
+              element={
+                <ModulePlaceholderPage
+                  title="Tenant Companies"
+                  description="Manage tenant companies, global settings, and initial Company Admin accounts."
+                  scopeLabel="Scope 07 — Super Admin"
+                />
+              }
+            />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+            <Route
+              path="/master-data"
+              element={
+                <ModulePlaceholderPage
+                  title="Organization Master"
+                  description="Manage geofence branches, departments, positions, shifts, holidays, and leave types."
+                  scopeLabel="Scope 09 — Company Admin"
+                />
+              }
+            />
+            <Route
+              path="/audit-logs"
+              element={
+                <ModulePlaceholderPage
+                  title="Audit Logs"
+                  description="Inspect immutable activity logs for master data changes and security events."
+                  scopeLabel="Scope 09 — Company Admin"
+                />
+              }
+            />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'HC']} />}>
+            <Route
+              path="/employees"
+              element={
+                <ModulePlaceholderPage
+                  title="Employee Directory"
+                  description="Manage employee profiles, reporting lines, tax/PTKP settings, and biometric face enrollment."
+                  scopeLabel="Scope 11 — Admin / HC"
+                />
+              }
+            />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['HC', 'KARYAWAN']} />}>
+            <Route
+              path="/attendance"
+              element={
+                <ModulePlaceholderPage
+                  title="Biometric & Geofence Attendance"
+                  description="Webcam face verification, GPS radius clock-in/out, attendance logs, and correction requests."
+                  scopeLabel="Scope 14 — HC / Employee"
+                />
+              }
+            />
+            <Route
+              path="/leaves"
+              element={
+                <ModulePlaceholderPage
+                  title="Leave Management"
+                  description="Annual leave balances, effective working-day leave requests, and request history."
+                  scopeLabel="Scope 16 — HC / Employee"
+                />
+              }
+            />
+            <Route
+              path="/my-payslips"
+              element={
+                <ModulePlaceholderPage
+                  title="My Payslips"
+                  description="View finalized monthly salary breakdowns and download PDF payslips."
+                  scopeLabel="Scope 20 — Employee / HC"
+                />
+              }
+            />
+            <Route
+              path="/kpi"
+              element={
+                <ModulePlaceholderPage
+                  title="Quarterly KPI"
+                  description="Set quarterly KPI targets, submit realizations, and complete manager reviews."
+                  scopeLabel="Scope 23 — HC / Employee"
+                />
+              }
+            />
+            <Route
+              path="/leaves/approvals"
+              element={
+                <ModulePlaceholderPage
+                  title="Team Approvals"
+                  description="Review pending leave requests, attendance corrections, and direct report KPIs."
+                  scopeLabel="Scope 14/16/23 — Manager / HC"
+                />
+              }
+            />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['HC']} />}>
+            <Route
+              path="/payroll"
+              element={
+                <ModulePlaceholderPage
+                  title="Payroll Console (HC Only)"
+                  description="Run monthly payroll calculations including Alpha deductions, BPJS Caps, and PPh 21 TER (PP 58/2023)."
+                  scopeLabel="Scope 20 — HC Only"
+                />
+              }
+            />
+            <Route
+              path="/recruitment/pipeline"
+              element={
+                <ModulePlaceholderPage
+                  title="Recruitment & Onboarding"
+                  description="Manage manpower requests, applicant Kanban pipeline, offering letters, and employee conversion."
+                  scopeLabel="Scope 22 — HC Only"
+                />
+              }
+            />
+          </Route>
+
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   )

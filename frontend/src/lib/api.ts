@@ -8,6 +8,101 @@ import axios, {
 import type { ApiEnvelope, ApiErrorDetail } from '@/types/api'
 
 const DEFAULT_API_BASE_URL = 'http://localhost:8080/api/v1'
+const ACCESS_TOKEN_STORAGE_KEY = 'nakama_access_token'
+const REFRESH_TOKEN_STORAGE_KEY = 'nakama_refresh_token'
+
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean
+}
+
+interface RefreshTokenPayload {
+  access_token: string
+  refresh_token: string
+}
+
+type SessionClearedListener = () => void
+type TokensUpdatedListener = () => void
+
+const sessionClearedListeners = new Set<SessionClearedListener>()
+const tokensUpdatedListeners = new Set<TokensUpdatedListener>()
+
+export function subscribeAuthSessionCleared(listener: SessionClearedListener): () => void {
+  sessionClearedListeners.add(listener)
+  return () => {
+    sessionClearedListeners.delete(listener)
+  }
+}
+
+export function subscribeAuthTokensUpdated(listener: TokensUpdatedListener): () => void {
+  tokensUpdatedListeners.add(listener)
+  return () => {
+    tokensUpdatedListeners.delete(listener)
+  }
+}
+
+export function getAccessToken(): string | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+  try {
+    return window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function getRefreshToken(): string | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+  try {
+    return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setAuthTokens(accessToken: string, refreshToken: string): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+  try {
+    window.localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, accessToken)
+    window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, refreshToken)
+  } catch {
+    // ignore storage errors in restricted browsing modes
+  }
+  for (const listener of tokensUpdatedListeners) {
+    listener()
+  }
+}
+
+export function clearAuthTokens(): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+  try {
+    window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY)
+    window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY)
+  } catch {
+    // ignore storage errors in restricted browsing modes
+  }
+}
+
+function handleUnauthorizedSessionClear(): void {
+  clearAuthTokens()
+
+  if (sessionClearedListeners.size > 0) {
+    for (const listener of sessionClearedListeners) {
+      listener()
+    }
+    return
+  }
+
+  if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+    window.location.assign('/login')
+  }
+}
 
 export class ApiRequestError extends Error {
   readonly status: number | null
@@ -62,15 +157,80 @@ export function isApiErrorDetail(value: unknown): value is ApiErrorDetail {
   return isRecord(value)
 }
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL,
+  baseURL: API_BASE_URL,
   timeout: 15_000,
   headers: {
     Accept: 'application/json',
   },
 })
 
+let refreshPromise: Promise<string | null> | null = null
+
+function shouldSkipAuthRefresh(url?: string): boolean {
+  if (!url) {
+    return false
+  }
+  return (
+    url.includes('/auth/login') ||
+    url.includes('/auth/refresh') ||
+    url.includes('/auth/logout')
+  )
+}
+
+async function performSingleFlightRefresh(): Promise<string | null> {
+  if (refreshPromise) {
+    return refreshPromise
+  }
+
+  refreshPromise = (async () => {
+    const refreshToken = getRefreshToken()
+    if (!refreshToken) {
+      handleUnauthorizedSessionClear()
+      return null
+    }
+
+    try {
+      // use a bare axios call so refresh failures never re-enter apiClient interceptors
+      const response = await axios.post<ApiEnvelope<RefreshTokenPayload>>(
+        `${API_BASE_URL}/auth/refresh`,
+        { refresh_token: refreshToken },
+        {
+          timeout: 15_000,
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+          },
+        },
+      )
+
+      const payload = response.data
+      if (!payload.success || !payload.data?.access_token || !payload.data?.refresh_token) {
+        handleUnauthorizedSessionClear()
+        return null
+      }
+
+      setAuthTokens(payload.data.access_token, payload.data.refresh_token)
+      return payload.data.access_token
+    } catch {
+      handleUnauthorizedSessionClear()
+      return null
+    }
+  })().finally(() => {
+    refreshPromise = null
+  })
+
+  return refreshPromise
+}
+
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = getAccessToken()
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+
   // let browser set multipart boundary automatically for FormData uploads
   if (config.data instanceof FormData) {
     config.headers.delete('Content-Type')
@@ -97,13 +257,30 @@ apiClient.interceptors.response.use(
 
     return response
   },
-  (err: unknown) => {
+  async (err: unknown) => {
     if (err instanceof ApiRequestError) {
       return Promise.reject(err)
     }
 
     if (err instanceof AxiosError) {
+      const originalConfig = err.config as RetryableRequestConfig | undefined
       const status = err.response?.status ?? null
+
+      if (
+        status === 401 &&
+        originalConfig &&
+        !originalConfig._retry &&
+        !shouldSkipAuthRefresh(originalConfig.url)
+      ) {
+        originalConfig._retry = true
+        const nextAccessToken = await performSingleFlightRefresh()
+
+        if (nextAccessToken) {
+          originalConfig.headers.Authorization = `Bearer ${nextAccessToken}`
+          return apiClient.request(originalConfig)
+        }
+      }
+
       const fallbackMessage =
         err.response?.statusText || err.message || 'Network or server error occurred'
       const envelope = toErrorEnvelope(err.response?.data, fallbackMessage)
@@ -164,4 +341,3 @@ export async function apiDelete<T>(
   const response = await apiClient.delete<ApiEnvelope<T>>(url, config)
   return response.data
 }
-

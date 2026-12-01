@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 
 import { ThemeProvider } from '@/components/layout/ThemeProvider'
 import { Toaster } from '@/components/ui/sonner'
+import { AuthProvider } from '@/features/auth/hooks/useAuth'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,11 +21,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="system">
         <BrowserRouter>
-          {children}
-          <Toaster position="top-right" />
+          <AuthProvider>
+            {children}
+            <Toaster position="top-right" />
+          </AuthProvider>
         </BrowserRouter>
       </ThemeProvider>
     </QueryClientProvider>
   )
 }
-

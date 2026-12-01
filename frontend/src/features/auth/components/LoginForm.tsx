@@ -1,0 +1,167 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from 'lucide-react'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { z } from 'zod'
+
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import { ApiRequestError } from '@/lib/api'
+
+const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Email is required')
+    .email('Please enter a valid email address'),
+  password: z.string().min(1, 'Password is required'),
+})
+
+type LoginFormValues = z.infer<typeof loginSchema>
+
+export interface LoginFormProps {
+  onSuccess?: () => void
+}
+
+export function LoginForm({ onSuccess }: LoginFormProps) {
+  const { login, isLoggingIn } = useAuth()
+  const [showPassword, setShowPassword] = useState(false)
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    mode: 'onBlur',
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  })
+
+  const isPending = isSubmitting || isLoggingIn
+
+  const onSubmit = async (values: LoginFormValues) => {
+    clearErrors('root')
+    try {
+      const response = await login(values)
+      toast.success('Sign in successful', {
+        description: `Signed in as ${response.user.email} (${response.user.active_role})`,
+      })
+      onSuccess?.()
+    } catch (err) {
+      const message =
+        err instanceof ApiRequestError
+          ? err.status === null
+            ? 'Unable to connect to the API server. Please ensure the backend is running.'
+            : err.message
+          : 'An error occurred while signing in. Please try again.'
+
+      setError('root', { message })
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+      {errors.root?.message ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errors.root.message}</span>
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="login-email">
+          Email <span aria-hidden="true" className="text-destructive">*</span>
+        </Label>
+        <Input
+          id="login-email"
+          type="email"
+          autoComplete="username"
+          spellCheck={false}
+          autoCapitalize="none"
+          enterKeyHint="next"
+          placeholder="name@company.com"
+          required
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? 'login-email-error' : undefined}
+          {...register('email', {
+            onChange: () => {
+              if (errors.root) clearErrors('root')
+            },
+          })}
+        />
+        {errors.email?.message ? (
+          <p id="login-email-error" role="alert" className="text-xs text-destructive">
+            {errors.email.message}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="login-password">
+          Password <span aria-hidden="true" className="text-destructive">*</span>
+        </Label>
+        <div className="relative">
+          <Input
+            id="login-password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            enterKeyHint="done"
+            placeholder="Enter your password"
+            required
+            className="pr-10"
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? 'login-password-error' : undefined}
+            {...register('password', {
+              onChange: () => {
+                if (errors.root) clearErrors('root')
+              },
+            })}
+          />
+          <button
+            type="button"
+            aria-pressed={showPassword}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            onClick={() => setShowPassword((prev) => !prev)}
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {showPassword ? (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+        {errors.password?.message ? (
+          <p id="login-password-error" role="alert" className="text-xs text-destructive">
+            {errors.password.message}
+          </p>
+        ) : null}
+      </div>
+
+      <Button type="submit" disabled={isPending} className="mt-1 w-full">
+        {isPending ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Signing in...
+          </>
+        ) : (
+          <>
+            <LogIn className="h-4 w-4" aria-hidden="true" />
+            Sign In
+          </>
+        )}
+      </Button>
+    </form>
+  )
+}

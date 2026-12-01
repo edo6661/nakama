@@ -19,7 +19,7 @@ services:
       - pg_data:/var/lib/postgresql/data
 
   minio:
-    image: minio/minio:latest
+    image: pgsty/minio:latest
     container_name: nakama_minio
     command: server /data --console-address ":9001"
     environment:
@@ -32,7 +32,7 @@ services:
       - minio_data:/data
 
   minio-init:
-    image: minio/mc:latest
+    image: pgsty/mc:latest
     container_name: nakama_minio_init
     depends_on:
       - minio

@@ -16,6 +16,7 @@ const (
 	FolderAttendanceSelfie = "attendance-selfies"
 	FolderLeaveAttachment  = "leave-attachments"
 	FolderResume           = "resumes"
+	FolderOfferingLetter   = "offering-letters"
 	FolderPayslip          = "payslips"
 	FolderCompanyLogo      = "company-logos"
 )
@@ -31,6 +32,10 @@ var (
 	AllowedImageTypes    = []string{"image/jpeg", "image/png", "image/webp"}
 	AllowedDocumentTypes = []string{"application/pdf", "image/jpeg", "image/png", "image/webp"}
 	AllowedPDFTypes      = []string{"application/pdf"}
+	AllowedResumeTypes   = []string{
+		"application/pdf",
+		"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+	}
 )
 
 type StorageService interface {

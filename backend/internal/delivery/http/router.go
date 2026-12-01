@@ -25,6 +25,7 @@ func NewRouter(
 	leaveHandler *handler.LeaveHandler,
 	notificationHandler *handler.NotificationHandler,
 	payrollHandler *handler.PayrollHandler,
+	recruitmentHandler *handler.RecruitmentHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -56,6 +57,11 @@ func NewRouter(
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", healthHandler.Check)
+
+		r.Route("/public/careers", func(r chi.Router) {
+			r.Get("/{companyCode}", recruitmentHandler.GetPublicCareers)
+			r.Post("/{companyCode}/apply", recruitmentHandler.ApplyPublicJob)
+		})
 
 		r.Route("/auth", func(r chi.Router) {
 			r.Post("/login", authHandler.Login)
@@ -231,6 +237,26 @@ func NewRouter(
 					r.Get("/my-payslips", payrollHandler.ListMyPayslips)
 					r.Get("/my-payslips/{id}", payrollHandler.GetMyPayslipByID)
 					r.Get("/my-payslips/{id}/pdf-url", payrollHandler.GetMyPayslipDownloadURL)
+				})
+			})
+
+			r.Route("/recruitment", func(r chi.Router) {
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleEmployee))
+					r.Get("/manpower-requests", recruitmentHandler.ListManpowerRequests)
+					r.Post("/manpower-requests", recruitmentHandler.CreateManpowerRequest)
+					r.Patch("/manpower-requests/{id}/review", recruitmentHandler.ReviewManpowerRequest)
+				})
+
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleHC))
+					r.Patch("/manpower-requests/{id}/publish", recruitmentHandler.PublishManpowerRequest)
+					r.Get("/applicants", recruitmentHandler.ListApplicants)
+					r.Get("/applicants/{id}/resume-url", recruitmentHandler.GetApplicantResumeURL)
+					r.Get("/applicants/{id}/offering-letter-url", recruitmentHandler.GetApplicantOfferingLetterURL)
+					r.Patch("/applicants/{id}/stage", recruitmentHandler.UpdateApplicantStage)
+					r.Post("/applicants/{id}/offering-letter", recruitmentHandler.GenerateOfferingLetter)
+					r.Post("/applicants/{id}/convert", recruitmentHandler.ConvertToEmployee)
 				})
 			})
 		})

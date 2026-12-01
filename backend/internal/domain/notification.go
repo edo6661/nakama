@@ -15,6 +15,7 @@ const (
 	NotificationTypeCorrectionReviewed  = "CORRECTION_REVIEWED"
 	NotificationTypePayslipPublished    = "PAYSLIP_PUBLISHED"
 	NotificationTypeManpowerSubmitted   = "MANPOWER_SUBMITTED"
+	NotificationTypeNewApplicant        = "NEW_APPLICANT"
 )
 
 var (

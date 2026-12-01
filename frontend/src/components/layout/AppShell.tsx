@@ -57,6 +57,7 @@ const HC_NAV: ReadonlyArray<AppShellNavItem> = [
   { label: 'Attendance', to: '/attendance', icon: Fingerprint },
   { label: 'Attendance Monitor', to: '/attendance/manage', icon: ClipboardList },
   { label: 'Leave', to: '/leaves', icon: CalendarClock },
+  { label: 'Leave Approvals', to: '/leaves/approvals', icon: CheckSquare },
   { label: 'Payroll', to: '/payroll', icon: Wallet },
   { label: 'Recruitment', to: '/recruitment/pipeline', icon: BriefcaseBusiness },
   { label: 'KPI', to: '/kpi', icon: Target },
@@ -70,7 +71,6 @@ const EMPLOYEE_NAV: ReadonlyArray<AppShellNavItem> = [
   { label: 'Leave', to: '/leaves', icon: CalendarClock },
   { label: 'My Payslips', to: '/my-payslips', icon: ReceiptText },
   { label: 'KPI', to: '/kpi', icon: Target },
-  { label: 'Team Approvals', to: '/leaves/approvals', icon: CheckSquare },
 ]
 
 function getRoleNavItems(user: AuthUser | null): ReadonlyArray<AppShellNavItem> {
@@ -90,7 +90,7 @@ function getRoleNavItems(user: AuthUser | null): ReadonlyArray<AppShellNavItem> 
       if (!user.is_manager) {
         return EMPLOYEE_NAV
       }
-      // managers get attendance monitor after personal attendance
+      // managers get attendance monitor and team leave approvals
       const items: AppShellNavItem[] = []
       for (const item of EMPLOYEE_NAV) {
         items.push(item)
@@ -99,6 +99,13 @@ function getRoleNavItems(user: AuthUser | null): ReadonlyArray<AppShellNavItem> 
             label: 'Attendance Monitor',
             to: '/attendance/manage',
             icon: ClipboardList,
+          })
+        }
+        if (item.to === '/leaves') {
+          items.push({
+            label: 'Team Approvals',
+            to: '/leaves/approvals',
+            icon: CheckSquare,
           })
         }
       }

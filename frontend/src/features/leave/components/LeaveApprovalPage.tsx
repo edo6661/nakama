@@ -1,0 +1,549 @@
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  CheckSquare,
+  ExternalLink,
+  Loader2,
+  RefreshCw,
+  Search,
+  UsersRound,
+  X,
+} from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import { Badge } from '@/components/ui/badge'
+import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import {
+  formatLeaveDateRange,
+  formatLeaveWibDateTime,
+  getCurrentWibYear,
+  getLeaveStatusBadgeVariant,
+} from '@/features/leave/components/leaveUtils'
+import {
+  getLeaveErrorMessage,
+  useAllocateBalancesMutation,
+  useLeaveApprovalsQuery,
+  useOpenLeaveAttachmentMutation,
+  useReviewLeaveMutation,
+} from '@/features/leave/hooks/useLeave'
+import type {
+  LeaveApprovalStatusFilter,
+  LeaveRequest,
+  LeaveReviewDecision,
+} from '@/features/leave/types/leave.types'
+import { cn } from '@/lib/utils'
+
+interface ReviewDialogState {
+  request: LeaveRequest
+  decision: LeaveReviewDecision
+}
+
+export function LeaveApprovalPage() {
+  const { user } = useAuth()
+  const isHC = user?.active_role === 'HC'
+  const currentYear = useMemo(() => getCurrentWibYear(), [])
+
+  const [statusFilter, setStatusFilter] = useState<LeaveApprovalStatusFilter>('PENDING')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [reviewState, setReviewState] = useState<ReviewDialogState | null>(null)
+  const [isAllocateDialogOpen, setIsAllocateDialogOpen] = useState(false)
+  const [allocateYear, setAllocateYear] = useState<number>(currentYear)
+  const [openingAttachmentId, setOpeningAttachmentId] = useState<string | null>(null)
+
+  const allocateYearOptions = useMemo(
+    () => [currentYear - 1, currentYear, currentYear + 1],
+    [currentYear],
+  )
+
+  const approvalsQuery = useLeaveApprovalsQuery(statusFilter)
+  const reviewMutation = useReviewLeaveMutation()
+  const allocateMutation = useAllocateBalancesMutation()
+  const openAttachmentMutation = useOpenLeaveAttachmentMutation()
+
+  const approvals = useMemo(() => approvalsQuery.data ?? [], [approvalsQuery.data])
+
+  const filteredApprovals = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase()
+    if (!query) {
+      return approvals
+    }
+    return approvals.filter((item) => {
+      const name = (item.employee_name ?? '').toLowerCase()
+      const nik = (item.employee_nik ?? '').toLowerCase()
+      const leaveType = (item.leave_type_name ?? '').toLowerCase()
+      const reason = item.reason.toLowerCase()
+      return (
+        name.includes(query) ||
+        nik.includes(query) ||
+        leaveType.includes(query) ||
+        reason.includes(query)
+      )
+    })
+  }, [approvals, searchTerm])
+
+  const handleOpenAttachment = async (requestId: string) => {
+    setOpeningAttachmentId(requestId)
+    try {
+      await openAttachmentMutation.mutateAsync(requestId)
+    } catch {
+      // toast handled by mutation
+    } finally {
+      setOpeningAttachmentId(null)
+    }
+  }
+
+  const handleConfirmReview = async () => {
+    if (!reviewState) {
+      return
+    }
+    try {
+      await reviewMutation.mutateAsync({
+        requestId: reviewState.request.id,
+        payload: { decision: reviewState.decision },
+      })
+      setReviewState(null)
+    } catch {
+      // toast handled by mutation
+    }
+  }
+
+  const handleConfirmAllocate = async () => {
+    try {
+      await allocateMutation.mutateAsync({ period_year: allocateYear })
+      setIsAllocateDialogOpen(false)
+    } catch {
+      // toast handled by mutation
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <Badge variant="secondary">
+              <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
+              Team Approvals
+            </Badge>
+            {isHC ? <Badge variant="success">HC</Badge> : <Badge variant="outline">Direct Manager</Badge>}
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Leave Approval Queue
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isHC
+              ? 'Review company-wide pending leave requests, inspect supporting attachments, and synchronize annual leave quotas.'
+              : 'Review pending leave requests submitted by your direct reports.'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link to="/leaves" className={cn(buttonVariants({ variant: 'outline' }))}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            My Leave
+          </Link>
+
+          {isHC ? (
+            <Button onClick={() => setIsAllocateDialogOpen(true)}>
+              <UsersRound className="h-4 w-4" aria-hidden="true" />
+              Sync {currentYear} Quotas
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div>
+            <CardTitle className="text-base">Pending Leave Requests</CardTitle>
+            <CardDescription>
+              Approving a request deducts effective working days from the employee&apos;s balance
+              transactionally.
+            </CardDescription>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-56">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search employee or type..."
+                aria-label="Search leave approvals"
+                className="pl-8"
+              />
+            </div>
+
+            <div className="w-36">
+              <Select
+                aria-label="Filter approval status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as LeaveApprovalStatusFilter)}
+              >
+                <option value="PENDING">Pending Only</option>
+                <option value="ALL">All Queued</option>
+              </Select>
+            </div>
+
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Refresh approval queue"
+              onClick={() => {
+                void approvalsQuery.refetch()
+              }}
+              disabled={approvalsQuery.isFetching}
+            >
+              <RefreshCw
+                className={cn('h-4 w-4', approvalsQuery.isFetching && 'animate-spin')}
+                aria-hidden="true"
+              />
+            </Button>
+          </div>
+        </CardHeader>
+
+        <CardContent>
+          {approvalsQuery.isLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between gap-4 rounded-md border border-border p-3"
+                >
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-44" />
+                    <Skeleton className="h-3 w-64" />
+                  </div>
+                  <div className="flex gap-2">
+                    <Skeleton className="h-8 w-20" />
+                    <Skeleton className="h-8 w-20" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : approvalsQuery.isError ? (
+            <div className="flex flex-col items-start justify-between gap-4 rounded-md border border-destructive/40 bg-destructive/5 p-4 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3">
+                <AlertCircle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-destructive"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    Unable to load approval queue
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {getLeaveErrorMessage(
+                      approvalsQuery.error,
+                      'Failed to fetch leave requests for approval.',
+                    )}
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  void approvalsQuery.refetch()
+                }}
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Retry
+              </Button>
+            </div>
+          ) : filteredApprovals.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border py-12 text-center">
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <p className="text-sm font-semibold text-foreground">
+                {searchTerm.trim()
+                  ? 'No matching leave requests found'
+                  : 'All caught up — no pending leave approvals'}
+              </p>
+              <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                {searchTerm.trim()
+                  ? 'Try clearing or adjusting your search query.'
+                  : 'When employees submit new leave requests within your scope, they will appear here for review.'}
+              </p>
+            </div>
+          ) : (
+            <Table aria-label="Leave approval queue">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Leave Type</TableHead>
+                  <TableHead>Date Range &amp; Days</TableHead>
+                  <TableHead>Reason</TableHead>
+                  <TableHead>Attachment</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Decision</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredApprovals.map((req) => {
+                  const isOwnRequest = Boolean(user?.employee_id && req.employee_id === user.employee_id)
+                  const isOpeningThis = openingAttachmentId === req.id
+                  const isPending = req.status === 'PENDING'
+
+                  return (
+                    <TableRow key={req.id}>
+                      <TableCell>
+                        <div className="font-medium text-foreground">
+                          {req.employee_name || 'Employee'}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {req.employee_nik ? `NIK ${req.employee_nik} · ` : ''}
+                          {formatLeaveWibDateTime(req.created_at)}
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {req.leave_type_name || 'Leave'}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <div className="text-sm text-foreground">
+                          {formatLeaveDateRange(req.start_date, req.end_date)}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {req.total_days} effective working{' '}
+                          {req.total_days === 1 ? 'day' : 'days'}
+                        </div>
+                      </TableCell>
+                      <TableCell className="max-w-xs">
+                        <p className="line-clamp-2 text-sm text-muted-foreground" title={req.reason}>
+                          {req.reason}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        {req.attachment_url ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={isOpeningThis}
+                            onClick={() => {
+                              void handleOpenAttachment(req.id)
+                            }}
+                          >
+                            {isOpeningThis ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            View Attachment
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={getLeaveStatusBadgeVariant(req.status)}>{req.status}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {!isPending ? (
+                          <span className="text-xs text-muted-foreground">Reviewed</span>
+                        ) : isOwnRequest ? (
+                          <Badge variant="outline" title="Self-approval is disabled by policy">
+                            Own Request
+                          </Badge>
+                        ) : (
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setReviewState({ request: req, decision: 'APPROVED' })
+                              }
+                              disabled={reviewMutation.isPending}
+                            >
+                              <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                              Approve
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setReviewState({ request: req, decision: 'REJECTED' })
+                              }
+                              disabled={reviewMutation.isPending}
+                            >
+                              <X className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
+                              Reject
+                            </Button>
+                          </div>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={reviewState !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReviewState(null)
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {reviewState?.decision === 'APPROVED'
+                ? 'Approve Leave Request'
+                : 'Reject Leave Request'}
+            </DialogTitle>
+            <DialogDescription>
+              {reviewState?.decision === 'APPROVED'
+                ? 'Approving this request will deduct the calculated working days from the employee leave balance.'
+                : 'Rejecting this request will close it without deducting any days from the employee leave balance.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {reviewState ? (
+            <div className="space-y-2 rounded-md border border-border bg-muted/50 p-3 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-foreground">
+                  {reviewState.request.employee_name || 'Employee'}
+                </span>
+                <Badge variant="secondary">
+                  {reviewState.request.total_days} working{' '}
+                  {reviewState.request.total_days === 1 ? 'day' : 'days'}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {reviewState.request.leave_type_name || 'Leave'} ·{' '}
+                {formatLeaveDateRange(reviewState.request.start_date, reviewState.request.end_date)}
+              </p>
+              <p className="text-xs text-foreground">{reviewState.request.reason}</p>
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setReviewState(null)}
+              disabled={reviewMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant={reviewState?.decision === 'REJECTED' ? 'destructive' : 'default'}
+              onClick={() => {
+                void handleConfirmReview()
+              }}
+              disabled={reviewMutation.isPending}
+            >
+              {reviewMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Saving...
+                </>
+              ) : reviewState?.decision === 'APPROVED' ? (
+                'Confirm Approval'
+              ) : (
+                'Confirm Rejection'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAllocateDialogOpen} onOpenChange={setIsAllocateDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Synchronize Annual Leave Quotas</DialogTitle>
+            <DialogDescription>
+              Initialize missing leave balance ledger rows for all active employees based on
+              configured leave types. Existing used balances will not be overwritten.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <label htmlFor="allocate-period-year" className="text-sm font-medium text-foreground">
+              Period Year
+            </label>
+            <Select
+              id="allocate-period-year"
+              value={String(allocateYear)}
+              disabled={allocateMutation.isPending}
+              onChange={(e) => setAllocateYear(Number(e.target.value))}
+            >
+              {allocateYearOptions.map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsAllocateDialogOpen(false)}
+              disabled={allocateMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                void handleConfirmAllocate()
+              }}
+              disabled={allocateMutation.isPending}
+            >
+              {allocateMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Synchronizing...
+                </>
+              ) : (
+                `Allocate ${allocateYear} Quotas`
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

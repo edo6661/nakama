@@ -35,6 +35,8 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { EmployeeDetailPage } from '@/features/employees/components/EmployeeDetailPage'
 import { EmployeesPage } from '@/features/employees/components/EmployeesPage'
 import { MyProfileFacePage } from '@/features/employees/components/MyProfileFacePage'
+import { LeaveApprovalPage } from '@/features/leave/components/LeaveApprovalPage'
+import { LeavePage } from '@/features/leave/components/LeavePage'
 import { MasterDataPage } from '@/features/master-data/components/MasterDataPage'
 import { SuperAdminPage } from '@/features/superadmin/components/SuperAdminPage'
 import { ApiRequestError, apiGet } from '@/lib/api'
@@ -221,6 +223,14 @@ function AttendanceManageGate() {
   return <ForbiddenView activeRole={user?.active_role} />
 }
 
+function LeaveApprovalsGate() {
+  const { user } = useAuth()
+  if (user?.active_role === 'HC' || user?.is_manager === true) {
+    return <LeaveApprovalPage />
+  }
+  return <ForbiddenView activeRole={user?.active_role} />
+}
+
 export function App() {
   return (
     <Routes>
@@ -256,16 +266,7 @@ export function App() {
           <Route element={<ProtectedRoute allowedRoles={['HC', 'KARYAWAN']} />}>
             <Route path="/attendance" element={<AttendancePage />} />
             <Route path="/attendance/manage" element={<AttendanceManageGate />} />
-            <Route
-              path="/leaves"
-              element={
-                <ModulePlaceholderPage
-                  title="Leave Management"
-                  description="Annual leave balances, effective working-day leave requests, and request history."
-                  scopeLabel="Scope 16 — HC / Employee"
-                />
-              }
-            />
+            <Route path="/leaves" element={<LeavePage />} />
             <Route
               path="/my-payslips"
               element={
@@ -286,16 +287,7 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="/leaves/approvals"
-              element={
-                <ModulePlaceholderPage
-                  title="Team Approvals"
-                  description="Review pending leave requests, attendance corrections, and direct report KPIs."
-                  scopeLabel="Scope 14/16/23 — Manager / HC"
-                />
-              }
-            />
+            <Route path="/leaves/approvals" element={<LeaveApprovalsGate />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['HC']} />}>

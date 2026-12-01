@@ -109,6 +109,10 @@ func main() {
 	kpiRepo := postgres.NewKPIRepository(pool)
 	kpiUsecase := usecase.NewKPIUsecase(kpiRepo, employeeRepo, auditService, notificationUsecase)
 
+	dashboardRepo := postgres.NewDashboardRepository(pool)
+	dashboardUsecase := usecase.NewDashboardUsecase(dashboardRepo)
+	reportExportUsecase := usecase.NewReportExportUsecase(dashboardRepo)
+
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)
 	superAdminHandler := handler.NewSuperAdminHandler(companyUsecase)
@@ -121,6 +125,7 @@ func main() {
 	payrollHandler := handler.NewPayrollHandler(payrollUsecase)
 	recruitmentHandler := handler.NewRecruitmentHandler(recruitmentUsecase)
 	kpiHandler := handler.NewKPIHandler(kpiUsecase)
+	dashboardHandler := handler.NewDashboardHandler(dashboardUsecase, reportExportUsecase)
 	router := httpdelivery.NewRouter(
 		cfg,
 		healthHandler,
@@ -135,6 +140,7 @@ func main() {
 		payrollHandler,
 		recruitmentHandler,
 		kpiHandler,
+		dashboardHandler,
 	)
 
 	scheduler := cron.New(cron.WithLocation(jakartaLoc), cron.WithSeconds())

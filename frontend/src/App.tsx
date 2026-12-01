@@ -1,26 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
-import {
-  Activity,
-  AlertCircle,
-  Building2,
-  CheckCircle2,
-  Database,
-  RefreshCw,
-  Server,
-  ShieldCheck,
-} from 'lucide-react'
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { buttonVariants } from '@/components/ui/button'
 import { AttendanceManagementPage } from '@/features/attendance/components/AttendanceManagementPage'
 import { AttendancePage } from '@/features/attendance/components/AttendancePage'
 import { AuditLogsPage } from '@/features/audit-logs/components/AuditLogsPage'
@@ -31,6 +13,7 @@ import {
   ProtectedRoute,
 } from '@/features/auth/components/ProtectedRoute'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { DashboardPage } from '@/features/dashboard/components/DashboardPage'
 import { EmployeeDetailPage } from '@/features/employees/components/EmployeeDetailPage'
 import { EmployeesPage } from '@/features/employees/components/EmployeesPage'
 import { MyProfileFacePage } from '@/features/employees/components/MyProfileFacePage'
@@ -45,134 +28,7 @@ import { ManpowerRequestsPage } from '@/features/recruitment/components/Manpower
 import { PublicCareersPage } from '@/features/recruitment/components/PublicCareersPage'
 import { RecruitmentPipelinePage } from '@/features/recruitment/components/RecruitmentPipelinePage'
 import { SuperAdminPage } from '@/features/superadmin/components/SuperAdminPage'
-import { ApiRequestError, apiGet } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import type { HealthStatus } from '@/types/api'
-
-function DashboardHomePage() {
-  const { user } = useAuth()
-
-  const healthQuery = useQuery({
-    queryKey: ['system', 'health'],
-    queryFn: () => apiGet<HealthStatus>('/health'),
-  })
-
-  const healthData = healthQuery.data?.data ?? null
-  const errorMessage =
-    healthQuery.error instanceof ApiRequestError
-      ? healthQuery.error.message
-      : healthQuery.error instanceof Error
-        ? healthQuery.error.message
-        : 'Unable to reach backend API'
-
-  const activeCompany = user?.companies.find(
-    (company) => company.company_id === user.active_company_id,
-  )
-
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Workspace Dashboard
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Overview of your active session, tenant scope, and Nakama HRIS API connectivity.
-          </p>
-        </div>
-
-        <Button
-          variant="outline"
-          onClick={() => {
-            void healthQuery.refetch()
-          }}
-          disabled={healthQuery.isFetching}
-        >
-          <RefreshCw
-            className={cn('h-4 w-4', healthQuery.isFetching && 'animate-spin')}
-            aria-hidden="true"
-          />
-          Check Health
-        </Button>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Account &amp; Active Role
-            </CardTitle>
-            <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <p className="truncate text-base font-semibold text-foreground">{user?.email}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge variant="default">{user?.active_role}</Badge>
-              {user?.is_manager ? <Badge variant="secondary">Direct Manager</Badge> : null}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Tenant Company
-            </CardTitle>
-            <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <p className="truncate text-base font-semibold text-foreground">
-              {user?.is_super_admin && !user.active_company_id
-                ? 'Global Platform Scope'
-                : activeCompany?.company_name ?? 'No active company'}
-            </p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {user?.is_super_admin && !user.active_company_id
-                ? 'Managing all registered tenant companies'
-                : activeCompany
-                  ? `Company code: ${activeCompany.company_code}`
-                  : 'Select a company to scope requests'}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              API &amp; PostgreSQL
-            </CardTitle>
-            <Server className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            {healthQuery.isLoading ? (
-              <Skeleton className="h-6 w-28" />
-            ) : healthQuery.isError ? (
-              <Badge variant="destructive">
-                <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                {errorMessage}
-              </Badge>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Badge variant="success">
-                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                  {healthData?.status?.toUpperCase() ?? 'OK'}
-                </Badge>
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Database className="h-3 w-3" aria-hidden="true" />
-                  {healthData?.database ?? 'connected'}
-                </span>
-              </div>
-            )}
-            <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-              <Activity className="h-3 w-3" aria-hidden="true" />
-              Timezone: {healthData?.timezone ?? 'Asia/Jakarta'}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
-}
 
 function NotFoundPage() {
   return (
@@ -243,7 +99,8 @@ export function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
-          <Route path="/" element={<DashboardHomePage />} />
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
 
           <Route element={<ProtectedRoute requireSuperAdmin />}>
             <Route path="/superadmin/companies" element={<SuperAdminPage />} />

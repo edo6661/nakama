@@ -27,6 +27,7 @@ func NewRouter(
 	payrollHandler *handler.PayrollHandler,
 	recruitmentHandler *handler.RecruitmentHandler,
 	kpiHandler *handler.KPIHandler,
+	dashboardHandler *handler.DashboardHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -39,7 +40,7 @@ func NewRouter(
 		AllowedOrigins:   cfg.CORSAllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-Requested-With"},
-		ExposedHeaders:   []string{"Link"},
+		ExposedHeaders:   []string{"Link", "Content-Disposition"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
@@ -270,6 +271,25 @@ func NewRouter(
 				r.Put("/kpis/{id}", kpiHandler.UpdateKPI)
 				r.Patch("/kpis/{id}/review", kpiHandler.ReviewKPI)
 				r.Delete("/kpis/{id}", kpiHandler.DeleteKPI)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleAdmin, domain.RoleHC, domain.RoleEmployee))
+				r.Get("/dashboard/summary", dashboardHandler.GetSummary)
+			})
+
+			r.Route("/reports", func(r chi.Router) {
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleAdmin))
+					r.Get("/attendance/export", dashboardHandler.ExportAttendanceReport)
+				})
+
+				r.Group(func(r chi.Router) {
+					// company admins are strictly blocked from payroll report exports
+					r.Use(middleware.ForbidAdminOnPayroll())
+					r.Use(middleware.RequireRoles(domain.RoleHC))
+					r.Get("/payroll/export", dashboardHandler.ExportPayrollReport)
+				})
 			})
 		})
 	})

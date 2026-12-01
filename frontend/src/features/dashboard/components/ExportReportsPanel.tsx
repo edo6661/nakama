@@ -1,0 +1,202 @@
+import { Download, FileSpreadsheet, FileText, Loader2 } from 'lucide-react'
+import { useState } from 'react'
+
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
+import {
+  useExportAttendanceMutation,
+  useExportPayrollMutation,
+} from '@/features/dashboard/hooks/useDashboard'
+import {
+  formatPeriodLabel,
+  getCurrentWibMonthYear,
+  getPayrollStatusLabel,
+  PAYROLL_MONTH_OPTIONS,
+} from '@/features/payroll/components/payrollUtils'
+import { usePayrollPeriodsQuery } from '@/features/payroll/hooks/usePayroll'
+
+export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
+  const initialWib = getCurrentWibMonthYear()
+  const [month, setMonth] = useState<number>(initialWib.month)
+  const [year, setYear] = useState<number>(initialWib.year)
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>('')
+
+  const attendanceExport = useExportAttendanceMutation()
+  const payrollExport = useExportPayrollMutation()
+  const periodsQuery = usePayrollPeriodsQuery(isHC)
+
+  const yearOptions = [
+    initialWib.year - 2,
+    initialWib.year - 1,
+    initialWib.year,
+    initialWib.year + 1,
+  ]
+
+  const periods = periodsQuery.data ?? []
+  const hasSelectedPeriod = periods.some((p) => p.id === selectedPeriodId)
+  const effectivePeriodId = hasSelectedPeriod
+    ? selectedPeriodId
+    : periods.length > 0
+      ? periods[0].id
+      : ''
+
+  const handleAttendanceExport = (format: 'xlsx' | 'pdf') => {
+    attendanceExport.mutate({ month, year, format })
+  }
+
+  const handlePayrollExport = () => {
+    if (!effectivePeriodId) {
+      return
+    }
+    payrollExport.mutate({ periodId: effectivePeriodId })
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Download className="h-4 w-4 text-primary" aria-hidden="true" />
+          Report Exports
+        </CardTitle>
+        <CardDescription>
+          Download formatted Excel spreadsheets or printable PDF operational reports.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className={isHC ? 'grid gap-6 md:grid-cols-2' : 'grid gap-6'}>
+          <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
+            <div>
+              <h4 className="text-sm font-semibold text-foreground">
+                Monthly Attendance Recap
+              </h4>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Export employee clock-in/out logs, status, and notes for any month.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="export-att-month">Month</Label>
+                <Select
+                  id="export-att-month"
+                  value={month}
+                  onChange={(e) => setMonth(Number(e.target.value))}
+                >
+                  {PAYROLL_MONTH_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="export-att-year">Year</Label>
+                <Select
+                  id="export-att-year"
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value))}
+                >
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                disabled={attendanceExport.isPending}
+                onClick={() => handleAttendanceExport('xlsx')}
+              >
+                {attendanceExport.isPending &&
+                attendanceExport.variables?.format === 'xlsx' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                )}
+                Export Excel (.xlsx)
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={attendanceExport.isPending}
+                onClick={() => handleAttendanceExport('pdf')}
+              >
+                {attendanceExport.isPending &&
+                attendanceExport.variables?.format === 'pdf' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                )}
+                Export PDF (.pdf)
+              </Button>
+            </div>
+          </div>
+
+          {isHC ? (
+            <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
+              <div>
+                <h4 className="text-sm font-semibold text-foreground">
+                  Payroll &amp; Tax Recapitulation
+                </h4>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  HC-only export covering salary, alpha deductions, BPJS, PPh 21 TER, and Take-Home Pay.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="export-payroll-period">Payroll Period</Label>
+                <Select
+                  id="export-payroll-period"
+                  value={effectivePeriodId}
+                  disabled={periodsQuery.isLoading || periods.length === 0}
+                  onChange={(e) => setSelectedPeriodId(e.target.value)}
+                >
+                  {periods.length === 0 ? (
+                    <option value="">
+                      {periodsQuery.isLoading
+                        ? 'Loading payroll periods...'
+                        : 'No payroll periods available'}
+                    </option>
+                  ) : (
+                    periods.map((period) => (
+                      <option key={period.id} value={period.id}>
+                        {formatPeriodLabel(period.period_month, period.period_year)} —{' '}
+                        {getPayrollStatusLabel(period.status)}
+                      </option>
+                    ))
+                  )}
+                </Select>
+              </div>
+
+              <div>
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  disabled={!effectivePeriodId || payrollExport.isPending}
+                  onClick={handlePayrollExport}
+                >
+                  {payrollExport.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  Export Payroll Excel (.xlsx)
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

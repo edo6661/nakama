@@ -20,6 +20,7 @@ func NewRouter(
 	superAdminHandler *handler.SuperAdminHandler,
 	masterHandler *handler.MasterHandler,
 	employeeHandler *handler.EmployeeHandler,
+	attendanceHandler *handler.AttendanceHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -154,6 +155,24 @@ func NewRouter(
 				r.Use(middleware.RequireRoles(domain.RoleHC))
 				r.Get("/employees/{id}/salary", employeeHandler.GetSalary)
 				r.Put("/employees/{id}/salary", employeeHandler.UpsertSalary)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleEmployee))
+				r.Post("/attendance/clock-in", attendanceHandler.ClockIn)
+				r.Post("/attendance/clock-out", attendanceHandler.ClockOut)
+				r.Get("/attendance/today", attendanceHandler.GetToday)
+				r.Get("/attendance/my-history", attendanceHandler.ListMyHistory)
+				r.Get("/attendance", attendanceHandler.ListAttendances)
+				r.Post("/attendance/corrections", attendanceHandler.CreateCorrection)
+				r.Get("/attendance/corrections", attendanceHandler.ListCorrections)
+				r.Patch("/attendance/corrections/{id}/review", attendanceHandler.ReviewCorrection)
+				r.Get("/attendance/schedules", attendanceHandler.ListSchedules)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC))
+				r.Put("/attendance/schedules", attendanceHandler.UpsertSchedules)
 			})
 		})
 	})

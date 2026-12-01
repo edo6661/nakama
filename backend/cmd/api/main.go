@@ -80,12 +80,16 @@ func main() {
 	employeeRepo := postgres.NewEmployeeRepository(pool)
 	employeeUsecase := usecase.NewEmployeeUsecase(employeeRepo, storageService, auditService)
 
+	attendanceRepo := postgres.NewAttendanceRepository(pool)
+	attendanceUsecase := usecase.NewAttendanceUsecase(attendanceRepo, employeeRepo, storageService, auditService)
+
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)
 	superAdminHandler := handler.NewSuperAdminHandler(companyUsecase)
 	masterHandler := handler.NewMasterHandler(masterUsecase)
 	employeeHandler := handler.NewEmployeeHandler(employeeUsecase)
-	router := httpdelivery.NewRouter(cfg, healthHandler, authHandler, superAdminHandler, masterHandler, employeeHandler)
+	attendanceHandler := handler.NewAttendanceHandler(attendanceUsecase)
+	router := httpdelivery.NewRouter(cfg, healthHandler, authHandler, superAdminHandler, masterHandler, employeeHandler, attendanceHandler)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.AppPort,

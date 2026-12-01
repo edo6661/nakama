@@ -1,0 +1,4475 @@
+openapi: 3.0.3
+info:
+  title: Nakama HRIS API
+  version: 1.0.0
+  description: |
+    Multi-tenant Human Resource Information System (HRIS) REST API built with Go 4-layer Clean Architecture,
+    PostgreSQL 16, and Cloudflare R2 / MinIO S3-compatible object storage.
+
+    ### Architecture & Conventions
+    - **Uniform Response Envelope:** Every JSON response uses `{ "success": boolean, "message": string, "data": object | array | null, "error": ErrorDetail | null }`.
+    - **Multi-Tenancy (`company_id`):** Tenant-scoped endpoints extract `company_id` from the authenticated JWT (`RequireTenant` middleware) and enforce `WHERE company_id = $1` at the repository layer.
+    - **RBAC Roles:** `SUPER_ADMIN` (platform-wide, `company_id = null`), `ADMIN` (company master data, user roles, audit logs — strictly blocked from all Payroll & Salary endpoints), `HC` (Human Capital: employees, payroll, recruitment, attendance/leave approvals), `KARYAWAN` (employee self-service + direct manager approvals when `reports_to_id` references them).
+    - **Timezone:** All attendance, leave working-day calculations, payroll cutoffs, and the 23:59 WIB Auto-Alpha cron scheduler operate in `Asia/Jakarta` (WIB / UTC+7).
+
+servers:
+  - url: http://localhost:8080
+    description: Local Development & Docker Compose API Server
+
+tags:
+  - name: Health
+    description: Service & database health check
+  - name: Auth
+    description: JWT authentication, token refresh, tenant switching, and session profile
+  - name: SuperAdmin
+    description: Platform-level multi-tenant company & settings management (SUPER_ADMIN only)
+  - name: MasterData
+    description: Company-scoped branches, departments, positions, shifts, holidays, leave types, user roles, and audit logs
+  - name: Employees
+    description: Employee directory, organizational hierarchy, bank/tax (PTKP), salary (HC-only), and biometric face enrollment
+  - name: Attendance
+    description: Geofenced Haversine + Cosine Similarity biometric clock-in/out, work schedules, and attendance corrections
+  - name: Cron
+    description: Daily 23:59 WIB Auto-Alpha background scheduler trigger and execution logs
+  - name: Leaves
+    description: Leave balance ledger, effective working-day calculator, leave submissions, and approval workflow
+  - name: Notifications
+    description: In-app notification feed, Server-Sent Events (SSE) stream, and read tracking
+  - name: Payroll
+    description: Indonesian PPh 21 TER (PP 58/2023) & BPJS payroll lifecycle (HC-only) and employee payslips
+  - name: Recruitment
+    description: Manpower requests, applicant Kanban pipeline, offering letter PDF generation, and auto-onboarding
+  - name: PublicCareers
+    description: Unauthenticated public company job board and candidate application submission
+  - name: KPI
+    description: Quarterly KPI target setting (100% weight constraint), realization updates, and manager scoring
+  - name: DashboardAndReports
+    description: Role-based analytics dashboard summary and Excel (.xlsx) / PDF report exports
+
+paths:
+  /api/v1/health:
+    get:
+      tags: [Health]
+      summary: Health check
+      description: Checks API availability and PostgreSQL connectivity.
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessHealth'
+        '503':
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  # ===========================================================================
+  # PublicCareers
+  # ===========================================================================
+  /api/v1/public/careers/{companyCode}:
+    get:
+      tags: [PublicCareers]
+      summary: List published job vacancies for a company
+      parameters:
+        - name: companyCode
+          in: path
+          required: true
+          schema:
+            type: string
+            example: NAKAMA
+      responses:
+        '200':
+          description: Company profile and published open vacancies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPublicCareers'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/public/careers/{companyCode}/apply:
+    post:
+      tags: [PublicCareers]
+      summary: Submit public job application with CV/Resume
+      parameters:
+        - name: companyCode
+          in: path
+          required: true
+          schema:
+            type: string
+            example: NAKAMA
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [manpower_request_id, full_name, email, phone, resume]
+              properties:
+                manpower_request_id:
+                  type: string
+                  format: uuid
+                full_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                notes:
+                  type: string
+                resume:
+                  type: string
+                  format: binary
+                  description: Resume/CV file (PDF or DOCX, max 5MB). Alias field `cv` is also accepted.
+      responses:
+        '201':
+          description: Application submitted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessApplicant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ===========================================================================
+  # Auth
+  # ===========================================================================
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate user and issue JWT token pair
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: hc@nakamatech.id
+                password:
+                  type: string
+                  format: password
+                  example: Password123!
+                company_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAuthTokenPair'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token using a valid refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '200':
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAuthTokenPair'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke refresh token
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+
+  /api/v1/auth/switch-company:
+    post:
+      tags: [Auth]
+      summary: Switch active company tenant context
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_id]
+              properties:
+                company_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Company switched successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAuthTokenPair'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current authenticated user profile and company memberships
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAuthUserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ===========================================================================
+  # SuperAdmin
+  # ===========================================================================
+  /api/v1/superadmin/companies:
+    get:
+      tags: [SuperAdmin]
+      summary: List all tenant companies (SUPER_ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        '200':
+          description: Companies fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [SuperAdmin]
+      summary: Create tenant company with settings and initial Admin account (SUPER_ADMIN only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCompanyRequest'
+      responses:
+        '201':
+          description: Company created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/superadmin/companies/{id}:
+    get:
+      tags: [SuperAdmin]
+      summary: Get tenant company detail and settings (SUPER_ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Company fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [SuperAdmin]
+      summary: Update tenant company and settings (SUPER_ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCompanyRequest'
+      responses:
+        '200':
+          description: Company updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [SuperAdmin]
+      summary: Hard-delete tenant company and cascade all tenant data (SUPER_ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Company deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ===========================================================================
+  # MasterData
+  # ===========================================================================
+  /api/v1/master/branches:
+    get:
+      tags: [MasterData]
+      summary: List company office branches (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Branches fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessBranchList'
+    post:
+      tags: [MasterData]
+      summary: Create office branch with geofence coordinates (ADMIN only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchRequest'
+      responses:
+        '201':
+          description: Branch created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessBranch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/master/branches/{id}:
+    put:
+      tags: [MasterData]
+      summary: Update office branch (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchRequest'
+      responses:
+        '200':
+          description: Branch updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessBranch'
+    delete:
+      tags: [MasterData]
+      summary: Delete office branch (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Branch deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/master/departments:
+    get:
+      tags: [MasterData]
+      summary: List company departments (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Departments fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDepartmentList'
+    post:
+      tags: [MasterData]
+      summary: Create department (ADMIN only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Department created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDepartment'
+
+  /api/v1/master/departments/{id}:
+    put:
+      tags: [MasterData]
+      summary: Update department (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: Department updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDepartment'
+    delete:
+      tags: [MasterData]
+      summary: Delete department (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Department deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+
+  /api/v1/master/positions:
+    get:
+      tags: [MasterData]
+      summary: List job positions (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: department_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Positions fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPositionList'
+    post:
+      tags: [MasterData]
+      summary: Create job position (ADMIN only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [department_id, name]
+              properties:
+                department_id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Position created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPosition'
+
+  /api/v1/master/positions/{id}:
+    put:
+      tags: [MasterData]
+      summary: Update job position (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [department_id, name]
+              properties:
+                department_id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+      responses:
+        '200':
+          description: Position updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPosition'
+    delete:
+      tags: [MasterData]
+      summary: Delete job position (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Position deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+
+  /api/v1/master/shifts:
+    get:
+      tags: [MasterData]
+      summary: List work shifts (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Shifts fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessShiftList'
+    post:
+      tags: [MasterData]
+      summary: Create work shift (ADMIN only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShiftRequest'
+      responses:
+        '201':
+          description: Shift created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessShift'
+
+  /api/v1/master/shifts/{id}:
+    put:
+      tags: [MasterData]
+      summary: Update work shift (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShiftRequest'
+      responses:
+        '200':
+          description: Shift updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessShift'
+    delete:
+      tags: [MasterData]
+      summary: Delete work shift (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Shift deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+
+  /api/v1/master/holidays:
+    get:
+      tags: [MasterData]
+      summary: List company and national holidays (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: year
+          in: query
+          schema:
+            type: integer
+            minimum: 1900
+            maximum: 2100
+      responses:
+        '200':
+          description: Holidays fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessHolidayList'
+    post:
+      tags: [MasterData]
+      summary: Create holiday (ADMIN only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayRequest'
+      responses:
+        '201':
+          description: Holiday created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessHoliday'
+
+  /api/v1/master/holidays/{id}:
+    put:
+      tags: [MasterData]
+      summary: Update holiday (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayRequest'
+      responses:
+        '200':
+          description: Holiday updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessHoliday'
+    delete:
+      tags: [MasterData]
+      summary: Delete holiday (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Holiday deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+
+  /api/v1/master/leave-types:
+    get:
+      tags: [MasterData]
+      summary: List leave types (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Leave types fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessLeaveTypeList'
+    post:
+      tags: [MasterData]
+      summary: Create leave type (ADMIN only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveTypeRequest'
+      responses:
+        '201':
+          description: Leave type created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessLeaveType'
+
+  /api/v1/master/leave-types/{id}:
+    put:
+      tags: [MasterData]
+      summary: Update leave type (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveTypeRequest'
+      responses:
+        '200':
+          description: Leave type updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessLeaveType'
+    delete:
+      tags: [MasterData]
+      summary: Delete leave type (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Leave type deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+
+  /api/v1/admin/users:
+    get:
+      tags: [MasterData]
+      summary: List users assigned to the active company (ADMIN only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Company users fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyUserList'
+    post:
+      tags: [MasterData]
+      summary: Assign existing or new user account to the active company with a role (ADMIN only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  description: Required when creating a brand new user account.
+                role:
+                  type: string
+                  enum: [ADMIN, HC, KARYAWAN]
+      responses:
+        '201':
+          description: User role assigned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyUser'
+
+  /api/v1/admin/users/{userId}/role:
+    put:
+      tags: [MasterData]
+      summary: Update user role within active company (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [ADMIN, HC, KARYAWAN]
+      responses:
+        '200':
+          description: User role updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyUser'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/admin/users/{userId}:
+    delete:
+      tags: [MasterData]
+      summary: Remove user membership from active company (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User removed from company successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+
+  /api/v1/admin/audit-logs:
+    get:
+      tags: [MasterData]
+      summary: Query company-scoped audit logs (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: entity
+          in: query
+          schema:
+            type: string
+        - name: entity_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: user_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          description: RFC3339 or YYYY-MM-DD
+          schema:
+            type: string
+        - name: to
+          in: query
+          description: RFC3339 or YYYY-MM-DD
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Audit logs fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAuditLogList'
+
+  # ===========================================================================
+  # Employees
+  # ===========================================================================
+  /api/v1/employees/me:
+    get:
+      tags: [Employees]
+      summary: Get current authenticated user's employee profile (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Employee profile fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/me/face-enrollment:
+    post:
+      tags: [Employees]
+      summary: Enroll own master face biometric embedding and photo (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FaceEnrollmentMultipart'
+      responses:
+        '200':
+          description: Face biometric enrolled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessFaceEnrollment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+
+  /api/v1/employees/direct-reports:
+    get:
+      tags: [Employees]
+      summary: List employees who directly report to the authenticated employee (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Direct reports fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeListItems'
+
+  /api/v1/employees:
+    get:
+      tags: [Employees]
+      summary: List company employees with filtering and pagination (HC, ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: department_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [ACTIVE, INACTIVE, RESIGNED, TERMINATED]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Employees fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeListResult'
+    post:
+      tags: [Employees]
+      summary: Create employee profile and linked account if needed (HC only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmployeeRequest'
+      responses:
+        '201':
+          description: Employee created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/employees/{id}:
+    get:
+      tags: [Employees]
+      summary: Get employee detail (HC, ADMIN — salary field is included for HC and omitted for ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Employee fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Employees]
+      summary: Update employee profile and reporting line (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEmployeeRequest'
+      responses:
+        '200':
+          description: Employee updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeDetail'
+    delete:
+      tags: [Employees]
+      summary: Hard-delete employee profile (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Employee deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+
+  /api/v1/employees/{id}/bank-tax:
+    put:
+      tags: [Employees]
+      summary: Upsert employee bank account, NPWP, PTKP status, and BPJS numbers (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertBankTaxRequest'
+      responses:
+        '200':
+          description: Employee bank and tax details updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeBankTax'
+
+  /api/v1/employees/{id}/face-enrollment:
+    post:
+      tags: [Employees]
+      summary: Enroll master face biometric for a specific employee (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FaceEnrollmentMultipart'
+      responses:
+        '200':
+          description: Employee face biometric enrolled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessFaceEnrollment'
+
+  /api/v1/employees/{id}/salary:
+    get:
+      tags: [Employees]
+      summary: Get employee salary configuration (HC only — strictly forbidden for ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Employee salary fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeSalary'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Employees]
+      summary: Upsert employee salary configuration (HC only — strictly forbidden for ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [basic_salary]
+              properties:
+                basic_salary:
+                  type: number
+                  example: 10000000
+                fixed_allowance:
+                  type: number
+                  default: 0
+                  example: 2500000
+      responses:
+        '200':
+          description: Employee salary updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeSalary'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ===========================================================================
+  # Attendance
+  # ===========================================================================
+  /api/v1/attendance/clock-in:
+    post:
+      tags: [Attendance]
+      summary: Clock in with GPS geofence (Haversine) and face biometric Cosine Similarity verification (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClockAttendanceMultipart'
+      responses:
+        '201':
+          description: Clock-in recorded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAttendance'
+        '400':
+          description: Validation error, OUT_OF_GEOFENCE, FACE_MISMATCH, FACE_NOT_ENROLLED, or DAY_OFF_SCHEDULED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/attendance/clock-out:
+    post:
+      tags: [Attendance]
+      summary: Clock out with GPS geofence and face biometric verification (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClockAttendanceMultipart'
+      responses:
+        '200':
+          description: Clock-out recorded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAttendance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/attendance/today:
+    get:
+      tags: [Attendance]
+      summary: Get today's attendance status, branch geofence, active shift, and biometric threshold (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Today attendance fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessTodayAttendance'
+
+  /api/v1/attendance/my-history:
+    get:
+      tags: [Attendance]
+      summary: List current employee's attendance history (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PRESENT, LATE, ALPHA, LEAVE, SICK]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Attendance history fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAttendanceList'
+
+  /api/v1/attendance:
+    get:
+      tags: [Attendance]
+      summary: List company or team attendance logs (HC sees all, Direct Manager sees direct reports)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: employee_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PRESENT, LATE, ALPHA, LEAVE, SICK]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Attendances fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAttendanceList'
+
+  /api/v1/attendance/corrections:
+    get:
+      tags: [Attendance]
+      summary: List attendance corrections (HC, KARYAWAN / Direct Manager)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: employee_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, APPROVED, REJECTED]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Attendance corrections fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCorrectionList'
+    post:
+      tags: [Attendance]
+      summary: Submit attendance time correction request (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attendance_id, proposed_clock_in, proposed_clock_out, reason]
+              properties:
+                attendance_id:
+                  type: string
+                  format: uuid
+                proposed_clock_in:
+                  type: string
+                  format: date-time
+                proposed_clock_out:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+      responses:
+        '201':
+          description: Attendance correction submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAttendanceCorrection'
+
+  /api/v1/attendance/corrections/{id}/review:
+    patch:
+      tags: [Attendance]
+      summary: Approve or reject an attendance correction (Direct Manager or HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [APPROVED, REJECTED]
+      responses:
+        '200':
+          description: Attendance correction reviewed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAttendanceCorrection'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/attendance/schedules:
+    get:
+      tags: [Attendance]
+      summary: List employee shift overrides and day-off schedules (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: employee_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Schedules fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessScheduleList'
+    put:
+      tags: [Attendance]
+      summary: Batch upsert employee shift & day-off schedules (HC only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [employee_id, shift_id, schedule_date, is_day_off]
+                    properties:
+                      employee_id:
+                        type: string
+                        format: uuid
+                      shift_id:
+                        type: string
+                        format: uuid
+                      schedule_date:
+                        type: string
+                        format: date
+                      is_day_off:
+                        type: boolean
+      responses:
+        '200':
+          description: Schedules updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessScheduleList'
+
+  # ===========================================================================
+  # Cron
+  # ===========================================================================
+  /api/v1/attendance/cron/run-alpha:
+    post:
+      tags: [Cron]
+      summary: Manually trigger Daily Auto-Alpha evaluation for active company (HC only)
+      description: Evaluates active employees missing clock-in, approved leave, holiday, or day-off for the target WIB date (defaults to today WIB).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          description: Optional target date (YYYY-MM-DD in Asia/Jakarta). Can also be sent in JSON body.
+          schema:
+            type: string
+            format: date
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date:
+                  type: string
+                  format: date
+                  example: '2026-12-01'
+      responses:
+        '200':
+          description: Daily auto-alpha evaluation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCronLog'
+
+  /api/v1/attendance/cron/logs:
+    get:
+      tags: [Cron]
+      summary: List Auto-Alpha cron execution logs (HC, ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+      responses:
+        '200':
+          description: Cron execution logs fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCronLogList'
+
+  # ===========================================================================
+  # Leaves
+  # ===========================================================================
+  /api/v1/leaves/balances/me:
+    get:
+      tags: [Leaves]
+      summary: Get current employee's leave balances for a year (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: period_year
+          in: query
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+      responses:
+        '200':
+          description: Leave balances fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessLeaveBalanceList'
+
+  /api/v1/leaves/balances/allocate:
+    post:
+      tags: [Leaves]
+      summary: Allocate annual leave balances for all active employees in the company (HC only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                period_year:
+                  type: integer
+                  nullable: true
+      responses:
+        '200':
+          description: Leave balances allocated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAllocateBalances'
+
+  /api/v1/leaves/calculate-days:
+    get:
+      tags: [Leaves]
+      summary: Preview effective working days excluding weekends and company holidays (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Effective working days calculated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessWorkingDaysPreview'
+
+  /api/v1/leaves/requests:
+    post:
+      tags: [Leaves]
+      summary: Submit a leave or sick request (supports JSON or multipart/form-data with attachment) (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [leave_type_id, start_date, end_date, reason]
+              properties:
+                leave_type_id:
+                  type: string
+                  format: uuid
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type: string
+                  format: date
+                reason:
+                  type: string
+          multipart/form-data:
+            schema:
+              type: object
+              required: [leave_type_id, start_date, end_date, reason]
+              properties:
+                leave_type_id:
+                  type: string
+                  format: uuid
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type: string
+                  format: date
+                reason:
+                  type: string
+                attachment:
+                  type: string
+                  format: binary
+                  description: Optional medical/supporting attachment (max 5MB)
+      responses:
+        '201':
+          description: Leave request submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessLeaveRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/leaves/requests/me:
+    get:
+      tags: [Leaves]
+      summary: List current employee's leave requests (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: year
+          in: query
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+      responses:
+        '200':
+          description: Leave requests fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessLeaveRequestList'
+
+  /api/v1/leaves/requests/{id}/attachment-url:
+    get:
+      tags: [Leaves]
+      summary: Generate presigned R2 URL for leave attachment (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Leave attachment URL generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPresignedURL'
+
+  /api/v1/leaves/requests/{id}:
+    delete:
+      tags: [Leaves]
+      summary: Cancel a pending leave request owned by current employee (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Leave request cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessLeaveRequest'
+
+  /api/v1/leaves/approvals:
+    get:
+      tags: [Leaves]
+      summary: List pending/team leave requests for approval queue (Direct Manager or HC)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Leave approval queue fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessLeaveRequestList'
+
+  /api/v1/leaves/requests/{id}/review:
+    patch:
+      tags: [Leaves]
+      summary: Approve or reject a leave request with atomic balance deduction (Direct Manager or HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [APPROVED, REJECTED]
+      responses:
+        '200':
+          description: Leave request reviewed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessLeaveRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ===========================================================================
+  # Notifications
+  # ===========================================================================
+  /api/v1/notifications:
+    get:
+      tags: [Notifications]
+      summary: List current user's notifications and unread count (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        '200':
+          description: Notifications fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessNotificationList'
+
+  /api/v1/notifications/stream:
+    get:
+      tags: [Notifications]
+      summary: Real-time Server-Sent Events (SSE) stream for incoming notifications (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: "SSE event stream (event: notification with JSON Notification payload and 25s ping heartbeats)"
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /api/v1/notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark a single notification as read (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Notification marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessNotification'
+
+  /api/v1/notifications/read-all:
+    patch:
+      tags: [Notifications]
+      summary: Mark all notifications as read for current user (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All notifications marked as read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      updated_count:
+                        type: integer
+                        format: int64
+                  error:
+                    $ref: '#/components/schemas/NullableErrorDetail'
+
+  # ===========================================================================
+  # Payroll
+  # ===========================================================================
+  /api/v1/payroll/periods:
+    get:
+      tags: [Payroll]
+      summary: List company payroll periods (HC only — ADMIN strictly blocked)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Payroll periods fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPayrollPeriodList'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Payroll]
+      summary: Create a new DRAFT payroll period (HC only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period_month, period_year]
+              properties:
+                period_month:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                period_year:
+                  type: integer
+                  minimum: 2000
+                  maximum: 2100
+      responses:
+        '201':
+          description: Payroll period created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPayrollPeriod'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/payroll/periods/{id}:
+    get:
+      tags: [Payroll]
+      summary: Get payroll period detail with all employee payslips (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Payroll period detail fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPayrollPeriodDetail'
+    delete:
+      tags: [Payroll]
+      summary: Delete a DRAFT/CALCULATED/REVIEWED payroll period before finalization (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Payroll period deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiMessageSuccess'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/payroll/periods/{id}/calculate:
+    post:
+      tags: [Payroll]
+      summary: Run PPh 21 TER (PP 58/2023), BPJS cap, and Alpha deduction calculation for all active employees (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Payroll period calculated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPayrollPeriodDetail'
+
+  /api/v1/payroll/periods/{id}/review:
+    post:
+      tags: [Payroll]
+      summary: Transition payroll period from CALCULATED to REVIEWED_BY_HC (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Payroll period marked as reviewed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPayrollPeriod'
+
+  /api/v1/payroll/periods/{id}/finalize:
+    post:
+      tags: [Payroll]
+      summary: Finalize payroll period, lock snapshots, generate payslip PDFs to R2, and notify employees (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Payroll period finalized and payslip PDFs published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPayrollPeriod'
+
+  /api/v1/payroll/periods/{id}/payslips/{payslipId}/pdf-url:
+    get:
+      tags: [Payroll]
+      summary: Generate presigned R2 URL for a finalized employee payslip PDF (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: payslipId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Payslip PDF download URL generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPresignedURL'
+
+  /api/v1/payroll/my-payslips:
+    get:
+      tags: [Payroll]
+      summary: List finalized payslips owned by the authenticated employee (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: My payslips fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPayslipDetailList'
+
+  /api/v1/payroll/my-payslips/{id}:
+    get:
+      tags: [Payroll]
+      summary: Get single finalized payslip detail owned by the authenticated employee (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: My payslip fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPayslipDetail'
+
+  /api/v1/payroll/my-payslips/{id}/pdf-url:
+    get:
+      tags: [Payroll]
+      summary: Generate presigned R2 URL for current employee's own finalized payslip PDF (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: My payslip PDF download URL generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPresignedURL'
+
+  # ===========================================================================
+  # Recruitment
+  # ===========================================================================
+  /api/v1/recruitment/manpower-requests:
+    get:
+      tags: [Recruitment]
+      summary: List manpower requests (HC sees all, KARYAWAN sees own and direct reports)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, APPROVED, REJECTED]
+      responses:
+        '200':
+          description: Manpower requests fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessManpowerRequestList'
+    post:
+      tags: [Recruitment]
+      summary: Submit a new manpower request (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [position_id, reason]
+              properties:
+                position_id:
+                  type: string
+                  format: uuid
+                headcount:
+                  type: integer
+                  default: 1
+                  minimum: 1
+                reason:
+                  type: string
+                job_title:
+                  type: string
+                  nullable: true
+                job_description:
+                  type: string
+                  nullable: true
+      responses:
+        '201':
+          description: Manpower request submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessManpowerRequest'
+
+  /api/v1/recruitment/manpower-requests/{id}/review:
+    patch:
+      tags: [Recruitment]
+      summary: Approve or reject a manpower request according to company manpower_approval_policy (HC or Direct Manager)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [APPROVED, REJECTED]
+      responses:
+        '200':
+          description: Manpower request reviewed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessManpowerRequest'
+
+  /api/v1/recruitment/manpower-requests/{id}/publish:
+    patch:
+      tags: [Recruitment]
+      summary: Publish or unpublish an approved manpower request to the Public Careers portal (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_published]
+              properties:
+                is_published:
+                  type: boolean
+                job_title:
+                  type: string
+                  nullable: true
+                job_description:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Manpower request publication updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessManpowerRequest'
+
+  /api/v1/recruitment/applicants:
+    get:
+      tags: [Recruitment]
+      summary: List recruitment applicants across pipeline stages (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: manpower_request_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: stage
+          in: query
+          schema:
+            type: string
+            enum: [APPLIED, SCREENING, INTERVIEW, OFFERING, HIRED, REJECTED]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Applicants fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessApplicantList'
+
+  /api/v1/recruitment/applicants/{id}/resume-url:
+    get:
+      tags: [Recruitment]
+      summary: Generate presigned R2 URL for applicant's uploaded CV/Resume (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Applicant resume URL generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPresignedURL'
+
+  /api/v1/recruitment/applicants/{id}/offering-letter-url:
+    get:
+      tags: [Recruitment]
+      summary: Generate presigned R2 URL for applicant's offering letter PDF (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Offering letter URL generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPresignedURL'
+
+  /api/v1/recruitment/applicants/{id}/stage:
+    patch:
+      tags: [Recruitment]
+      summary: Move applicant to a recruitment pipeline stage (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stage]
+              properties:
+                stage:
+                  type: string
+                  enum: [APPLIED, SCREENING, INTERVIEW, OFFERING, HIRED, REJECTED]
+                notes:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Applicant stage updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessApplicant'
+
+  /api/v1/recruitment/applicants/{id}/offering-letter:
+    post:
+      tags: [Recruitment]
+      summary: Generate offering letter PDF, store in R2, and advance candidate to OFFERING (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [position_title, start_date, basic_salary, confirmation_deadline]
+              properties:
+                position_title:
+                  type: string
+                start_date:
+                  type: string
+                  format: date
+                basic_salary:
+                  type: number
+                fixed_allowance:
+                  type: number
+                  default: 0
+                confirmation_deadline:
+                  type: string
+                  format: date
+                notes:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Offering letter generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessGenerateOfferingResult'
+
+  /api/v1/recruitment/applicants/{id}/convert:
+    post:
+      tags: [Recruitment]
+      summary: Atomically convert HIRED applicant into active employee, user account, salary config, and leave balances (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConvertToEmployeeRequest'
+      responses:
+        '201':
+          description: Applicant converted to active employee
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessConvertToEmployeeResult'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ===========================================================================
+  # KPI
+  # ===========================================================================
+  /api/v1/kpis/me:
+    get:
+      tags: [KPI]
+      summary: Get current employee's quarterly KPI targets and weighted score summary (HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: quarter
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 4
+        - name: year
+          in: query
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+      responses:
+        '200':
+          description: My KPIs fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessKPISummary'
+
+  /api/v1/kpis/team:
+    get:
+      tags: [KPI]
+      summary: Get quarterly KPI targets and weighted score summary for a direct report or employee (Direct Manager or HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: employee_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: quarter
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 4
+        - name: year
+          in: query
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+      responses:
+        '200':
+          description: Team KPIs fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessKPISummary'
+
+  /api/v1/kpis:
+    post:
+      tags: [KPI]
+      summary: Create a quarterly KPI target enforcing <= 100% total weight per quarter (Direct Manager or HC)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employee_id, quarter, year, title, weight_percentage, target_metric]
+              properties:
+                employee_id:
+                  type: string
+                  format: uuid
+                quarter:
+                  type: integer
+                  minimum: 1
+                  maximum: 4
+                year:
+                  type: integer
+                  minimum: 2000
+                  maximum: 2100
+                title:
+                  type: string
+                weight_percentage:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                target_metric:
+                  type: string
+      responses:
+        '201':
+          description: KPI target created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessKPI'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/kpis/{id}:
+    put:
+      tags: [KPI]
+      summary: Update a KPI target and weight percentage (Direct Manager or HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, weight_percentage, target_metric]
+              properties:
+                title:
+                  type: string
+                weight_percentage:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                target_metric:
+                  type: string
+      responses:
+        '200':
+          description: KPI target updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessKPI'
+    delete:
+      tags: [KPI]
+      summary: Delete a KPI target (Direct Manager or HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: KPI target deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmptyObject'
+
+  /api/v1/kpis/{id}/actual:
+    patch:
+      tags: [KPI]
+      summary: Update KPI actual realization metric (KPI owner only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [actual_metric]
+              properties:
+                actual_metric:
+                  type: string
+      responses:
+        '200':
+          description: KPI realization updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessKPI'
+
+  /api/v1/kpis/{id}/review:
+    patch:
+      tags: [KPI]
+      summary: Score and provide manager feedback on an employee's KPI (Direct Manager or HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [score]
+              properties:
+                score:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                feedback:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: KPI reviewed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessKPI'
+
+  # ===========================================================================
+  # DashboardAndReports
+  # ===========================================================================
+  /api/v1/dashboard/summary:
+    get:
+      tags: [DashboardAndReports]
+      summary: Get role-scoped dashboard KPIs and chart series (ADMIN, HC, KARYAWAN)
+      description: Returns role-specific analytics; `payroll_trend` is populated exclusively for `HC`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+            minimum: 1
+            maximum: 90
+      responses:
+        '200':
+          description: Dashboard summary fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDashboardSummary'
+
+  /api/v1/reports/attendance/export:
+    get:
+      tags: [DashboardAndReports]
+      summary: Export monthly attendance report as Excel (.xlsx) or PDF (HC, ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: year
+          in: query
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [xlsx, pdf]
+            default: xlsx
+      responses:
+        '200':
+          description: Binary Excel or PDF attendance report download
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                example: attachment; filename="attendance-report-2026-12.xlsx"
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/reports/payroll/export:
+    get:
+      tags: [DashboardAndReports]
+      summary: Export payroll period summary report as Excel (.xlsx) or PDF (HC only — ADMIN strictly blocked)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: period_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [xlsx, pdf]
+            default: xlsx
+      responses:
+        '200':
+          description: Binary Excel or PDF payroll report download
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                example: attachment; filename="payroll-report-2026-11.xlsx"
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# =============================================================================
+# Reusable Components
+# =============================================================================
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    UUIDIdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Validation error or malformed request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unauthorized:
+      description: Missing, invalid, or expired access token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Forbidden:
+      description: Insufficient role privilege, missing tenant context, or forbidden payroll access
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Conflict:
+      description: State conflict or unique constraint violation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    StorageUnavailable:
+      description: R2/MinIO object storage service is unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+  schemas:
+    # --- Uniform Envelope ---
+    ErrorDetail:
+      type: object
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        details:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+
+    NullableErrorDetail:
+      nullable: true
+      allOf:
+        - $ref: '#/components/schemas/ErrorDetail'
+
+    ApiError:
+      type: object
+      required: [success, message, data, error]
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Validation failed
+        data:
+          nullable: true
+          example: null
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+
+    ApiMessageSuccess:
+      type: object
+      required: [success, message, data, error]
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          nullable: true
+          example: null
+        error:
+          $ref: '#/components/schemas/NullableErrorDetail'
+
+    ApiSuccessEmptyObject:
+      type: object
+      required: [success, message, data, error]
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          type: object
+        error:
+          $ref: '#/components/schemas/NullableErrorDetail'
+
+    PresignedURL:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        expires_in:
+          type: integer
+          format: int64
+
+    ApiSuccessPresignedURL:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PresignedURL'
+        error:
+          $ref: '#/components/schemas/NullableErrorDetail'
+
+    # --- Health ---
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        database:
+          type: string
+          example: connected
+        timezone:
+          type: string
+          example: Asia/Jakarta
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiSuccessHealth:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/HealthStatus'
+        error:
+          $ref: '#/components/schemas/NullableErrorDetail'
+
+    # --- Auth ---
+    CompanySummary:
+      type: object
+      properties:
+        company_id:
+          type: string
+          format: uuid
+        company_name:
+          type: string
+        company_code:
+          type: string
+        role:
+          type: string
+          enum: [ADMIN, HC, KARYAWAN]
+
+    AuthUserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        is_super_admin:
+          type: boolean
+        active_company_id:
+          type: string
+          format: uuid
+          nullable: true
+        active_role:
+          type: string
+          enum: [SUPER_ADMIN, ADMIN, HC, KARYAWAN]
+        companies:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompanySummary'
+
+    AuthTokenPair:
+      type: object
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        expires_in:
+          type: integer
+          format: int64
+        user:
+          $ref: '#/components/schemas/AuthUserProfile'
+
+    ApiSuccessAuthTokenPair:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/AuthTokenPair'
+        error:
+          $ref: '#/components/schemas/NullableErrorDetail'
+
+    ApiSuccessAuthUserProfile:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/AuthUserProfile'
+        error:
+          $ref: '#/components/schemas/NullableErrorDetail'
+
+    # --- SuperAdmin / Companies ---
+    CompanySettings:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        work_days_per_week:
+          type: integer
+          enum: [5, 6]
+        face_similarity_threshold:
+          type: number
+          format: double
+          example: 0.80
+        payroll_cutoff_day:
+          type: integer
+          example: 25
+        manpower_approval_policy:
+          type: string
+          enum: [DIRECT_MANAGER, HC_DEPARTMENT]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CompanyDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+        logo_url:
+          type: string
+          nullable: true
+        user_count:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        settings:
+          $ref: '#/components/schemas/CompanySettings'
+
+    CreateCompanyRequest:
+      type: object
+      required: [name, code, admin_email, admin_password]
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        logo_url:
+          type: string
+          nullable: true
+        admin_email:
+          type: string
+          format: email
+        admin_password:
+          type: string
+          format: password
+        work_days_per_week:
+          type: integer
+          enum: [5, 6]
+        face_similarity_threshold:
+          type: number
+        payroll_cutoff_day:
+          type: integer
+        manpower_approval_policy:
+          type: string
+          enum: [DIRECT_MANAGER, HC_DEPARTMENT]
+
+    UpdateCompanyRequest:
+      type: object
+      required: [name, code]
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        logo_url:
+          type: string
+          nullable: true
+        work_days_per_week:
+          type: integer
+          enum: [5, 6]
+        face_similarity_threshold:
+          type: number
+        payroll_cutoff_day:
+          type: integer
+        manpower_approval_policy:
+          type: string
+          enum: [DIRECT_MANAGER, HC_DEPARTMENT]
+
+    ApiSuccessCompanyDetail:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CompanyDetail'
+        error:
+          $ref: '#/components/schemas/NullableErrorDetail'
+
+    ApiSuccessCompanyList:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/CompanyDetail'
+            total:
+              type: integer
+              format: int64
+            limit:
+              type: integer
+            offset:
+              type: integer
+        error:
+          $ref: '#/components/schemas/NullableErrorDetail'
+
+    # --- MasterData ---
+    Branch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        address:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        radius_meters:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+
+    BranchRequest:
+      type: object
+      required: [name, latitude, longitude]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+        longitude:
+          type: number
+        radius_meters:
+          type: integer
+          default: 50
+          minimum: 10
+
+    Department:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Position:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        department_id:
+          type: string
+          format: uuid
+        department_name:
+          type: string
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Shift:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        start_time:
+          type: string
+          example: '09:00:00'
+        end_time:
+          type: string
+          example: '18:00:00'
+        late_tolerance_minutes:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+
+    ShiftRequest:
+      type: object
+      required: [name, start_time, end_time]
+      properties:
+        name:
+          type: string
+        start_time:
+          type: string
+          example: '09:00'
+        end_time:
+          type: string
+          example: '18:00'
+        late_tolerance_minutes:
+          type: integer
+          default: 15
+
+    Holiday:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        holiday_date:
+          type: string
+          format: date
+        name:
+          type: string
+        is_national:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    HolidayRequest:
+      type: object
+      required: [holiday_date, name]
+      properties:
+        holiday_date:
+          type: string
+          format: date
+        name:
+          type: string
+        is_national:
+          type: boolean
+          default: true
+
+    LeaveType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        default_quota:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+
+    LeaveTypeRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        default_quota:
+          type: integer
+          default: 12
+
+    CompanyUserMember:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [ADMIN, HC, KARYAWAN]
+        created_at:
+          type: string
+          format: date-time
+
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+          nullable: true
+        user_id:
+          type: string
+          format: uuid
+          nullable: true
+        action:
+          type: string
+        entity:
+          type: string
+        entity_id:
+          type: string
+          format: uuid
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+
+    ApiSuccessBranch:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Branch' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessBranchList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Branch' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessDepartment:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Department' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessDepartmentList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Department' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessPosition:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Position' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessPositionList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Position' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessShift:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Shift' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessShiftList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Shift' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessHoliday:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Holiday' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessHolidayList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Holiday' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessLeaveType:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/LeaveType' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessLeaveTypeList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/LeaveType' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessCompanyUser:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/CompanyUserMember' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessCompanyUserList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/CompanyUserMember' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessAuditLogList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/AuditLog' }
+            total: { type: integer, format: int64 }
+            limit: { type: integer }
+            offset: { type: integer }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- Employees ---
+    EmployeeBranchDetail:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        radius_meters: { type: integer }
+
+    EmployeeBankTax:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        bank_name: { type: string, nullable: true }
+        bank_account_number: { type: string, nullable: true }
+        npwp: { type: string, nullable: true }
+        ptkp_status:
+          type: string
+          enum: [TK/0, TK/1, TK/2, TK/3, K/0, K/1, K/2, K/3]
+        bpjs_kes_number: { type: string, nullable: true }
+        bpjs_tk_number: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    EmployeeSalary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        basic_salary: { type: number }
+        fixed_allowance: { type: number }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    EmployeeListItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        nik: { type: string }
+        full_name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string, nullable: true }
+        gender: { type: string, nullable: true }
+        join_date: { type: string, format: date }
+        employment_status: { type: string, enum: [PERMANENT, CONTRACT, PROBATION, INTERN] }
+        reports_to_id: { type: string, format: uuid, nullable: true }
+        reports_to_name: { type: string, nullable: true }
+        branch_id: { type: string, format: uuid }
+        branch_name: { type: string }
+        department_id: { type: string, format: uuid }
+        department_name: { type: string }
+        position_id: { type: string, format: uuid }
+        position_name: { type: string }
+        shift_id: { type: string, format: uuid }
+        shift_name: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE, RESIGNED, TERMINATED] }
+        has_face_enrolled: { type: boolean }
+        face_photo_url: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    EmployeeDetail:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        nik: { type: string }
+        full_name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string, nullable: true }
+        gender: { type: string, nullable: true }
+        join_date: { type: string, format: date }
+        employment_status: { type: string, enum: [PERMANENT, CONTRACT, PROBATION, INTERN] }
+        reports_to_id: { type: string, format: uuid, nullable: true }
+        reports_to_name: { type: string, nullable: true }
+        branch_id: { type: string, format: uuid }
+        branch: { $ref: '#/components/schemas/EmployeeBranchDetail' }
+        department_id: { type: string, format: uuid }
+        department_name: { type: string }
+        position_id: { type: string, format: uuid }
+        position_name: { type: string }
+        shift_id: { type: string, format: uuid }
+        shift_name: { type: string }
+        shift_start_time: { type: string }
+        shift_end_time: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE, RESIGNED, TERMINATED] }
+        is_manager: { type: boolean }
+        has_face_enrolled: { type: boolean }
+        face_photo_url: { type: string, nullable: true }
+        bank_tax:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/EmployeeBankTax'
+        salary:
+          nullable: true
+          description: Included only when requested by HC role; omitted for ADMIN.
+          allOf:
+            - $ref: '#/components/schemas/EmployeeSalary'
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateEmployeeRequest:
+      type: object
+      required: [nik, full_name, join_date, employment_status, branch_id, department_id, position_id, shift_id]
+      properties:
+        user_id: { type: string, format: uuid, nullable: true }
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+        nik: { type: string }
+        full_name: { type: string }
+        phone: { type: string, nullable: true }
+        gender: { type: string, nullable: true }
+        join_date: { type: string, format: date }
+        employment_status: { type: string, enum: [PERMANENT, CONTRACT, PROBATION, INTERN] }
+        reports_to_id: { type: string, format: uuid, nullable: true }
+        branch_id: { type: string, format: uuid }
+        department_id: { type: string, format: uuid }
+        position_id: { type: string, format: uuid }
+        shift_id: { type: string, format: uuid }
+        status: { type: string, enum: [ACTIVE, INACTIVE, RESIGNED, TERMINATED], default: ACTIVE }
+
+    UpdateEmployeeRequest:
+      type: object
+      required: [nik, full_name, join_date, employment_status, branch_id, department_id, position_id, shift_id, status]
+      properties:
+        nik: { type: string }
+        full_name: { type: string }
+        phone: { type: string, nullable: true }
+        gender: { type: string, nullable: true }
+        join_date: { type: string, format: date }
+        employment_status: { type: string, enum: [PERMANENT, CONTRACT, PROBATION, INTERN] }
+        reports_to_id: { type: string, format: uuid, nullable: true }
+        branch_id: { type: string, format: uuid }
+        department_id: { type: string, format: uuid }
+        position_id: { type: string, format: uuid }
+        shift_id: { type: string, format: uuid }
+        status: { type: string, enum: [ACTIVE, INACTIVE, RESIGNED, TERMINATED] }
+
+    UpsertBankTaxRequest:
+      type: object
+      required: [ptkp_status]
+      properties:
+        bank_name: { type: string, nullable: true }
+        bank_account_number: { type: string, nullable: true }
+        npwp: { type: string, nullable: true }
+        ptkp_status:
+          type: string
+          enum: [TK/0, TK/1, TK/2, TK/3, K/0, K/1, K/2, K/3]
+        bpjs_kes_number: { type: string, nullable: true }
+        bpjs_tk_number: { type: string, nullable: true }
+
+    FaceEnrollmentMultipart:
+      type: object
+      required: [face_embedding, photo]
+      properties:
+        face_embedding:
+          type: string
+          description: JSON-encoded array of finite floats (>= 64 dimensions, e.g. 128-d TF.js face-api descriptor).
+          example: '[0.012,-0.045,...]'
+        photo:
+          type: string
+          format: binary
+          description: Master face reference photo (JPEG/PNG/WebP, max 5MB).
+
+    FaceEnrollmentResult:
+      type: object
+      properties:
+        employee_id: { type: string, format: uuid }
+        has_face_enrolled: { type: boolean }
+        face_photo_url: { type: string }
+        embedding_dim: { type: integer }
+
+    ApiSuccessEmployeeDetail:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/EmployeeDetail' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessEmployeeListItems:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/EmployeeListItem' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessEmployeeListResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/EmployeeListItem' }
+            total: { type: integer, format: int64 }
+            limit: { type: integer }
+            offset: { type: integer }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessEmployeeBankTax:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/EmployeeBankTax' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessEmployeeSalary:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/EmployeeSalary' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessFaceEnrollment:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/FaceEnrollmentResult' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- Attendance & Cron ---
+    ClockAttendanceMultipart:
+      type: object
+      required: [lat, lng, face_embedding, photo]
+      properties:
+        lat:
+          type: number
+          format: double
+          example: -6.2088
+        lng:
+          type: number
+          format: double
+          example: 106.8456
+        face_embedding:
+          type: string
+          description: JSON-encoded array of floats extracted on-device via TF.js.
+        photo:
+          type: string
+          format: binary
+          description: Live webcam selfie image (max 5MB).
+        notes:
+          type: string
+
+    Attendance:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        employee_nik: { type: string }
+        employee_name: { type: string }
+        attendance_date: { type: string, format: date }
+        clock_in: { type: string, format: date-time, nullable: true }
+        clock_out: { type: string, format: date-time, nullable: true }
+        clock_in_latitude: { type: number, nullable: true }
+        clock_in_longitude: { type: number, nullable: true }
+        clock_in_photo_url: { type: string, nullable: true }
+        clock_out_latitude: { type: number, nullable: true }
+        clock_out_longitude: { type: number, nullable: true }
+        clock_out_photo_url: { type: string, nullable: true }
+        similarity_score: { type: number, nullable: true }
+        status: { type: string, enum: [PRESENT, LATE, ALPHA, LEAVE, SICK] }
+        notes: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    TodayAttendanceResponse:
+      type: object
+      properties:
+        attendance:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Attendance'
+        branch:
+          $ref: '#/components/schemas/EmployeeBranchDetail'
+        shift:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            start_time: { type: string }
+            end_time: { type: string }
+            late_tolerance_minutes: { type: integer }
+        similarity_threshold: { type: number }
+        has_face_enrolled: { type: boolean }
+        is_day_off: { type: boolean }
+
+    AttendanceCorrection:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        attendance_id: { type: string, format: uuid }
+        attendance_date: { type: string, format: date }
+        attendance_status: { type: string }
+        employee_id: { type: string, format: uuid }
+        employee_nik: { type: string }
+        employee_name: { type: string }
+        proposed_clock_in: { type: string, format: date-time }
+        proposed_clock_out: { type: string, format: date-time }
+        reason: { type: string }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+        approved_by: { type: string, format: uuid, nullable: true }
+        approved_by_name: { type: string, nullable: true }
+        action_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    EmployeeSchedule:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        employee_nik: { type: string }
+        employee_name: { type: string }
+        shift_id: { type: string, format: uuid }
+        shift_name: { type: string }
+        start_time: { type: string }
+        end_time: { type: string }
+        schedule_date: { type: string, format: date }
+        is_day_off: { type: boolean }
+        created_at: { type: string, format: date-time }
+
+    CronLog:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        job_name: { type: string, example: daily_auto_alpha }
+        status: { type: string, enum: [SUCCESS, FAILED] }
+        records_processed: { type: integer }
+        error_message: { type: string, nullable: true }
+        executed_at: { type: string, format: date-time }
+
+    ApiSuccessAttendance:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Attendance' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessTodayAttendance:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/TodayAttendanceResponse' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessAttendanceList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Attendance' }
+            total: { type: integer, format: int64 }
+            limit: { type: integer }
+            offset: { type: integer }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessAttendanceCorrection:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/AttendanceCorrection' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessCorrectionList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/AttendanceCorrection' }
+            total: { type: integer, format: int64 }
+            limit: { type: integer }
+            offset: { type: integer }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessScheduleList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/EmployeeSchedule' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessCronLog:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/CronLog' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessCronLogList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/CronLog' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- Leaves ---
+    LeaveBalance:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        leave_type_id: { type: string, format: uuid }
+        leave_type_name: { type: string }
+        period_year: { type: integer }
+        balance: { type: integer }
+        used: { type: integer }
+        remaining: { type: integer }
+        created_at: { type: string, format: date-time }
+
+    LeaveRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        employee_nik: { type: string }
+        employee_name: { type: string }
+        leave_type_id: { type: string, format: uuid }
+        leave_type_name: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        total_days: { type: integer }
+        reason: { type: string }
+        attachment_url: { type: string, nullable: true }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED, CANCELLED] }
+        approved_by: { type: string, format: uuid, nullable: true }
+        approved_by_name: { type: string, nullable: true }
+        action_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    ApiSuccessLeaveBalanceList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/LeaveBalance' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessAllocateBalances:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            period_year: { type: integer }
+            rows_inserted: { type: integer }
+            employees_covered: { type: integer }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessWorkingDaysPreview:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            start_date: { type: string, format: date }
+            end_date: { type: string, format: date }
+            work_days_per_week: { type: integer }
+            effective_working_days: { type: integer }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessLeaveRequest:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/LeaveRequest' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessLeaveRequestList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/LeaveRequest' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- Notifications ---
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        title: { type: string }
+        message: { type: string }
+        type:
+          type: string
+          enum:
+            - LEAVE_SUBMITTED
+            - LEAVE_REVIEWED
+            - CORRECTION_SUBMITTED
+            - CORRECTION_REVIEWED
+            - PAYSLIP_PUBLISHED
+            - MANPOWER_SUBMITTED
+            - NEW_APPLICANT
+            - KPI_TARGET_CREATED
+            - KPI_REVIEWED
+        link_path: { type: string, nullable: true }
+        is_read: { type: boolean }
+        created_at: { type: string, format: date-time }
+
+    ApiSuccessNotification:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Notification' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessNotificationList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Notification' }
+            unread_count: { type: integer, format: int64 }
+            total: { type: integer, format: int64 }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- Payroll ---
+    PayrollPeriod:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        period_month: { type: integer }
+        period_year: { type: integer }
+        total_gross: { type: number }
+        total_net: { type: number }
+        status: { type: string, enum: [DRAFT, CALCULATED, REVIEWED_BY_HC, FINALIZED] }
+        finalized_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    PayslipDetail:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        payroll_period_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        company_name: { type: string }
+        period_month: { type: integer }
+        period_year: { type: integer }
+        period_status: { type: string }
+        finalized_at: { type: string, format: date-time, nullable: true }
+        employee_nik: { type: string }
+        employee_name: { type: string }
+        department_name: { type: string }
+        position_name: { type: string }
+        ptkp_status: { type: string }
+        bank_name: { type: string, nullable: true }
+        bank_account_number: { type: string, nullable: true }
+        npwp: { type: string, nullable: true }
+        basic_salary: { type: number }
+        allowance: { type: number }
+        working_days: { type: integer }
+        alpha_count: { type: integer }
+        alpha_cut: { type: number }
+        bpjs_kes_cut: { type: number }
+        bpjs_tk_cut: { type: number }
+        pph21_ter_cut: { type: number }
+        take_home_pay: { type: number }
+        payslip_pdf_url: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    ApiSuccessPayrollPeriod:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/PayrollPeriod' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessPayrollPeriodList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/PayrollPeriod' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessPayrollPeriodDetail:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            period: { $ref: '#/components/schemas/PayrollPeriod' }
+            payslips:
+              type: array
+              items: { $ref: '#/components/schemas/PayslipDetail' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessPayslipDetail:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/PayslipDetail' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessPayslipDetailList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/PayslipDetail' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- Recruitment & PublicCareers ---
+    ManpowerRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        requested_by: { type: string, format: uuid }
+        requested_by_name: { type: string }
+        position_id: { type: string, format: uuid }
+        position_name: { type: string }
+        department_id: { type: string, format: uuid }
+        department_name: { type: string }
+        headcount: { type: integer }
+        reason: { type: string }
+        job_title: { type: string, nullable: true }
+        job_description: { type: string, nullable: true }
+        is_published: { type: boolean }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+        approved_by: { type: string, format: uuid, nullable: true }
+        approved_by_name: { type: string, nullable: true }
+        action_at: { type: string, format: date-time, nullable: true }
+        applicant_count: { type: integer }
+        hired_count: { type: integer }
+        created_at: { type: string, format: date-time }
+
+    Applicant:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        manpower_request_id: { type: string, format: uuid, nullable: true }
+        job_title: { type: string, nullable: true }
+        position_name: { type: string, nullable: true }
+        full_name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        resume_url: { type: string }
+        stage: { type: string, enum: [APPLIED, SCREENING, INTERVIEW, OFFERING, HIRED, REJECTED] }
+        notes: { type: string, nullable: true }
+        offering_letter_url: { type: string, nullable: true }
+        converted_employee_id: { type: string, format: uuid, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    ConvertToEmployeeRequest:
+      type: object
+      required: [nik, branch_id, department_id, position_id, shift_id, join_date, employment_status, ptkp_status]
+      properties:
+        nik: { type: string }
+        branch_id: { type: string, format: uuid }
+        department_id: { type: string, format: uuid }
+        position_id: { type: string, format: uuid }
+        shift_id: { type: string, format: uuid }
+        reports_to_id: { type: string, format: uuid, nullable: true }
+        join_date: { type: string, format: date }
+        employment_status: { type: string, enum: [PERMANENT, CONTRACT, PROBATION, INTERN] }
+        basic_salary: { type: number }
+        fixed_allowance: { type: number }
+        ptkp_status: { type: string, enum: [TK/0, TK/1, TK/2, TK/3, K/0, K/1, K/2, K/3] }
+        initial_password: { type: string, format: password }
+
+    ApiSuccessPublicCareers:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            company:
+              type: object
+              properties:
+                name: { type: string }
+                code: { type: string }
+                logo_url: { type: string, nullable: true }
+            vacancies:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  position_id: { type: string, format: uuid }
+                  position_name: { type: string }
+                  department_name: { type: string }
+                  job_title: { type: string }
+                  job_description: { type: string, nullable: true }
+                  headcount: { type: integer }
+                  applicant_count: { type: integer }
+                  hired_count: { type: integer }
+                  remaining_quota: { type: integer }
+                  created_at: { type: string, format: date-time }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessManpowerRequest:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/ManpowerRequest' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessManpowerRequestList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/ManpowerRequest' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessApplicant:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Applicant' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessApplicantList:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Applicant' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessGenerateOfferingResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            applicant: { $ref: '#/components/schemas/Applicant' }
+            offering_letter_url: { type: string, format: uri }
+            expires_in: { type: integer, format: int64 }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessConvertToEmployeeResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            applicant: { $ref: '#/components/schemas/Applicant' }
+            employee: { $ref: '#/components/schemas/EmployeeDetail' }
+            account_created: { type: boolean }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- KPI ---
+    KPI:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        employee_name: { type: string }
+        employee_nik: { type: string }
+        quarter: { type: integer }
+        year: { type: integer }
+        title: { type: string }
+        weight_percentage: { type: integer }
+        target_metric: { type: string }
+        actual_metric: { type: string, nullable: true }
+        score: { type: number }
+        feedback: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    KPISummary:
+      type: object
+      properties:
+        quarter: { type: integer }
+        year: { type: integer }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/KPI' }
+        total_weight: { type: integer }
+        remaining_weight: { type: integer }
+        weighted_score: { type: number }
+        performance_category: { type: string }
+
+    ApiSuccessKPI:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/KPI' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessKPISummary:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/KPISummary' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- Dashboard ---
+    DashboardSummary:
+      type: object
+      properties:
+        role: { type: string, enum: [ADMIN, HC, KARYAWAN] }
+        period_days: { type: integer }
+        personal_stats:
+          nullable: true
+          type: object
+          properties:
+            employee_id: { type: string, format: uuid }
+            employee_name: { type: string }
+            today_status: { type: string, nullable: true }
+            today_clock_in: { type: string, format: date-time, nullable: true }
+            today_clock_out: { type: string, format: date-time, nullable: true }
+            present_this_month: { type: integer }
+            late_this_month: { type: integer }
+            alpha_this_month: { type: integer }
+            remaining_leave_days: { type: integer }
+            used_leave_days: { type: integer }
+            latest_kpi_score: { type: number, nullable: true }
+            latest_kpi_quarter: { type: integer, nullable: true }
+            latest_kpi_year: { type: integer, nullable: true }
+            latest_kpi_category: { type: string, nullable: true }
+            is_manager: { type: boolean }
+            direct_reports_count: { type: integer }
+            pending_team_leaves: { type: integer }
+            pending_team_corrections: { type: integer }
+        org_stats:
+          nullable: true
+          type: object
+          properties:
+            total_employees: { type: integer }
+            active_employees: { type: integer }
+            total_branches: { type: integer }
+            total_departments: { type: integer }
+            present_today: { type: integer }
+            late_today: { type: integer }
+            alpha_today: { type: integer }
+            pending_leave_approvals: { type: integer }
+            pending_corrections: { type: integer }
+            pending_manpower_requests: { type: integer }
+        attendance_trend:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string, format: date }
+              present: { type: integer }
+              late: { type: integer }
+              alpha: { type: integer }
+        department_breakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              department_id: { type: string, format: uuid }
+              department_name: { type: string }
+              employee_count: { type: integer }
+        recruitment_funnel:
+          type: array
+          items:
+            type: object
+            properties:
+              stage: { type: string }
+              count: { type: integer }
+        payroll_trend:
+          description: Populated exclusively for HC role.
+          type: array
+          items:
+            type: object
+            properties:
+              period_id: { type: string, format: uuid }
+              period_month: { type: integer }
+              period_year: { type: integer }
+              label: { type: string }
+              total_gross: { type: number }
+              total_net: { type: number }
+        recent_audit_logs:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              actor_email: { type: string, nullable: true }
+              action: { type: string }
+              entity: { type: string }
+              entity_id: { type: string, format: uuid }
+              created_at: { type: string, format: date-time }
+
+    ApiSuccessDashboardSummary:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/DashboardSummary' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }

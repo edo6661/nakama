@@ -1,0 +1,230 @@
+# Nakama HRIS — Multi-Tenant Human Resource Information System
+
+**Nakama HRIS** is an end-to-end, multi-company Human Resource Information System engineered for Indonesian regulatory compliance (**PPh 21 TER PP 58/2023**, **BPJS Kesehatan & Ketenagakerjaan caps**), biometric geofenced attendance, hierarchical leave & KPI workflows, and recruitment-to-employee auto-onboarding.
+
+Built as an engineering portfolio showcase demonstrating **Go 4-Layer Clean Architecture**, **PostgreSQL multi-tenant isolation**, **on-device TensorFlow.js face embeddings**, **Server-Sent Events (SSE)**, and a **Feature-Based React + TypeScript** frontend.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Backend API** | Go 1.26, `go-chi/chi/v5`, `jackc/pgx/v5`, `golang-jwt/jwt/v5`, `robfig/cron/v3`, `go-pdf/fpdf`, `xuri/excelize/v2` |
+| **Frontend Web** | React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Query v5, React Hook Form + Zod, Recharts, Lucide Icons |
+| **Biometric AI** | `@vladmandic/face-api` (on-device TensorFlow.js 128-d face descriptor extraction; Go backend Cosine Similarity) |
+| **Database** | PostgreSQL 16 (`Asia/Jakarta` / WIB timezone enforced), `golang-migrate` SQL migrations (`000001`–`000011`) |
+| **Object Storage** | Cloudflare R2 / MinIO (AWS SDK Go v2 S3-compatible presigned URLs & tenant-prefixed object keys) |
+| **Infrastructure** | Docker, Docker Compose, Nginx 1.27 Alpine (SPA fallback + gzip + immutable asset caching), Makefile |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client["Web Client (React 19 + TypeScript + Vite)"]
+        UI["Feature Modules<br/>(Auth, Payroll, Attendance, Leave, KPI, Recruitment)"]
+        TFJS["On-Device Face AI<br/>(@vladmandic/face-api)"]
+        GPS["Browser Geolocation<br/>(WGS84 Lat/Lng)"]
+    end
+
+    subgraph Edge["Nginx / API Gateway"]
+        NGINX["Nginx 1.27 (:3000)<br/>SPA + Static Cache"]
+    end
+
+    subgraph Backend["Go Clean Architecture API (:8080)"]
+        HTTP["delivery/http<br/>(chi router, JWT, RequireTenant, ForbidAdminOnPayroll)"]
+        UC["usecase<br/>(Payroll Engine, Leave Ledger, Haversine & Cosine Similarity)"]
+        REPO["repository<br/>(pgxpool SQL + R2 S3 Client)"]
+        CRON["robfig/cron/v3<br/>(23:59 WIB Daily Auto-Alpha)"]
+    end
+
+    subgraph Data["Persistence & Storage"]
+        PG[("PostgreSQL 16 (:5432)<br/>TZ=Asia/Jakarta")]
+        R2[("MinIO / Cloudflare R2 (:9000)<br/>Selfies, CVs, Payslip & Offering PDFs")]
+    end
+
+    Client --> NGINX
+    Client -- "REST JSON / SSE / Multipart" --> HTTP
+    TFJS -. "Float64 Embedding Vector" .-> HTTP
+    GPS -. "Coordinates" .-> HTTP
+    HTTP --> UC --> REPO
+    CRON --> UC
+    REPO --> PG
+    REPO --> R2
+```
+
+### End-to-End Employee Lifecycle
+
+```mermaid
+flowchart LR
+    A["1. Manpower Request<br/>(Manager / HC)"] --> B["2. Public Careers Apply<br/>(/careers/:companyCode + CV)"]
+    B --> C["3. Applicant Pipeline<br/>(Kanban + Offering PDF)"]
+    C --> D["4. Atomic Onboarding<br/>(Convert to Employee Tx)"]
+    D --> E["5. Face Enrollment &<br/>Geofenced Attendance"]
+    E --> F["6. Leave Ledger &<br/>Quarterly KPI Review"]
+    F --> G["7. Payroll Engine<br/>(PPh 21 TER + BPJS + R2 PDF)"]
+```
+
+---
+
+## Key Engineering Highlights
+
+- **Strict Multi-Tenancy (`company_id` Isolation) & Payroll Segregation:**
+  - `Authenticate` + `RequireTenant` middleware extracts `company_id` from verified JWT claims into `context.Context`. Every business repository query explicitly scopes `WHERE company_id = $1`.
+  - `ForbidAdminOnPayroll` middleware enforces strict separation of duties: **Company Admins (`ADMIN`)** manage organization master data, user roles, and audit logs, and are strictly blocked (`403 Forbidden`) from viewing or exporting any salary, payroll period, or payslip data.
+- **4-Layer Go Clean Architecture:**
+  - Clean dependency inversion across `cmd/` → `internal/delivery/http/` → `internal/usecase/` → `internal/repository/` → `internal/domain/`.
+  - Uniform API envelope across every endpoint: `{ "success": bool, "message": string, "data": T, "error": ErrorDetail | null }`.
+- **Feature-Based React & Semantic Design Tokens:**
+  - Modular frontend inside `src/features/<module>/{api,components,hooks,types}` backed by TanStack Query, React Hook Form + Zod, and semantic CSS variables (`src/styles/globals.css`) supporting Light & Dark themes.
+- **On-Device Face Biometrics + Haversine Geofencing:**
+  - Face detection and 128-dimensional embedding extraction run entirely in the browser via `@vladmandic/face-api` (`tiny_face_detector`, `face_landmark_68_tiny`, `face_recognition`).
+  - The Go backend verifies GPS proximity via the **Haversine formula** against `branches.radius_meters` and validates identity via **Cosine Similarity** against `company_settings.face_similarity_threshold`.
+- **Automated 23:59 WIB Auto-Alpha Scheduler:**
+  - `robfig/cron/v3` locked to `Asia/Jakarta` runs daily at `23:59:00 WIB` to evaluate active employees without clock-in, approved leave, scheduled day-off, or holiday—marking `ALPHA` idempotently and recording execution metrics in `cron_logs` (plus a manual HC trigger endpoint for live demos).
+- **Indonesian Regulatory Payroll Engine (`PPh 21 TER PP 58/2023` & `BPJS`):**
+  - **Alpha Deduction:** $\text{AlphaCut} = \text{round}\left(\frac{\text{BasicSalary}}{\text{WorkingDays}} \times \text{AlphaCount}\right)$
+  - **BPJS Kesehatan (Perpres 64/2020):** 1% employee / 4% employer capped at **Rp 12,000,000** monthly wage basis.
+  - **BPJS Ketenagakerjaan:** JHT (2% employee / 3.7% employer, uncapped), JP (1% employee / 2% employer capped at **Rp 10,547,400**), plus employer-paid JKK (0.24%) and JKM (0.30%).
+  - **PPh 21 TER (PP 58/2023):** Maps employee PTKP (`TK/0`–`K/3`) to TER Categories `A`, `B`, or `C`, includes taxable employer benefit objects (BPJS Kes 4% + JKK + JKM) in taxable gross, looks up official brackets from `pph21_ter_rates`, and locks immutable payslip snapshots + PDFs in Cloudflare R2 / MinIO upon finalization.
+- **Real-Time In-App Notifications & Exports:**
+  - Server-Sent Events (`GET /api/v1/notifications/stream`) with automatic reconnect and 25s heartbeats, plus Excel (`.xlsx` via `excelize`) and PDF (`go-pdf/fpdf`) exports for attendance and payroll reports.
+
+---
+
+## Quick Start Guide
+
+### Prerequisites
+- **Docker & Docker Compose** (for PostgreSQL 16, MinIO, migrations, or full-stack container run)
+- **Go 1.26+** & **Node.js 22+** (for local development without containerizing the app)
+
+### Option A: Full-Stack Docker Compose
+
+1. **Copy environment configuration (optional — defaults work out-of-the-box for Docker):**
+   ```bash
+   cp .env.example .env
+   ```
+
+2. **Start all services (`postgres`, `minio`, `minio-init`, `backend`, `frontend`):**
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. **Run database migrations (`000001`–`000011`, including PPh 21 TER seed rates):**
+   ```bash
+   make migrate-up
+   ```
+
+4. **Seed realistic 2-month historical demo data:**
+   ```bash
+   make seed
+   ```
+
+5. **Open the application:**
+   - **Web App (Nginx):** [http://localhost:3000](http://localhost:3000)
+   - **API Server:** [http://localhost:8080/api/v1/health](http://localhost:8080/api/v1/health)
+   - **MinIO Console:** [http://localhost:9001](http://localhost:9001) (`minioadmin` / `minioadmin`)
+   - **Public Careers Demo:** [http://localhost:3000/careers/NAKAMA](http://localhost:3000/careers/NAKAMA)
+
+---
+
+### Option B: Local Development (`Makefile` + Vite HMR)
+
+1. **Prepare environment variables:**
+   ```bash
+   cp .env.example .env
+   ```
+
+2. **Start PostgreSQL and MinIO containers:**
+   ```bash
+   docker compose up -d postgres minio minio-init
+   ```
+
+3. **Apply migrations and seed the database:**
+   ```bash
+   make migrate-up
+   make seed
+   ```
+
+4. **Run the Go API server (port `8080`):**
+   ```bash
+   make run-api
+   ```
+
+5. **Run the React frontend dev server (port `5173`):**
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   Open [http://localhost:5173](http://localhost:5173).
+
+---
+
+## Quick-Login Demo Switcher Accounts
+
+The login page includes a **1-Click Quick-Login Demo Switcher** synced with `backend/cmd/seed/main.go`.  
+All demo accounts share the password: **`Password123!`**
+
+### Tenant 1: PT Nakama Teknologi Indonesia (`NAKAMA`)
+
+| Persona | Email | Role | Access & Evaluation Purpose |
+| :--- | :--- | :--- | :--- |
+| **Super Admin** | `superadmin@nakama.id` | `SUPER_ADMIN` | Platform-wide tenant company & global settings management (`company_id = NULL`) |
+| **Company Admin** | `admin@nakamatech.id` | `ADMIN` | Branches, departments, positions, shifts, holidays, user roles, audit logs (**Payroll blocked**) |
+| **Human Capital (HC)** | `hc@nakamatech.id` | `HC` | Employee directory, salary config, payroll runs (PPh 21 TER & BPJS), recruitment Kanban, exports |
+| **Direct Manager** | `manager@nakamatech.id` | `KARYAWAN` | Budi Santoso — manages Engineering direct reports, leave/correction approvals, & team KPI reviews |
+| **Employee** | `karyawan@nakamatech.id` | `KARYAWAN` | Andi Pratama — **seeded with `face_embedding = NULL`** so you can test live webcam enrollment immediately |
+
+### Tenant 2: PT Nusantara Kreatif (`NUSANTARA`) — Multi-Tenant Isolation Verification
+
+| Email | Role | Purpose |
+| :--- | :--- | :--- |
+| `admin@nusantara.id` | `ADMIN` | Independent tenant master data & audit logs isolated from `NAKAMA` |
+| `rina@nusantara.id` | `KARYAWAN` | Independent tenant employee records & attendance |
+| `dimas@nusantara.id` | `KARYAWAN` | Independent tenant employee records & attendance |
+
+---
+
+## API Documentation
+
+The complete **OpenAPI 3.0.3** specification covering all 14 endpoint groups (`Health`, `Auth`, `SuperAdmin`, `MasterData`, `Employees`, `Attendance`, `Cron`, `Leaves`, `Notifications`, `Payroll`, `Recruitment`, `PublicCareers`, `KPI`, `DashboardAndReports`) is available at:
+
+- [`docs/openapi.yaml`](docs/openapi.yaml)
+
+You can preview it in Swagger Editor, Postman, Insomnia, or Redocly.
+
+---
+
+## Testing & Verification
+
+Following the project's **Anti-Overtest Policy**, unit tests focus on the three critical business & security paths:
+1. **Tenant Isolation & RBAC Middleware** (`backend/internal/delivery/http/middleware/auth_test.go`)
+2. **Leave Effective Working Days & Ledger Calculations** (`backend/internal/usecase/leave_usecase_test.go`)
+3. **Payroll Math Engine — PPh 21 TER PP 58/2023, BPJS Caps, Alpha Deduction & Take-Home Pay** (`backend/internal/usecase/payroll_engine_test.go`)
+
+Run backend tests and build verification:
+```bash
+# Run all Go unit tests
+make test
+# Or directly:
+cd backend && go test -v ./...
+
+# Verify full Go binary compilation
+cd backend && go build ./...
+```
+
+Run frontend typecheck, lint, and production bundle verification:
+```bash
+cd frontend
+npm run typecheck
+npm run lint
+npm run build
+```
+
+Validate Docker Compose configuration:
+```bash
+docker compose config
+```

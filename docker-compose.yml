@@ -31,6 +31,37 @@ services:
     volumes:
       - minio_data:/data
 
+  minio-init:
+    image: minio/mc:latest
+    container_name: nakama_minio_init
+    depends_on:
+      - minio
+    environment:
+      MINIO_ROOT_USER: ${R2_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${R2_SECRET_ACCESS_KEY:-minioadmin}
+      R2_BUCKET: ${R2_BUCKET:-nakama-hris}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        until mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do
+          echo "waiting for minio..."
+          sleep 2
+        done
+        mc mb --ignore-existing "local/$${R2_BUCKET}"
+        echo "minio bucket $${R2_BUCKET} ready"
+    restart: "no"
+
+  migrate:
+    image: migrate/migrate:v4.18.2
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./migrations:/migrations
+    entrypoint: ["migrate"]
+
   backend:
     build:
       context: ./backend
@@ -39,6 +70,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_started
     environment:
       APP_ENV: ${APP_ENV:-development}
       APP_PORT: ${APP_PORT:-8080}
@@ -74,17 +107,6 @@ services:
     ports:
       - "${FRONTEND_PORT:-3000}:80"
 
-  migrate:
-    image: migrate/migrate:v4.18.2
-    profiles: ["tools"]
-    depends_on:
-      postgres:
-        condition: service_healthy
-    volumes:
-      - ./migrations:/migrations
-    entrypoint: ["migrate"]
-
 volumes:
   pg_data:
   minio_data:
-

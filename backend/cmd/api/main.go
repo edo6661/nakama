@@ -17,6 +17,7 @@ import (
 	"github.com/nakama-hris/backend/internal/repository/postgres"
 	"github.com/nakama-hris/backend/internal/repository/storage"
 	"github.com/nakama-hris/backend/internal/usecase"
+	"github.com/robfig/cron/v3"
 )
 
 func main() {
@@ -31,6 +32,11 @@ func main() {
 		log.Fatalf("failed to load timezone %q: %v", cfg.AppTZ, err)
 	}
 	time.Local = loc
+
+	jakartaLoc, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		log.Fatalf("failed to load Asia/Jakarta timezone: %v", err)
+	}
 
 	initCtx, initCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer initCancel()
@@ -83,13 +89,41 @@ func main() {
 	attendanceRepo := postgres.NewAttendanceRepository(pool)
 	attendanceUsecase := usecase.NewAttendanceUsecase(attendanceRepo, employeeRepo, storageService, auditService)
 
+	cronRepo := postgres.NewCronRepository(pool)
+	cronUsecase := usecase.NewCronUsecase(cronRepo)
+
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)
 	superAdminHandler := handler.NewSuperAdminHandler(companyUsecase)
 	masterHandler := handler.NewMasterHandler(masterUsecase)
 	employeeHandler := handler.NewEmployeeHandler(employeeUsecase)
 	attendanceHandler := handler.NewAttendanceHandler(attendanceUsecase)
-	router := httpdelivery.NewRouter(cfg, healthHandler, authHandler, superAdminHandler, masterHandler, employeeHandler, attendanceHandler)
+	cronHandler := handler.NewCronHandler(cronUsecase)
+	router := httpdelivery.NewRouter(
+		cfg,
+		healthHandler,
+		authHandler,
+		superAdminHandler,
+		masterHandler,
+		employeeHandler,
+		attendanceHandler,
+		cronHandler,
+	)
+
+	scheduler := cron.New(cron.WithLocation(jakartaLoc), cron.WithSeconds())
+	if _, err := scheduler.AddFunc("0 59 23 * * *", func() {
+		nowWIB := time.Now().In(jakartaLoc)
+		log.Printf("starting daily auto-alpha cron for %s WIB", nowWIB.Format("2006-01-02"))
+		if err := cronUsecase.RunDailyAlphaGlobal(context.Background(), nowWIB); err != nil {
+			log.Printf("daily auto-alpha cron finished with errors: %v", err)
+			return
+		}
+		log.Printf("daily auto-alpha cron completed successfully for %s WIB", nowWIB.Format("2006-01-02"))
+	}); err != nil {
+		log.Fatalf("failed to register daily auto-alpha cron: %v", err)
+	}
+	scheduler.Start()
+	defer scheduler.Stop()
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.AppPort,
@@ -113,6 +147,14 @@ func main() {
 		log.Fatalf("http server error: %v", err)
 	case <-sigCtx.Done():
 		log.Println("shutting down Nakama HRIS API...")
+	}
+
+	// stop cron workers before draining in-flight http requests (defer Stop is sync.Once-safe)
+	cronStopCtx := scheduler.Stop()
+	select {
+	case <-cronStopCtx.Done():
+	case <-time.After(5 * time.Second):
+		log.Println("warning: cron scheduler stop timed out")
 	}
 
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)

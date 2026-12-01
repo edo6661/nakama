@@ -21,6 +21,7 @@ func NewRouter(
 	masterHandler *handler.MasterHandler,
 	employeeHandler *handler.EmployeeHandler,
 	attendanceHandler *handler.AttendanceHandler,
+	cronHandler *handler.CronHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -173,6 +174,12 @@ func NewRouter(
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.RequireRoles(domain.RoleHC))
 				r.Put("/attendance/schedules", attendanceHandler.UpsertSchedules)
+				r.Post("/attendance/cron/run-alpha", cronHandler.RunAlpha)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleAdmin))
+				r.Get("/attendance/cron/logs", cronHandler.ListLogs)
 			})
 		})
 	})

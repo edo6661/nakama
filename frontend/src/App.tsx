@@ -22,9 +22,15 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AttendanceManagementPage } from '@/features/attendance/components/AttendanceManagementPage'
+import { AttendancePage } from '@/features/attendance/components/AttendancePage'
 import { AuditLogsPage } from '@/features/audit-logs/components/AuditLogsPage'
 import { LoginPage } from '@/features/auth/components/LoginPage'
-import { ForbiddenPage, ProtectedRoute } from '@/features/auth/components/ProtectedRoute'
+import {
+  ForbiddenPage,
+  ForbiddenView,
+  ProtectedRoute,
+} from '@/features/auth/components/ProtectedRoute'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { EmployeeDetailPage } from '@/features/employees/components/EmployeeDetailPage'
 import { EmployeesPage } from '@/features/employees/components/EmployeesPage'
@@ -207,6 +213,14 @@ function NotFoundPage() {
   )
 }
 
+function AttendanceManageGate() {
+  const { user } = useAuth()
+  if (user?.active_role === 'HC' || user?.is_manager === true) {
+    return <AttendanceManagementPage />
+  }
+  return <ForbiddenView activeRole={user?.active_role} />
+}
+
 export function App() {
   return (
     <Routes>
@@ -240,16 +254,8 @@ export function App() {
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['HC', 'KARYAWAN']} />}>
-            <Route
-              path="/attendance"
-              element={
-                <ModulePlaceholderPage
-                  title="Biometric & Geofence Attendance"
-                  description="Webcam face verification, GPS radius clock-in/out, attendance logs, and correction requests."
-                  scopeLabel="Scope 14 — HC / Employee"
-                />
-              }
-            />
+            <Route path="/attendance" element={<AttendancePage />} />
+            <Route path="/attendance/manage" element={<AttendanceManageGate />} />
             <Route
               path="/leaves"
               element={

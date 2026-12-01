@@ -55,6 +55,7 @@ const HC_NAV: ReadonlyArray<AppShellNavItem> = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
   { label: 'Employees', to: '/employees', icon: Users },
   { label: 'Attendance', to: '/attendance', icon: Fingerprint },
+  { label: 'Attendance Monitor', to: '/attendance/manage', icon: ClipboardList },
   { label: 'Leave', to: '/leaves', icon: CalendarClock },
   { label: 'Payroll', to: '/payroll', icon: Wallet },
   { label: 'Recruitment', to: '/recruitment/pipeline', icon: BriefcaseBusiness },
@@ -85,8 +86,24 @@ function getRoleNavItems(user: AuthUser | null): ReadonlyArray<AppShellNavItem> 
     case 'HC':
       return HC_NAV
     case 'KARYAWAN':
-    default:
-      return EMPLOYEE_NAV
+    default: {
+      if (!user.is_manager) {
+        return EMPLOYEE_NAV
+      }
+      // managers get attendance monitor after personal attendance
+      const items: AppShellNavItem[] = []
+      for (const item of EMPLOYEE_NAV) {
+        items.push(item)
+        if (item.to === '/attendance') {
+          items.push({
+            label: 'Attendance Monitor',
+            to: '/attendance/manage',
+            icon: ClipboardList,
+          })
+        }
+      }
+      return items
+    }
   }
 }
 

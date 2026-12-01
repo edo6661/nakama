@@ -6,7 +6,7 @@ DB_NAME ?= nakama_hris
 DB_SSLMODE ?= disable
 DOCKER_DB_URL := postgres://$(DB_USER):$(DB_PASSWORD)@postgres:5432/$(DB_NAME)?sslmode=$(DB_SSLMODE)&x-migrations-table=schema_migrations
 
-.PHONY: up down logs migrate-up migrate-down migrate-create run-api test
+.PHONY: up down logs migrate-up migrate-down migrate-create run-api seed test
 
 up:
 	docker compose up -d --build
@@ -29,6 +29,9 @@ migrate-create:
 
 run-api:
 	cd backend && go run ./cmd/api
+
+seed:
+	cd backend && go run ./cmd/seed
 
 test:
 	cd backend && go test -v ./...

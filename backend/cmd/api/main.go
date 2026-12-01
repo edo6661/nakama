@@ -13,7 +13,9 @@ import (
 	"github.com/nakama-hris/backend/internal/config"
 	httpdelivery "github.com/nakama-hris/backend/internal/delivery/http"
 	"github.com/nakama-hris/backend/internal/delivery/http/handler"
+	"github.com/nakama-hris/backend/internal/domain"
 	"github.com/nakama-hris/backend/internal/repository/postgres"
+	"github.com/nakama-hris/backend/internal/repository/storage"
 	"github.com/nakama-hris/backend/internal/usecase"
 )
 
@@ -47,6 +49,28 @@ func main() {
 		cfg.JWTAccessTTL,
 		cfg.JWTRefreshTTL,
 	)
+
+	var storageService domain.StorageService
+	r2Storage, err := storage.NewR2Storage(initCtx, storage.R2Config{
+		Endpoint:        cfg.R2Endpoint,
+		AccessKeyID:     cfg.R2AccessKeyID,
+		SecretAccessKey: cfg.R2SecretAccessKey,
+		Bucket:          cfg.R2Bucket,
+		PublicURL:       cfg.R2PublicURL,
+	})
+	if err != nil {
+		// fail fast in production; warn in local dev so minimal startup still works
+		if cfg.AppEnv == "production" {
+			log.Fatalf("failed to initialize R2 object storage: %v", err)
+		}
+		log.Printf("warning: R2 object storage disabled: %v", err)
+	} else {
+		storageService = r2Storage
+	}
+
+	auditRepo := postgres.NewAuditRepository(pool)
+	var auditService domain.AuditService = usecase.NewAuditUsecase(auditRepo)
+	_, _ = storageService, auditService
 
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)

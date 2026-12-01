@@ -1,0 +1,176 @@
+package storage
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/google/uuid"
+	"github.com/nakama-hris/backend/internal/domain"
+)
+
+const defaultPresignTTL = 15 * time.Minute
+
+type R2Config struct {
+	Endpoint        string
+	AccessKeyID     string
+	SecretAccessKey string
+	Bucket          string
+	PublicURL       string
+}
+
+type R2Storage struct {
+	client    *s3.Client
+	presigner *s3.PresignClient
+	bucket    string
+	publicURL string
+}
+
+var _ domain.StorageService = (*R2Storage)(nil)
+
+func NewR2Storage(ctx context.Context, cfg R2Config) (*R2Storage, error) {
+	endpoint := strings.TrimRight(strings.TrimSpace(cfg.Endpoint), "/")
+	accessKey := strings.TrimSpace(cfg.AccessKeyID)
+	secretKey := strings.TrimSpace(cfg.SecretAccessKey)
+	bucket := strings.TrimSpace(cfg.Bucket)
+
+	if endpoint == "" || accessKey == "" || secretKey == "" || bucket == "" {
+		return nil, errors.New("r2 storage configuration is incomplete (endpoint, credentials, and bucket are required)")
+	}
+
+	// cloudflare r2 requires region "auto" for s3 signature v4 compatibility
+	awsCfg, err := awsconfig.LoadDefaultConfig(
+		ctx,
+		awsconfig.WithRegion("auto"),
+		awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(accessKey, secretKey, "")),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("load aws config for r2: %w", err)
+	}
+
+	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
+		o.BaseEndpoint = aws.String(endpoint)
+		// path-style addressing works consistently across cloudflare r2 and local minio
+		o.UsePathStyle = true
+		// disable automatic trailing checksums that non-aws s3 endpoints may reject on streams
+		o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
+		o.ResponseChecksumValidation = aws.ResponseChecksumValidationWhenRequired
+	})
+
+	return &R2Storage{
+		client:    client,
+		presigner: s3.NewPresignClient(client),
+		bucket:    bucket,
+		publicURL: strings.TrimRight(strings.TrimSpace(cfg.PublicURL), "/"),
+	}, nil
+}
+
+func (r *R2Storage) BuildObjectKey(companyID uuid.UUID, folder, ext string) string {
+	return domain.BuildTenantObjectKey(companyID, folder, ext)
+}
+
+func (r *R2Storage) Upload(ctx context.Context, key string, body io.Reader, contentType string, size int64) (string, error) {
+	cleanKey := r.normalizeKey(key)
+	if cleanKey == "" {
+		return "", domain.ErrInvalidStorageKey
+	}
+	if body == nil || size <= 0 {
+		return "", domain.ErrFileEmpty
+	}
+
+	resolvedType := strings.TrimSpace(contentType)
+	if resolvedType == "" {
+		resolvedType = "application/octet-stream"
+	}
+
+	_, err := r.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket:        aws.String(r.bucket),
+		Key:           aws.String(cleanKey),
+		Body:          body,
+		ContentType:   aws.String(resolvedType),
+		ContentLength: aws.Int64(size),
+	})
+	if err != nil {
+		return "", fmt.Errorf("upload object %q to r2: %w", cleanKey, err)
+	}
+
+	// return canonical object key so db records stay environment-agnostic for presign and delete
+	return cleanKey, nil
+}
+
+func (r *R2Storage) GetPresignedURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
+	cleanKey := r.normalizeKey(key)
+	if cleanKey == "" {
+		return "", domain.ErrInvalidStorageKey
+	}
+
+	if ttl <= 0 {
+		ttl = defaultPresignTTL
+	}
+
+	presigned, err := r.presigner.PresignGetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(r.bucket),
+		Key:    aws.String(cleanKey),
+	}, s3.WithPresignExpires(ttl))
+	if err != nil {
+		return "", fmt.Errorf("presign object %q: %w", cleanKey, err)
+	}
+
+	return presigned.URL, nil
+}
+
+func (r *R2Storage) Delete(ctx context.Context, key string) error {
+	cleanKey := r.normalizeKey(key)
+	if cleanKey == "" {
+		return domain.ErrInvalidStorageKey
+	}
+
+	_, err := r.client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		Bucket: aws.String(r.bucket),
+		Key:    aws.String(cleanKey),
+	})
+	if err != nil {
+		return fmt.Errorf("delete object %q from r2: %w", cleanKey, err)
+	}
+
+	return nil
+}
+
+// build direct public url when configured for non-sensitive assets such as company logos
+func (r *R2Storage) PublicURL(key string) string {
+	cleanKey := r.normalizeKey(key)
+	if cleanKey == "" || r.publicURL == "" {
+		return cleanKey
+	}
+	return r.publicURL + "/" + cleanKey
+}
+
+func (r *R2Storage) normalizeKey(keyOrURL string) string {
+	trimmed := strings.TrimSpace(keyOrURL)
+	if trimmed == "" {
+		return ""
+	}
+	if r.publicURL != "" {
+		prefix := r.publicURL + "/"
+		trimmed = strings.TrimPrefix(trimmed, prefix)
+	}
+	clean := strings.TrimLeft(trimmed, "/")
+	if clean == "" {
+		return ""
+	}
+	// reject parent directory segments to prevent object key traversal
+	for _, seg := range strings.Split(clean, "/") {
+		if seg == ".." {
+			return ""
+		}
+	}
+	return clean
+}
+

@@ -199,6 +199,7 @@ function shouldSkipAuthRefresh(url?: string): boolean {
     return false
   }
   return (
+    url.includes('/public/') ||
     url.includes('/auth/login') ||
     url.includes('/auth/refresh') ||
     url.includes('/auth/logout')
@@ -252,7 +253,7 @@ async function performSingleFlightRefresh(): Promise<string | null> {
 
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = getAccessToken()
-  if (token && !config.headers.Authorization) {
+  if (token && !config.headers.Authorization && !config.url?.includes('/public/')) {
     config.headers.Authorization = `Bearer ${token}`
   }
 

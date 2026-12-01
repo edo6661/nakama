@@ -1,0 +1,580 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import {
+  AlertCircle,
+  ArrowUpRight,
+  ClipboardList,
+  ExternalLink,
+  FileCheck2,
+  FileSignature,
+  FileText,
+  Loader2,
+  Mail,
+  MessageSquareText,
+  Phone,
+  RefreshCw,
+  Search,
+  UserCheck,
+  UserPlus,
+  Users,
+} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { Link } from 'react-router-dom'
+import { z } from 'zod'
+
+import { Badge } from '@/components/ui/badge'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import { ConvertEmployeeDialog } from '@/features/recruitment/components/ConvertEmployeeDialog'
+import { GenerateOfferingDialog } from '@/features/recruitment/components/GenerateOfferingDialog'
+import {
+  formatRecruitmentDate,
+  getApplicantStageBadgeVariant,
+  getApplicantStageLabel,
+} from '@/features/recruitment/components/recruitmentUtils'
+import {
+  getRecruitmentErrorMessage,
+  useApplicantsQuery,
+  useManpowerRequestsQuery,
+  useOpenApplicantResumeMutation,
+  useOpenOfferingLetterMutation,
+  useUpdateApplicantStageMutation,
+} from '@/features/recruitment/hooks/useRecruitment'
+import {
+  APPLICANT_STAGES,
+  type Applicant,
+  type ApplicantStage,
+} from '@/features/recruitment/types/recruitment.types'
+import { cn } from '@/lib/utils'
+
+const notesSchema = z.object({
+  notes: z.string().trim().max(2000, 'Notes must be at most 2000 characters'),
+})
+
+type NotesFormValues = z.infer<typeof notesSchema>
+
+function ApplicantNotesDialog({
+  applicant,
+  open,
+  onOpenChange,
+}: {
+  applicant: Applicant | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const updateStageMutation = useUpdateApplicantStageMutation()
+  const form = useForm<NotesFormValues>({
+    resolver: zodResolver(notesSchema),
+    defaultValues: { notes: '' },
+  })
+
+  useEffect(() => {
+    if (open && applicant) {
+      form.reset({ notes: applicant.notes ?? '' })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, applicant?.id])
+
+  const handleSubmit = form.handleSubmit(async (values) => {
+    if (!applicant) {
+      return
+    }
+    try {
+      await updateStageMutation.mutateAsync({
+        applicantId: applicant.id,
+        payload: {
+          stage: applicant.stage,
+          notes: values.notes || null,
+        },
+      })
+      onOpenChange(false)
+    } catch {
+      // error toast handled by mutation hook
+    }
+  })
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Recruitment Notes</DialogTitle>
+          <DialogDescription>
+            Record screening or interview feedback for{' '}
+            <span className="font-medium text-foreground">{applicant?.full_name}</span>.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="candidate-notes">HC / Interview Notes</Label>
+            <textarea
+              id="candidate-notes"
+              rows={4}
+              placeholder="Summarize screening call, technical interview feedback, or salary expectations..."
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              {...form.register('notes')}
+            />
+            {form.formState.errors.notes?.message ? (
+              <p className="text-xs text-destructive">{form.formState.errors.notes.message}</p>
+            ) : null}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={updateStageMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={updateStageMutation.isPending}>
+              {updateStageMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Saving...
+                </>
+              ) : (
+                'Save Notes'
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function RecruitmentPipelinePage() {
+  const { user } = useAuth()
+  const [selectedVacancyId, setSelectedVacancyId] = useState<string>('')
+  const [searchTerm, setSearchTerm] = useState<string>('')
+  const [offeringTarget, setOfferingTarget] = useState<Applicant | null>(null)
+  const [convertTarget, setConvertTarget] = useState<Applicant | null>(null)
+  const [notesTarget, setNotesTarget] = useState<Applicant | null>(null)
+  const [openingResumeId, setOpeningResumeId] = useState<string | null>(null)
+  const [openingOfferId, setOpeningOfferId] = useState<string | null>(null)
+  const [updatingStageId, setUpdatingStageId] = useState<string | null>(null)
+
+  const manpowerQuery = useManpowerRequestsQuery()
+  const applicantsQuery = useApplicantsQuery({
+    manpower_request_id: selectedVacancyId || undefined,
+    search: searchTerm.trim() || undefined,
+  })
+  const updateStageMutation = useUpdateApplicantStageMutation()
+  const openResumeMutation = useOpenApplicantResumeMutation()
+  const openOfferMutation = useOpenOfferingLetterMutation()
+
+  const activeCompany = useMemo(
+    () => user?.companies.find((c) => c.company_id === user.active_company_id) ?? null,
+    [user],
+  )
+  const manpowerRequests = useMemo(() => manpowerQuery.data ?? [], [manpowerQuery.data])
+  const applicants = useMemo(() => applicantsQuery.data ?? [], [applicantsQuery.data])
+
+  const groupedByStage = useMemo(() => {
+    const map: Record<ApplicantStage, Applicant[]> = {
+      APPLIED: [],
+      SCREENING: [],
+      INTERVIEW: [],
+      OFFERING: [],
+      HIRED: [],
+      REJECTED: [],
+    }
+    for (const applicant of applicants) {
+      map[applicant.stage].push(applicant)
+    }
+    return map
+  }, [applicants])
+
+  const handleStageChange = async (applicant: Applicant, nextStage: ApplicantStage) => {
+    if (applicant.stage === nextStage) {
+      return
+    }
+    setUpdatingStageId(applicant.id)
+    try {
+      await updateStageMutation.mutateAsync({
+        applicantId: applicant.id,
+        payload: { stage: nextStage, notes: applicant.notes },
+      })
+    } finally {
+      setUpdatingStageId(null)
+    }
+  }
+
+  const handleOpenResume = async (applicantId: string) => {
+    setOpeningResumeId(applicantId)
+    try {
+      await openResumeMutation.mutateAsync(applicantId)
+    } finally {
+      setOpeningResumeId(null)
+    }
+  }
+
+  const handleOpenOfferingLetter = async (applicantId: string) => {
+    setOpeningOfferId(applicantId)
+    try {
+      await openOfferMutation.mutateAsync(applicantId)
+    } finally {
+      setOpeningOfferId(null)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Recruitment Pipeline
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Track candidates across hiring stages, issue PDF offering letters, and onboard hired
+            talent into active employees.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {activeCompany?.company_code ? (
+            <a
+              href={`/careers/${encodeURIComponent(activeCompany.company_code)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              Open Public Careers
+            </a>
+          ) : null}
+
+          <Link
+            to="/recruitment/manpower"
+            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+          >
+            <ClipboardList className="h-4 w-4" aria-hidden="true" />
+            Manpower Requests
+          </Link>
+        </div>
+      </div>
+
+      <Card>
+        <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="w-full sm:w-72">
+              <Select
+                aria-label="Filter by vacancy"
+                value={selectedVacancyId}
+                onChange={(e) => setSelectedVacancyId(e.target.value)}
+              >
+                <option value="">All Job Vacancies</option>
+                {manpowerRequests.map((mr) => (
+                  <option key={mr.id} value={mr.id}>
+                    {mr.job_title || mr.position_name} ({mr.applicant_count})
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div className="relative w-full sm:max-w-xs">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search candidate name, email, phone..."
+                className="pl-9"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              {applicants.length} candidate{applicants.length === 1 ? '' : 's'}
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Refresh applicants pipeline"
+              onClick={() => void applicantsQuery.refetch()}
+              disabled={applicantsQuery.isFetching}
+            >
+              <RefreshCw
+                className={cn('h-4 w-4', applicantsQuery.isFetching && 'animate-spin')}
+                aria-hidden="true"
+              />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {applicantsQuery.isLoading ? (
+        <div className="flex gap-4 overflow-x-auto pb-4">
+          {APPLICANT_STAGES.map((stage) => (
+            <div
+              key={stage}
+              className="w-76 shrink-0 rounded-lg border border-border bg-muted/30 p-3 space-y-3"
+            >
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="h-36 w-full" />
+              <Skeleton className="h-36 w-full" />
+            </div>
+          ))}
+        </div>
+      ) : applicantsQuery.isError ? (
+        <Card className="border-destructive/30">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-destructive">
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
+              Failed to Load Applicant Pipeline
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              {getRecruitmentErrorMessage(applicantsQuery.error, 'Could not fetch applicants.')}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => void applicantsQuery.refetch()}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="flex gap-4 overflow-x-auto pb-4">
+          {APPLICANT_STAGES.map((stage) => {
+            const stageItems = groupedByStage[stage]
+            return (
+              <section
+                key={stage}
+                aria-label={`${getApplicantStageLabel(stage)} stage`}
+                className="flex w-76 shrink-0 flex-col rounded-xl border border-border bg-muted/35"
+              >
+                <div className="flex items-center justify-between border-b border-border px-3.5 py-3">
+                  <div className="flex items-center gap-2">
+                    <Badge variant={getApplicantStageBadgeVariant(stage)}>
+                      {getApplicantStageLabel(stage)}
+                    </Badge>
+                  </div>
+                  <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-foreground border border-border">
+                    {stageItems.length}
+                  </span>
+                </div>
+
+                <div className="flex flex-1 flex-col gap-3 p-3">
+                  {stageItems.length === 0 ? (
+                    <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border/80 px-3 py-8 text-center text-xs text-muted-foreground">
+                      No candidates in {getApplicantStageLabel(stage)}
+                    </div>
+                  ) : (
+                    stageItems.map((candidate) => {
+                      const isConverted = Boolean(candidate.converted_employee_id)
+                      const isStageUpdating =
+                        updatingStageId === candidate.id && updateStageMutation.isPending
+                      const canGenerateOffering =
+                        !isConverted &&
+                        (candidate.stage === 'INTERVIEW' || candidate.stage === 'OFFERING')
+                      const canConvert = !isConverted && candidate.stage === 'HIRED'
+
+                      return (
+                        <Card key={candidate.id} className="shadow-xs">
+                          <CardContent className="flex flex-col gap-3 p-3.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <h3 className="truncate text-sm font-semibold text-foreground">
+                                  {candidate.full_name}
+                                </h3>
+                                <p className="truncate text-xs text-muted-foreground">
+                                  {candidate.job_title || candidate.position_name || 'Open Vacancy'}
+                                </p>
+                              </div>
+                              {isConverted ? (
+                                <Badge variant="success" className="shrink-0 gap-1">
+                                  <UserCheck className="h-3 w-3" aria-hidden="true" />
+                                  Onboarded
+                                </Badge>
+                              ) : null}
+                            </div>
+
+                            <div className="space-y-1 text-xs text-muted-foreground">
+                              <p className="flex items-center gap-1.5 truncate" title={candidate.email}>
+                                <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span className="truncate">{candidate.email}</span>
+                              </p>
+                              <p className="flex items-center gap-1.5 truncate">
+                                <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span>{candidate.phone}</span>
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                Applied {formatRecruitmentDate(candidate.created_at)}
+                              </p>
+                            </div>
+
+                            {candidate.notes ? (
+                              <p className="line-clamp-2 rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-muted-foreground">
+                                {candidate.notes}
+                              </p>
+                            ) : null}
+
+                            <div className="flex flex-wrap gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-xs"
+                                disabled={
+                                  openingResumeId === candidate.id && openResumeMutation.isPending
+                                }
+                                onClick={() => void handleOpenResume(candidate.id)}
+                              >
+                                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                                Open CV
+                              </Button>
+
+                              {candidate.offering_letter_url ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 px-2 text-xs"
+                                  disabled={
+                                    openingOfferId === candidate.id && openOfferMutation.isPending
+                                  }
+                                  onClick={() => void handleOpenOfferingLetter(candidate.id)}
+                                >
+                                  <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  View Offer
+                                </Button>
+                              ) : null}
+
+                              {!isConverted ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-7 px-2 text-xs"
+                                  onClick={() => setNotesTarget(candidate)}
+                                >
+                                  <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {candidate.notes ? 'Edit Notes' : 'Add Notes'}
+                                </Button>
+                              ) : null}
+                            </div>
+
+                            <div className="space-y-2 border-t border-border pt-2.5">
+                              <div className="flex flex-col gap-1">
+                                <label
+                                  htmlFor={`stage-${candidate.id}`}
+                                  className="text-[11px] font-medium text-muted-foreground"
+                                >
+                                  Move Stage
+                                </label>
+                                <Select
+                                  id={`stage-${candidate.id}`}
+                                  value={candidate.stage}
+                                  disabled={isConverted || isStageUpdating}
+                                  className="h-8 text-xs"
+                                  onChange={(e) =>
+                                    void handleStageChange(
+                                      candidate,
+                                      e.target.value as ApplicantStage,
+                                    )
+                                  }
+                                >
+                                  {APPLICANT_STAGES.map((option) => (
+                                    <option key={option} value={option}>
+                                      {getApplicantStageLabel(option)}
+                                    </option>
+                                  ))}
+                                </Select>
+                              </div>
+
+                              {canGenerateOffering ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  className="w-full"
+                                  onClick={() => setOfferingTarget(candidate)}
+                                >
+                                  <FileSignature className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Offering Letter
+                                </Button>
+                              ) : null}
+
+                              {canConvert ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="default"
+                                  className="w-full"
+                                  onClick={() => setConvertTarget(candidate)}
+                                >
+                                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Convert to Employee
+                                </Button>
+                              ) : null}
+
+                              {isConverted && candidate.converted_employee_id ? (
+                                <Link
+                                  to={`/employees/${candidate.converted_employee_id}`}
+                                  className={cn(
+                                    buttonVariants({ variant: 'outline', size: 'sm' }),
+                                    'w-full justify-between',
+                                  )}
+                                >
+                                  <span>View Employee Profile</span>
+                                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                </Link>
+                              ) : null}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      )
+                    })
+                  )}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      )}
+
+      <GenerateOfferingDialog
+        applicant={offeringTarget}
+        open={Boolean(offeringTarget)}
+        onOpenChange={(open) => {
+          if (!open) setOfferingTarget(null)
+        }}
+      />
+
+      <ConvertEmployeeDialog
+        applicant={convertTarget}
+        manpowerRequests={manpowerRequests}
+        open={Boolean(convertTarget)}
+        onOpenChange={(open) => {
+          if (!open) setConvertTarget(null)
+        }}
+      />
+
+      <ApplicantNotesDialog
+        applicant={notesTarget}
+        open={Boolean(notesTarget)}
+        onOpenChange={(open) => {
+          if (!open) setNotesTarget(null)
+        }}
+      />
+    </div>
+  )
+}

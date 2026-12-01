@@ -1,0 +1,175 @@
+import type {
+  EmployeeDetail,
+  EmploymentStatus,
+  PtkpStatus,
+} from '@/features/employees/types/employee.types'
+
+export type ManpowerRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
+export type ApplicantStage =
+  | 'APPLIED'
+  | 'SCREENING'
+  | 'INTERVIEW'
+  | 'OFFERING'
+  | 'HIRED'
+  | 'REJECTED'
+
+export const APPLICANT_STAGES: ReadonlyArray<ApplicantStage> = [
+  'APPLIED',
+  'SCREENING',
+  'INTERVIEW',
+  'OFFERING',
+  'HIRED',
+  'REJECTED',
+]
+
+export const MAX_RESUME_BYTES = 5 * 1024 * 1024
+
+export interface ManpowerRequest {
+  id: string
+  company_id: string
+  requested_by: string
+  requested_by_name?: string
+  position_id: string
+  position_name?: string
+  department_id?: string
+  department_name?: string
+  headcount: number
+  reason: string
+  job_title: string | null
+  job_description: string | null
+  is_published: boolean
+  status: ManpowerRequestStatus
+  approved_by: string | null
+  approved_by_name?: string | null
+  action_at: string | null
+  applicant_count: number
+  hired_count: number
+  created_at: string
+}
+
+export interface ManpowerRequestListParams {
+  status?: ManpowerRequestStatus | ''
+}
+
+export interface CreateManpowerRequestPayload {
+  position_id: string
+  headcount: number
+  reason: string
+  job_title?: string | null
+  job_description?: string | null
+}
+
+export interface ReviewManpowerRequestPayload {
+  decision: 'APPROVED' | 'REJECTED'
+}
+
+export interface PublishManpowerRequestPayload {
+  is_published: boolean
+  job_title?: string | null
+  job_description?: string | null
+}
+
+export interface PublicCompanyProfile {
+  name: string
+  code: string
+  logo_url: string | null
+}
+
+export interface PublicVacancy {
+  id: string
+  position_id: string
+  position_name: string
+  department_name: string
+  job_title: string
+  job_description: string | null
+  headcount: number
+  applicant_count: number
+  hired_count: number
+  remaining_quota: number
+  created_at: string
+}
+
+export interface PublicCareersResponse {
+  company: PublicCompanyProfile
+  vacancies: PublicVacancy[]
+}
+
+export interface ApplyPublicJobPayload {
+  manpower_request_id: string
+  full_name: string
+  email: string
+  phone: string
+  notes?: string | null
+  resume: File
+}
+
+export interface Applicant {
+  id: string
+  company_id: string
+  manpower_request_id: string | null
+  job_title?: string | null
+  position_name?: string | null
+  full_name: string
+  email: string
+  phone: string
+  resume_url: string
+  stage: ApplicantStage
+  notes: string | null
+  offering_letter_url: string | null
+  converted_employee_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ApplicantListParams {
+  manpower_request_id?: string
+  stage?: ApplicantStage | ''
+  search?: string
+}
+
+export interface ApplicantFileURL {
+  url: string
+  expires_in: number
+}
+
+export interface UpdateApplicantStagePayload {
+  stage: ApplicantStage
+  notes?: string | null
+}
+
+export interface GenerateOfferingPayload {
+  position_title: string
+  start_date: string
+  basic_salary: number
+  fixed_allowance: number
+  confirmation_deadline?: string
+  notes?: string | null
+}
+
+export interface GenerateOfferingResult {
+  applicant: Applicant
+  offering_letter_url: string
+  expires_in: number
+}
+
+export interface ConvertToEmployeePayload {
+  nik: string
+  branch_id: string
+  department_id: string
+  position_id: string
+  shift_id: string
+  reports_to_id?: string | null
+  join_date: string
+  employment_status: EmploymentStatus
+  basic_salary: number
+  fixed_allowance: number
+  ptkp_status: PtkpStatus
+  initial_password: string
+}
+
+export interface ConvertToEmployeeResult {
+  applicant: Applicant
+  employee: EmployeeDetail
+  account_created: boolean
+}

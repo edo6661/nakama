@@ -12,6 +12,7 @@ import {
   ScrollText,
   Target,
   UserCheck,
+  UserPlus,
   Users,
   Wallet,
   X,
@@ -61,6 +62,7 @@ const HC_NAV: ReadonlyArray<AppShellNavItem> = [
   { label: 'Leave Approvals', to: '/leaves/approvals', icon: CheckSquare },
   { label: 'Payroll', to: '/payroll', icon: Wallet },
   { label: 'My Payslips', to: '/my-payslips', icon: ReceiptText },
+  { label: 'Manpower Requests', to: '/recruitment/manpower', icon: UserPlus },
   { label: 'Recruitment', to: '/recruitment/pipeline', icon: BriefcaseBusiness },
   { label: 'KPI', to: '/kpi', icon: Target },
   { label: 'My Profile', to: '/profile', icon: UserCheck },
@@ -108,6 +110,11 @@ function getRoleNavItems(user: AuthUser | null): ReadonlyArray<AppShellNavItem> 
             label: 'Team Approvals',
             to: '/leaves/approvals',
             icon: CheckSquare,
+          })
+          items.push({
+            label: 'Manpower Requests',
+            to: '/recruitment/manpower',
+            icon: BriefcaseBusiness,
           })
         }
       }

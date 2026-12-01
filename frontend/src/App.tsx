@@ -40,6 +40,9 @@ import { LeavePage } from '@/features/leave/components/LeavePage'
 import { MasterDataPage } from '@/features/master-data/components/MasterDataPage'
 import { MyPayslipsPage } from '@/features/payroll/components/MyPayslipsPage'
 import { PayrollConsolePage } from '@/features/payroll/components/PayrollConsolePage'
+import { ManpowerRequestsPage } from '@/features/recruitment/components/ManpowerRequestsPage'
+import { PublicCareersPage } from '@/features/recruitment/components/PublicCareersPage'
+import { RecruitmentPipelinePage } from '@/features/recruitment/components/RecruitmentPipelinePage'
 import { SuperAdminPage } from '@/features/superadmin/components/SuperAdminPage'
 import { ApiRequestError, apiGet } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -233,11 +236,31 @@ function LeaveApprovalsGate() {
   return <ForbiddenView activeRole={user?.active_role} />
 }
 
+function ManpowerRequestsGate() {
+  const { user } = useAuth()
+  if (user?.active_role === 'HC' || user?.is_manager === true) {
+    return <ManpowerRequestsPage />
+  }
+  return <ForbiddenView activeRole={user?.active_role} />
+}
+
+function RecruitmentIndexGate() {
+  const { user } = useAuth()
+  if (user?.active_role === 'HC') {
+    return <Navigate to="/recruitment/pipeline" replace />
+  }
+  if (user?.is_manager === true) {
+    return <Navigate to="/recruitment/manpower" replace />
+  }
+  return <ForbiddenView activeRole={user?.active_role} />
+}
+
 export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/unauthorized" element={<ForbiddenPage />} />
+      <Route path="/careers/:companyCode" element={<PublicCareersPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
@@ -285,20 +308,13 @@ export function App() {
               }
             />
             <Route path="/leaves/approvals" element={<LeaveApprovalsGate />} />
+            <Route path="/recruitment" element={<RecruitmentIndexGate />} />
+            <Route path="/recruitment/manpower" element={<ManpowerRequestsGate />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['HC']} />}>
             <Route path="/payroll" element={<PayrollConsolePage />} />
-            <Route
-              path="/recruitment/pipeline"
-              element={
-                <ModulePlaceholderPage
-                  title="Recruitment & Onboarding"
-                  description="Manage manpower requests, applicant Kanban pipeline, offering letters, and employee conversion."
-                  scopeLabel="Scope 22 — HC Only"
-                />
-              }
-            />
+            <Route path="/recruitment/pipeline" element={<RecruitmentPipelinePage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />

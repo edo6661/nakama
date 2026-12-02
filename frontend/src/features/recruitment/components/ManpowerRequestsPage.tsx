@@ -50,6 +50,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { useMyProfileQuery } from '@/features/employees/hooks/useEmployees'
 import { usePositionsQuery } from '@/features/master-data/hooks/useMasterData'
 import {
   formatRecruitmentDate,
@@ -429,6 +430,8 @@ export function ManpowerRequestsPage() {
   const [publishTarget, setPublishTarget] = useState<ManpowerRequest | null>(null)
   const [actionId, setActionId] = useState<string | null>(null)
 
+  const myProfileQuery = useMyProfileQuery(Boolean(user))
+  const myEmployeeId = myProfileQuery.data?.id ?? null
   const requestsQuery = useManpowerRequestsQuery({ status: statusFilter })
   const reviewMutation = useReviewManpowerRequestMutation()
   const publishMutation = usePublishManpowerRequestMutation()
@@ -736,7 +739,7 @@ export function ManpowerRequestsPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          {item.status === 'PENDING' ? (
+                          {item.status === 'PENDING' && item.requested_by !== myEmployeeId ? (
                             <>
                               <Button
                                 size="sm"
@@ -757,6 +760,8 @@ export function ManpowerRequestsPage() {
                                 Reject
                               </Button>
                             </>
+                          ) : item.status === 'PENDING' ? (
+                            <span className="text-xs text-muted-foreground">Awaiting reviewer</span>
                           ) : null}
 
                           {isHC && item.status === 'APPROVED' ? (

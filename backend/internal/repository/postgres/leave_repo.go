@@ -268,8 +268,71 @@ func (r *LeaveRepository) CreateLeaveRequest(ctx context.Context, req *domain.Le
 		return nil, domain.ErrTenantContextRequired
 	}
 
+	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("begin create leave request tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	// serialize concurrent leave submissions by locking the employee's balance row
+	startParsed, err := domain.ParseLeaveDate(req.StartDate)
+	if err != nil {
+		return nil, err
+	}
+	periodYear := startParsed.Year()
+
+	var balance, used int
+	if err := tx.QueryRow(ctx, `
+		SELECT balance, used
+		FROM leave_balances
+		WHERE company_id = $1
+		  AND employee_id = $2
+		  AND leave_type_id = $3
+		  AND period_year = $4
+		FOR UPDATE
+	`, req.CompanyID, req.EmployeeID, req.LeaveTypeID, periodYear).Scan(&balance, &used); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrLeaveBalanceNotFound
+		}
+		return nil, fmt.Errorf("lock leave balance for submit: %w", err)
+	}
+
+	var pendingDays int
+	if err := tx.QueryRow(ctx, `
+		SELECT COALESCE(SUM(total_days), 0)
+		FROM leave_requests
+		WHERE company_id = $1
+		  AND employee_id = $2
+		  AND leave_type_id = $3
+		  AND status = 'PENDING'
+		  AND EXTRACT(YEAR FROM start_date) = $4
+	`, req.CompanyID, req.EmployeeID, req.LeaveTypeID, periodYear).Scan(&pendingDays); err != nil {
+		return nil, fmt.Errorf("sum pending leave days in tx: %w", err)
+	}
+	if used+pendingDays+req.TotalDays > balance {
+		return nil, domain.ErrLeaveInsufficientBalance
+	}
+
+	var overlap bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1
+			FROM leave_requests
+			WHERE company_id = $1
+			  AND employee_id = $2
+			  AND status IN ('PENDING', 'APPROVED')
+			  AND start_date <= $4::date
+			  AND end_date >= $3::date
+		)
+	`, req.CompanyID, req.EmployeeID, req.StartDate, req.EndDate).Scan(&overlap); err != nil {
+		return nil, fmt.Errorf("check overlapping leave in tx: %w", err)
+	}
+	if overlap {
+		return nil, domain.ErrLeaveDateOverlap
+	}
+
 	var id uuid.UUID
-	err := r.pool.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		INSERT INTO leave_requests (
 			company_id,
 			employee_id,
@@ -296,6 +359,10 @@ func (r *LeaveRepository) CreateLeaveRequest(ctx context.Context, req *domain.Le
 	).Scan(&id)
 	if err != nil {
 		return nil, fmt.Errorf("create leave request: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit create leave request tx: %w", err)
 	}
 
 	return r.GetLeaveRequestByID(ctx, req.CompanyID, id)
@@ -473,16 +540,17 @@ func (r *LeaveRepository) ApproveLeaveTx(
 		employeeID  uuid.UUID
 		leaveTypeID uuid.UUID
 		startDate   time.Time
+		endDate     time.Time
 		totalDays   int
 		status      string
 	)
 
 	err = tx.QueryRow(ctx, `
-		SELECT employee_id, leave_type_id, start_date, total_days, status
+		SELECT employee_id, leave_type_id, start_date, end_date, total_days, status
 		FROM leave_requests
 		WHERE company_id = $1 AND id = $2
 		FOR UPDATE
-	`, companyID, requestID).Scan(&employeeID, &leaveTypeID, &startDate, &totalDays, &status)
+	`, companyID, requestID).Scan(&employeeID, &leaveTypeID, &startDate, &endDate, &totalDays, &status)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, domain.ErrLeaveRequestNotFound
@@ -510,6 +578,26 @@ func (r *LeaveRepository) ApproveLeaveTx(
 			return nil, domain.ErrLeaveBalanceNotFound
 		}
 		return nil, fmt.Errorf("lock leave balance: %w", err)
+	}
+
+	// re-verify no overlapping approved leave was concurrently approved for the same dates
+	var approvedOverlap bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1
+			FROM leave_requests
+			WHERE company_id = $1
+			  AND employee_id = $2
+			  AND id <> $3
+			  AND status = 'APPROVED'
+			  AND start_date <= $5
+			  AND end_date >= $4
+		)
+	`, companyID, employeeID, requestID, startDate, endDate).Scan(&approvedOverlap); err != nil {
+		return nil, fmt.Errorf("check approved overlap in tx: %w", err)
+	}
+	if approvedOverlap {
+		return nil, domain.ErrLeaveDateOverlap
 	}
 
 	if (balance - used) < totalDays {

@@ -72,16 +72,19 @@ const applyFormSchema = z.object({
   notes: z.string().trim().max(1000, 'Cover note must be at most 1000 characters'),
   resume: z
     .custom<File | null>((value) => value instanceof File, {
-      message: 'Please attach your CV in PDF format (max 5 MB)',
+      message: 'Please attach your CV in PDF or DOCX format (max 5 MB)',
     })
     .refine(
       (file) =>
         file !== null &&
-        (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')),
-      { message: 'Only PDF files are accepted' },
+        (file.type === 'application/pdf' ||
+          file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+          file.name.toLowerCase().endsWith('.pdf') ||
+          file.name.toLowerCase().endsWith('.docx')),
+      { message: 'Only PDF or DOCX files are accepted' },
     )
     .refine((file) => file !== null && file.size > 0, {
-      message: 'Selected PDF file is empty',
+      message: 'Selected resume file is empty',
     })
     .refine((file) => file !== null && file.size <= MAX_RESUME_BYTES, {
       message: 'Resume file size must not exceed 5 MB',
@@ -219,7 +222,7 @@ function ApplyJobDialog({
               <DialogTitle>Apply for {vacancy?.job_title ?? vacancy?.position_name}</DialogTitle>
               <DialogDescription>
                 {vacancy?.department_name} &middot; {companyName}. Complete your details and upload
-                your CV in PDF format (max 5 MB).
+                your CV in PDF or DOCX format (max 5 MB).
               </DialogDescription>
             </DialogHeader>
 
@@ -278,7 +281,7 @@ function ApplyJobDialog({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="apply-resume">Resume / CV (PDF, max 5 MB) *</Label>
+                <Label htmlFor="apply-resume">Resume / CV (PDF or DOCX, max 5 MB) *</Label>
                 <label
                   htmlFor="apply-resume"
                   className={cn(
@@ -297,14 +300,16 @@ function ApplyJobDialog({
                     </div>
                   ) : (
                     <div className="space-y-0.5">
-                      <p className="text-sm font-medium text-foreground">Click to select PDF resume</p>
-                      <p className="text-xs text-muted-foreground">PDF document up to 5 MB</p>
+                      <p className="text-sm font-medium text-foreground">
+                        Click to select PDF or DOCX resume
+                      </p>
+                      <p className="text-xs text-muted-foreground">PDF or DOCX document up to 5 MB</p>
                     </div>
                   )}
                   <input
                     id="apply-resume"
                     type="file"
-                    accept=".pdf,application/pdf"
+                    accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                     className="sr-only"
                     onChange={(e) => {
                       const file = e.target.files?.[0] ?? null
@@ -482,7 +487,7 @@ export function PublicCareersPage() {
                   </h1>
                   <p className="max-w-2xl text-sm text-muted-foreground">
                     Explore open roles across our teams. Submit your application directly with your
-                    PDF resume—no account registration required.
+                    PDF or DOCX resume—no account registration required.
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">

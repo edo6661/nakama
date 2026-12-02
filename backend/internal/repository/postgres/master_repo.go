@@ -855,7 +855,8 @@ func (r *MasterRepository) AssignUserRole(ctx context.Context, companyID uuid.UU
 	}()
 
 	var userID uuid.UUID
-	err = tx.QueryRow(ctx, `SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`, normalizedEmail).Scan(&userID)
+	var isSuperAdmin bool
+	err = tx.QueryRow(ctx, `SELECT id, is_super_admin FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`, normalizedEmail).Scan(&userID, &isSuperAdmin)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("find user by email: %w", err)
@@ -879,19 +880,39 @@ func (r *MasterRepository) AssignUserRole(ctx context.Context, companyID uuid.UU
 			}
 			return nil, fmt.Errorf("create user for company assignment: %w", err)
 		}
-	}
+	} else {
+		var alreadyMember bool
+		if err := tx.QueryRow(
+			ctx,
+			`SELECT EXISTS (SELECT 1 FROM user_companies WHERE user_id = $1 AND company_id = $2)`,
+			userID,
+			companyID,
+		).Scan(&alreadyMember); err != nil {
+			return nil, fmt.Errorf("check existing company membership: %w", err)
+		}
+		if alreadyMember {
+			return nil, domain.ErrConflict
+		}
 
-	var alreadyMember bool
-	if err := tx.QueryRow(
-		ctx,
-		`SELECT EXISTS (SELECT 1 FROM user_companies WHERE user_id = $1 AND company_id = $2)`,
-		userID,
-		companyID,
-	).Scan(&alreadyMember); err != nil {
-		return nil, fmt.Errorf("check existing company membership: %w", err)
-	}
-	if alreadyMember {
-		return nil, domain.ErrConflict
+		var belongsElsewhere bool
+		if err := tx.QueryRow(
+			ctx,
+			`SELECT EXISTS (SELECT 1 FROM user_companies WHERE user_id = $1 AND company_id <> $2)`,
+			userID,
+			companyID,
+		).Scan(&belongsElsewhere); err != nil {
+			return nil, fmt.Errorf("check cross-tenant membership: %w", err)
+		}
+		if isSuperAdmin || belongsElsewhere {
+			// return password-required when password is empty so cross-tenant emails cannot be enumerated
+			if strings.TrimSpace(passwordHashIfNew) == "" {
+				return nil, &domain.ValidationError{
+					Message: "Validation failed",
+					Fields:  map[string]string{"password": "required for new user"},
+				}
+			}
+			return nil, domain.ErrUserEmailConflict
+		}
 	}
 
 	var createdAt time.Time

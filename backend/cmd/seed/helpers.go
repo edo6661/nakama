@@ -252,10 +252,6 @@ func insertAuditLog(
 	return nil
 }
 
-func dateKey(t time.Time, loc *time.Location) string {
-	return t.In(loc).Format("2006-01-02")
-}
-
 // findPreviousWeekday finds the nearest weekday on or before targetDate that is not a holiday.
 func findPreviousWeekday(targetDate time.Time, holidaySet map[string]bool, loc *time.Location) time.Time {
 	d := time.Date(targetDate.In(loc).Year(), targetDate.In(loc).Month(), targetDate.In(loc).Day(), 0, 0, 0, 0, loc)

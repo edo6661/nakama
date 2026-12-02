@@ -38,22 +38,46 @@ var ValidApplicantStages = []string{
 }
 
 var (
-	ErrManpowerRequestNotFound   = errors.New("manpower request not found")
-	ErrManpowerAlreadyReviewed   = errors.New("manpower request has already been reviewed")
-	ErrManpowerNotApproved       = errors.New("only approved manpower requests can be published")
-	ErrManpowerNotAllowed        = errors.New("reviewer is not authorized to review this manpower request")
-	ErrPositionNotFound          = errors.New("position not found in this company")
-	ErrVacancyNotAvailable       = errors.New("job vacancy is not open or published")
+	ErrManpowerRequestNotFound      = errors.New("manpower request not found")
+	ErrManpowerAlreadyReviewed      = errors.New("manpower request has already been reviewed")
+	ErrManpowerNotApproved          = errors.New("only approved manpower requests can be published")
+	ErrManpowerNotAllowed           = errors.New("reviewer is not authorized to review this manpower request")
+	ErrManpowerSelfReview           = errors.New("cannot review your own manpower request")
+	ErrManpowerQuotaFull            = errors.New("this vacancy has reached its approved headcount quota")
+	ErrPositionNotFound             = errors.New("position not found in this company")
+	ErrVacancyNotAvailable          = errors.New("job vacancy is not open or published")
 	ErrApplicantNotFound            = errors.New("applicant not found")
 	ErrApplicantResumeMissing       = errors.New("applicant resume is missing")
 	ErrApplicantOfferingMissing     = errors.New("applicant offering letter has not been generated yet")
 	ErrApplicantRejectedForOffering = errors.New("cannot generate offering letter for a rejected applicant")
 	ErrApplicantNotHired            = errors.New("applicant must be in HIRED stage before converting to employee")
 	ErrApplicantAlreadyConverted    = errors.New("applicant has already been converted to an employee")
+	ErrInvalidStageTransition       = errors.New("invalid applicant stage transition")
 )
 
 func IsValidApplicantStage(stage string) bool {
 	return slices.Contains(ValidApplicantStages, strings.ToUpper(strings.TrimSpace(stage)))
+}
+
+// CanTransitionApplicantStage enforces valid recruitment pipeline progression while allowing Kanban movement before HIRED.
+func CanTransitionApplicantStage(fromStage, toStage string) bool {
+	from := strings.ToUpper(strings.TrimSpace(fromStage))
+	to := strings.ToUpper(strings.TrimSpace(toStage))
+	if from == to {
+		return true
+	}
+	switch from {
+	case StageApplied, StageScreening:
+		return to == StageApplied || to == StageScreening || to == StageInterview || to == StageOffering || to == StageRejected
+	case StageInterview:
+		return to == StageScreening || to == StageInterview || to == StageOffering || to == StageHired || to == StageRejected
+	case StageOffering:
+		return to == StageInterview || to == StageOffering || to == StageHired || to == StageRejected
+	case StageHired, StageRejected:
+		return false
+	default:
+		return false
+	}
 }
 
 // CanAdvanceStageToOffering checks whether an applicant is still before the offering stage.

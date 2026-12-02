@@ -99,7 +99,7 @@ func (u *KPIUsecase) GetTeamKPIs(
 		return nil, err
 	}
 
-	if err := u.authorizeManagerOrHC(ctx, companyID, claims, targetEmp.ReportsToID); err != nil {
+	if err := u.authorizeManagerOrHC(ctx, companyID, claims, targetEmp.ID, targetEmp.ReportsToID, true); err != nil {
 		return nil, err
 	}
 
@@ -150,7 +150,7 @@ func (u *KPIUsecase) CreateKPI(ctx context.Context, input domain.CreateKPIInput)
 		return nil, err
 	}
 
-	if err := u.authorizeManagerOrHC(ctx, companyID, claims, targetEmp.ReportsToID); err != nil {
+	if err := u.authorizeManagerOrHC(ctx, companyID, claims, targetEmp.ID, targetEmp.ReportsToID, false); err != nil {
 		return nil, err
 	}
 
@@ -241,7 +241,7 @@ func (u *KPIUsecase) UpdateKPI(
 		return nil, err
 	}
 
-	if err := u.authorizeManagerOrHC(ctx, companyID, claims, kpi.EmployeeReportsToID); err != nil {
+	if err := u.authorizeManagerOrHC(ctx, companyID, claims, kpi.EmployeeID, kpi.EmployeeReportsToID, false); err != nil {
 		return nil, err
 	}
 
@@ -363,7 +363,7 @@ func (u *KPIUsecase) ReviewKPI(
 		return nil, err
 	}
 
-	if err := u.authorizeManagerOrHC(ctx, companyID, claims, kpi.EmployeeReportsToID); err != nil {
+	if err := u.authorizeManagerOrHC(ctx, companyID, claims, kpi.EmployeeID, kpi.EmployeeReportsToID, false); err != nil {
 		return nil, err
 	}
 
@@ -413,7 +413,7 @@ func (u *KPIUsecase) DeleteKPI(ctx context.Context, kpiID uuid.UUID) error {
 		return err
 	}
 
-	if err := u.authorizeManagerOrHC(ctx, companyID, claims, kpi.EmployeeReportsToID); err != nil {
+	if err := u.authorizeManagerOrHC(ctx, companyID, claims, kpi.EmployeeID, kpi.EmployeeReportsToID, false); err != nil {
 		return err
 	}
 
@@ -433,18 +433,24 @@ func (u *KPIUsecase) authorizeManagerOrHC(
 	ctx context.Context,
 	companyID uuid.UUID,
 	claims *domain.AuthClaims,
+	targetEmployeeID uuid.UUID,
 	targetReportsToID *uuid.UUID,
+	allowSelf bool,
 ) error {
+	me, err := u.employeeRepo.GetEmployeeByUserID(ctx, companyID, claims.UserID)
+	if err != nil && !errors.Is(err, domain.ErrEmployeeNotFound) {
+		return err
+	}
+	// prevent self-management and self-scoring even for HC users with an employee profile
+	if !allowSelf && me != nil && me.ID == targetEmployeeID {
+		return domain.ErrKPINotAllowed
+	}
+
 	if claims.Role == domain.RoleHC {
 		return nil
 	}
-
-	me, err := u.employeeRepo.GetEmployeeByUserID(ctx, companyID, claims.UserID)
-	if err != nil {
-		if errors.Is(err, domain.ErrEmployeeNotFound) {
-			return domain.ErrKPINotAllowed
-		}
-		return err
+	if me == nil {
+		return domain.ErrKPINotAllowed
 	}
 
 	if targetReportsToID != nil && *targetReportsToID == me.ID {

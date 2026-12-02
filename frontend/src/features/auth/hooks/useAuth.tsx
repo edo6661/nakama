@@ -64,11 +64,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribeCleared = subscribeAuthSessionCleared(() => {
+      if (pathnameRef.current !== '/login') {
+        navigate('/login', { replace: true, state: null })
+      }
       setHasToken(false)
       queryClient.removeQueries({ queryKey: ['auth'] })
-      if (pathnameRef.current !== '/login') {
-        navigate('/login', { replace: true })
-      }
     })
 
     const unsubscribeUpdated = subscribeAuthTokensUpdated(() => {
@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const shouldFetchEmployeeMe = Boolean(
     hasToken &&
       meQuery.data &&
-      meQuery.data.active_role !== 'SUPER_ADMIN' &&
+      (meQuery.data.active_role === 'HC' || meQuery.data.active_role === 'KARYAWAN') &&
       meQuery.data.active_company_id,
   )
 
@@ -135,20 +135,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation<void, Error, void>({
     mutationFn: async () => {
       const refreshToken = getRefreshToken()
-      try {
-        if (refreshToken) {
-          await logoutApi(refreshToken)
-        }
-      } finally {
-        clearAuthTokens()
+      // cancel queries and move to /login before clearing tokens to prevent 401 bursts and stale redirect state
+      await queryClient.cancelQueries()
+      if (pathnameRef.current !== '/login') {
+        navigate('/login', { replace: true, state: null })
       }
-    },
-    onSettled: () => {
-      clearAuthTokens()
       setHasToken(false)
-      queryClient.removeQueries({ queryKey: ['auth'] })
+      clearAuthTokens()
       queryClient.clear()
-      navigate('/login', { replace: true })
+
+      if (refreshToken) {
+        try {
+          await logoutApi(refreshToken)
+        } catch {
+          // ignore server logout errors once local session is already cleared
+        }
+      }
     },
   })
 

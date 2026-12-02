@@ -492,11 +492,20 @@ export function RecruitmentPipelinePage() {
                                     )
                                   }
                                 >
-                                  {APPLICANT_STAGES.map((option) => (
-                                    <option key={option} value={option}>
-                                      {getApplicantStageLabel(option)}
-                                    </option>
-                                  ))}
+                                  {APPLICANT_STAGES.map((option) => {
+                                    const isOptionDisabled =
+                                      option !== candidate.stage &&
+                                      (candidate.stage === 'HIRED' ||
+                                        candidate.stage === 'REJECTED' ||
+                                        ((candidate.stage === 'APPLIED' ||
+                                          candidate.stage === 'SCREENING') &&
+                                          option === 'HIRED'))
+                                    return (
+                                      <option key={option} value={option} disabled={isOptionDisabled}>
+                                        {getApplicantStageLabel(option)}
+                                      </option>
+                                    )
+                                  })}
                                 </Select>
                               </div>
 

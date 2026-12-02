@@ -419,12 +419,25 @@ func (u *AttendanceUsecase) CreateCorrection(ctx context.Context, input domain.C
 		return nil, domain.ErrCorrectionOwnerMismatch
 	}
 
+	proposedInWIB := input.ProposedClockIn.In(u.wibLoc)
+	proposedOutWIB := input.ProposedClockOut.In(u.wibLoc)
+	if proposedInWIB.Format("2006-01-02") != att.AttendanceDate {
+		return nil, validationErr(map[string]string{
+			"proposed_clock_in": fmt.Sprintf("must match attendance date (%s WIB)", att.AttendanceDate),
+		})
+	}
+	if proposedOutWIB.Sub(proposedInWIB) > 24*time.Hour {
+		return nil, validationErr(map[string]string{
+			"proposed_clock_out": "cannot be more than 24 hours after proposed_clock_in",
+		})
+	}
+
 	created, err := u.repo.CreateCorrection(ctx, companyID, &domain.AttendanceCorrection{
 		CompanyID:        companyID,
 		AttendanceID:     att.ID,
 		EmployeeID:       me.ID,
-		ProposedClockIn:  input.ProposedClockIn.In(u.wibLoc),
-		ProposedClockOut: input.ProposedClockOut.In(u.wibLoc),
+		ProposedClockIn:  proposedInWIB,
+		ProposedClockOut: proposedOutWIB,
 		Reason:           reason,
 		Status:           domain.CorrectionStatusPending,
 	})
@@ -583,9 +596,10 @@ func (u *AttendanceUsecase) ReviewCorrection(
 		return nil, domain.ErrCorrectionNotAllowed
 	}
 
-	// only remap ALPHA after approved correction; leave PRESENT/LATE/LEAVE/SICK intact
+	// re-evaluate PRESENT/LATE status for ALPHA and LATE records when an approved correction updates clock-in time
 	var evaluatedAttendanceStatus string
-	if nextStatus == domain.CorrectionStatusApproved && corr.AttendanceStatus == domain.AttendanceStatusAlpha {
+	if nextStatus == domain.CorrectionStatusApproved &&
+		(corr.AttendanceStatus == domain.AttendanceStatusAlpha || corr.AttendanceStatus == domain.AttendanceStatusLate) {
 		shift, err := u.repo.GetEffectiveShiftForEmployeeDate(ctx, companyID, corr.EmployeeID, corr.AttendanceDate)
 		if err != nil {
 			return nil, err

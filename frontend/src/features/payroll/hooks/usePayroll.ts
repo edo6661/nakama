@@ -17,6 +17,7 @@ import {
 import { formatPeriodLabel } from '@/features/payroll/components/payrollUtils'
 import type { CreatePeriodPayload } from '@/features/payroll/types/payroll.types'
 import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
+import { openExternalUrl } from '@/lib/utils'
 
 export const PAYROLL_QUERY_KEYS = {
   all: ['payroll'] as const,
@@ -203,7 +204,15 @@ export function useDownloadPayslipPdf() {
         ? getPayslipDownloadUrl(target.periodId, target.payslipId)
         : getMyPayslipDownloadUrl(target.payslipId),
     onSuccess: (res) => {
-      window.open(res.url, '_blank', 'noopener,noreferrer')
+      if (!openExternalUrl(res.url)) {
+        toast.info('Pop-up blocked by browser', {
+          description: 'Click Open PDF to download your payslip.',
+          action: {
+            label: 'Open PDF',
+            onClick: () => openExternalUrl(res.url),
+          },
+        })
+      }
     },
     onError: (err) => {
       toast.error('Unable to download payslip PDF', {

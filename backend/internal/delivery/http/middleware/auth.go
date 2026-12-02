@@ -17,6 +17,7 @@ type accessJWTClaims struct {
 	CompanyID    *string `json:"company_id,omitempty"`
 	Role         string  `json:"role"`
 	IsSuperAdmin bool    `json:"is_super_admin"`
+	TokenType    string  `json:"typ,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -43,6 +44,12 @@ func Authenticate(jwtSecret string) func(http.Handler) http.Handler {
 			}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 			if err != nil || !token.Valid {
 				response.Error(w, http.StatusUnauthorized, "Invalid or expired access token", &response.ErrorDetail{
+					Code: "UNAUTHORIZED",
+				})
+				return
+			}
+			if parsed.TokenType != "" && parsed.TokenType != "access" {
+				response.Error(w, http.StatusUnauthorized, "Invalid access token type", &response.ErrorDetail{
 					Code: "UNAUTHORIZED",
 				})
 				return

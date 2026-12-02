@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -51,10 +51,11 @@ func (h *LeaveHandler) GetMyBalances(w http.ResponseWriter, r *http.Request) {
 
 func (h *LeaveHandler) AllocateBalances(w http.ResponseWriter, r *http.Request) {
 	var req allocateBalancesRequest
-	if r.ContentLength > 0 {
-		if !decodeJSONBody(w, r, &req) {
-			return
-		}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		response.Error(w, http.StatusBadRequest, "Invalid request body", &response.ErrorDetail{
+			Code: "INVALID_REQUEST",
+		})
+		return
 	}
 
 	result, err := h.leaveUsecase.AllocateBalances(r.Context(), req.PeriodYear)
@@ -347,9 +348,8 @@ func parseSubmitLeaveMultipart(w http.ResponseWriter, r *http.Request) (domain.S
 		cleanup()
 	}
 
-	head := make([]byte, 512)
-	n, readErr := io.ReadFull(file, head)
-	if readErr != nil && !errors.Is(readErr, io.EOF) && !errors.Is(readErr, io.ErrUnexpectedEOF) {
+	head, readErr := sniffMultipartFileHead(file)
+	if readErr != nil {
 		fullCleanup()
 		response.Error(w, http.StatusBadRequest, "Failed to read uploaded attachment", &response.ErrorDetail{
 			Code: "INVALID_FILE_UPLOAD",
@@ -357,14 +357,14 @@ func parseSubmitLeaveMultipart(w http.ResponseWriter, r *http.Request) (domain.S
 		return domain.SubmitLeaveInput{}, func() {}, false
 	}
 
-	detectedType := http.DetectContentType(head[:n])
+	detectedType := http.DetectContentType(head)
 	// pdf magic often sniffed as application/octet-stream; honor declared pdf when bytes match
-	if detectedType == "application/octet-stream" && strings.HasPrefix(string(head[:n]), "%PDF") {
+	if detectedType == "application/octet-stream" && strings.HasPrefix(string(head), "%PDF") {
 		detectedType = "application/pdf"
 	}
 
 	input.HasFile = true
-	input.FileContent = io.MultiReader(bytes.NewReader(head[:n]), file)
+	input.FileContent = file
 	input.FileSize = header.Size
 	input.ContentType = detectedType
 	return input, fullCleanup, true

@@ -29,6 +29,7 @@ import type {
   UpdateApplicantStagePayload,
 } from '@/features/recruitment/types/recruitment.types'
 import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
+import { openExternalUrl } from '@/lib/utils'
 
 export const RECRUITMENT_QUERY_KEYS = {
   all: ['recruitment'] as const,
@@ -206,7 +207,15 @@ export function useOpenApplicantResumeMutation() {
   return useMutation({
     mutationFn: (applicantId: string) => getApplicantResumeUrl(applicantId),
     onSuccess: (res) => {
-      window.open(res.url, '_blank', 'noopener,noreferrer')
+      if (!openExternalUrl(res.url)) {
+        toast.info('Pop-up blocked by browser', {
+          description: 'Click Open CV to view the candidate resume.',
+          action: {
+            label: 'Open CV',
+            onClick: () => openExternalUrl(res.url),
+          },
+        })
+      }
     },
     onError: (err) => {
       toast.error('Unable to open resume PDF', {
@@ -220,7 +229,15 @@ export function useOpenOfferingLetterMutation() {
   return useMutation({
     mutationFn: (applicantId: string) => getApplicantOfferingLetterUrl(applicantId),
     onSuccess: (res) => {
-      window.open(res.url, '_blank', 'noopener,noreferrer')
+      if (!openExternalUrl(res.url)) {
+        toast.info('Pop-up blocked by browser', {
+          description: 'Click Open PDF to view the offering letter.',
+          action: {
+            label: 'Open PDF',
+            onClick: () => openExternalUrl(res.url),
+          },
+        })
+      }
     },
     onError: (err) => {
       toast.error('Unable to open offering letter PDF', {
@@ -280,9 +297,17 @@ export function useGenerateOfferingLetterMutation() {
     }) => generateOfferingLetter(applicantId, payload),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: RECRUITMENT_QUERY_KEYS.applicantsAll() })
-      window.open(result.offering_letter_url, '_blank', 'noopener,noreferrer')
+      const opened = openExternalUrl(result.offering_letter_url)
       toast.success('Offering letter generated', {
-        description: `PDF offering letter for ${result.applicant.full_name} is ready.`,
+        description: opened
+          ? `PDF offering letter for ${result.applicant.full_name} is ready.`
+          : `Offering letter for ${result.applicant.full_name} is ready (pop-up blocked).`,
+        action: opened
+          ? undefined
+          : {
+              label: 'Open PDF',
+              onClick: () => openExternalUrl(result.offering_letter_url),
+            },
       })
     },
     onError: (err) => {

@@ -38,14 +38,16 @@ const PERSONA_ICONS: Record<DemoAccount['id'], typeof ShieldCheck> = {
 }
 
 export interface DemoQuickSwitcherProps {
+  onStart?: () => void
   onSuccess?: () => void
 }
 
-export function DemoQuickSwitcher({ onSuccess }: DemoQuickSwitcherProps) {
+export function DemoQuickSwitcher({ onStart, onSuccess }: DemoQuickSwitcherProps) {
   const { login, isLoggingIn } = useAuth()
   const [activePersonaId, setActivePersonaId] = useState<DemoAccount['id'] | null>(null)
 
   const handleQuickLogin = async (account: DemoAccount) => {
+    onStart?.()
     setActivePersonaId(account.id)
     try {
       await login({

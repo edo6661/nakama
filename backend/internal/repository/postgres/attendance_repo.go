@@ -302,7 +302,7 @@ func (r *AttendanceRepository) UpdateClockOut(
 			clock_out_longitude = $5,
 			clock_out_photo_url = $6,
 			notes = COALESCE($7, notes)
-		WHERE company_id = $1 AND id = $2
+		WHERE company_id = $1 AND id = $2 AND clock_out IS NULL
 	`
 
 	tag, err := r.pool.Exec(
@@ -320,6 +320,13 @@ func (r *AttendanceRepository) UpdateClockOut(
 		return nil, fmt.Errorf("update clock out: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
+		existing, getErr := r.GetAttendanceByID(ctx, companyID, attendanceID)
+		if getErr != nil {
+			return nil, getErr
+		}
+		if existing.ClockOut != nil {
+			return nil, domain.ErrAlreadyClockedOut
+		}
 		return nil, domain.ErrAttendanceNotFound
 	}
 
@@ -434,6 +441,35 @@ func (r *AttendanceRepository) CreateCorrection(
 		return nil, domain.ErrTenantContextRequired
 	}
 
+	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("begin create correction tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var lockedAttID uuid.UUID
+	if err := tx.QueryRow(ctx, `
+		SELECT id FROM attendances WHERE company_id = $1 AND id = $2 FOR UPDATE
+	`, companyID, corr.AttendanceID).Scan(&lockedAttID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrAttendanceNotFound
+		}
+		return nil, fmt.Errorf("lock attendance for correction: %w", err)
+	}
+
+	var hasPending bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM attendance_corrections
+			WHERE company_id = $1 AND attendance_id = $2 AND status = 'PENDING'
+		)
+	`, companyID, corr.AttendanceID).Scan(&hasPending); err != nil {
+		return nil, fmt.Errorf("check pending correction: %w", err)
+	}
+	if hasPending {
+		return nil, domain.ErrCorrectionAlreadyPending
+	}
+
 	const query = `
 		INSERT INTO attendance_corrections (
 			company_id,
@@ -449,7 +485,7 @@ func (r *AttendanceRepository) CreateCorrection(
 	`
 
 	var id uuid.UUID
-	err := r.pool.QueryRow(
+	err = tx.QueryRow(
 		ctx,
 		query,
 		companyID,
@@ -462,6 +498,10 @@ func (r *AttendanceRepository) CreateCorrection(
 	).Scan(&id)
 	if err != nil {
 		return nil, fmt.Errorf("create attendance correction: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit create correction tx: %w", err)
 	}
 
 	return r.GetCorrectionByID(ctx, companyID, id)

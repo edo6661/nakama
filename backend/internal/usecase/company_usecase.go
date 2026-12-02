@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"net/mail"
+	"net/url"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -149,6 +150,10 @@ func (u *CompanyUsecase) UpdateCompany(ctx context.Context, id uuid.UUID, input 
 
 	fields := make(map[string]string)
 	name, code, logoURL := validateCompanyIdentity(input.Name, input.Code, input.LogoURL, fields)
+	// preserve existing logo_url when omitted (nil) on PUT
+	if input.LogoURL == nil {
+		logoURL = existing.LogoURL
+	}
 
 	settings := existing.Settings
 	applyAndValidateSettings(
@@ -242,7 +247,13 @@ func validateCompanyIdentity(rawName, rawCode string, rawLogoURL *string, fields
 	if rawLogoURL != nil {
 		trimmed := strings.TrimSpace(*rawLogoURL)
 		if trimmed != "" {
-			logoURL = &trimmed
+			if utf8.RuneCountInString(trimmed) > 500 {
+				fields["logo_url"] = "must be at most 500 characters"
+			} else if parsedURL, err := url.ParseRequestURI(trimmed); err != nil || (parsedURL.Scheme != "http" && parsedURL.Scheme != "https") || parsedURL.Host == "" {
+				fields["logo_url"] = "must be a valid http:// or https:// URL"
+			} else {
+				logoURL = &trimmed
+			}
 		}
 	}
 

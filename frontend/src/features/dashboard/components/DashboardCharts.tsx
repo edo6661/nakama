@@ -404,12 +404,16 @@ export function PayrollTrendChart({ data }: { data: PayrollTrendStat[] }) {
                   name="Total Gross"
                   fill="var(--primary)"
                   radius={[6, 6, 0, 0]}
+                  barSize={28}
+                  isAnimationActive={false}
                 />
                 <Bar
                   dataKey="total_net"
                   name="Total Net (THP)"
                   fill="var(--success)"
                   radius={[6, 6, 0, 0]}
+                  barSize={28}
+                  isAnimationActive={false}
                 />
               </BarChart>
             </ResponsiveContainer>

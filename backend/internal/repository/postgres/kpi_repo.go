@@ -172,8 +172,37 @@ func (r *KPIRepository) CreateKPI(ctx context.Context, kpi *domain.KPI) (*domain
 		return nil, domain.ErrTenantContextRequired
 	}
 
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin create kpi tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	// serialize concurrent kpi mutations per employee to enforce 100% quarterly cap atomically
+	var lockedEmpID uuid.UUID
+	if err := tx.QueryRow(ctx, `
+		SELECT id FROM employees WHERE company_id = $1 AND id = $2 FOR UPDATE
+	`, kpi.CompanyID, kpi.EmployeeID).Scan(&lockedEmpID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrEmployeeNotFound
+		}
+		return nil, fmt.Errorf("lock employee for kpi create: %w", err)
+	}
+
+	var existingWeight int
+	if err := tx.QueryRow(ctx, `
+		SELECT COALESCE(SUM(weight_percentage), 0)
+		FROM kpis
+		WHERE company_id = $1 AND employee_id = $2 AND quarter = $3 AND year = $4
+	`, kpi.CompanyID, kpi.EmployeeID, kpi.Quarter, kpi.Year).Scan(&existingWeight); err != nil {
+		return nil, fmt.Errorf("sum kpi weight in tx: %w", err)
+	}
+	if existingWeight+kpi.WeightPercentage > 100 {
+		return nil, domain.ErrKPIWeightExceeded
+	}
+
 	var id uuid.UUID
-	err := r.pool.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		INSERT INTO kpis (
 			company_id,
 			employee_id,
@@ -198,6 +227,10 @@ func (r *KPIRepository) CreateKPI(ctx context.Context, kpi *domain.KPI) (*domain
 		return nil, fmt.Errorf("create kpi: %w", err)
 	}
 
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit create kpi tx: %w", err)
+	}
+
 	return r.GetKPIByID(ctx, kpi.CompanyID, id)
 }
 
@@ -212,7 +245,46 @@ func (r *KPIRepository) UpdateKPI(
 		return nil, domain.ErrTenantContextRequired
 	}
 
-	tag, err := r.pool.Exec(ctx, `
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin update kpi tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var employeeID uuid.UUID
+	var quarter, year int
+	if err := tx.QueryRow(ctx, `
+		SELECT employee_id, quarter, year
+		FROM kpis
+		WHERE company_id = $1 AND id = $2
+		FOR UPDATE
+	`, companyID, kpiID).Scan(&employeeID, &quarter, &year); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrKPINotFound
+		}
+		return nil, fmt.Errorf("lock kpi for update: %w", err)
+	}
+
+	var lockedEmpID uuid.UUID
+	if err := tx.QueryRow(ctx, `
+		SELECT id FROM employees WHERE company_id = $1 AND id = $2 FOR UPDATE
+	`, companyID, employeeID).Scan(&lockedEmpID); err != nil {
+		return nil, fmt.Errorf("lock employee for kpi update: %w", err)
+	}
+
+	var otherWeight int
+	if err := tx.QueryRow(ctx, `
+		SELECT COALESCE(SUM(weight_percentage), 0)
+		FROM kpis
+		WHERE company_id = $1 AND employee_id = $2 AND quarter = $3 AND year = $4 AND id <> $5
+	`, companyID, employeeID, quarter, year, kpiID).Scan(&otherWeight); err != nil {
+		return nil, fmt.Errorf("sum other kpi weights in tx: %w", err)
+	}
+	if otherWeight+weightPercentage > 100 {
+		return nil, domain.ErrKPIWeightExceeded
+	}
+
+	tag, err := tx.Exec(ctx, `
 		UPDATE kpis
 		SET title = $3,
 		    weight_percentage = $4,
@@ -225,6 +297,10 @@ func (r *KPIRepository) UpdateKPI(
 	}
 	if tag.RowsAffected() == 0 {
 		return nil, domain.ErrKPINotFound
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit update kpi tx: %w", err)
 	}
 
 	return r.GetKPIByID(ctx, companyID, kpiID)

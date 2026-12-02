@@ -18,6 +18,13 @@ const testJWTSecret = "test-access-secret-key"
 func makeTestJWT(t *testing.T, secret string, userID uuid.UUID, companyID *uuid.UUID, role string, isSuperAdmin bool, exp time.Time) string {
 	t.Helper()
 
+	token := makeTestJWTWithType(t, secret, userID, companyID, role, isSuperAdmin, "", exp)
+	return token
+}
+
+func makeTestJWTWithType(t *testing.T, secret string, userID uuid.UUID, companyID *uuid.UUID, role string, isSuperAdmin bool, tokenType string, exp time.Time) string {
+	t.Helper()
+
 	var companyStr *string
 	if companyID != nil {
 		s := companyID.String()
@@ -29,6 +36,7 @@ func makeTestJWT(t *testing.T, secret string, userID uuid.UUID, companyID *uuid.
 		CompanyID:    companyStr,
 		Role:         role,
 		IsSuperAdmin: isSuperAdmin,
+		TokenType:    tokenType,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   userID.String(),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -84,6 +92,10 @@ func TestAuthenticate_RejectsMissingAndInvalidTokens(t *testing.T) {
 		{
 			name:       "super admin role without super admin flag",
 			authHeader: "Bearer " + makeTestJWT(t, testJWTSecret, userID, nil, domain.RoleSuperAdmin, false, time.Now().Add(time.Minute)),
+		},
+		{
+			name:       "refresh token rejected on access endpoints",
+			authHeader: "Bearer " + makeTestJWTWithType(t, testJWTSecret, userID, &companyID, domain.RoleHC, false, "refresh", time.Now().Add(time.Minute)),
 		},
 	}
 

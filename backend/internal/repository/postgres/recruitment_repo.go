@@ -580,15 +580,15 @@ func (r *RecruitmentRepository) ConvertApplicantToEmployeeTx(
 		}
 		accountCreated = true
 	} else {
-		var alreadyEmployeeInCompany bool
+		var alreadyEmployee bool
 		if err := tx.QueryRow(ctx, `
 			SELECT EXISTS (
-				SELECT 1 FROM employees WHERE company_id = $1 AND user_id = $2
+				SELECT 1 FROM employees WHERE user_id = $1
 			)
-		`, companyID, userID).Scan(&alreadyEmployeeInCompany); err != nil {
-			return nil, uuid.Nil, false, fmt.Errorf("check existing employee in company: %w", err)
+		`, userID).Scan(&alreadyEmployee); err != nil {
+			return nil, uuid.Nil, false, fmt.Errorf("check existing employee profile: %w", err)
 		}
-		if alreadyEmployeeInCompany {
+		if alreadyEmployee {
 			return nil, uuid.Nil, false, domain.ErrEmployeeUserConflict
 		}
 	}

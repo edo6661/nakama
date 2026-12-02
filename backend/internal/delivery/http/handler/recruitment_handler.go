@@ -1,9 +1,7 @@
 package handler
 
 import (
-	"bytes"
 	"errors"
-	"io"
 	"mime/multipart"
 	"net/http"
 	"strings"
@@ -402,6 +400,10 @@ func (h *RecruitmentHandler) handleRecruitmentError(w http.ResponseWriter, err e
 		response.Error(w, http.StatusForbidden, err.Error(), &response.ErrorDetail{
 			Code: "FORBIDDEN_ROLE",
 		})
+	case errors.Is(err, domain.ErrManpowerSelfReview):
+		response.Error(w, http.StatusForbidden, err.Error(), &response.ErrorDetail{
+			Code: "SELF_REVIEW_FORBIDDEN",
+		})
 	case errors.Is(err, domain.ErrEmployeeInactive):
 		response.Error(w, http.StatusForbidden, err.Error(), &response.ErrorDetail{
 			Code: "EMPLOYEE_INACTIVE",
@@ -419,9 +421,15 @@ func (h *RecruitmentHandler) handleRecruitmentError(w http.ResponseWriter, err e
 			Code: "NOT_FOUND",
 		})
 	case errors.Is(err, domain.ErrManpowerAlreadyReviewed),
-		errors.Is(err, domain.ErrManpowerNotApproved):
+		errors.Is(err, domain.ErrManpowerNotApproved),
+		errors.Is(err, domain.ErrManpowerQuotaFull):
 		response.Error(w, http.StatusConflict, err.Error(), &response.ErrorDetail{
 			Code: "MANPOWER_STATUS_CONFLICT",
+		})
+	case errors.Is(err, domain.ErrInvalidStageTransition):
+		response.Error(w, http.StatusBadRequest, err.Error(), &response.ErrorDetail{
+			Code:   "INVALID_STAGE_TRANSITION",
+			Fields: map[string]string{"stage": err.Error()},
 		})
 	case errors.Is(err, domain.ErrApplicantNotHired),
 		errors.Is(err, domain.ErrApplicantAlreadyConverted),
@@ -518,9 +526,8 @@ func parsePublicApplyMultipart(w http.ResponseWriter, r *http.Request) (domain.A
 		return domain.ApplyPublicJobInput{}, func() {}, false
 	}
 
-	head := make([]byte, 512)
-	n, readErr := io.ReadFull(file, head)
-	if readErr != nil && !errors.Is(readErr, io.EOF) && !errors.Is(readErr, io.ErrUnexpectedEOF) {
+	head, readErr := sniffMultipartFileHead(file)
+	if readErr != nil {
 		fullCleanup()
 		response.Error(w, http.StatusBadRequest, "Failed to read uploaded resume", &response.ErrorDetail{
 			Code: "INVALID_FILE_UPLOAD",
@@ -528,7 +535,7 @@ func parsePublicApplyMultipart(w http.ResponseWriter, r *http.Request) (domain.A
 		return domain.ApplyPublicJobInput{}, func() {}, false
 	}
 
-	detectedType := detectResumeContentType(head[:n], header)
+	detectedType := detectResumeContentType(head, header)
 
 	return domain.ApplyPublicJobInput{
 		ManpowerRequestID: manpowerRequestID,
@@ -536,7 +543,7 @@ func parsePublicApplyMultipart(w http.ResponseWriter, r *http.Request) (domain.A
 		Email:             email,
 		Phone:             phone,
 		Notes:             notes,
-		FileContent:       io.MultiReader(bytes.NewReader(head[:n]), file),
+		FileContent:       file,
 		FileSize:          header.Size,
 		ContentType:       detectedType,
 		OriginalFilename:  header.Filename,

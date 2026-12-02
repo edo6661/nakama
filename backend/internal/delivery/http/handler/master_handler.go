@@ -624,6 +624,10 @@ func (h *MasterHandler) handleMasterError(w http.ResponseWriter, err error) {
 		response.Error(w, http.StatusConflict, "Record already exists", &response.ErrorDetail{
 			Code: "CONFLICT",
 		})
+	case errors.Is(err, domain.ErrUserEmailConflict):
+		response.Error(w, http.StatusConflict, "Email is already registered to another account", &response.ErrorDetail{
+			Code: "USER_EMAIL_CONFLICT",
+		})
 	case errors.Is(err, domain.ErrInUse):
 		response.Error(w, http.StatusConflict, "Record is still in use and cannot be deleted", &response.ErrorDetail{
 			Code: "RESOURCE_IN_USE",

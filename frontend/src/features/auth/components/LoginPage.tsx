@@ -1,4 +1,5 @@
 import { Building2, CheckCircle2, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
@@ -26,10 +27,11 @@ export function LoginPage() {
   const { isAuthenticated, isLoading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const [forceRootRedirect, setForceRootRedirect] = useState(false)
 
   const fromLocation = (location.state as RedirectLocationState | null)?.from
   const redirectTo =
-    fromLocation?.pathname && fromLocation.pathname !== '/login'
+    !forceRootRedirect && fromLocation?.pathname && fromLocation.pathname !== '/login'
       ? `${fromLocation.pathname}${fromLocation.search ?? ''}`
       : '/'
 
@@ -39,6 +41,14 @@ export function LoginPage() {
 
   const handleLoginSuccess = () => {
     navigate(redirectTo, { replace: true })
+  }
+
+  const handleDemoLoginStart = () => {
+    setForceRootRedirect(true)
+  }
+
+  const handleDemoLoginSuccess = () => {
+    navigate('/', { replace: true })
   }
 
   return (
@@ -103,7 +113,10 @@ export function LoginPage() {
           </div>
 
           <div className="lg:col-span-7">
-            <DemoQuickSwitcher onSuccess={handleLoginSuccess} />
+            <DemoQuickSwitcher
+              onStart={handleDemoLoginStart}
+              onSuccess={handleDemoLoginSuccess}
+            />
           </div>
         </div>
       </main>

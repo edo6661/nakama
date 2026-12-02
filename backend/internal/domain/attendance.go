@@ -40,6 +40,7 @@ var (
 	ErrCorrectionSelfReview      = errors.New("cannot review your own attendance correction")
 	ErrCorrectionNotAllowed      = errors.New("only HC or direct manager can review this correction")
 	ErrCorrectionOwnerMismatch   = errors.New("attendance record does not belong to the employee")
+	ErrCorrectionAlreadyPending  = errors.New("a pending correction already exists for this attendance record")
 )
 
 // GeofenceOutOfRangeError reports actual distance vs configured branch radius.
@@ -64,7 +65,7 @@ type FaceMismatchError struct {
 
 func (e *FaceMismatchError) Error() string {
 	return fmt.Sprintf(
-		"Wajah tidak cocok (similarity score: %.4f, minimum threshold: %.2f)",
+		"Face biometric mismatch (similarity score: %.4f, minimum threshold: %.2f)",
 		e.Score,
 		e.Threshold,
 	)

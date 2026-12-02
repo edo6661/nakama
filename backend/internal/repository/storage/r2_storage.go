@@ -1,10 +1,12 @@
 package storage
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"strings"
 	"time"
 
@@ -12,6 +14,7 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/smithy-go"
 	"github.com/google/uuid"
 	"github.com/nakama-hris/backend/internal/domain"
 )
@@ -20,6 +23,7 @@ const defaultPresignTTL = 15 * time.Minute
 
 type R2Config struct {
 	Endpoint        string
+	PresignEndpoint string
 	AccessKeyID     string
 	SecretAccessKey string
 	Bucket          string
@@ -55,7 +59,23 @@ func NewR2Storage(ctx context.Context, cfg R2Config) (*R2Storage, error) {
 		return nil, fmt.Errorf("load aws config for r2: %w", err)
 	}
 
-	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
+	client := newS3Client(awsCfg, endpoint)
+	presignEndpoint := resolvePresignEndpoint(endpoint, cfg.PresignEndpoint, cfg.PublicURL)
+	presignClient := client
+	if presignEndpoint != endpoint {
+		presignClient = newS3Client(awsCfg, presignEndpoint)
+	}
+
+	return &R2Storage{
+		client:    client,
+		presigner: s3.NewPresignClient(presignClient),
+		bucket:    bucket,
+		publicURL: strings.TrimRight(strings.TrimSpace(cfg.PublicURL), "/"),
+	}, nil
+}
+
+func newS3Client(awsCfg aws.Config, endpoint string) *s3.Client {
+	return s3.NewFromConfig(awsCfg, func(o *s3.Options) {
 		o.BaseEndpoint = aws.String(endpoint)
 		// path-style addressing works consistently across cloudflare r2 and local minio
 		o.UsePathStyle = true
@@ -63,13 +83,20 @@ func NewR2Storage(ctx context.Context, cfg R2Config) (*R2Storage, error) {
 		o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
 		o.ResponseChecksumValidation = aws.ResponseChecksumValidationWhenRequired
 	})
+}
 
-	return &R2Storage{
-		client:    client,
-		presigner: s3.NewPresignClient(client),
-		bucket:    bucket,
-		publicURL: strings.TrimRight(strings.TrimSpace(cfg.PublicURL), "/"),
-	}, nil
+// resolvePresignEndpoint ensures browser presigned URLs sign against a browser-reachable host when backend uses an internal docker hostname like minio:9000.
+func resolvePresignEndpoint(endpoint, explicitPresign, publicURL string) string {
+	if trimmed := strings.TrimRight(strings.TrimSpace(explicitPresign), "/"); trimmed != "" {
+		return trimmed
+	}
+	epURL, err := url.Parse(endpoint)
+	if err == nil && strings.EqualFold(epURL.Hostname(), "minio") {
+		if pubURL, pubErr := url.Parse(strings.TrimSpace(publicURL)); pubErr == nil && pubURL.Scheme != "" && pubURL.Host != "" {
+			return pubURL.Scheme + "://" + pubURL.Host
+		}
+	}
+	return endpoint
 }
 
 func (r *R2Storage) BuildObjectKey(companyID uuid.UUID, folder, ext string) string {
@@ -90,10 +117,20 @@ func (r *R2Storage) Upload(ctx context.Context, key string, body io.Reader, cont
 		resolvedType = "application/octet-stream"
 	}
 
+	uploadBody := body
+	// aws sdk go v2 requires a seekable reader to compute payload signatures over non-tls endpoints such as local minio
+	if _, ok := body.(io.ReadSeeker); !ok {
+		buf, readErr := io.ReadAll(body)
+		if readErr != nil {
+			return "", fmt.Errorf("buffer object %q for r2 upload: %w", cleanKey, readErr)
+		}
+		uploadBody = bytes.NewReader(buf)
+	}
+
 	_, err := r.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:        aws.String(r.bucket),
 		Key:           aws.String(cleanKey),
-		Body:          body,
+		Body:          uploadBody,
 		ContentType:   aws.String(resolvedType),
 		ContentLength: aws.Int64(size),
 	})
@@ -124,6 +161,26 @@ func (r *R2Storage) GetPresignedURL(ctx context.Context, key string, ttl time.Du
 	}
 
 	return presigned.URL, nil
+}
+
+func (r *R2Storage) Exists(ctx context.Context, key string) (bool, error) {
+	cleanKey := r.normalizeKey(key)
+	if cleanKey == "" {
+		return false, domain.ErrInvalidStorageKey
+	}
+
+	_, err := r.client.HeadObject(ctx, &s3.HeadObjectInput{
+		Bucket: aws.String(r.bucket),
+		Key:    aws.String(cleanKey),
+	})
+	if err != nil {
+		var apiErr smithy.APIError
+		if errors.As(err, &apiErr) && (apiErr.ErrorCode() == "NotFound" || apiErr.ErrorCode() == "NoSuchKey") {
+			return false, nil
+		}
+		return false, fmt.Errorf("head object %q in r2: %w", cleanKey, err)
+	}
+	return true, nil
 }
 
 func (r *R2Storage) Delete(ctx context.Context, key string) error {

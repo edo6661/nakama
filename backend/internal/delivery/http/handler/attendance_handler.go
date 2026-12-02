@@ -1,11 +1,9 @@
 package handler
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -378,6 +376,10 @@ func (h *AttendanceHandler) handleAttendanceError(w http.ResponseWriter, err err
 		response.Error(w, http.StatusConflict, "Attendance correction has already been reviewed", &response.ErrorDetail{
 			Code: "CORRECTION_ALREADY_REVIEWED",
 		})
+	case errors.Is(err, domain.ErrCorrectionAlreadyPending):
+		response.Error(w, http.StatusConflict, err.Error(), &response.ErrorDetail{
+			Code: "CORRECTION_ALREADY_PENDING",
+		})
 	case errors.Is(err, domain.ErrNotClockedInToday):
 		response.Error(w, http.StatusBadRequest, "You must clock in before clocking out", &response.ErrorDetail{
 			Code: "NOT_CLOCKED_IN_TODAY",
@@ -516,6 +518,9 @@ func parseClockAttendanceMultipart(w http.ResponseWriter, r *http.Request) (doma
 
 	file, header, err := r.FormFile("photo")
 	if err != nil {
+		if r.MultipartForm != nil {
+			_ = r.MultipartForm.RemoveAll()
+		}
 		fields["photo"] = "photo file is required"
 		response.Error(w, http.StatusBadRequest, "Validation failed", &response.ErrorDetail{
 			Code:   "VALIDATION_ERROR",
@@ -541,9 +546,8 @@ func parseClockAttendanceMultipart(w http.ResponseWriter, r *http.Request) (doma
 	}
 
 	// sniff magic bytes so spoofed multipart content-type headers are rejected
-	head := make([]byte, 512)
-	n, readErr := io.ReadFull(file, head)
-	if readErr != nil && !errors.Is(readErr, io.EOF) && !errors.Is(readErr, io.ErrUnexpectedEOF) {
+	head, readErr := sniffMultipartFileHead(file)
+	if readErr != nil {
 		cleanup()
 		response.Error(w, http.StatusBadRequest, "Failed to read uploaded photo", &response.ErrorDetail{
 			Code: "INVALID_FILE_UPLOAD",
@@ -551,14 +555,13 @@ func parseClockAttendanceMultipart(w http.ResponseWriter, r *http.Request) (doma
 		return domain.ClockAttendanceInput{}, func() {}, false
 	}
 
-	detectedType := http.DetectContentType(head[:n])
-	bodyReader := io.MultiReader(bytes.NewReader(head[:n]), file)
+	detectedType := http.DetectContentType(head)
 
 	return domain.ClockAttendanceInput{
 		Latitude:    lat,
 		Longitude:   lng,
 		Embedding:   embedding,
-		FileContent: bodyReader,
+		FileContent: file,
 		FileSize:    header.Size,
 		ContentType: detectedType,
 		Notes:       notes,

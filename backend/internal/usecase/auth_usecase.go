@@ -20,6 +20,7 @@ type jwtClaims struct {
 	CompanyID    *string `json:"company_id,omitempty"`
 	Role         string  `json:"role"`
 	IsSuperAdmin bool    `json:"is_super_admin"`
+	TokenType    string  `json:"typ,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -122,10 +123,6 @@ func (u *AuthUsecase) RefreshToken(ctx context.Context, rawToken string) (*domai
 		return nil, domain.ErrInvalidRefreshToken
 	}
 
-	if err := u.repo.RevokeRefreshToken(ctx, stored.ID); err != nil {
-		return nil, domain.ErrInvalidRefreshToken
-	}
-
 	user, err := u.repo.FindUserByID(ctx, stored.UserID)
 	if err != nil {
 		return nil, err
@@ -158,6 +155,11 @@ func (u *AuthUsecase) RefreshToken(ctx context.Context, rawToken string) (*domai
 		cid := selected.CompanyID
 		activeCompanyID = &cid
 		activeRole = selected.Role
+	}
+
+	// revoke only after confirming user and company membership remain valid
+	if err := u.repo.RevokeRefreshToken(ctx, stored.ID); err != nil {
+		return nil, domain.ErrInvalidRefreshToken
 	}
 
 	return u.issueTokenPair(ctx, user, companies, activeCompanyID, activeRole)
@@ -223,12 +225,25 @@ func (u *AuthUsecase) GetMe(ctx context.Context, authCtx *domain.AuthClaims) (*d
 		return nil, err
 	}
 
+	activeCompanyID := authCtx.CompanyID
+	activeRole := authCtx.Role
+	if activeCompanyID != nil && *activeCompanyID != uuid.Nil {
+		selected, ok := selectCompany(companies, activeCompanyID)
+		if !ok {
+			if !user.IsSuperAdmin {
+				return nil, domain.ErrCompanyAccessDenied
+			}
+		} else {
+			activeRole = selected.Role
+		}
+	}
+
 	return &domain.AuthUserProfile{
 		ID:              user.ID,
 		Email:           user.Email,
 		IsSuperAdmin:    user.IsSuperAdmin,
-		ActiveCompanyID: authCtx.CompanyID,
-		ActiveRole:      authCtx.Role,
+		ActiveCompanyID: activeCompanyID,
+		ActiveRole:      activeRole,
 		Companies:       toCompanySummaries(companies),
 	}, nil
 }
@@ -244,12 +259,12 @@ func (u *AuthUsecase) issueTokenPair(
 	accessExp := now.Add(u.accessTTL)
 	refreshExp := now.Add(u.refreshTTL)
 
-	accessToken, err := u.signJWT(user.ID, activeCompanyID, activeRole, user.IsSuperAdmin, now, accessExp, u.jwtAccessSecret)
+	accessToken, err := u.signJWT(user.ID, activeCompanyID, activeRole, user.IsSuperAdmin, "access", now, accessExp, u.jwtAccessSecret)
 	if err != nil {
 		return nil, fmt.Errorf("sign access token: %w", err)
 	}
 
-	rawRefreshToken, err := u.signJWT(user.ID, activeCompanyID, activeRole, user.IsSuperAdmin, now, refreshExp, u.jwtRefreshSecret)
+	rawRefreshToken, err := u.signJWT(user.ID, activeCompanyID, activeRole, user.IsSuperAdmin, "refresh", now, refreshExp, u.jwtRefreshSecret)
 	if err != nil {
 		return nil, fmt.Errorf("sign refresh token: %w", err)
 	}
@@ -284,6 +299,7 @@ func (u *AuthUsecase) signJWT(
 	companyID *uuid.UUID,
 	role string,
 	isSuperAdmin bool,
+	tokenType string,
 	issuedAt time.Time,
 	expiresAt time.Time,
 	secret []byte,
@@ -299,6 +315,7 @@ func (u *AuthUsecase) signJWT(
 		CompanyID:    companyStr,
 		Role:         role,
 		IsSuperAdmin: isSuperAdmin,
+		TokenType:    tokenType,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ID:        uuid.NewString(),
 			Subject:   userID.String(),
@@ -320,6 +337,9 @@ func (u *AuthUsecase) parseRefreshJWT(rawToken string) (*domain.AuthClaims, erro
 		return u.jwtRefreshSecret, nil
 	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 	if err != nil || !token.Valid {
+		return nil, domain.ErrInvalidRefreshToken
+	}
+	if parsed.TokenType != "" && parsed.TokenType != "refresh" {
 		return nil, domain.ErrInvalidRefreshToken
 	}
 

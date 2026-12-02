@@ -567,7 +567,7 @@ function SchedulesCronTab() {
             Employee Schedules & Day-Off
           </CardTitle>
           <CardDescription>
-            Upsert special schedules (`employee_schedules`) including day-off overrides.
+            Upsert special schedules (<code className="font-mono text-xs">employee_schedules</code>) including day-off overrides.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -625,7 +625,7 @@ function SchedulesCronTab() {
                 disabled={upsertMutation.isPending}
               />
               <Label htmlFor="schedule_day_off" className="font-normal">
-                Mark as day off (`is_day_off`)
+                Mark as day off (<code className="font-mono text-xs">is_day_off</code>)
               </Label>
             </div>
 

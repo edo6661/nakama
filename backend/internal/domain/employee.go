@@ -15,6 +15,7 @@ import (
 
 const (
 	MinFaceEmbeddingDim = 64
+	MaxFaceEmbeddingDim = 2048
 	MaxFacePhotoBytes   = 5 * 1024 * 1024
 )
 
@@ -248,6 +249,9 @@ func IsValidPTKPStatus(status string) bool {
 func ValidateFaceEmbedding(vec []float64) error {
 	if len(vec) < MinFaceEmbeddingDim {
 		return fmt.Errorf("%w: must contain at least %d dimensions", ErrInvalidFaceEmbedding, MinFaceEmbeddingDim)
+	}
+	if len(vec) > MaxFaceEmbeddingDim {
+		return fmt.Errorf("%w: must contain at most %d dimensions", ErrInvalidFaceEmbedding, MaxFaceEmbeddingDim)
 	}
 
 	var normSq float64

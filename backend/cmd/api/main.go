@@ -59,6 +59,7 @@ func main() {
 	var storageService domain.StorageService
 	r2Storage, err := storage.NewR2Storage(initCtx, storage.R2Config{
 		Endpoint:        cfg.R2Endpoint,
+		PresignEndpoint: cfg.R2PresignEndpoint,
 		AccessKeyID:     cfg.R2AccessKeyID,
 		SecretAccessKey: cfg.R2SecretAccessKey,
 		Bucket:          cfg.R2Bucket,

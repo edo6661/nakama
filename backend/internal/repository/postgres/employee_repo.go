@@ -556,6 +556,13 @@ func (r *EmployeeRepository) CreateEmployeeWithAccount(
 				return nil, fmt.Errorf("verify existing user company membership: %w", err)
 			}
 			if !isMember {
+				// match missing-user validation when password is omitted to prevent email enumeration
+				if strings.TrimSpace(passwordHash) == "" {
+					return nil, &domain.ValidationError{
+						Message: "Validation failed",
+						Fields:  map[string]string{"password": "required for new user"},
+					}
+				}
 				return nil, domain.ErrUserEmailConflict
 			}
 		}

@@ -212,14 +212,14 @@ func (r *PayrollRepository) DeleteDraftPeriod(ctx context.Context, companyID, pe
 		}
 		return fmt.Errorf("lock payroll period for delete: %w", err)
 	}
-	// finalized periods are immutable audit snapshots and cannot be deleted
-	if status == domain.PayrollStatusFinalized {
+	// only DRAFT periods can be deleted; calculated/reviewed/finalized periods are preserved
+	if status != domain.PayrollStatusDraft {
 		return domain.ErrPayrollPeriodLocked
 	}
 
 	tag, err := tx.Exec(ctx, `
 		DELETE FROM payroll_periods
-		WHERE company_id = $1 AND id = $2
+		WHERE company_id = $1 AND id = $2 AND status = 'DRAFT'
 	`, companyID, periodID)
 	if err != nil {
 		return fmt.Errorf("delete payroll period: %w", err)

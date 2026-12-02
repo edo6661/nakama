@@ -187,13 +187,24 @@ export function ConvertEmployeeDialog({
   }, [open, applicant, matchedManpower, branches, positions, shifts, form])
 
   const selectedDeptId = useWatch({ control: form.control, name: 'department_id' })
+  const selectedPosId = useWatch({ control: form.control, name: 'position_id' })
   const filteredPositions = useMemo(() => {
     if (!selectedDeptId) {
       return positions
     }
-    const matching = positions.filter((p) => p.department_id === selectedDeptId)
-    return matching.length > 0 ? matching : positions
+    return positions.filter((p) => p.department_id === selectedDeptId)
   }, [positions, selectedDeptId])
+
+  // clear or update stale position_id whenever department_id changes
+  useEffect(() => {
+    if (!open || !selectedDeptId) {
+      return
+    }
+    const stillValid = filteredPositions.some((p) => p.id === selectedPosId)
+    if (!stillValid) {
+      form.setValue('position_id', filteredPositions[0]?.id ?? '')
+    }
+  }, [open, selectedDeptId, selectedPosId, filteredPositions, form])
 
   const handleSubmit = form.handleSubmit(async (values) => {
     if (!applicant) {

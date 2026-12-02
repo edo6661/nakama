@@ -145,6 +145,9 @@ func (u *RecruitmentUsecase) ApplyPublicJob(
 	if err != nil {
 		return nil, err
 	}
+	if vacancy.RemainingQuota <= 0 {
+		return nil, domain.ErrManpowerQuotaFull
+	}
 
 	ext := resumeExtFromContentType(input.ContentType)
 	key := u.storage.BuildObjectKey(company.ID, domain.FolderResume, ext)
@@ -170,7 +173,7 @@ func (u *RecruitmentUsecase) ApplyPublicJob(
 	}
 
 	if u.notifier != nil {
-		link := "/recruitment"
+		link := "/recruitment/pipeline"
 		_ = u.notifier.NotifyRole(
 			ctx,
 			company.ID,
@@ -314,11 +317,11 @@ func (u *RecruitmentUsecase) CreateManpowerRequest(
 	notifMsg := fmt.Sprintf("%s requested %d headcount for %s.", me.FullName, created.Headcount, created.PositionName)
 	if policy == domain.ManpowerPolicyHC {
 		if u.notifier != nil {
-			link := "/recruitment"
+			link := "/recruitment/manpower"
 			_ = u.notifier.NotifyRole(ctx, companyID, domain.RoleHC, &me.UserID, notifTitle, notifMsg, domain.NotificationTypeManpowerSubmitted, &link)
 		}
 	} else {
-		notifySupervisorOrHC(ctx, u.notifier, u.employeeRepo, companyID, me, notifTitle, notifMsg, domain.NotificationTypeManpowerSubmitted, "/recruitment")
+		notifySupervisorOrHC(ctx, u.notifier, u.employeeRepo, companyID, me, notifTitle, notifMsg, domain.NotificationTypeManpowerSubmitted, "/recruitment/manpower")
 	}
 
 	return created, nil
@@ -362,6 +365,9 @@ func (u *RecruitmentUsecase) ReviewManpowerRequest(
 	me, empErr := u.employeeRepo.GetEmployeeByUserID(ctx, companyID, claims.UserID)
 	if empErr != nil && !errors.Is(empErr, domain.ErrEmployeeNotFound) {
 		return nil, empErr
+	}
+	if me != nil && mr.RequestedBy == me.ID {
+		return nil, domain.ErrManpowerSelfReview
 	}
 
 	isHC := claims.Role == domain.RoleHC
@@ -408,7 +414,7 @@ func (u *RecruitmentUsecase) ReviewManpowerRequest(
 		"Manpower Request "+statusTitle,
 		fmt.Sprintf("Your manpower request for %s (%d headcount) has been %s.", reviewed.PositionName, reviewed.Headcount, statusWord),
 		domain.NotificationTypeManpowerSubmitted,
-		"/recruitment",
+		"/recruitment/manpower",
 	)
 
 	return reviewed, nil
@@ -567,6 +573,9 @@ func (u *RecruitmentUsecase) UpdateApplicantStage(
 	}
 	if existing.ConvertedEmployeeID != nil && *existing.ConvertedEmployeeID != uuid.Nil {
 		return nil, domain.ErrApplicantAlreadyConverted
+	}
+	if !domain.CanTransitionApplicantStage(existing.Stage, stage) {
+		return nil, domain.ErrInvalidStageTransition
 	}
 
 	updated, err := u.repo.UpdateApplicantStage(ctx, companyID, applicantID, stage, notes)

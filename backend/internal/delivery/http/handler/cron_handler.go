@@ -126,6 +126,15 @@ func (h *CronHandler) parseOptionalDate(w http.ResponseWriter, r *http.Request) 
 		})
 		return time.Time{}, false
 	}
+	now := time.Now().In(h.wibLoc)
+	todayWIB := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, h.wibLoc)
+	if parsed.After(todayWIB) {
+		response.Error(w, http.StatusBadRequest, "Validation failed", &response.ErrorDetail{
+			Code:   "VALIDATION_ERROR",
+			Fields: map[string]string{"date": "cannot evaluate auto-alpha for a future date"},
+		})
+		return time.Time{}, false
+	}
 	return parsed, true
 }
 
@@ -137,8 +146,7 @@ func (h *CronHandler) handleCronError(w http.ResponseWriter, err error) {
 		})
 	default:
 		response.Error(w, http.StatusInternalServerError, "Internal server error", &response.ErrorDetail{
-			Code:    "INTERNAL_ERROR",
-			Details: err.Error(),
+			Code: "INTERNAL_ERROR",
 		})
 	}
 }

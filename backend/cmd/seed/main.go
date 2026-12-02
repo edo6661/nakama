@@ -49,6 +49,7 @@ func main() {
 	}
 	if alreadySeeded {
 		log.Printf("seed skipped: %s already exists (idempotent no-op)", reason)
+		syncSeededStorageAssets(ctx, pool, cfg, wibLoc)
 		return
 	}
 
@@ -84,6 +85,8 @@ func main() {
 	if err := tx.Commit(ctx); err != nil {
 		log.Fatalf("seed failed: commit transaction: %v", err)
 	}
+
+	syncSeededStorageAssets(ctx, pool, cfg, wibLoc)
 
 	log.Printf("seed completed successfully:")
 	log.Printf("  - Super Admin: superadmin@nakama.id (%s)", superAdminID)

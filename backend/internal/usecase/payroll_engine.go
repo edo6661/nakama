@@ -20,6 +20,10 @@ func CalculateEmployeePayslip(input domain.PayrollCalculationInput, terRates []d
 	}
 
 	alphaCut := math.Round((input.BasicSalary / float64(input.WorkingDays)) * float64(input.AlphaCount))
+	// absence deduction cannot exceed 100% of monthly basic salary
+	if alphaCut > input.BasicSalary {
+		alphaCut = input.BasicSalary
+	}
 
 	// bpjs contributions use fixed monthly wage (basic salary + fixed allowance) before attendance deductions
 	bpjsBase := input.BasicSalary + input.FixedAllowance
@@ -37,6 +41,9 @@ func CalculateEmployeePayslip(input domain.PayrollCalculationInput, terRates []d
 	// are taxable benefit objects added to gross income, while jht and jp employer shares are excluded;
 	// round to nearest rupiah for deterministic bracket matching against pp 58/2023 ter thresholds
 	taxableGross := math.Round((input.BasicSalary + input.FixedAllowance - alphaCut) + bpjsKesCompRaw + bpjsJkkRaw + bpjsJkmRaw)
+	if taxableGross < 0 {
+		taxableGross = 0
+	}
 
 	terRate, found := findMatchingTERRate(terCategory, taxableGross, terRates)
 	if !found {
@@ -46,6 +53,9 @@ func CalculateEmployeePayslip(input domain.PayrollCalculationInput, terRates []d
 	// pph 21 withholding rounds down to whole rupiah per indonesian tax withholding practice
 	pph21TerCut := math.Floor(taxableGross * terRate)
 	takeHomePay := input.BasicSalary + input.FixedAllowance - alphaCut - bpjsKesEmployeeCut - bpjsTkEmployeeCut - pph21TerCut
+	if takeHomePay < 0 {
+		takeHomePay = 0
+	}
 
 	return domain.PayrollCalculationResult{
 		BasicSalary:         input.BasicSalary,

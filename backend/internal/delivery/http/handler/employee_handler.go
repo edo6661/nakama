@@ -1,10 +1,8 @@
 package handler
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -533,6 +531,9 @@ func parseFaceEnrollmentMultipart(w http.ResponseWriter, r *http.Request) (domai
 
 	file, header, err := r.FormFile("photo")
 	if err != nil {
+		if r.MultipartForm != nil {
+			_ = r.MultipartForm.RemoveAll()
+		}
 		fields["photo"] = "photo file is required"
 		response.Error(w, http.StatusBadRequest, "Validation failed", &response.ErrorDetail{
 			Code:   "VALIDATION_ERROR",
@@ -558,9 +559,8 @@ func parseFaceEnrollmentMultipart(w http.ResponseWriter, r *http.Request) (domai
 	}
 
 	// sniff magic bytes so spoofed multipart content-type headers are rejected
-	head := make([]byte, 512)
-	n, readErr := io.ReadFull(file, head)
-	if readErr != nil && !errors.Is(readErr, io.EOF) && !errors.Is(readErr, io.ErrUnexpectedEOF) {
+	head, readErr := sniffMultipartFileHead(file)
+	if readErr != nil {
 		cleanup()
 		response.Error(w, http.StatusBadRequest, "Failed to read uploaded photo", &response.ErrorDetail{
 			Code: "INVALID_FILE_UPLOAD",
@@ -568,11 +568,10 @@ func parseFaceEnrollmentMultipart(w http.ResponseWriter, r *http.Request) (domai
 		return domain.FaceEnrollmentInput{}, func() {}, false
 	}
 
-	detectedType := http.DetectContentType(head[:n])
-	bodyReader := io.MultiReader(bytes.NewReader(head[:n]), file)
+	detectedType := http.DetectContentType(head)
 
 	return domain.FaceEnrollmentInput{
-		FileContent: bodyReader,
+		FileContent: file,
 		FileSize:    header.Size,
 		ContentType: detectedType,
 		Embedding:   embedding,

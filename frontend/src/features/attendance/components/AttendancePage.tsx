@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { AttendancePhotoThumbs } from '@/features/attendance/components/AttendancePhotoThumbs'
 import { CorrectionRequestDialog } from '@/features/attendance/components/CorrectionRequestDialog'
 import { WebcamClockWidget } from '@/features/attendance/components/WebcamClockWidget'
 import {
@@ -167,6 +168,7 @@ export function AttendancePage() {
                     <TableHead>Date</TableHead>
                     <TableHead>Clock In</TableHead>
                     <TableHead>Clock Out</TableHead>
+                    <TableHead>Photos</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Similarity</TableHead>
                     <TableHead className="text-right">Action</TableHead>
@@ -180,6 +182,13 @@ export function AttendancePage() {
                       </TableCell>
                       <TableCell>{formatWibTime(record.clock_in)}</TableCell>
                       <TableCell>{formatWibTime(record.clock_out)}</TableCell>
+                      <TableCell>
+                        <AttendancePhotoThumbs
+                          attendanceDate={record.attendance_date}
+                          clockInPhotoUrl={record.clock_in_photo_url}
+                          clockOutPhotoUrl={record.clock_out_photo_url}
+                        />
+                      </TableCell>
                       <TableCell>
                         <Badge variant={getAttendanceStatusBadgeVariant(record.status)}>
                           {record.status}

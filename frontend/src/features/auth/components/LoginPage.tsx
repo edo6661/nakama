@@ -1,6 +1,6 @@
 import { Building2, CheckCircle2, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
@@ -123,6 +123,21 @@ export function LoginPage() {
                     <span>Company Admin is blocked from Payroll routes and data</span>
                   </li>
                 </ul>
+
+                <Separator className="my-5" />
+
+                {/* portfolio demo: public careers needs no auth; NAKAMA is the seeded company code */}
+                <p className="text-center text-xs text-muted-foreground">
+                  Hiring?{' '}
+                  <Link
+                    to="/careers/NAKAMA"
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    View open roles
+                  </Link>
+                  <span className="text-muted-foreground"> (public demo)</span>
+                  <span className="mt-1 block">Employees sign in above.</span>
+                </p>
               </CardContent>
             </Card>
           </div>

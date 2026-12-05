@@ -80,6 +80,14 @@ export function AttendanceManagementPage() {
   const isHC = user?.active_role === 'HC'
   const [activeTab, setActiveTab] = useState<ManageTab>('recap')
 
+  // pending total for tab label; invalidate via correctionsRoot after submit/review
+  const pendingCorrectionsQuery = useAttendanceCorrectionsQuery({
+    status: 'PENDING',
+    limit: 1,
+    offset: 0,
+  })
+  const pendingCount = pendingCorrectionsQuery.data?.total ?? 0
+
   const tabs: ReadonlyArray<{ id: ManageTab; label: string; hcOnly?: boolean }> = [
     { id: 'recap', label: 'Daily / Monthly Recap' },
     { id: 'corrections', label: 'Correction Approvals' },
@@ -122,6 +130,7 @@ export function AttendanceManagementPage() {
       >
         {visibleTabs.map((tab) => {
           const isActive = resolvedTab === tab.id
+          const showPendingCount = tab.id === 'corrections' && pendingCount > 0
           return (
             <button
               key={tab.id}
@@ -130,13 +139,20 @@ export function AttendanceManagementPage() {
               aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                'rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isActive
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',
               )}
             >
-              {tab.label}
+              <span>
+                {showPendingCount ? `${tab.label} (${pendingCount})` : tab.label}
+              </span>
+              {showPendingCount ? (
+                <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
+                  Pending
+                </Badge>
+              ) : null}
             </button>
           )
         })}
@@ -282,9 +298,16 @@ function RecapTab() {
                     <TableCell>{formatWibTime(record.clock_in)}</TableCell>
                     <TableCell>{formatWibTime(record.clock_out)}</TableCell>
                     <TableCell>
-                      <Badge variant={getAttendanceStatusBadgeVariant(record.status)}>
-                        {record.status}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={getAttendanceStatusBadgeVariant(record.status)}>
+                          {record.status}
+                        </Badge>
+                        {record.corrected_at ? (
+                          <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                            Corrected
+                          </Badge>
+                        ) : null}
+                      </div>
                     </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {typeof record.similarity_score === 'number'

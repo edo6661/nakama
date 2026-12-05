@@ -220,9 +220,16 @@ export function AttendancePage() {
                         />
                       </TableCell>
                       <TableCell>
-                        <Badge variant={getAttendanceStatusBadgeVariant(record.status)}>
-                          {record.status}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={getAttendanceStatusBadgeVariant(record.status)}>
+                            {record.status}
+                          </Badge>
+                          {record.corrected_at ? (
+                            <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                              Corrected
+                            </Badge>
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">
                         {typeof record.similarity_score === 'number'

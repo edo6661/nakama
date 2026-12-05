@@ -26,6 +26,7 @@ import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { useAttendanceCorrectionsQuery } from '@/features/attendance/hooks/useAttendance'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { AuthUser, UserRole } from '@/features/auth/types/auth.types'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
@@ -37,6 +38,7 @@ export interface AppShellNavItem {
   to?: string
   icon: typeof LayoutDashboard
   badge?: string
+  badgeVariant?: NonNullable<BadgeProps['variant']>
 }
 
 // parent paths with sibling child links as separate nav items — exact match only
@@ -213,7 +215,10 @@ function SidebarContent({
                       <span>{item.label}</span>
                     </span>
                     {item.badge ? (
-                      <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                      <Badge
+                        variant={item.badgeVariant ?? 'outline'}
+                        className="px-1.5 py-0 text-[10px]"
+                      >
                         {item.badge}
                       </Badge>
                     ) : null}
@@ -242,7 +247,10 @@ function SidebarContent({
                     <span>{item.label}</span>
                   </span>
                   {item.badge ? (
-                    <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                    <Badge
+                      variant={item.badgeVariant ?? 'outline'}
+                      className="px-1.5 py-0 text-[10px]"
+                    >
                       {item.badge}
                     </Badge>
                   ) : null}
@@ -321,10 +329,30 @@ export function AppShell({
   const drawerRef = useRef<HTMLDialogElement>(null)
   const pressedOutsideDrawerRef = useRef(false)
 
-  const resolvedNavItems = useMemo(
-    () => navItems ?? getRoleNavItems(user),
-    [navItems, user],
+  // pending correction badge on Attendance Monitor — HC / managers only, never plain employees
+  const canSeeMonitorPending =
+    Boolean(user) && (user?.active_role === 'HC' || user?.is_manager === true)
+  const pendingCorrectionsQuery = useAttendanceCorrectionsQuery(
+    { status: 'PENDING', limit: 1, offset: 0 },
+    canSeeMonitorPending && !navItems,
   )
+  const pendingCorrectionCount = pendingCorrectionsQuery.data?.total ?? 0
+
+  const resolvedNavItems = useMemo(() => {
+    const base = navItems ?? getRoleNavItems(user)
+    if (navItems || pendingCorrectionCount <= 0) {
+      return base
+    }
+    return base.map((item) =>
+      item.to === '/attendance/manage'
+        ? {
+            ...item,
+            badge: String(pendingCorrectionCount),
+            badgeVariant: 'warning' as const,
+          }
+        : item,
+    )
+  }, [navItems, user, pendingCorrectionCount])
 
   const activeCompany = useMemo(() => {
     if (!user || !user.active_company_id) {

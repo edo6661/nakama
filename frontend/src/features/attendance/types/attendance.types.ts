@@ -22,6 +22,8 @@ export interface AttendanceRecord {
   similarity_score: number | null
   status: AttendanceStatus | string
   notes: string | null
+  // set on approved correction; non-null signals "Corrected" for Fix 06
+  corrected_at: string | null
   created_at: string
 }
 
@@ -83,8 +85,9 @@ export interface AttendanceCorrection {
   employee_id: string
   employee_nik?: string
   employee_name?: string
-  proposed_clock_in: string
-  proposed_clock_out: string
+  // null when that clock side was not part of the request (partial correction)
+  proposed_clock_in: string | null
+  proposed_clock_out: string | null
   reason: string
   status: CorrectionStatus | string
   approved_by: string | null
@@ -109,8 +112,9 @@ export interface CorrectionListParams {
 
 export interface CreateCorrectionPayload {
   attendance_id: string
-  proposed_clock_in: string
-  proposed_clock_out: string
+  // null / omit = side not requested; at least one side required by api
+  proposed_clock_in: string | null
+  proposed_clock_out: string | null
   reason: string
 }
 

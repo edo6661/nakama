@@ -1,4 +1,11 @@
-import { AlertCircle, CalendarDays, ClipboardList, Fingerprint, PencilLine } from 'lucide-react'
+import {
+  AlertCircle,
+  CalendarDays,
+  ClipboardList,
+  Fingerprint,
+  PencilLine,
+  ScrollText,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -24,18 +31,30 @@ import { AttendancePhotoThumbs } from '@/features/attendance/components/Attendan
 import { CorrectionRequestDialog } from '@/features/attendance/components/CorrectionRequestDialog'
 import { WebcamClockWidget } from '@/features/attendance/components/WebcamClockWidget'
 import {
+  formatWibDateTime,
   formatWibTime,
   getAttendanceStatusBadgeVariant,
+  getCorrectionStatusBadgeVariant,
   startAndEndOfCurrentWibMonth,
   summarizeMonthAttendance,
 } from '@/features/attendance/components/attendanceUtils'
 import {
   getAttendanceErrorMessage,
+  useAttendanceCorrectionsQuery,
   useMyAttendanceHistoryQuery,
 } from '@/features/attendance/hooks/useAttendance'
 import type { AttendanceRecord } from '@/features/attendance/types/attendance.types'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { cn } from '@/lib/utils'
+
+function formatProposedClocks(
+  clockIn: string | null | undefined,
+  clockOut: string | null | undefined,
+): string {
+  const inLabel = clockIn ? formatWibDateTime(clockIn) : 'unchanged'
+  const outLabel = clockOut ? formatWibDateTime(clockOut) : 'unchanged'
+  return `${inLabel} → ${outLabel}`
+}
 
 export function AttendancePage() {
   const { user } = useAuth()
@@ -46,10 +65,21 @@ export function AttendancePage() {
     limit: 100,
     offset: 0,
   })
+  // force self filter — HC/managers otherwise see company/team rows on this "My" list
+  const myEmployeeId = user?.employee_id
+  const correctionsQuery = useAttendanceCorrectionsQuery(
+    {
+      employee_id: myEmployeeId,
+      limit: 50,
+      offset: 0,
+    },
+    Boolean(myEmployeeId),
+  )
 
   const [correctionTarget, setCorrectionTarget] = useState<AttendanceRecord | null>(null)
 
   const records = historyQuery.data?.items ?? []
+  const correctionItems = correctionsQuery.data?.items ?? []
   const summary = useMemo(() => summarizeMonthAttendance(records), [records])
   const canManage = user?.active_role === 'HC' || user?.is_manager === true
 
@@ -209,6 +239,98 @@ export function AttendancePage() {
                           <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                           Request Correction
                         </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <ScrollText className="h-5 w-5 text-primary" aria-hidden="true" />
+            My Correction Requests
+          </CardTitle>
+          <CardDescription className="mt-1">
+            Track PENDING, APPROVED, and REJECTED attendance correction requests (
+            {correctionsQuery.data?.total ?? 0} total).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {correctionsQuery.isLoading ? (
+            <div className="space-y-2">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : correctionsQuery.isError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="flex flex-col gap-2">
+                <span>
+                  {getAttendanceErrorMessage(
+                    correctionsQuery.error,
+                    'Unable to load correction requests.',
+                  )}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-fit"
+                  onClick={() => {
+                    void correctionsQuery.refetch()
+                  }}
+                >
+                  Retry
+                </Button>
+              </div>
+            </div>
+          ) : correctionItems.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-10 text-center">
+              <p className="text-sm font-medium text-foreground">No correction requests yet</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Submit a correction from Personal History to see its status here.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Proposed Times</TableHead>
+                    <TableHead>Reason</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Submitted</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {correctionItems.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium text-foreground">
+                        {item.attendance_date ?? '—'}
+                      </TableCell>
+                      <TableCell className="text-xs text-foreground">
+                        {formatProposedClocks(item.proposed_clock_in, item.proposed_clock_out)}
+                      </TableCell>
+                      <TableCell className="max-w-56 truncate text-xs text-muted-foreground">
+                        {item.reason}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={getCorrectionStatusBadgeVariant(item.status)}>
+                          {item.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {formatWibDateTime(item.created_at)}
                       </TableCell>
                     </TableRow>
                   ))}

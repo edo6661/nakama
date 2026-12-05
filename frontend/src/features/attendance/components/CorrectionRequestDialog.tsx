@@ -26,26 +26,58 @@ import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
 
 const correctionSchema = z
   .object({
-    proposed_clock_in: z.string().trim().min(1, 'Proposed clock-in time is required'),
-    proposed_clock_out: z.string().trim().min(1, 'Proposed clock-out time is required'),
+    correct_clock_in: z.boolean(),
+    correct_clock_out: z.boolean(),
+    proposed_clock_in: z.string(),
+    proposed_clock_out: z.string(),
     reason: z
       .string()
       .trim()
       .min(10, 'Reason must be at least 10 characters')
       .max(1000, 'Reason must be at most 1000 characters'),
   })
-  .refine(
-    (values) => {
+  .superRefine((values, ctx) => {
+    if (!values.correct_clock_in && !values.correct_clock_out) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Select at least one clock side to correct',
+        path: ['correct_clock_in'],
+      })
+    }
+
+    if (values.correct_clock_in && !values.proposed_clock_in.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Proposed clock-in time is required',
+        path: ['proposed_clock_in'],
+      })
+    }
+
+    if (values.correct_clock_out && !values.proposed_clock_out.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Proposed clock-out time is required',
+        path: ['proposed_clock_out'],
+      })
+    }
+
+    // out > in only when both sides are part of the request
+    if (values.correct_clock_in && values.correct_clock_out) {
       const clockIn = datetimeLocalToRfc3339(values.proposed_clock_in)
       const clockOut = datetimeLocalToRfc3339(values.proposed_clock_out)
-      if (!clockIn || !clockOut) return false
-      return new Date(clockOut).getTime() > new Date(clockIn).getTime()
-    },
-    {
-      message: 'Proposed clock-out must be after proposed clock-in',
-      path: ['proposed_clock_out'],
-    },
-  )
+      if (
+        clockIn &&
+        clockOut &&
+        new Date(clockOut).getTime() <= new Date(clockIn).getTime()
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Proposed clock-out must be after proposed clock-in',
+          path: ['proposed_clock_out'],
+        })
+      }
+    }
+  })
 
 type CorrectionFormValues = z.infer<typeof correctionSchema>
 
@@ -68,21 +100,29 @@ export function CorrectionRequestDialog({
     reset,
     setError,
     clearErrors,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CorrectionFormValues>({
     resolver: zodResolver(correctionSchema),
     mode: 'onBlur',
     defaultValues: {
+      correct_clock_in: true,
+      correct_clock_out: true,
       proposed_clock_in: '',
       proposed_clock_out: '',
       reason: '',
     },
   })
 
+  const correctClockIn = watch('correct_clock_in')
+  const correctClockOut = watch('correct_clock_out')
+
   useEffect(() => {
     if (!open || !record) return
     // alpha / incomplete rows may have null clocks — seed sensible wib defaults for the date
     reset({
+      correct_clock_in: true,
+      correct_clock_out: true,
       proposed_clock_in:
         toDatetimeLocalValue(record.clock_in) || `${record.attendance_date}T08:00`,
       proposed_clock_out:
@@ -98,8 +138,12 @@ export function CorrectionRequestDialog({
     try {
       await createMutation.mutateAsync({
         attendance_id: record.id,
-        proposed_clock_in: datetimeLocalToRfc3339(values.proposed_clock_in),
-        proposed_clock_out: datetimeLocalToRfc3339(values.proposed_clock_out),
+        proposed_clock_in: values.correct_clock_in
+          ? datetimeLocalToRfc3339(values.proposed_clock_in)
+          : null,
+        proposed_clock_out: values.correct_clock_out
+          ? datetimeLocalToRfc3339(values.proposed_clock_out)
+          : null,
         reason: values.reason.trim(),
       })
       onOpenChange(false)
@@ -134,11 +178,12 @@ export function CorrectionRequestDialog({
             Request Attendance Correction
           </DialogTitle>
           <DialogDescription>
-            Propose corrected clock-in and clock-out times for{' '}
+            Propose a corrected clock-in, clock-out, or both for{' '}
             <span className="font-medium text-foreground">
               {record?.attendance_date ?? 'this record'}
             </span>
-            . Your direct manager or HC will review the request.
+            . Uncheck a side to leave it unchanged. Your direct manager or HC will review the
+            request.
           </DialogDescription>
         </DialogHeader>
 
@@ -158,12 +203,23 @@ export function CorrectionRequestDialog({
         <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="proposed_clock_in">Proposed Clock-In (WIB)</Label>
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  className="h-4 w-4 rounded border-input accent-primary"
+                  {...register('correct_clock_in')}
+                />
+                <span className="text-sm font-medium text-foreground">Correct Clock-In</span>
+              </label>
+              <Label htmlFor="proposed_clock_in" className="sr-only">
+                Proposed Clock-In (WIB)
+              </Label>
               <Input
                 id="proposed_clock_in"
                 type="datetime-local"
                 aria-invalid={Boolean(errors.proposed_clock_in)}
-                disabled={busy}
+                disabled={busy || !correctClockIn}
                 {...register('proposed_clock_in')}
               />
               {errors.proposed_clock_in ? (
@@ -172,12 +228,23 @@ export function CorrectionRequestDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="proposed_clock_out">Proposed Clock-Out (WIB)</Label>
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  className="h-4 w-4 rounded border-input accent-primary"
+                  {...register('correct_clock_out')}
+                />
+                <span className="text-sm font-medium text-foreground">Correct Clock-Out</span>
+              </label>
+              <Label htmlFor="proposed_clock_out" className="sr-only">
+                Proposed Clock-Out (WIB)
+              </Label>
               <Input
                 id="proposed_clock_out"
                 type="datetime-local"
                 aria-invalid={Boolean(errors.proposed_clock_out)}
-                disabled={busy}
+                disabled={busy || !correctClockOut}
                 {...register('proposed_clock_out')}
               />
               {errors.proposed_clock_out ? (
@@ -185,6 +252,12 @@ export function CorrectionRequestDialog({
               ) : null}
             </div>
           </div>
+
+          {errors.correct_clock_in ? (
+            <p className="text-xs text-destructive" role="alert">
+              {errors.correct_clock_in.message}
+            </p>
+          ) : null}
 
           <div className="space-y-2">
             <Label htmlFor="correction_reason">Reason</Label>

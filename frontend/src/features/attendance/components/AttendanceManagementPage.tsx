@@ -436,8 +436,13 @@ function CorrectionsTab() {
                           : 'Current times unavailable'}
                       </TableCell>
                       <TableCell className="text-xs font-medium text-foreground">
-                        {formatWibDateTime(item.proposed_clock_in)} →{' '}
-                        {formatWibDateTime(item.proposed_clock_out)}
+                        {item.proposed_clock_in
+                          ? formatWibDateTime(item.proposed_clock_in)
+                          : 'unchanged'}{' '}
+                        →{' '}
+                        {item.proposed_clock_out
+                          ? formatWibDateTime(item.proposed_clock_out)
+                          : 'unchanged'}
                       </TableCell>
                       <TableCell className="max-w-56 truncate text-xs text-muted-foreground">
                         {item.reason}

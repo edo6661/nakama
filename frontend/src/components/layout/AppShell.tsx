@@ -39,6 +39,13 @@ export interface AppShellNavItem {
   badge?: string
 }
 
+// parent paths with sibling child links as separate nav items — exact match only
+const EXACT_MATCH_NAV_PATHS = new Set(['/', '/attendance', '/leaves', '/kpi'])
+
+function navItemNeedsExactMatch(to: string): boolean {
+  return EXACT_MATCH_NAV_PATHS.has(to)
+}
+
 const SUPER_ADMIN_NAV: ReadonlyArray<AppShellNavItem> = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
   { label: 'Tenant Companies', to: '/superadmin/companies', icon: Building2 },
@@ -183,7 +190,10 @@ function SidebarContent({
 
       <Separator className="bg-sidebar-border" />
 
-      <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">
+      <nav
+        aria-label="Primary"
+        className="sidebar-nav-scroll flex-1 overflow-y-auto px-3 py-4"
+      >
         <p className="mb-2 px-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Workspace Menu
         </p>
@@ -216,7 +226,7 @@ function SidebarContent({
               <li key={item.label}>
                 <NavLink
                   to={item.to}
-                  end={item.to === '/' || item.to === '/kpi'}
+                  end={navItemNeedsExactMatch(item.to)}
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(

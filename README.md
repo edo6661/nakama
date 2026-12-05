@@ -198,6 +198,14 @@ You can preview it in Swagger Editor, Postman, Insomnia, or Redocly.
 
 ---
 
+## Post-Smoke Fix Scopes & Remaining Checks
+
+After the core `prepare/01`–`26` build, portfolio smoke-test follow-ups live in:
+- [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — ordered micro-fix prompts (`01`–`09`; progress tracked there — `01` sidebar already `DONE`)
+- [`prepare/reminder/01_SMOKE_TEST_REMAINING.md`](prepare/reminder/01_SMOKE_TEST_REMAINING.md) — Cron Alpha + multi-tenant isolation still to verify manually
+
+Run **one fix file per Agent chat**. Serial chain for corrections: **`04` (backend) → `05` (frontend) → `06` (badges)**. Local Docker UI is typically **http://localhost:3001**.
+
 ## Testing & Verification
 
 Following the project's **Anti-Overtest Policy**, unit tests focus on the three critical business & security paths:

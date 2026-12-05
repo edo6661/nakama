@@ -181,14 +181,24 @@ export function summarizeMonthAttendance(records: AttendanceRecord[]): {
   return summary
 }
 
+export function startAndEndOfWibMonth(
+  year: number,
+  month: number,
+): {
+  start_date: string
+  end_date: string
+} {
+  const start_date = `${year}-${String(month).padStart(2, '0')}-01`
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const end_date = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+  return { start_date, end_date }
+}
+
 export function startAndEndOfCurrentWibMonth(now = new Date()): {
   start_date: string
   end_date: string
 } {
   const today = toWibDateInputValue(now)
-  const [year, month] = today.split('-')
-  const start_date = `${year}-${month}-01`
-  const lastDay = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate()
-  const end_date = `${year}-${month}-${String(lastDay).padStart(2, '0')}`
-  return { start_date, end_date }
+  const [year, month] = today.split('-').map(Number)
+  return startAndEndOfWibMonth(year, month)
 }

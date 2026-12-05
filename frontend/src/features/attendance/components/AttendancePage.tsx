@@ -27,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { AttendanceMonthCalendar } from '@/features/attendance/components/AttendanceMonthCalendar'
 import { AttendancePhotoThumbs } from '@/features/attendance/components/AttendancePhotoThumbs'
 import { CorrectionRequestDialog } from '@/features/attendance/components/CorrectionRequestDialog'
 import { WebcamClockWidget } from '@/features/attendance/components/WebcamClockWidget'
@@ -134,6 +135,8 @@ export function AttendancePage() {
           loading={historyQuery.isLoading}
         />
       </div>
+
+      <AttendanceMonthCalendar />
 
       <Card>
         <CardHeader>

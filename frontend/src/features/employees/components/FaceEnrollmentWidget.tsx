@@ -175,8 +175,13 @@ export function FaceEnrollmentWidget({
             setDetection(result)
             drawBoundingBox(result)
           }
-        } catch {
-          // ignore transient frame decoding errors while stream stabilizes
+        } catch (err) {
+          // surface detection/runtime failures so dim-light or model issues are visible
+          if (!cancelled && isMountedRef.current) {
+            const message =
+              err instanceof Error ? err.message : 'Face detection failed unexpectedly.'
+            setCameraError(message)
+          }
         }
       }
 
@@ -449,6 +454,12 @@ export function FaceEnrollmentWidget({
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{cameraError}</span>
                 </div>
+              ) : null}
+
+              {isCameraActive && detection.status === 'NO_FACE' && detection.debug ? (
+                <p className="rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-[11px] leading-relaxed text-muted-foreground">
+                  Detector debug: {detection.debug}
+                </p>
               ) : null}
 
               <div className="flex flex-wrap items-center justify-between gap-3">

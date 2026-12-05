@@ -78,6 +78,8 @@ export function WebcamClockWidget() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
   const [lastFeedback, setLastFeedback] = useState<string | null>(null)
+  // portfolio convenience: simulate being at the assigned branch when tester is remote
+  const [demoBypassGeofence, setDemoBypassGeofence] = useState(false)
   const [detection, setDetection] = useState<FaceExtractionResult>({
     status: 'NO_FACE',
     faceCount: 0,
@@ -221,8 +223,13 @@ export function WebcamClockWidget() {
             setDetection(result)
             drawBoundingBox(result)
           }
-        } catch {
-          // ignore transient frame decoding errors while stream stabilizes
+        } catch (err) {
+          // surface detection/runtime failures so dim-light or model issues are visible
+          if (!cancelled && isMountedRef.current) {
+            const message =
+              err instanceof Error ? err.message : 'Face detection failed unexpectedly.'
+            setCameraError(message)
+          }
         }
       }
 
@@ -321,12 +328,14 @@ export function WebcamClockWidget() {
     isSubmitting || clockInMutation.isPending || clockOutMutation.isPending
   const faceReady =
     isCameraActive && detection.status === 'OK' && Boolean(detection.descriptor)
-  const locationReady = geo.status === 'ready' && withinGeofence
+  const locationReady =
+    geo.status === 'ready' && (withinGeofence || demoBypassGeofence)
   const faceEnrolled = today?.has_face_enrolled === true
 
   const handleClock = async (mode: 'in' | 'out') => {
     const video = videoRef.current
     if (!video || !faceReady || geo.status !== 'ready' || !today || busy) return
+    if (!withinGeofence && !demoBypassGeofence) return
 
     setCameraError(null)
     setLastFeedback(null)
@@ -347,9 +356,15 @@ export function WebcamClockWidget() {
       }
 
       const photo = await captureCompressedJpeg(video, 0.8)
+      // when demo bypass is on, submit branch coords so backend geofence still validates cleanly
+      const submitLatitude =
+        demoBypassGeofence && !withinGeofence ? today.branch.latitude : geo.latitude
+      const submitLongitude =
+        demoBypassGeofence && !withinGeofence ? today.branch.longitude : geo.longitude
+
       const payload = {
-        latitude: geo.latitude,
-        longitude: geo.longitude,
+        latitude: submitLatitude,
+        longitude: submitLongitude,
         descriptor: latest.descriptor,
         photo,
       }
@@ -364,10 +379,15 @@ export function WebcamClockWidget() {
           ? `Similarity score ${record.similarity_score.toFixed(4)} (threshold ${today.similarity_threshold.toFixed(2)}).`
           : 'Clock action saved.'
 
+      const bypassNote =
+        demoBypassGeofence && !withinGeofence
+          ? ' Demo geofence bypass used (submitted office coordinates).'
+          : ''
+
       setLastFeedback(
         mode === 'in'
-          ? `Clock-in recorded at ${formatWibTime(record.clock_in, true)} WIB. ${scoreText}`
-          : `Clock-out recorded at ${formatWibTime(record.clock_out, true)} WIB. ${scoreText}`,
+          ? `Clock-in recorded at ${formatWibTime(record.clock_in, true)} WIB. ${scoreText}${bypassNote}`
+          : `Clock-out recorded at ${formatWibTime(record.clock_out, true)} WIB. ${scoreText}${bypassNote}`,
       )
       stopCamera()
     } catch (err) {
@@ -585,9 +605,36 @@ export function WebcamClockWidget() {
                     {geo.accuracy !== null ? `±${Math.round(geo.accuracy)} m` : '—'}
                   </span>
                 </div>
-                <Badge variant={withinGeofence ? 'success' : 'destructive'} className="mt-1">
-                  {withinGeofence ? 'Inside geofence' : 'Outside geofence'}
-                </Badge>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <Badge variant={withinGeofence ? 'success' : 'destructive'}>
+                    {withinGeofence ? 'Inside geofence' : 'Outside geofence'}
+                  </Badge>
+                  {demoBypassGeofence && !withinGeofence ? (
+                    <Badge variant="warning">Demo bypass on</Badge>
+                  ) : null}
+                </div>
+
+                {!withinGeofence ? (
+                  <div className="mt-3 rounded-md border border-border bg-background/60 p-3">
+                    <p className="text-xs text-muted-foreground">
+                      You are outside the office radius. For portfolio demos, you can simulate
+                      being at <span className="font-medium text-foreground">{today.branch.name}</span>{' '}
+                      without changing the real GPS reading.
+                    </p>
+                    <Button
+                      type="button"
+                      variant={demoBypassGeofence ? 'secondary' : 'outline'}
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => setDemoBypassGeofence((prev) => !prev)}
+                    >
+                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                      {demoBypassGeofence
+                        ? 'Disable demo geofence bypass'
+                        : 'Allow outside geofence (demo)'}
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
@@ -759,7 +806,15 @@ export function WebcamClockWidget() {
 
           {!locationReady && geo.status === 'ready' ? (
             <p className="text-xs text-muted-foreground">
-              Move closer to the office branch before submitting attendance.
+              Move closer to the office branch, or enable{' '}
+              <span className="font-medium text-foreground">Allow outside geofence (demo)</span>{' '}
+              in the Geofence Preview panel.
+            </p>
+          ) : null}
+          {locationReady && demoBypassGeofence && !withinGeofence ? (
+            <p className="text-xs text-muted-foreground">
+              Demo bypass active: clock actions will submit {today.branch.name} coordinates while
+              face matching still uses your live webcam.
             </p>
           ) : null}
         </div>

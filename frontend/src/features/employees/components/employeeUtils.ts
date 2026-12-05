@@ -4,6 +4,7 @@ import type { BadgeProps } from '@/components/ui/badge'
 import { getEmployeeErrorMessage } from '@/features/employees/hooks/useEmployees'
 import type { EmployeeStatus, EmploymentStatus } from '@/features/employees/types/employee.types'
 import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
+import { formatIDR } from '@/lib/money'
 
 export function applyEmployeeServerErrors<TFormValues extends FieldValues>(
   err: unknown,
@@ -53,13 +54,9 @@ export function formatEmployeeDate(isoDate: string | null | undefined): string {
   }).format(parsed)
 }
 
+/** salary tab display alias — same digits as formatIDR, no Rp prefix */
 export function formatCurrencyIDR(amount: number | null | undefined): string {
-  const safe = typeof amount === 'number' && Number.isFinite(amount) ? amount : 0
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(safe)
+  return formatIDR(amount)
 }
 
 export function getEmployeeStatusBadgeVariant(

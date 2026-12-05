@@ -1,5 +1,8 @@
 import type { BadgeProps } from '@/components/ui/badge'
 import type { PayrollStatus, PayslipDetail } from '@/features/payroll/types/payroll.types'
+import { formatIDR } from '@/lib/money'
+
+export { formatIDR }
 
 const MONTH_LABELS = [
   'January',
@@ -20,15 +23,6 @@ export const PAYROLL_MONTH_OPTIONS = MONTH_LABELS.map((label, index) => ({
   value: index + 1,
   label,
 }))
-
-export function formatIDR(amount: number | null | undefined): string {
-  const safe = typeof amount === 'number' && Number.isFinite(amount) ? amount : 0
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(safe)
-}
 
 export function formatPeriodLabel(month: number | undefined, year: number | undefined): string {
   if (!month || !year || month < 1 || month > 12) {

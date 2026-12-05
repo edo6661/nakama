@@ -40,7 +40,7 @@ import {
 import { ExportReportsPanel } from '@/features/dashboard/components/ExportReportsPanel'
 import { useDashboardSummaryQuery } from '@/features/dashboard/hooks/useDashboard'
 import type { DashboardSummary } from '@/features/dashboard/types/dashboard.types'
-import { formatIDR } from '@/features/payroll/components/payrollUtils'
+import { formatIDR } from '@/lib/money'
 import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 

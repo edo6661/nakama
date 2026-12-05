@@ -275,15 +275,14 @@ func (g *PayslipPDFGenerator) renderFooterStamp(pdf *fpdf.Fpdf, issuedAt time.Ti
 }
 
 func formatIDR(amount float64) string {
+	// digits only with id thousand separators — matches ui (no Rp prefix)
 	neg := amount < 0
 	rounded := int64(math.Round(math.Abs(amount)))
 	raw := strconv.FormatInt(rounded, 10)
 
 	var b strings.Builder
 	if neg {
-		b.WriteString("-Rp ")
-	} else {
-		b.WriteString("Rp ")
+		b.WriteByte('-')
 	}
 	n := len(raw)
 	for i := 0; i < n; i++ {

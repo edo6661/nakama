@@ -26,6 +26,7 @@ import {
   type DemoAccount,
 } from '@/features/auth/constants/demoAccounts'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import type { AuthUser } from '@/features/auth/types/auth.types'
 import { ApiRequestError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -39,10 +40,11 @@ const PERSONA_ICONS: Record<DemoAccount['id'], typeof ShieldCheck> = {
 
 export interface DemoQuickSwitcherProps {
   onStart?: () => void
-  onSuccess?: () => void
+  onSuccess?: (user: AuthUser) => void
+  onError?: () => void
 }
 
-export function DemoQuickSwitcher({ onStart, onSuccess }: DemoQuickSwitcherProps) {
+export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwitcherProps) {
   const { login, isLoggingIn } = useAuth()
   const [activePersonaId, setActivePersonaId] = useState<DemoAccount['id'] | null>(null)
 
@@ -50,15 +52,16 @@ export function DemoQuickSwitcher({ onStart, onSuccess }: DemoQuickSwitcherProps
     onStart?.()
     setActivePersonaId(account.id)
     try {
-      await login({
+      const response = await login({
         email: account.email,
         password: account.password,
       })
       toast.success(`Signed in as ${account.label}`, {
         description: account.scopeSummary,
       })
-      onSuccess?.()
+      onSuccess?.(response.user)
     } catch (err) {
+      onError?.()
       if (err instanceof ApiRequestError) {
         if (err.status === null) {
           toast.error('Backend server is unreachable', {

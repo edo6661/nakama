@@ -15,6 +15,8 @@ import { Separator } from '@/components/ui/separator'
 import { DemoQuickSwitcher } from '@/features/auth/components/DemoQuickSwitcher'
 import { LoginForm } from '@/features/auth/components/LoginForm'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import type { AuthUser } from '@/features/auth/types/auth.types'
+import { getPostLoginRedirect } from '@/features/auth/utils/getPostLoginRedirect'
 
 interface RedirectLocationState {
   from?: {
@@ -23,32 +25,45 @@ interface RedirectLocationState {
   }
 }
 
+function buildFromPath(from?: RedirectLocationState['from']): string | undefined {
+  if (!from?.pathname || from.pathname === '/login') {
+    return undefined
+  }
+  return `${from.pathname}${from.search ?? ''}`
+}
+
 export function LoginPage() {
-  const { isAuthenticated, isLoading } = useAuth()
+  const { user, isAuthenticated, isLoading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  // demo quick-login ignores stored `from` so persona switches never inherit another role's deep link
   const [forceRootRedirect, setForceRootRedirect] = useState(false)
 
-  const fromLocation = (location.state as RedirectLocationState | null)?.from
-  const redirectTo =
-    !forceRootRedirect && fromLocation?.pathname && fromLocation.pathname !== '/login'
-      ? `${fromLocation.pathname}${fromLocation.search ?? ''}`
-      : '/'
+  const fromPath = buildFromPath((location.state as RedirectLocationState | null)?.from)
 
-  if (isAuthenticated && !isLoading) {
+  if (isAuthenticated && !isLoading && user) {
+    const redirectTo = getPostLoginRedirect(
+      user,
+      forceRootRedirect ? undefined : fromPath,
+    )
     return <Navigate to={redirectTo} replace />
   }
 
-  const handleLoginSuccess = () => {
-    navigate(redirectTo, { replace: true })
+  const handleLoginSuccess = (loggedInUser: AuthUser) => {
+    navigate(getPostLoginRedirect(loggedInUser, fromPath), { replace: true })
   }
 
   const handleDemoLoginStart = () => {
     setForceRootRedirect(true)
   }
 
-  const handleDemoLoginSuccess = () => {
-    navigate('/', { replace: true })
+  const handleDemoLoginError = () => {
+    // allow a later form login to still honor a role-safe `from` restore
+    setForceRootRedirect(false)
+  }
+
+  const handleDemoLoginSuccess = (loggedInUser: AuthUser) => {
+    navigate(getPostLoginRedirect(loggedInUser, undefined), { replace: true })
   }
 
   return (
@@ -116,6 +131,7 @@ export function LoginPage() {
             <DemoQuickSwitcher
               onStart={handleDemoLoginStart}
               onSuccess={handleDemoLoginSuccess}
+              onError={handleDemoLoginError}
             />
           </div>
         </div>

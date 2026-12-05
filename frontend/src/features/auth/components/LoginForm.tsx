@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import type { AuthUser } from '@/features/auth/types/auth.types'
 import { ApiRequestError } from '@/lib/api'
 
 const loginSchema = z.object({
@@ -23,7 +24,7 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>
 
 export interface LoginFormProps {
-  onSuccess?: () => void
+  onSuccess?: (user: AuthUser) => void
 }
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
@@ -54,7 +55,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       toast.success('Sign in successful', {
         description: `Signed in as ${response.user.email} (${response.user.active_role})`,
       })
-      onSuccess?.()
+      onSuccess?.(response.user)
     } catch (err) {
       const message =
         err instanceof ApiRequestError

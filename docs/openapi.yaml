@@ -1428,6 +1428,10 @@ paths:
     get:
       tags: [Attendance]
       summary: List attendance corrections (HC, KARYAWAN / Direct Manager)
+      description: >
+        Plain employees receive only their own correction rows (no separate
+        "my requests" endpoint). Managers see direct reports plus their own;
+        HC sees company-wide.
       security:
         - bearerAuth: []
       parameters:
@@ -1461,6 +1465,11 @@ paths:
     post:
       tags: [Attendance]
       summary: Submit attendance time correction request (HC, KARYAWAN)
+      description: >
+        Supports partial corrections: provide proposed_clock_in only,
+        proposed_clock_out only, or both. Omit / null / empty string means
+        that clock side is not requested. At least one side is required.
+        On approve, only the provided side(s) are applied.
       security:
         - bearerAuth: []
       requestBody:
@@ -1469,7 +1478,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [attendance_id, proposed_clock_in, proposed_clock_out, reason]
+              required: [attendance_id, reason]
               properties:
                 attendance_id:
                   type: string
@@ -1477,9 +1486,13 @@ paths:
                 proposed_clock_in:
                   type: string
                   format: date-time
+                  nullable: true
+                  description: Optional. Omit or null when correcting clock-out only.
                 proposed_clock_out:
                   type: string
                   format: date-time
+                  nullable: true
+                  description: Optional. Omit or null when correcting clock-in only. Must be after proposed_clock_in when both are set.
                 reason:
                   type: string
       responses:
@@ -1489,6 +1502,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessAttendanceCorrection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
   /api/v1/attendance/corrections/{id}/review:
     patch:
@@ -3784,6 +3799,11 @@ components:
         similarity_score: { type: number, nullable: true }
         status: { type: string, enum: [PRESENT, LATE, ALPHA, LEAVE, SICK] }
         notes: { type: string, nullable: true }
+        corrected_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Set when an attendance correction is approved; null means never corrected via approval.
         created_at: { type: string, format: date-time }
 
     TodayAttendanceResponse:
@@ -3818,8 +3838,16 @@ components:
         employee_id: { type: string, format: uuid }
         employee_nik: { type: string }
         employee_name: { type: string }
-        proposed_clock_in: { type: string, format: date-time }
-        proposed_clock_out: { type: string, format: date-time }
+        proposed_clock_in:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null when the correction did not propose a new clock-in.
+        proposed_clock_out:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null when the correction did not propose a new clock-out.
         reason: { type: string }
         status: { type: string, enum: [PENDING, APPROVED, REJECTED] }
         approved_by: { type: string, format: uuid, nullable: true }

@@ -390,13 +390,11 @@ func (u *AttendanceUsecase) CreateCorrection(ctx context.Context, input domain.C
 	if input.AttendanceID == uuid.Nil {
 		fields["attendance_id"] = "required"
 	}
-	if input.ProposedClockIn.IsZero() {
-		fields["proposed_clock_in"] = "required"
+	if input.ProposedClockIn == nil && input.ProposedClockOut == nil {
+		fields["proposed_clock_in"] = "at least one of proposed_clock_in or proposed_clock_out is required"
+		fields["proposed_clock_out"] = "at least one of proposed_clock_in or proposed_clock_out is required"
 	}
-	if input.ProposedClockOut.IsZero() {
-		fields["proposed_clock_out"] = "required"
-	}
-	if !input.ProposedClockIn.IsZero() && !input.ProposedClockOut.IsZero() && !input.ProposedClockOut.After(input.ProposedClockIn) {
+	if input.ProposedClockIn != nil && input.ProposedClockOut != nil && !input.ProposedClockOut.After(*input.ProposedClockIn) {
 		fields["proposed_clock_out"] = "must be after proposed_clock_in"
 	}
 
@@ -419,17 +417,53 @@ func (u *AttendanceUsecase) CreateCorrection(ctx context.Context, input domain.C
 		return nil, domain.ErrCorrectionOwnerMismatch
 	}
 
-	proposedInWIB := input.ProposedClockIn.In(u.wibLoc)
-	proposedOutWIB := input.ProposedClockOut.In(u.wibLoc)
-	if proposedInWIB.Format("2006-01-02") != att.AttendanceDate {
-		return nil, validationErr(map[string]string{
-			"proposed_clock_in": fmt.Sprintf("must match attendance date (%s WIB)", att.AttendanceDate),
-		})
+	var proposedInWIB, proposedOutWIB *time.Time
+	if input.ProposedClockIn != nil {
+		inWIB := input.ProposedClockIn.In(u.wibLoc)
+		proposedInWIB = &inWIB
+		if inWIB.Format("2006-01-02") != att.AttendanceDate {
+			return nil, validationErr(map[string]string{
+				"proposed_clock_in": fmt.Sprintf("must match attendance date (%s WIB)", att.AttendanceDate),
+			})
+		}
 	}
-	if proposedOutWIB.Sub(proposedInWIB) > 24*time.Hour {
-		return nil, validationErr(map[string]string{
-			"proposed_clock_out": "cannot be more than 24 hours after proposed_clock_in",
-		})
+	if input.ProposedClockOut != nil {
+		outWIB := input.ProposedClockOut.In(u.wibLoc)
+		proposedOutWIB = &outWIB
+	}
+
+	// effective span after approve must stay chronological and within 24h
+	effectiveIn := proposedInWIB
+	if effectiveIn == nil {
+		effectiveIn = att.ClockIn
+	}
+	effectiveOut := proposedOutWIB
+	if effectiveOut == nil {
+		effectiveOut = att.ClockOut
+	}
+	if effectiveIn != nil && effectiveOut != nil {
+		inWIB := effectiveIn.In(u.wibLoc)
+		outWIB := effectiveOut.In(u.wibLoc)
+		if !outWIB.After(inWIB) {
+			if proposedOutWIB != nil {
+				return nil, validationErr(map[string]string{
+					"proposed_clock_out": "must be after clock-in",
+				})
+			}
+			return nil, validationErr(map[string]string{
+				"proposed_clock_in": "must be before clock-out",
+			})
+		}
+		if outWIB.Sub(inWIB) > 24*time.Hour {
+			if proposedOutWIB != nil {
+				return nil, validationErr(map[string]string{
+					"proposed_clock_out": "cannot be more than 24 hours after clock-in",
+				})
+			}
+			return nil, validationErr(map[string]string{
+				"proposed_clock_in": "cannot leave more than 24 hours before clock-out",
+			})
+		}
 	}
 
 	created, err := u.repo.CreateCorrection(ctx, companyID, &domain.AttendanceCorrection{
@@ -596,15 +630,16 @@ func (u *AttendanceUsecase) ReviewCorrection(
 		return nil, domain.ErrCorrectionNotAllowed
 	}
 
-	// re-evaluate PRESENT/LATE status for ALPHA and LATE records when an approved correction updates clock-in time
+	// re-evaluate PRESENT/LATE only when the approved correction supplies a new clock-in
 	var evaluatedAttendanceStatus string
 	if nextStatus == domain.CorrectionStatusApproved &&
+		corr.ProposedClockIn != nil &&
 		(corr.AttendanceStatus == domain.AttendanceStatusAlpha || corr.AttendanceStatus == domain.AttendanceStatusLate) {
 		shift, err := u.repo.GetEffectiveShiftForEmployeeDate(ctx, companyID, corr.EmployeeID, corr.AttendanceDate)
 		if err != nil {
 			return nil, err
 		}
-		evaluatedAttendanceStatus = u.evaluateClockInStatus(corr.ProposedClockIn, corr.AttendanceDate, *shift)
+		evaluatedAttendanceStatus = u.evaluateClockInStatus(*corr.ProposedClockIn, corr.AttendanceDate, *shift)
 	}
 
 	reviewed, err := u.repo.ApproveOrRejectCorrectionTx(

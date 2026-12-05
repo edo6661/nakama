@@ -175,6 +175,7 @@ func (r *AttendanceRepository) GetAttendanceByID(ctx context.Context, companyID,
 			a.similarity_score::float8,
 			a.status,
 			a.notes,
+			a.corrected_at,
 			a.created_at
 		FROM attendances a
 		INNER JOIN employees e ON e.id = a.employee_id AND e.company_id = a.company_id
@@ -220,6 +221,7 @@ func (r *AttendanceRepository) GetAttendanceByEmployeeDate(
 			a.similarity_score::float8,
 			a.status,
 			a.notes,
+			a.corrected_at,
 			a.created_at
 		FROM attendances a
 		INNER JOIN employees e ON e.id = a.employee_id AND e.company_id = a.company_id
@@ -402,6 +404,7 @@ func (r *AttendanceRepository) ListAttendances(
 			a.similarity_score::float8,
 			a.status,
 			a.notes,
+			a.corrected_at,
 			a.created_at
 		FROM attendances a
 		INNER JOIN employees e ON e.id = a.employee_id AND e.company_id = a.company_id
@@ -664,8 +667,8 @@ func (r *AttendanceRepository) ApproveOrRejectCorrectionTx(
 
 	var attendanceID uuid.UUID
 	var currentCorrectionStatus string
-	var proposedClockIn time.Time
-	var proposedClockOut time.Time
+	var proposedClockIn *time.Time
+	var proposedClockOut *time.Time
 	var currentAttendanceStatus string
 
 	const lockQuery = `
@@ -712,9 +715,14 @@ func (r *AttendanceRepository) ApproveOrRejectCorrectionTx(
 			nextStatus = evaluatedAttendanceStatus
 		}
 
+		// coalesce keeps the untouched clock side when the proposal is partial
 		const updateAttendanceQuery = `
 			UPDATE attendances
-			SET clock_in = $3, clock_out = $4, status = $5
+			SET
+				clock_in = COALESCE($3, clock_in),
+				clock_out = COALESCE($4, clock_out),
+				status = $5,
+				corrected_at = NOW()
 			WHERE company_id = $1 AND id = $2
 		`
 		if _, err := tx.Exec(
@@ -1002,6 +1010,7 @@ func scanAttendance(row attendanceRowScanner) (*domain.Attendance, error) {
 		&att.SimilarityScore,
 		&att.Status,
 		&att.Notes,
+		&att.CorrectedAt,
 		&att.CreatedAt,
 	)
 	if err != nil {

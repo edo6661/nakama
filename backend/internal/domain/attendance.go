@@ -139,6 +139,7 @@ type Attendance struct {
 	SimilarityScore   *float64   `json:"similarity_score"`
 	Status            string     `json:"status"`
 	Notes             *string    `json:"notes"`
+	CorrectedAt       *time.Time `json:"corrected_at"`
 	CreatedAt         time.Time  `json:"created_at"`
 }
 
@@ -189,8 +190,8 @@ type AttendanceCorrection struct {
 	EmployeeNIK           string     `json:"employee_nik,omitempty"`
 	EmployeeName          string     `json:"employee_name,omitempty"`
 	EmployeeReportsToID   *uuid.UUID `json:"-"`
-	ProposedClockIn       time.Time  `json:"proposed_clock_in"`
-	ProposedClockOut      time.Time  `json:"proposed_clock_out"`
+	ProposedClockIn       *time.Time `json:"proposed_clock_in"`
+	ProposedClockOut      *time.Time `json:"proposed_clock_out"`
 	Reason                string     `json:"reason"`
 	Status                string     `json:"status"`
 	ApprovedBy            *uuid.UUID `json:"approved_by"`
@@ -251,8 +252,8 @@ type AttendanceListResult struct {
 
 type CreateCorrectionInput struct {
 	AttendanceID     uuid.UUID
-	ProposedClockIn  time.Time
-	ProposedClockOut time.Time
+	ProposedClockIn  *time.Time
+	ProposedClockOut *time.Time
 	Reason           string
 }
 

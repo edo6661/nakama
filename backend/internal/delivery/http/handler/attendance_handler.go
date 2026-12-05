@@ -120,27 +120,34 @@ func (h *AttendanceHandler) CreateCorrection(w http.ResponseWriter, r *http.Requ
 	fields := make(map[string]string)
 	attendanceID := parseUUIDFieldIntoMap(req.AttendanceID, "attendance_id", true, fields)
 
-	var clockIn, clockOut time.Time
-	if strings.TrimSpace(req.ProposedClockIn) == "" {
-		fields["proposed_clock_in"] = "required"
-	} else {
-		parsed, err := time.Parse(time.RFC3339, strings.TrimSpace(req.ProposedClockIn))
+	// omit / null / "" means that clock side is not requested
+	var clockIn, clockOut *time.Time
+	rawIn := strings.TrimSpace(req.ProposedClockIn)
+	rawOut := strings.TrimSpace(req.ProposedClockOut)
+
+	if rawIn != "" {
+		parsed, err := time.Parse(time.RFC3339, rawIn)
 		if err != nil {
 			fields["proposed_clock_in"] = "must be a valid RFC3339 timestamp"
 		} else {
-			clockIn = parsed
+			clockIn = &parsed
 		}
 	}
-
-	if strings.TrimSpace(req.ProposedClockOut) == "" {
-		fields["proposed_clock_out"] = "required"
-	} else {
-		parsed, err := time.Parse(time.RFC3339, strings.TrimSpace(req.ProposedClockOut))
+	if rawOut != "" {
+		parsed, err := time.Parse(time.RFC3339, rawOut)
 		if err != nil {
 			fields["proposed_clock_out"] = "must be a valid RFC3339 timestamp"
 		} else {
-			clockOut = parsed
+			clockOut = &parsed
 		}
+	}
+
+	if clockIn == nil && clockOut == nil && fields["proposed_clock_in"] == "" && fields["proposed_clock_out"] == "" {
+		fields["proposed_clock_in"] = "at least one of proposed_clock_in or proposed_clock_out is required"
+		fields["proposed_clock_out"] = "at least one of proposed_clock_in or proposed_clock_out is required"
+	}
+	if clockIn != nil && clockOut != nil && !clockOut.After(*clockIn) {
+		fields["proposed_clock_out"] = "must be after proposed_clock_in"
 	}
 
 	if len(fields) > 0 {

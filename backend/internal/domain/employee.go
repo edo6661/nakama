@@ -178,6 +178,12 @@ type FaceEnrollmentResult struct {
 	EmbeddingDim    int       `json:"embedding_dim"`
 }
 
+type FaceClearResult struct {
+	EmployeeID      uuid.UUID `json:"employee_id"`
+	HasFaceEnrolled bool      `json:"has_face_enrolled"`
+	WasEnrolled     bool      `json:"was_enrolled"`
+}
+
 type EmployeeListFilter struct {
 	Search       string
 	DepartmentID *uuid.UUID
@@ -283,6 +289,7 @@ type EmployeeRepository interface {
 	GetSalary(ctx context.Context, companyID, employeeID uuid.UUID) (*EmployeeSalary, error)
 	UpsertSalary(ctx context.Context, companyID, employeeID uuid.UUID, input UpsertSalaryInput) (*EmployeeSalary, error)
 	UpdateFaceBiometric(ctx context.Context, companyID, employeeID uuid.UUID, embeddingJSON []byte, photoURL string) error
+	ClearFaceBiometric(ctx context.Context, companyID, employeeID uuid.UUID) (oldPhotoKey *string, wasEnrolled bool, err error)
 }
 
 type EmployeeUsecase interface {
@@ -298,4 +305,6 @@ type EmployeeUsecase interface {
 	UpsertSalary(ctx context.Context, employeeID uuid.UUID, input UpsertSalaryInput) (*EmployeeSalary, error)
 	EnrollMyFace(ctx context.Context, input FaceEnrollmentInput) (*FaceEnrollmentResult, error)
 	EnrollEmployeeFace(ctx context.Context, employeeID uuid.UUID, input FaceEnrollmentInput) (*FaceEnrollmentResult, error)
+	ClearMyFace(ctx context.Context) (*FaceClearResult, error)
+	ClearEmployeeFace(ctx context.Context, employeeID uuid.UUID) (*FaceClearResult, error)
 }

@@ -1046,6 +1046,23 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '503':
           $ref: '#/components/responses/StorageUnavailable'
+    delete:
+      tags: [Employees]
+      summary: Delete own master face photo and embedding (ADMIN, HC, KARYAWAN)
+      description: |
+        Same semantics as `DELETE /api/v1/employees/{id}/face-enrollment`, scoped to the caller's own employee record.
+        Idempotent; audit action `DELETE_FACE`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Face biometric deleted (or nothing to delete)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessFaceClear'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/v1/employees/direct-reports:
     get:
@@ -1224,6 +1241,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessFaceEnrollment'
+    delete:
+      tags: [Employees]
+      summary: Delete master face photo and embedding for a specific employee (HC only)
+      description: |
+        Clears `face_embedding` and `face_photo_url` (DB first), then best-effort deletes the R2 object.
+        Idempotent: returns 200 with `was_enrolled=false` when nothing is enrolled. Audit action `DELETE_FACE`.
+        Afterwards clock-in/out fails with `FACE_NOT_ENROLLED` until a new face is enrolled via POST.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Face biometric deleted (or nothing to delete)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessFaceClear'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/v1/employees/{id}/salary:
     get:
@@ -3798,6 +3837,25 @@ components:
         success: { type: boolean }
         message: { type: string }
         data: { $ref: '#/components/schemas/FaceEnrollmentResult' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    FaceClearResult:
+      type: object
+      properties:
+        employee_id: { type: string, format: uuid }
+        has_face_enrolled:
+          type: boolean
+          description: Always false after a successful delete.
+        was_enrolled:
+          type: boolean
+          description: False when the call was a no-op (no master face was stored).
+
+    ApiSuccessFaceClear:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/FaceClearResult' }
         error: { $ref: '#/components/schemas/NullableErrorDetail' }
 
     # --- Attendance & Cron ---

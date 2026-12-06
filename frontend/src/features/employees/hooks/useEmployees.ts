@@ -1,9 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+import { ATTENDANCE_QUERY_KEYS } from '@/features/attendance/hooks/useAttendance'
 import {
   createEmployee,
   deleteEmployee,
+  deleteEmployeeFace,
+  deleteMyFace,
   enrollEmployeeFace,
   enrollMyFace,
   getEmployeeById,
@@ -197,14 +200,22 @@ export function useUpsertSalaryMutation(employeeId: string) {
   })
 }
 
+// today's attendance card reads face enrollment, so it must refresh alongside profile caches
+function invalidateFaceQueries(queryClient: QueryClient, employeeId?: string) {
+  void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
+  void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.me() })
+  void queryClient.invalidateQueries({ queryKey: ATTENDANCE_QUERY_KEYS.today() })
+  if (employeeId) {
+    void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.detail(employeeId) })
+  }
+}
+
 export function useEnrollEmployeeFaceMutation(employeeId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: FaceEnrollmentPayload) => enrollEmployeeFace(employeeId, payload),
     onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
-      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.detail(employeeId) })
-      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.me() })
+      invalidateFaceQueries(queryClient, employeeId)
       toast.success('Face biometric enrolled', {
         description: `Registered ${result.embedding_dim}-dimension face template and master photo.`,
       })
@@ -222,8 +233,7 @@ export function useEnrollMyFaceMutation() {
   return useMutation({
     mutationFn: (payload: FaceEnrollmentPayload) => enrollMyFace(payload),
     onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.me() })
-      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
+      invalidateFaceQueries(queryClient, result.employee_id)
       toast.success('Face biometric registered', {
         description: `Saved your ${result.embedding_dim}-dimension face template for attendance.`,
       })
@@ -231,6 +241,46 @@ export function useEnrollMyFaceMutation() {
     onError: (err) => {
       toast.error('Face enrollment failed', {
         description: getEmployeeErrorMessage(err, 'Unable to enroll your face biometric.'),
+      })
+    },
+  })
+}
+
+export function useDeleteEmployeeFaceMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => deleteEmployeeFace(employeeId),
+    onSuccess: (result) => {
+      invalidateFaceQueries(queryClient, employeeId)
+      toast.success(result.was_enrolled ? 'Face biometric deleted' : 'No face biometric to delete', {
+        description: result.was_enrolled
+          ? 'Master photo and template removed. A new face must be registered before clock-in.'
+          : 'This employee had no master face enrolled.',
+      })
+    },
+    onError: (err) => {
+      toast.error('Failed to delete face biometric', {
+        description: getEmployeeErrorMessage(err, 'Unable to delete employee face biometric.'),
+      })
+    },
+  })
+}
+
+export function useDeleteMyFaceMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => deleteMyFace(),
+    onSuccess: (result) => {
+      invalidateFaceQueries(queryClient, result.employee_id)
+      toast.success(result.was_enrolled ? 'Face biometric deleted' : 'No face biometric to delete', {
+        description: result.was_enrolled
+          ? 'Your master photo and template were removed. Register a new face before clocking in.'
+          : 'You had no master face enrolled.',
+      })
+    },
+    onError: (err) => {
+      toast.error('Failed to delete face biometric', {
+        description: getEmployeeErrorMessage(err, 'Unable to delete your face biometric.'),
       })
     },
   })

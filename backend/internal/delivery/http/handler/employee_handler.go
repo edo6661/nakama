@@ -399,6 +399,36 @@ func (h *EmployeeHandler) EnrollEmployeeFace(w http.ResponseWriter, r *http.Requ
 	response.Success(w, http.StatusOK, "Employee face biometric enrolled successfully", res)
 }
 
+func (h *EmployeeHandler) ClearMyFace(w http.ResponseWriter, r *http.Request) {
+	res, err := h.employeeUsecase.ClearMyFace(r.Context())
+	if err != nil {
+		h.handleEmployeeError(w, err)
+		return
+	}
+	response.Success(w, http.StatusOK, faceClearMessage(res), res)
+}
+
+func (h *EmployeeHandler) ClearEmployeeFace(w http.ResponseWriter, r *http.Request) {
+	id, ok := parseUUIDParam(w, r, "id")
+	if !ok {
+		return
+	}
+
+	res, err := h.employeeUsecase.ClearEmployeeFace(r.Context(), id)
+	if err != nil {
+		h.handleEmployeeError(w, err)
+		return
+	}
+	response.Success(w, http.StatusOK, faceClearMessage(res), res)
+}
+
+func faceClearMessage(res *domain.FaceClearResult) string {
+	if res.WasEnrolled {
+		return "Face biometric deleted successfully"
+	}
+	return "No face biometric was enrolled; nothing to delete"
+}
+
 func (h *EmployeeHandler) handleEmployeeError(w http.ResponseWriter, err error) {
 	var valErr *domain.ValidationError
 	switch {

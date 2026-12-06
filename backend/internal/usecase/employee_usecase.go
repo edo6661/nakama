@@ -527,6 +527,61 @@ func (u *EmployeeUsecase) enrollFace(ctx context.Context, companyID, employeeID 
 	}, nil
 }
 
+func (u *EmployeeUsecase) ClearMyFace(ctx context.Context) (*domain.FaceClearResult, error) {
+	companyID, err := domain.MustCompanyID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	claims, ok := domain.GetAuthContext(ctx)
+	if !ok || claims.UserID == uuid.Nil {
+		return nil, domain.ErrUserNotFound
+	}
+
+	me, err := u.repo.GetEmployeeByUserID(ctx, companyID, claims.UserID)
+	if err != nil {
+		return nil, err
+	}
+
+	return u.clearFace(ctx, companyID, me.ID)
+}
+
+func (u *EmployeeUsecase) ClearEmployeeFace(ctx context.Context, employeeID uuid.UUID) (*domain.FaceClearResult, error) {
+	companyID, err := domain.MustCompanyID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if employeeID == uuid.Nil {
+		return nil, domain.ErrEmployeeNotFound
+	}
+
+	return u.clearFace(ctx, companyID, employeeID)
+}
+
+func (u *EmployeeUsecase) clearFace(ctx context.Context, companyID, employeeID uuid.UUID) (*domain.FaceClearResult, error) {
+	// db first: a leaked r2 object is acceptable, a dangling key in employees is not
+	oldPhotoKey, wasEnrolled, err := u.repo.ClearFaceBiometric(ctx, companyID, employeeID)
+	if err != nil {
+		return nil, err
+	}
+
+	if oldPhotoKey != nil && *oldPhotoKey != "" && u.storage != nil {
+		_ = u.storage.Delete(ctx, *oldPhotoKey)
+	}
+
+	// idempotent repeat deletes should not spam the audit trail
+	if wasEnrolled {
+		u.recordAudit(ctx, "DELETE_FACE", "employees", employeeID, map[string]any{
+			"employee_id": employeeID.String(),
+		})
+	}
+
+	return &domain.FaceClearResult{
+		EmployeeID:      employeeID,
+		HasFaceEnrolled: false,
+		WasEnrolled:     wasEnrolled,
+	}, nil
+}
+
 func (u *EmployeeUsecase) resolveDetailPhotoURL(ctx context.Context, detail *domain.EmployeeDetail) {
 	if detail == nil || detail.FacePhotoURL == nil || *detail.FacePhotoURL == "" || u.storage == nil {
 		return

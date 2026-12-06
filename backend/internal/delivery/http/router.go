@@ -144,6 +144,7 @@ func NewRouter(
 				r.Use(middleware.RequireRoles(domain.RoleAdmin, domain.RoleHC, domain.RoleEmployee))
 				r.Get("/employees/me", employeeHandler.GetMyProfile)
 				r.Post("/employees/me/face-enrollment", employeeHandler.EnrollMyFace)
+				r.Delete("/employees/me/face-enrollment", employeeHandler.ClearMyFace)
 				r.Get("/employees/direct-reports", employeeHandler.ListDirectReports)
 			})
 
@@ -160,6 +161,7 @@ func NewRouter(
 				r.Delete("/employees/{id}", employeeHandler.DeleteEmployee)
 				r.Put("/employees/{id}/bank-tax", employeeHandler.UpsertBankTax)
 				r.Post("/employees/{id}/face-enrollment", employeeHandler.EnrollEmployeeFace)
+				r.Delete("/employees/{id}/face-enrollment", employeeHandler.ClearEmployeeFace)
 			})
 
 			r.Group(func(r chi.Router) {

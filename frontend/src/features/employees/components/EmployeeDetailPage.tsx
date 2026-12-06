@@ -43,6 +43,7 @@ import {
 } from '@/features/employees/components/employeeUtils'
 import { FaceEnrollmentWidget } from '@/features/employees/components/FaceEnrollmentWidget'
 import {
+  useDeleteEmployeeFaceMutation,
   useEmployeeDetailQuery,
   useEmployeeSalaryQuery,
   useEnrollEmployeeFaceMutation,
@@ -607,6 +608,7 @@ export function EmployeeDetailPage() {
   const isHC = user?.active_role === 'HC'
   const detailQuery = useEmployeeDetailQuery(id)
   const enrollFaceMutation = useEnrollEmployeeFaceMutation(id ?? '')
+  const deleteFaceMutation = useDeleteEmployeeFaceMutation(id ?? '')
 
   const availableTabs: ReadonlyArray<{
     id: EmployeeDetailTab
@@ -759,6 +761,8 @@ export function EmployeeDetailPage() {
             readOnly={!isHC}
             readOnlyMessage="Company Admins have read-only access to employee biometric status. Only HC or the employee on their own profile page can register or replace face templates."
             onEnroll={(payload) => enrollFaceMutation.mutateAsync(payload)}
+            onDelete={isHC ? () => deleteFaceMutation.mutateAsync() : undefined}
+            isDeleting={deleteFaceMutation.isPending}
           />
         ) : null}
       </div>

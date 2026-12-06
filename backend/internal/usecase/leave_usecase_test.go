@@ -642,3 +642,6 @@ func (m *memoryEmployeeRepo) UpsertSalary(ctx context.Context, companyID, employ
 func (m *memoryEmployeeRepo) UpdateFaceBiometric(ctx context.Context, companyID, employeeID uuid.UUID, embeddingJSON []byte, photoURL string) error {
 	return nil
 }
+func (m *memoryEmployeeRepo) ClearFaceBiometric(ctx context.Context, companyID, employeeID uuid.UUID) (*string, bool, error) {
+	return nil, false, nil
+}

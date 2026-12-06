@@ -11,6 +11,7 @@ import {
 } from '@/features/employees/components/employeeUtils'
 import { FaceEnrollmentWidget } from '@/features/employees/components/FaceEnrollmentWidget'
 import {
+  useDeleteMyFaceMutation,
   useEnrollMyFaceMutation,
   useMyProfileQuery,
 } from '@/features/employees/hooks/useEmployees'
@@ -30,6 +31,7 @@ function ProfileRow({ label, value }: { label: string; value: string | null | un
 export function MyProfileFacePage() {
   const profileQuery = useMyProfileQuery()
   const enrollMyFaceMutation = useEnrollMyFaceMutation()
+  const deleteMyFaceMutation = useDeleteMyFaceMutation()
 
   if (profileQuery.isLoading) {
     return (
@@ -161,6 +163,8 @@ export function MyProfileFacePage() {
         title="Self-Service Face Enrollment"
         description="Position only your face inside the camera frame. Once 1 face is detected, click Register Face to save your template."
         onEnroll={(payload) => enrollMyFaceMutation.mutateAsync(payload)}
+        onDelete={() => deleteMyFaceMutation.mutateAsync()}
+        isDeleting={deleteMyFaceMutation.isPending}
       />
     </div>
   )

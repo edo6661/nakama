@@ -6,6 +6,7 @@ import type {
   EmployeeListParams,
   EmployeeListResult,
   EmployeeSalary,
+  FaceClearResult,
   FaceEnrollmentPayload,
   FaceEnrollmentResult,
   UpdateEmployeePayload,
@@ -127,4 +128,18 @@ export async function enrollMyFace(payload: FaceEnrollmentPayload): Promise<Face
     formData,
   )
   return unwrapApiData(response.data.data, 'Empty face enrollment response from server')
+}
+
+export async function deleteEmployeeFace(id: string): Promise<FaceClearResult> {
+  const response = await apiClient.delete<ApiEnvelope<FaceClearResult>>(
+    `/employees/${id}/face-enrollment`,
+  )
+  return unwrapApiData(response.data.data, 'Empty face deletion response from server')
+}
+
+export async function deleteMyFace(): Promise<FaceClearResult> {
+  const response = await apiClient.delete<ApiEnvelope<FaceClearResult>>(
+    '/employees/me/face-enrollment',
+  )
+  return unwrapApiData(response.data.data, 'Empty face deletion response from server')
 }

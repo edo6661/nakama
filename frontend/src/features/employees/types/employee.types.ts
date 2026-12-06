@@ -198,3 +198,9 @@ export interface FaceEnrollmentResult {
   face_photo_url: string
   embedding_dim: number
 }
+
+export interface FaceClearResult {
+  employee_id: string
+  has_face_enrolled: boolean
+  was_enrolled: boolean
+}

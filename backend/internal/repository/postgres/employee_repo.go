@@ -935,6 +935,37 @@ func (r *EmployeeRepository) UpdateFaceBiometric(ctx context.Context, companyID,
 	return nil
 }
 
+func (r *EmployeeRepository) ClearFaceBiometric(ctx context.Context, companyID, employeeID uuid.UUID) (*string, bool, error) {
+	if companyID == uuid.Nil {
+		return nil, false, domain.ErrTenantContextRequired
+	}
+
+	// row lock in the cte so a concurrent re-enroll cannot slip a newer key past us
+	const query = `
+		WITH prev AS (
+			SELECT id, face_photo_url, (face_embedding IS NOT NULL OR face_photo_url IS NOT NULL) AS was_enrolled
+			FROM employees
+			WHERE company_id = $1 AND id = $2
+			FOR UPDATE
+		)
+		UPDATE employees e
+		SET face_embedding = NULL, face_photo_url = NULL, updated_at = NOW()
+		FROM prev
+		WHERE e.company_id = $1 AND e.id = prev.id
+		RETURNING prev.face_photo_url, prev.was_enrolled
+	`
+	var oldPhotoKey *string
+	var wasEnrolled bool
+	if err := r.pool.QueryRow(ctx, query, companyID, employeeID).Scan(&oldPhotoKey, &wasEnrolled); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, false, domain.ErrEmployeeNotFound
+		}
+		return nil, false, fmt.Errorf("clear employee face biometric: %w", err)
+	}
+
+	return oldPhotoKey, wasEnrolled, nil
+}
+
 func scanEmployeeListItems(rows pgx.Rows) ([]domain.EmployeeListItem, error) {
 	items := make([]domain.EmployeeListItem, 0)
 	for rows.Next() {

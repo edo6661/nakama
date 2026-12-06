@@ -15,7 +15,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -29,6 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { toWibDateInputValue } from '@/features/attendance/components/attendanceUtils'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import {
   AttendanceTrendChart,
@@ -37,8 +38,22 @@ import {
   PersonalMonthlyAttendanceChart,
   RecruitmentFunnelChart,
 } from '@/features/dashboard/components/DashboardCharts'
+import {
+  attendanceCorrectionsHref,
+  attendanceRecapHref,
+  employeesHref,
+  manpowerHref,
+  masterDataHref,
+  payrollHref,
+  pipelineHref,
+} from '@/features/dashboard/components/dashboardDrilldown'
+import {
+  DashboardMiniLink,
+  DashboardStatCard,
+} from '@/features/dashboard/components/DashboardStatCard'
 import { ExportReportsPanel } from '@/features/dashboard/components/ExportReportsPanel'
 import { useDashboardSummaryQuery } from '@/features/dashboard/hooks/useDashboard'
+import { useDrilldownLink } from '@/features/dashboard/hooks/useDrilldownLink'
 import type { DashboardSummary } from '@/features/dashboard/types/dashboard.types'
 import { formatIDR } from '@/lib/money'
 import { getApiErrorMessage } from '@/lib/api'
@@ -412,6 +427,14 @@ function OrgDashboardSection({
     summary.payroll_trend && summary.payroll_trend.length > 0
       ? summary.payroll_trend[summary.payroll_trend.length - 1]
       : null
+  const navigate = useNavigate()
+  const linkIf = useDrilldownLink()
+  const today = toWibDateInputValue()
+
+  const canOpenEmployees = linkIf('/employees') !== null
+  const canOpenAttendanceRecap = linkIf('/attendance/manage') !== null
+  const canOpenPipeline = linkIf('/recruitment/pipeline') !== null
+  const canOpenPayroll = linkIf('/payroll') !== null
 
   return (
     <div className="flex flex-col gap-6">
@@ -463,102 +486,137 @@ function OrgDashboardSection({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Active Workforce
-            </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums text-foreground">
-              {org?.active_employees ?? 0}
-              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                / {org?.total_employees ?? 0} total
-              </span>
-            </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              {org?.total_departments ?? 0} departments · {org?.total_branches ?? 0} branches
-            </p>
-          </CardContent>
-        </Card>
+        <DashboardStatCard
+          title="Active Workforce"
+          icon={Users}
+          href={linkIf(employeesHref({ status: 'ACTIVE' }))}
+          linkHint="view active employees"
+        >
+          <p className="text-2xl font-bold tabular-nums text-foreground">
+            {org?.active_employees ?? 0}
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+              / {org?.total_employees ?? 0} total
+            </span>
+          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            <DashboardMiniLink
+              href={linkIf(masterDataHref('org'))}
+              linkHint="open departments in organization master"
+            >
+              {org?.total_departments ?? 0} departments
+            </DashboardMiniLink>{' '}
+            ·{' '}
+            <DashboardMiniLink
+              href={linkIf(masterDataHref('branches'))}
+              linkHint="open branches in organization master"
+            >
+              {org?.total_branches ?? 0} branches
+            </DashboardMiniLink>
+          </p>
+        </DashboardStatCard>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Today&apos;s Attendance
-            </CardTitle>
-            <Fingerprint className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums text-foreground">
-              {(org?.present_today ?? 0) + (org?.late_today ?? 0)}
-              <span className="ml-1.5 text-xs font-normal text-muted-foreground">clocked in</span>
-            </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              Present: {org?.present_today ?? 0} · Late: {org?.late_today ?? 0} · Alpha:{' '}
-              {org?.alpha_today ?? 0}
-            </p>
-          </CardContent>
-        </Card>
+        <DashboardStatCard
+          title="Today's Attendance"
+          icon={Fingerprint}
+          href={linkIf(attendanceRecapHref({ from: today, to: today }))}
+          linkHint="open today's attendance recap"
+        >
+          <p className="text-2xl font-bold tabular-nums text-foreground">
+            {(org?.present_today ?? 0) + (org?.late_today ?? 0)}
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">clocked in</span>
+          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            <DashboardMiniLink
+              href={linkIf(attendanceRecapHref({ from: today, to: today, status: 'PRESENT' }))}
+              linkHint="view present employees today"
+            >
+              Present: {org?.present_today ?? 0}
+            </DashboardMiniLink>{' '}
+            ·{' '}
+            <DashboardMiniLink
+              href={linkIf(attendanceRecapHref({ from: today, to: today, status: 'LATE' }))}
+              linkHint="view late employees today"
+            >
+              Late: {org?.late_today ?? 0}
+            </DashboardMiniLink>{' '}
+            ·{' '}
+            <DashboardMiniLink
+              href={linkIf(attendanceRecapHref({ from: today, to: today, status: 'ALPHA' }))}
+              linkHint="view alpha employees today"
+            >
+              Alpha: {org?.alpha_today ?? 0}
+            </DashboardMiniLink>
+          </p>
+        </DashboardStatCard>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Pending Operational Approvals
-            </CardTitle>
-            <ClipboardCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums text-foreground">
-              {(org?.pending_leave_approvals ?? 0) +
-                (org?.pending_corrections ?? 0) +
-                (org?.pending_manpower_requests ?? 0)}
-            </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              Leaves: {org?.pending_leave_approvals ?? 0} · Corrections:{' '}
-              {org?.pending_corrections ?? 0} · Manpower: {org?.pending_manpower_requests ?? 0}
-            </p>
-          </CardContent>
-        </Card>
+        {/* total spans three queues, so only the per-queue mini-stats link */}
+        <DashboardStatCard title="Pending Operational Approvals" icon={ClipboardCheck}>
+          <p className="text-2xl font-bold tabular-nums text-foreground">
+            {(org?.pending_leave_approvals ?? 0) +
+              (org?.pending_corrections ?? 0) +
+              (org?.pending_manpower_requests ?? 0)}
+          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            <DashboardMiniLink
+              href={linkIf('/leaves/approvals')}
+              linkHint="review pending leave requests"
+            >
+              Leaves: {org?.pending_leave_approvals ?? 0}
+            </DashboardMiniLink>{' '}
+            ·{' '}
+            <DashboardMiniLink
+              href={linkIf(attendanceCorrectionsHref())}
+              linkHint="review pending attendance corrections"
+            >
+              Corrections: {org?.pending_corrections ?? 0}
+            </DashboardMiniLink>{' '}
+            ·{' '}
+            <DashboardMiniLink
+              href={linkIf(manpowerHref('PENDING'))}
+              linkHint="review pending manpower requests"
+            >
+              Manpower: {org?.pending_manpower_requests ?? 0}
+            </DashboardMiniLink>
+          </p>
+        </DashboardStatCard>
 
         {isHC ? (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Latest Finalized Payroll
-              </CardTitle>
-              <Wallet className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </CardHeader>
-            <CardContent>
-              <p className="truncate text-xl font-bold tabular-nums text-foreground">
-                {latestPayroll ? formatIDR(latestPayroll.total_net) : 'No Finalized Run'}
-              </p>
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                {latestPayroll
-                  ? `${latestPayroll.label} · Gross ${formatIDR(latestPayroll.total_gross)}`
-                  : 'Finalize a payroll period to track trend'}
-              </p>
-            </CardContent>
-          </Card>
+          <DashboardStatCard
+            title="Latest Finalized Payroll"
+            icon={Wallet}
+            href={latestPayroll ? linkIf(payrollHref(latestPayroll.period_id)) : null}
+            linkHint="open this payroll period"
+          >
+            <p className="truncate text-xl font-bold tabular-nums text-foreground">
+              {latestPayroll ? formatIDR(latestPayroll.total_net) : 'No Finalized Run'}
+            </p>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              {latestPayroll
+                ? `${latestPayroll.label} · Gross ${formatIDR(latestPayroll.total_gross)}`
+                : 'Finalize a payroll period to track trend'}
+            </p>
+          </DashboardStatCard>
         ) : (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Organization Structure
-              </CardTitle>
-              <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold tabular-nums text-foreground">
-                {org?.total_branches ?? 0}
-                <span className="ml-1.5 text-xs font-normal text-muted-foreground">branches</span>
-              </p>
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                {org?.total_departments ?? 0} active departments configured
-              </p>
-            </CardContent>
-          </Card>
+          <DashboardStatCard
+            title="Organization Structure"
+            icon={Building2}
+            href={linkIf(masterDataHref('branches'))}
+            linkHint="open branches in organization master"
+          >
+            <p className="text-2xl font-bold tabular-nums text-foreground">
+              {org?.total_branches ?? 0}
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground">branches</span>
+            </p>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              <DashboardMiniLink
+                href={linkIf(masterDataHref('org'))}
+                linkHint="open departments in organization master"
+              >
+                {org?.total_departments ?? 0} active departments
+              </DashboardMiniLink>{' '}
+              configured
+            </p>
+          </DashboardStatCard>
         )}
       </div>
 
@@ -567,14 +625,37 @@ function OrgDashboardSection({
           data={summary.attendance_trend ?? []}
           days={days}
           onDaysChange={onDaysChange}
+          onDateSelect={
+            canOpenAttendanceRecap
+              ? (isoDate) => navigate(attendanceRecapHref({ from: isoDate, to: isoDate }))
+              : undefined
+          }
         />
-        <DepartmentBreakdownChart data={summary.department_breakdown ?? []} />
+        <DepartmentBreakdownChart
+          data={summary.department_breakdown ?? []}
+          onDepartmentSelect={
+            canOpenEmployees
+              ? (item) =>
+                  navigate(employeesHref({ department: item.department_id, status: 'ACTIVE' }))
+              : undefined
+          }
+        />
       </div>
 
       {isHC ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <RecruitmentFunnelChart data={summary.recruitment_funnel ?? []} />
-          <PayrollTrendChart data={summary.payroll_trend ?? []} />
+          <RecruitmentFunnelChart
+            data={summary.recruitment_funnel ?? []}
+            onStageSelect={
+              canOpenPipeline ? (stage) => navigate(pipelineHref(stage)) : undefined
+            }
+          />
+          <PayrollTrendChart
+            data={summary.payroll_trend ?? []}
+            onPeriodSelect={
+              canOpenPayroll ? (item) => navigate(payrollHref(item.period_id)) : undefined
+            }
+          />
         </div>
       ) : (
         <Card>

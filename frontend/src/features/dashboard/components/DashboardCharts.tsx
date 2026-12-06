@@ -10,6 +10,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  type MouseHandlerDataParam,
 } from 'recharts'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,6 +22,32 @@ import type {
   StageStat,
 } from '@/features/dashboard/types/dashboard.types'
 import { formatCompactIDR, formatIDR } from '@/lib/money'
+import { cn } from '@/lib/utils'
+
+// chart-level click resolves the hovered category, so zero-height bars stay clickable
+function getActiveIndex(state: MouseHandlerDataParam): number | null {
+  const raw = state.activeTooltipIndex
+  if (typeof raw === 'number') {
+    return Number.isInteger(raw) ? raw : null
+  }
+  if (typeof raw === 'string' && /^\d+$/.test(raw)) {
+    return Number(raw)
+  }
+  return null
+}
+
+function selectByIndex<T>(items: ReadonlyArray<T>, onSelect: ((item: T) => void) | undefined) {
+  if (!onSelect) {
+    return undefined
+  }
+  return (state: MouseHandlerDataParam) => {
+    const index = getActiveIndex(state)
+    const item = index === null ? undefined : items[index]
+    if (item !== undefined) {
+      onSelect(item)
+    }
+  }
+}
 
 interface ChartTooltipPayloadItem {
   name?: string
@@ -34,6 +61,8 @@ interface CustomTooltipProps {
   payload?: ChartTooltipPayloadItem[]
   label?: string
   valueFormatter?: (value: number, name?: string) => string
+  /** drill-down hint shown only when the chart is clickable */
+  hint?: string
 }
 
 function SemanticChartTooltip({
@@ -41,6 +70,7 @@ function SemanticChartTooltip({
   payload,
   label,
   valueFormatter,
+  hint,
 }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) {
     return null
@@ -69,6 +99,11 @@ function SemanticChartTooltip({
           )
         })}
       </div>
+      {hint ? (
+        <p className="mt-1.5 border-t border-border pt-1.5 text-[11px] text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -104,10 +139,12 @@ export function AttendanceTrendChart({
   data,
   days,
   onDaysChange,
+  onDateSelect,
 }: {
   data: DailyAttendanceStat[]
   days: number
   onDaysChange: (nextDays: number) => void
+  onDateSelect?: (isoDate: string) => void
 }) {
   const chartData = data.map((item) => ({
     ...item,
@@ -148,9 +185,16 @@ export function AttendanceTrendChart({
             No attendance records found for this period.
           </div>
         ) : (
-          <div className="h-72 w-full min-w-0">
+          <div className={cn('h-72 w-full min-w-0', onDateSelect && 'cursor-pointer')}>
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+              <AreaChart
+                data={chartData}
+                margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                onClick={selectByIndex(
+                  chartData,
+                  onDateSelect ? (item) => onDateSelect(item.date) : undefined,
+                )}
+              >
                 <defs>
                   <linearGradient id="attPresentGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--success)" stopOpacity={0.35} />
@@ -183,6 +227,7 @@ export function AttendanceTrendChart({
                   content={
                     <SemanticChartTooltip
                       valueFormatter={(val) => `${val} employee(s)`}
+                      hint={onDateSelect ? "Click to open this day's recap" : undefined}
                     />
                   }
                 />
@@ -220,7 +265,13 @@ export function AttendanceTrendChart({
   )
 }
 
-export function DepartmentBreakdownChart({ data }: { data: DepartmentStat[] }) {
+export function DepartmentBreakdownChart({
+  data,
+  onDepartmentSelect,
+}: {
+  data: DepartmentStat[]
+  onDepartmentSelect?: (item: DepartmentStat) => void
+}) {
   return (
     <Card>
       <CardHeader>
@@ -233,12 +284,13 @@ export function DepartmentBreakdownChart({ data }: { data: DepartmentStat[] }) {
             No departments configured yet.
           </div>
         ) : (
-          <div className="h-72 w-full min-w-0">
+          <div className={cn('h-72 w-full min-w-0', onDepartmentSelect && 'cursor-pointer')}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={data}
                 layout="vertical"
                 margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
+                onClick={selectByIndex(data, onDepartmentSelect)}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
                 <XAxis
@@ -260,6 +312,7 @@ export function DepartmentBreakdownChart({ data }: { data: DepartmentStat[] }) {
                   content={
                     <SemanticChartTooltip
                       valueFormatter={(val) => `${val} active`}
+                      hint={onDepartmentSelect ? 'Click to view these employees' : undefined}
                     />
                   }
                 />
@@ -288,7 +341,13 @@ const STAGE_FILL_TOKENS: Record<string, string> = {
   REJECTED: 'var(--destructive)',
 }
 
-export function RecruitmentFunnelChart({ data }: { data: StageStat[] }) {
+export function RecruitmentFunnelChart({
+  data,
+  onStageSelect,
+}: {
+  data: StageStat[]
+  onStageSelect?: (stage: string) => void
+}) {
   const chartData = data.map((item) => ({
     ...item,
     stageLabel: formatStageLabel(item.stage),
@@ -306,9 +365,16 @@ export function RecruitmentFunnelChart({ data }: { data: StageStat[] }) {
             No applicants recorded yet.
           </div>
         ) : (
-          <div className="h-72 w-full min-w-0">
+          <div className={cn('h-72 w-full min-w-0', onStageSelect && 'cursor-pointer')}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+              <BarChart
+                data={chartData}
+                margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                onClick={selectByIndex(
+                  chartData,
+                  onStageSelect ? (item) => onStageSelect(item.stage) : undefined,
+                )}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="stageLabel"
@@ -326,6 +392,7 @@ export function RecruitmentFunnelChart({ data }: { data: StageStat[] }) {
                   content={
                     <SemanticChartTooltip
                       valueFormatter={(val) => `${val} applicant(s)`}
+                      hint={onStageSelect ? 'Click to open this stage in the pipeline' : undefined}
                     />
                   }
                 />
@@ -346,7 +413,13 @@ export function RecruitmentFunnelChart({ data }: { data: StageStat[] }) {
   )
 }
 
-export function PayrollTrendChart({ data }: { data: PayrollTrendStat[] }) {
+export function PayrollTrendChart({
+  data,
+  onPeriodSelect,
+}: {
+  data: PayrollTrendStat[]
+  onPeriodSelect?: (item: PayrollTrendStat) => void
+}) {
   return (
     <Card>
       <CardHeader>
@@ -361,9 +434,13 @@ export function PayrollTrendChart({ data }: { data: PayrollTrendStat[] }) {
             No finalized payroll periods available yet.
           </div>
         ) : (
-          <div className="h-72 w-full min-w-0">
+          <div className={cn('h-72 w-full min-w-0', onPeriodSelect && 'cursor-pointer')}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} margin={{ top: 8, right: 12, left: 8, bottom: 0 }}>
+              <BarChart
+                data={data}
+                margin={{ top: 8, right: 12, left: 8, bottom: 0 }}
+                onClick={selectByIndex(data, onPeriodSelect)}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="label"
@@ -382,6 +459,7 @@ export function PayrollTrendChart({ data }: { data: PayrollTrendStat[] }) {
                   content={
                     <SemanticChartTooltip
                       valueFormatter={(val) => formatIDR(val)}
+                      hint={onPeriodSelect ? 'Click to open this payroll period' : undefined}
                     />
                   }
                 />

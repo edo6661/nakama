@@ -28,6 +28,14 @@ const (
 
 const MaxResumeBytes = 5 * 1024 * 1024
 
+// OnboardedGraceDays controls how long converted applicants stay visible on the default board.
+const OnboardedGraceDays = 7
+
+const (
+	ApplicantConvertedRecent = "recent"
+	ApplicantConvertedAll    = "all"
+)
+
 var ValidApplicantStages = []string{
 	StageApplied,
 	StageScreening,
@@ -169,6 +177,7 @@ type Applicant struct {
 	OfferingLetterURL   *string         `json:"offering_letter_url"`
 	Offer               *ApplicantOffer `json:"offer"`
 	ConvertedEmployeeID *uuid.UUID      `json:"converted_employee_id"`
+	ConvertedAt         *time.Time      `json:"converted_at"`
 	CreatedAt           time.Time       `json:"created_at"`
 	UpdatedAt           time.Time       `json:"updated_at"`
 }
@@ -198,6 +207,12 @@ type ApplicantFilter struct {
 	ManpowerRequestID *uuid.UUID
 	Stage             string
 	Search            string
+	Converted         string
+}
+
+type ApplicantListResult struct {
+	Items                []Applicant `json:"items"`
+	HiddenOnboardedCount int         `json:"hidden_onboarded_count"`
 }
 
 type CreateManpowerRequestInput struct {
@@ -286,7 +301,7 @@ type RecruitmentRepository interface {
 	ListPublicVacancies(ctx context.Context, companyID uuid.UUID) ([]PublicVacancy, error)
 	GetPublishedVacancyByID(ctx context.Context, companyID, requestID uuid.UUID) (*PublicVacancy, error)
 
-	ListApplicants(ctx context.Context, companyID uuid.UUID, filter ApplicantFilter) ([]Applicant, error)
+	ListApplicants(ctx context.Context, companyID uuid.UUID, filter ApplicantFilter) (*ApplicantListResult, error)
 	GetApplicantByID(ctx context.Context, companyID, applicantID uuid.UUID) (*Applicant, error)
 	CreateApplicant(ctx context.Context, applicant *Applicant) (*Applicant, error)
 	UpdateApplicantStage(ctx context.Context, companyID, applicantID uuid.UUID, stage string, notes *string) (*Applicant, error)
@@ -303,7 +318,7 @@ type RecruitmentUsecase interface {
 	ReviewManpowerRequest(ctx context.Context, requestID uuid.UUID, input ReviewManpowerRequestInput) (*ManpowerRequest, error)
 	PublishManpowerRequest(ctx context.Context, requestID uuid.UUID, input PublishManpowerRequestInput) (*ManpowerRequest, error)
 
-	ListApplicants(ctx context.Context, filter ApplicantFilter) ([]Applicant, error)
+	ListApplicants(ctx context.Context, filter ApplicantFilter) (*ApplicantListResult, error)
 	GetApplicantResumeURL(ctx context.Context, applicantID uuid.UUID) (*ApplicantFileURL, error)
 	GetApplicantOfferingLetterURL(ctx context.Context, applicantID uuid.UUID) (*ApplicantFileURL, error)
 	UpdateApplicantStage(ctx context.Context, applicantID uuid.UUID, input UpdateApplicantStageInput) (*Applicant, error)

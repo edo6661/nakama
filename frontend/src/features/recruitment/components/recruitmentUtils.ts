@@ -102,13 +102,13 @@ export function formatRecruitmentDate(isoDate: string | null | undefined): strin
   }).format(date)
 }
 
-export function getTodayIsoDateWib(): string {
+function toWibIsoDate(date: Date): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Jakarta',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).formatToParts(new Date())
+  }).formatToParts(date)
 
   const year = parts.find((p) => p.type === 'year')?.value ?? '2026'
   const month = parts.find((p) => p.type === 'month')?.value ?? '01'
@@ -116,17 +116,35 @@ export function getTodayIsoDateWib(): string {
   return `${year}-${month}-${day}`
 }
 
-export function getPlusDaysIsoDateWib(days: number): string {
-  const target = new Date(Date.now() + days * 24 * 60 * 60 * 1000)
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(target)
+export function formatOnboardedRelativeDate(isoDate: string | null | undefined): string {
+  if (!isoDate) {
+    return '-'
+  }
+  const target = new Date(isoDate)
+  if (Number.isNaN(target.getTime())) {
+    return '-'
+  }
 
-  const year = parts.find((p) => p.type === 'year')?.value ?? '2026'
-  const month = parts.find((p) => p.type === 'month')?.value ?? '01'
-  const day = parts.find((p) => p.type === 'day')?.value ?? '01'
-  return `${year}-${month}-${day}`
+  const todayMs = Date.parse(`${toWibIsoDate(new Date())}T00:00:00Z`)
+  const targetMs = Date.parse(`${toWibIsoDate(target)}T00:00:00Z`)
+  const diffDays = Math.max(0, Math.round((todayMs - targetMs) / (24 * 60 * 60 * 1000)))
+
+  if (diffDays === 0) {
+    return 'today'
+  }
+  if (diffDays === 1) {
+    return 'yesterday'
+  }
+  if (diffDays < 30) {
+    return `${diffDays} days ago`
+  }
+  return formatRecruitmentDate(isoDate)
+}
+
+export function getTodayIsoDateWib(): string {
+  return toWibIsoDate(new Date())
+}
+
+export function getPlusDaysIsoDateWib(days: number): string {
+  return toWibIsoDate(new Date(Date.now() + days * 24 * 60 * 60 * 1000))
 }

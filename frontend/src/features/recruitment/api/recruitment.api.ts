@@ -2,6 +2,7 @@ import type {
   Applicant,
   ApplicantFileURL,
   ApplicantListParams,
+  ApplicantListResult,
   ApplyPublicJobPayload,
   ConvertToEmployeePayload,
   ConvertToEmployeeResult,
@@ -91,7 +92,9 @@ export async function publishManpowerRequest(
   return unwrapApiData(res.data, 'Empty response while updating vacancy publication')
 }
 
-export async function listApplicants(params: ApplicantListParams = {}): Promise<Applicant[]> {
+export async function listApplicants(
+  params: ApplicantListParams = {},
+): Promise<ApplicantListResult> {
   const searchParams = new URLSearchParams()
   if (params.manpower_request_id) {
     searchParams.set('manpower_request_id', params.manpower_request_id)
@@ -102,11 +105,14 @@ export async function listApplicants(params: ApplicantListParams = {}): Promise<
   if (params.search && params.search.trim()) {
     searchParams.set('search', params.search.trim())
   }
+  if (params.converted) {
+    searchParams.set('converted', params.converted)
+  }
   const qs = searchParams.toString()
-  const res = await apiGet<Applicant[]>(
+  const res = await apiGet<ApplicantListResult>(
     qs ? `/recruitment/applicants?${qs}` : '/recruitment/applicants',
   )
-  return res.data ?? []
+  return res.data ?? { items: [], hidden_onboarded_count: 0 }
 }
 
 export async function getApplicantResumeUrl(applicantId: string): Promise<ApplicantFileURL> {

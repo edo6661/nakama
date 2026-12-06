@@ -492,7 +492,7 @@ func (u *RecruitmentUsecase) PublishManpowerRequest(
 func (u *RecruitmentUsecase) ListApplicants(
 	ctx context.Context,
 	filter domain.ApplicantFilter,
-) ([]domain.Applicant, error) {
+) (*domain.ApplicantListResult, error) {
 	companyID, err := domain.MustCompanyID(ctx)
 	if err != nil {
 		return nil, err
@@ -505,10 +505,26 @@ func (u *RecruitmentUsecase) ListApplicants(
 		})
 	}
 
+	converted := strings.ToLower(strings.TrimSpace(filter.Converted))
+	if converted == "" {
+		converted = domain.ApplicantConvertedRecent
+	} else if converted != domain.ApplicantConvertedRecent && converted != domain.ApplicantConvertedAll {
+		return nil, validationErr(map[string]string{
+			"converted": "must be recent or all",
+		})
+	}
+
+	search := strings.TrimSpace(filter.Search)
+	// non-empty search forces all so older onboarded candidates stay findable
+	if search != "" {
+		converted = domain.ApplicantConvertedAll
+	}
+
 	return u.repo.ListApplicants(ctx, companyID, domain.ApplicantFilter{
 		ManpowerRequestID: filter.ManpowerRequestID,
 		Stage:             stage,
-		Search:            strings.TrimSpace(filter.Search),
+		Search:            search,
+		Converted:         converted,
 	})
 }
 

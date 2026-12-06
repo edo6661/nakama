@@ -286,6 +286,13 @@ paths:
           in: query
           schema:
             type: string
+        - name: converted
+          in: query
+          description: Filter onboarded (converted) applicants. Defaults to recent (hides applicants converted more than 7 days ago). Non-empty search behaves as all.
+          schema:
+            type: string
+            enum: [recent, all]
+            default: recent
         - name: limit
           in: query
           schema:
@@ -1089,6 +1096,13 @@ paths:
           in: query
           schema:
             type: string
+        - name: converted
+          in: query
+          description: Filter onboarded (converted) applicants. Defaults to recent (hides applicants converted more than 7 days ago). Non-empty search behaves as all.
+          schema:
+            type: string
+            enum: [recent, all]
+            default: recent
         - name: department_id
           in: query
           schema:
@@ -2393,6 +2407,13 @@ paths:
           in: query
           schema:
             type: string
+        - name: converted
+          in: query
+          description: Filter onboarded (converted) applicants. Defaults to recent (hides applicants converted more than 7 days ago). Non-empty search behaves as all.
+          schema:
+            type: string
+            enum: [recent, all]
+            default: recent
       responses:
         '200':
           description: Applicants fetched
@@ -4405,6 +4426,7 @@ components:
         offering_letter_url: { type: string, nullable: true }
         offer: { $ref: '#/components/schemas/NullableApplicantOffer' }
         converted_employee_id: { type: string, format: uuid, nullable: true }
+        converted_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 
@@ -4490,14 +4512,22 @@ components:
         data: { $ref: '#/components/schemas/Applicant' }
         error: { $ref: '#/components/schemas/NullableErrorDetail' }
 
+    ApplicantListResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Applicant' }
+        hidden_onboarded_count:
+          type: integer
+          description: Number of converted applicants older than 7 days hidden by the default recent filter under the active vacancy/stage filters.
+
     ApiSuccessApplicantList:
       type: object
       properties:
         success: { type: boolean }
         message: { type: string }
-        data:
-          type: array
-          items: { $ref: '#/components/schemas/Applicant' }
+        data: { $ref: '#/components/schemas/ApplicantListResult' }
         error: { $ref: '#/components/schemas/NullableErrorDetail' }
 
     ApiSuccessGenerateOfferingResult:

@@ -44,6 +44,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { ConvertEmployeeDialog } from '@/features/recruitment/components/ConvertEmployeeDialog'
 import { GenerateOfferingDialog } from '@/features/recruitment/components/GenerateOfferingDialog'
 import {
+  formatOnboardedRelativeDate,
   formatRecruitmentDate,
   getApplicantStageBadgeVariant,
   getApplicantStageLabel,
@@ -58,6 +59,7 @@ import {
 } from '@/features/recruitment/hooks/useRecruitment'
 import {
   APPLICANT_STAGES,
+  ONBOARDED_GRACE_DAYS,
   type Applicant,
   type ApplicantStage,
 } from '@/features/recruitment/types/recruitment.types'
@@ -180,6 +182,7 @@ export function RecruitmentPipelinePage() {
   const { user } = useAuth()
   const [selectedVacancyId, setSelectedVacancyId] = useState<string>('')
   const [searchTerm, setSearchTerm] = useState<string>('')
+  const [showAllOnboarded, setShowAllOnboarded] = useState<boolean>(false)
   const [offeringTarget, setOfferingTarget] = useState<Applicant | null>(null)
   const [convertTarget, setConvertTarget] = useState<Applicant | null>(null)
   const [notesTarget, setNotesTarget] = useState<Applicant | null>(null)
@@ -189,10 +192,12 @@ export function RecruitmentPipelinePage() {
   const [focusedStage, setFocusedStage] = useSearchParamState('stage', parseFocusedStage, '')
   const stageColumnRefs = useRef<Partial<Record<ApplicantStage, HTMLElement | null>>>({})
 
+  const trimmedSearch = searchTerm.trim()
   const manpowerQuery = useManpowerRequestsQuery()
   const applicantsQuery = useApplicantsQuery({
     manpower_request_id: selectedVacancyId || undefined,
-    search: searchTerm.trim() || undefined,
+    search: trimmedSearch || undefined,
+    converted: showAllOnboarded ? 'all' : 'recent',
   })
   const isKanbanRendered = !applicantsQuery.isLoading && !applicantsQuery.isError
 
@@ -217,7 +222,8 @@ export function RecruitmentPipelinePage() {
     [user],
   )
   const manpowerRequests = useMemo(() => manpowerQuery.data ?? [], [manpowerQuery.data])
-  const applicants = useMemo(() => applicantsQuery.data ?? [], [applicantsQuery.data])
+  const applicants = useMemo(() => applicantsQuery.data?.items ?? [], [applicantsQuery.data])
+  const hiddenOnboardedCount = applicantsQuery.data?.hidden_onboarded_count ?? 0
 
   const groupedByStage = useMemo(() => {
     const map: Record<ApplicantStage, Applicant[]> = {
@@ -304,67 +310,89 @@ export function RecruitmentPipelinePage() {
       </div>
 
       <Card>
-        <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="w-full sm:w-72">
-              <Select
-                aria-label="Filter by vacancy"
-                value={selectedVacancyId}
-                onChange={(e) => setSelectedVacancyId(e.target.value)}
-              >
-                <option value="">All Job Vacancies</option>
-                {manpowerRequests.map((mr) => (
-                  <option key={mr.id} value={mr.id}>
-                    {mr.job_title || mr.position_name} ({mr.applicant_count})
-                  </option>
-                ))}
-              </Select>
+        <CardContent className="flex flex-col gap-3 pt-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="w-full sm:w-72">
+                <Select
+                  aria-label="Filter by vacancy"
+                  value={selectedVacancyId}
+                  onChange={(e) => setSelectedVacancyId(e.target.value)}
+                >
+                  <option value="">All Job Vacancies</option>
+                  {manpowerRequests.map((mr) => (
+                    <option key={mr.id} value={mr.id}>
+                      {mr.job_title || mr.position_name} ({mr.applicant_count})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="relative w-full sm:max-w-xs">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search candidate name, email, phone..."
+                  className="pl-9"
+                />
+              </div>
             </div>
 
-            <div className="relative w-full sm:max-w-xs">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                type="search"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search candidate name, email, phone..."
-                className="pl-9"
-              />
+            <div className="flex flex-wrap items-center gap-3">
+              {focusedStage ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  aria-label={`Clear ${getApplicantStageLabel(focusedStage)} stage highlight`}
+                  onClick={() => setFocusedStage('')}
+                >
+                  Stage: {getApplicantStageLabel(focusedStage)}
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              ) : null}
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                {applicants.length} candidate{applicants.length === 1 ? '' : 's'}
+              </span>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label="Refresh applicants pipeline"
+                onClick={() => void applicantsQuery.refetch()}
+                disabled={applicantsQuery.isFetching}
+              >
+                <RefreshCw
+                  className={cn('h-4 w-4', applicantsQuery.isFetching && 'animate-spin')}
+                  aria-hidden="true"
+                />
+              </Button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {focusedStage ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                aria-label={`Clear ${getApplicantStageLabel(focusedStage)} stage highlight`}
-                onClick={() => setFocusedStage('')}
-              >
-                Stage: {getApplicantStageLabel(focusedStage)}
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
-            ) : null}
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              {applicants.length} candidate{applicants.length === 1 ? '' : 's'}
-            </span>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Refresh applicants pipeline"
-              onClick={() => void applicantsQuery.refetch()}
-              disabled={applicantsQuery.isFetching}
-            >
-              <RefreshCw
-                className={cn('h-4 w-4', applicantsQuery.isFetching && 'animate-spin')}
-                aria-hidden="true"
+          <div className="flex flex-col gap-2 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+              <input
+                type="checkbox"
+                checked={showAllOnboarded}
+                onChange={(e) => setShowAllOnboarded(e.target.checked)}
+                className="h-4 w-4 rounded border-input accent-primary"
               />
-            </Button>
+              <span>
+                {showAllOnboarded
+                  ? 'Show all onboarded'
+                  : `Show all onboarded (${hiddenOnboardedCount} hidden)`}
+              </span>
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Onboarded candidates are hidden after {ONBOARDED_GRACE_DAYS} days.
+              {trimmedSearch ? ' Search includes all onboarded candidates.' : ''}
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -424,9 +452,16 @@ export function RecruitmentPipelinePage() {
                       {getApplicantStageLabel(stage)}
                     </Badge>
                   </div>
-                  <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-foreground border border-border">
-                    {stageItems.length}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {stage === 'HIRED' && hiddenOnboardedCount > 0 ? (
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        {hiddenOnboardedCount} hidden
+                      </span>
+                    ) : null}
+                    <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-foreground border border-border">
+                      {stageItems.length}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="flex flex-1 flex-col gap-3 p-3">
@@ -457,10 +492,20 @@ export function RecruitmentPipelinePage() {
                                 </p>
                               </div>
                               {isConverted ? (
-                                <Badge variant="success" className="shrink-0 gap-1">
-                                  <UserCheck className="h-3 w-3" aria-hidden="true" />
-                                  Onboarded
-                                </Badge>
+                                <div className="flex shrink-0 flex-col items-end gap-0.5">
+                                  <Badge variant="success" className="gap-1">
+                                    <UserCheck className="h-3 w-3" aria-hidden="true" />
+                                    Onboarded
+                                  </Badge>
+                                  {candidate.converted_at ? (
+                                    <span
+                                      className="text-[11px] text-muted-foreground"
+                                      title={formatRecruitmentDate(candidate.converted_at)}
+                                    >
+                                      Onboarded {formatOnboardedRelativeDate(candidate.converted_at)}
+                                    </span>
+                                  ) : null}
+                                </div>
                               ) : null}
                             </div>
 
@@ -610,6 +655,22 @@ export function RecruitmentPipelinePage() {
                     })
                   )}
                 </div>
+                {stage === 'HIRED' && !trimmedSearch && (hiddenOnboardedCount > 0 || showAllOnboarded) ? (
+                  <div className="flex items-center justify-between gap-2 border-t border-border px-3.5 py-2 text-[11px] text-muted-foreground">
+                    <span>
+                      {showAllOnboarded
+                        ? 'Showing all onboarded'
+                        : `${hiddenOnboardedCount} onboarded >${ONBOARDED_GRACE_DAYS}d hidden`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllOnboarded((prev) => !prev)}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {showAllOnboarded ? `Hide after ${ONBOARDED_GRACE_DAYS}d` : 'Show all'}
+                    </button>
+                  </div>
+                ) : null}
               </section>
             )
           })}

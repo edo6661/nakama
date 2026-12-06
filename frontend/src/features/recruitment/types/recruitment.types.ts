@@ -27,6 +27,10 @@ export const APPLICANT_STAGES: ReadonlyArray<ApplicantStage> = [
 
 export const MAX_RESUME_BYTES = 5 * 1024 * 1024
 
+export const ONBOARDED_GRACE_DAYS = 7
+
+export type ApplicantConvertedFilter = 'recent' | 'all'
+
 export interface ManpowerRequest {
   id: string
   company_id: string
@@ -141,6 +145,7 @@ export interface Applicant {
   offering_letter_url: string | null
   offer: ApplicantOffer | null
   converted_employee_id: string | null
+  converted_at: string | null
   created_at: string
   updated_at: string
 }
@@ -149,6 +154,12 @@ export interface ApplicantListParams {
   manpower_request_id?: string
   stage?: ApplicantStage | ''
   search?: string
+  converted?: ApplicantConvertedFilter
+}
+
+export interface ApplicantListResult {
+  items: Applicant[]
+  hidden_onboarded_count: number
 }
 
 export interface ApplicantFileURL {

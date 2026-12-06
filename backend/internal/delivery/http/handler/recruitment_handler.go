@@ -220,16 +220,17 @@ func (h *RecruitmentHandler) ListApplicants(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	items, err := h.recruitmentUsecase.ListApplicants(r.Context(), domain.ApplicantFilter{
+	res, err := h.recruitmentUsecase.ListApplicants(r.Context(), domain.ApplicantFilter{
 		ManpowerRequestID: manpowerID,
 		Stage:             strings.TrimSpace(q.Get("stage")),
 		Search:            strings.TrimSpace(q.Get("search")),
+		Converted:         strings.TrimSpace(q.Get("converted")),
 	})
 	if err != nil {
 		h.handleRecruitmentError(w, err)
 		return
 	}
-	response.Success(w, http.StatusOK, "Applicants fetched", items)
+	response.Success(w, http.StatusOK, "Applicants fetched", res)
 }
 
 func (h *RecruitmentHandler) GetApplicantResumeURL(w http.ResponseWriter, r *http.Request) {

@@ -371,6 +371,7 @@ const applicantSelectBase = `
 		a.offering_notes,
 		a.offered_at,
 		a.converted_employee_id,
+		a.converted_at,
 		a.created_at,
 		a.updated_at
 	FROM applicants a
@@ -382,38 +383,63 @@ func (r *RecruitmentRepository) ListApplicants(
 	ctx context.Context,
 	companyID uuid.UUID,
 	filter domain.ApplicantFilter,
-) ([]domain.Applicant, error) {
+) (*domain.ApplicantListResult, error) {
 	if companyID == uuid.Nil {
 		return nil, domain.ErrTenantContextRequired
 	}
 
-	conditions := []string{"a.company_id = $1"}
-	args := []any{companyID}
+	baseConditions := []string{"a.company_id = $1"}
+	baseArgs := []any{companyID}
 
 	if filter.ManpowerRequestID != nil && *filter.ManpowerRequestID != uuid.Nil {
-		args = append(args, *filter.ManpowerRequestID)
-		conditions = append(conditions, fmt.Sprintf("a.manpower_request_id = $%d", len(args)))
+		baseArgs = append(baseArgs, *filter.ManpowerRequestID)
+		baseConditions = append(baseConditions, fmt.Sprintf("a.manpower_request_id = $%d", len(baseArgs)))
 	}
 	if stage := strings.ToUpper(strings.TrimSpace(filter.Stage)); stage != "" {
-		args = append(args, stage)
-		conditions = append(conditions, fmt.Sprintf("a.stage = $%d", len(args)))
+		baseArgs = append(baseArgs, stage)
+		baseConditions = append(baseConditions, fmt.Sprintf("a.stage = $%d", len(baseArgs)))
 	}
 	if search := strings.TrimSpace(filter.Search); search != "" {
-		args = append(args, "%"+search+"%")
-		conditions = append(conditions, fmt.Sprintf("(a.full_name ILIKE $%d OR a.email ILIKE $%d OR a.phone ILIKE $%d)", len(args), len(args), len(args)))
+		baseArgs = append(baseArgs, "%"+search+"%")
+		baseConditions = append(baseConditions, fmt.Sprintf("(a.full_name ILIKE $%d OR a.email ILIKE $%d OR a.phone ILIKE $%d)", len(baseArgs), len(baseArgs), len(baseArgs)))
+	}
+
+	listConditions := append([]string(nil), baseConditions...)
+	listArgs := append([]any(nil), baseArgs...)
+
+	showAll := filter.Converted == domain.ApplicantConvertedAll || strings.TrimSpace(filter.Search) != ""
+	var hiddenCount int
+	if !showAll {
+		countArgs := append([]any(nil), baseArgs...)
+		countArgs = append(countArgs, domain.OnboardedGraceDays)
+		cutoffExpr := fmt.Sprintf("a.converted_employee_id IS NOT NULL AND a.converted_at IS NOT NULL AND a.converted_at < NOW() - make_interval(days => $%d)", len(countArgs))
+		countQuery := "SELECT COUNT(*) FROM applicants a WHERE " + strings.Join(append(append([]string(nil), baseConditions...), cutoffExpr), " AND ")
+		if err := r.pool.QueryRow(ctx, countQuery, countArgs...).Scan(&hiddenCount); err != nil {
+			return nil, fmt.Errorf("count hidden onboarded applicants: %w", err)
+		}
+
+		listArgs = append(listArgs, domain.OnboardedGraceDays)
+		listConditions = append(listConditions, fmt.Sprintf("NOT (a.converted_employee_id IS NOT NULL AND a.converted_at IS NOT NULL AND a.converted_at < NOW() - make_interval(days => $%d))", len(listArgs)))
 	}
 
 	query := applicantSelectBase +
-		" WHERE " + strings.Join(conditions, " AND ") +
+		" WHERE " + strings.Join(listConditions, " AND ") +
 		" ORDER BY a.created_at DESC"
 
-	rows, err := r.pool.Query(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, listArgs...)
 	if err != nil {
 		return nil, fmt.Errorf("list applicants: %w", err)
 	}
 	defer rows.Close()
 
-	return scanApplicants(rows)
+	items, err := scanApplicants(rows)
+	if err != nil {
+		return nil, err
+	}
+	return &domain.ApplicantListResult{
+		Items:                items,
+		HiddenOnboardedCount: hiddenCount,
+	}, nil
 }
 
 func (r *RecruitmentRepository) GetApplicantByID(ctx context.Context, companyID, applicantID uuid.UUID) (*domain.Applicant, error) {
@@ -701,7 +727,7 @@ func (r *RecruitmentRepository) ConvertApplicantToEmployeeTx(
 
 	if _, err := tx.Exec(ctx, `
 		UPDATE applicants
-		SET converted_employee_id = $3, updated_at = NOW()
+		SET converted_employee_id = $3, converted_at = NOW(), updated_at = NOW()
 		WHERE company_id = $1 AND id = $2
 	`, companyID, applicantID, newEmployeeID); err != nil {
 		return nil, uuid.Nil, false, fmt.Errorf("mark applicant converted: %w", err)
@@ -818,6 +844,7 @@ func scanApplicants(rows pgx.Rows) ([]domain.Applicant, error) {
 			&offeringNotes,
 			&offeredAt,
 			&a.ConvertedEmployeeID,
+			&a.ConvertedAt,
 			&a.CreatedAt,
 			&a.UpdatedAt,
 		); err != nil {

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, CalendarCheck, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
@@ -35,6 +36,7 @@ import {
 import {
   applyMasterServerErrors,
   formatShortDate,
+  masterZodMessage,
 } from '@/features/master-data/components/masterFormUtils'
 import {
   useCreateLeaveTypeMutation,
@@ -43,18 +45,19 @@ import {
   useUpdateLeaveTypeMutation,
 } from '@/features/master-data/hooks/useMasterData'
 import type { LeaveType } from '@/features/master-data/types/master.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 
 const leaveTypeSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Leave type name is required')
-    .max(50, 'Leave type name must be at most 50 characters'),
+    .min(1, masterZodMessage('validation.leaveTypeNameRequired'))
+    .max(50, masterZodMessage('validation.leaveTypeNameMax', { max: 50 })),
   default_quota: z
-    .number({ message: 'Default quota must be a valid number' })
-    .int('Default quota must be a whole number')
-    .min(0, 'Default quota must be 0 or greater'),
+    .number(masterZodMessage('validation.quotaInvalid'))
+    .int(masterZodMessage('validation.quotaWhole'))
+    .min(0, masterZodMessage('validation.quotaMin')),
 })
 
 type LeaveTypeFormValues = z.infer<typeof leaveTypeSchema>
@@ -68,6 +71,8 @@ function LeaveTypeFormDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const isEditing = Boolean(leaveType)
   const createMutation = useCreateLeaveTypeMutation()
   const updateMutation = useUpdateLeaveTypeMutation()
@@ -78,6 +83,7 @@ function LeaveTypeFormDialog({
     reset,
     setError,
     clearErrors,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<LeaveTypeFormValues>({
     resolver: zodResolver(leaveTypeSchema),
@@ -87,6 +93,8 @@ function LeaveTypeFormDialog({
       default_quota: 12,
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (!open) return
@@ -124,7 +132,7 @@ function LeaveTypeFormDialog({
         setError,
         ['name', 'default_quota'],
         'leave type',
-        isEditing ? 'Unable to update leave type.' : 'Unable to create leave type.',
+        isEditing ? t('toast.leaveType.updateFallback') : t('toast.leaveType.createFallback'),
       )
     }
   }
@@ -135,11 +143,9 @@ function LeaveTypeFormDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-            {isEditing ? 'Edit Leave Type' : 'Create Leave Type'}
+            {isEditing ? t('leaveTypes.form.editTitle') : t('leaveTypes.form.createTitle')}
           </DialogTitle>
-          <DialogDescription>
-            Configure leave categories and default annual allowance per employee.
-          </DialogDescription>
+          <DialogDescription>{t('leaveTypes.form.description')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -155,11 +161,12 @@ function LeaveTypeFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="leave-type-name">
-              Leave Type Name <span aria-hidden="true" className="text-destructive">*</span>
+              {t('leaveTypes.form.name')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Input
               id="leave-type-name"
-              placeholder="Annual Leave"
+              placeholder={t('leaveTypes.form.namePlaceholder')}
               disabled={isPending}
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'leave-type-name-error' : undefined}
@@ -174,7 +181,7 @@ function LeaveTypeFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="leave-type-quota">
-              Default Annual Quota (days){' '}
+              {t('leaveTypes.form.quota')}{' '}
               <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Input
@@ -189,7 +196,7 @@ function LeaveTypeFormDialog({
               {...register('default_quota', { valueAsNumber: true })}
             />
             <p className="text-xs text-muted-foreground">
-              Set to 0 for unpaid or event-based leave types (e.g., Sick Leave or Bereavement).
+              {t('leaveTypes.form.quotaHint')}
             </p>
             {errors.default_quota?.message ? (
               <p id="leave-type-quota-error" role="alert" className="text-xs text-destructive">
@@ -205,18 +212,18 @@ function LeaveTypeFormDialog({
               disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving...
+                  {tCommon('actions.saving')}
                 </>
               ) : isEditing ? (
-                'Save Changes'
+                t('shared.saveChanges')
               ) : (
-                'Create Leave Type'
+                t('leaveTypes.form.createTitle')
               )}
             </Button>
           </DialogFooter>
@@ -227,6 +234,8 @@ function LeaveTypeFormDialog({
 }
 
 export function LeaveTypesTab() {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const leaveTypesQuery = useLeaveTypesQuery()
   const deleteMutation = useDeleteLeaveTypeMutation()
 
@@ -250,10 +259,8 @@ export function LeaveTypesTab() {
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg">Leave Types &amp; Annual Quotas</CardTitle>
-          <CardDescription>
-            Define available leave categories and default yearly day allocations.
-          </CardDescription>
+          <CardTitle className="text-lg">{t('leaveTypes.title')}</CardTitle>
+          <CardDescription>{t('leaveTypes.description')}</CardDescription>
         </div>
         <Button
           onClick={() => {
@@ -262,7 +269,7 @@ export function LeaveTypesTab() {
           }}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          New Leave Type
+          {t('leaveTypes.new')}
         </Button>
       </CardHeader>
 
@@ -271,8 +278,8 @@ export function LeaveTypesTab() {
           <MasterRowsSkeleton rows={4} columns={4} />
         ) : leaveTypesQuery.isError ? (
           <MasterErrorState
-            title="Failed to Load Leave Types"
-            message={getApiErrorMessage(leaveTypesQuery.error, 'Unable to load leave types.')}
+            title={t('leaveTypes.loadErrorTitle')}
+            message={getApiErrorMessage(leaveTypesQuery.error, t('leaveTypes.loadErrorFallback'))}
             onRetry={() => {
               void leaveTypesQuery.refetch()
             }}
@@ -280,22 +287,22 @@ export function LeaveTypesTab() {
         ) : leaveTypes.length === 0 ? (
           <MasterEmptyState
             icon={<CalendarCheck className="h-6 w-6" aria-hidden="true" />}
-            title="No Leave Types Yet"
-            description="Create leave categories such as Annual Leave (12 days) or Sick Leave before allocating balances."
-            actionLabel="New Leave Type"
+            title={t('leaveTypes.emptyTitle')}
+            description={t('leaveTypes.emptyDescription')}
+            actionLabel={t('leaveTypes.new')}
             onAction={() => {
               setEditingLeaveType(null)
               setFormOpen(true)
             }}
           />
         ) : (
-          <Table aria-label="Leave types">
+          <Table aria-label={t('leaveTypes.tableLabel')}>
             <TableHeader>
               <TableRow>
-                <TableHead>Leave Type</TableHead>
-                <TableHead>Default Annual Quota</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t('leaveTypes.columns.name')}</TableHead>
+                <TableHead>{t('leaveTypes.columns.quota')}</TableHead>
+                <TableHead>{t('shared.columns.created')}</TableHead>
+                <TableHead className="text-right">{tCommon('labels.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -304,7 +311,7 @@ export function LeaveTypesTab() {
                   <TableCell className="font-semibold text-foreground">{lt.name}</TableCell>
                   <TableCell>
                     <Badge variant="secondary" className="font-mono">
-                      {lt.default_quota} {lt.default_quota === 1 ? 'day' : 'days'} / year
+                      {t('leaveTypes.quotaValue', { count: lt.default_quota })}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
@@ -313,8 +320,8 @@ export function LeaveTypesTab() {
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <IconButton
-                        label="Edit leave type"
-                        aria-label={`Edit ${lt.name}`}
+                        label={t('leaveTypes.actions.edit')}
+                        aria-label={t('shared.editNamed', { name: lt.name })}
                         icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => {
                           setEditingLeaveType(lt)
@@ -322,8 +329,8 @@ export function LeaveTypesTab() {
                         }}
                       />
                       <IconButton
-                        label="Delete leave type"
-                        aria-label={`Delete ${lt.name}`}
+                        label={t('leaveTypes.actions.delete')}
+                        aria-label={t('shared.deleteNamed', { name: lt.name })}
                         destructive
                         icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => setDeletingLeaveType(lt)}
@@ -351,9 +358,9 @@ export function LeaveTypesTab() {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setDeletingLeaveType(null)
         }}
-        title="Delete Leave Type"
-        description={`Delete leave type "${deletingLeaveType?.name ?? ''}"?`}
-        warningText="Deletion will be blocked if employee leave balances or requests still reference this leave type."
+        title={t('leaveTypes.delete.title')}
+        description={t('leaveTypes.delete.confirm', { name: deletingLeaveType?.name ?? '' })}
+        warningText={t('leaveTypes.delete.warning')}
         isPending={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
       />

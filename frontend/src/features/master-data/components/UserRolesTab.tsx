@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Badge, type BadgeProps } from '@/components/ui/badge'
@@ -46,6 +47,8 @@ import {
 import {
   applyMasterServerErrors,
   formatShortDate,
+  getTenantRoleLabel,
+  masterZodMessage,
 } from '@/features/master-data/components/masterFormUtils'
 import {
   useAssignCompanyUserMutation,
@@ -54,6 +57,7 @@ import {
   useUpdateCompanyUserRoleMutation,
 } from '@/features/master-data/hooks/useMasterData'
 import type { CompanyUser, TenantRole } from '@/features/master-data/types/master.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 
 const assignUserSchema = z.object({
@@ -61,29 +65,24 @@ const assignUserSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .min(1, 'Email is required')
-    .max(150, 'Email must be at most 150 characters')
-    .email('Please enter a valid email address'),
-  role: z.enum(['ADMIN', 'HC', 'KARYAWAN'], {
-    message: 'Select a valid company role',
-  }),
+    .min(1, masterZodMessage('validation.emailRequired'))
+    .max(150, masterZodMessage('validation.emailMax', { max: 150 }))
+    .email(masterZodMessage('validation.emailInvalid')),
+  role: z.enum(['ADMIN', 'HC', 'KARYAWAN'], masterZodMessage('validation.roleInvalid')),
   password: z
     .string()
     .refine(
       (val) => val === '' || (val.length >= 8 && val.length <= 72),
-      'Password must be between 8 and 72 characters when provided',
+      masterZodMessage('validation.passwordLength', { min: 8, max: 72 }),
     ),
 })
 
 type AssignUserFormValues = z.infer<typeof assignUserSchema>
 
-const ROLE_META: Record<
-  TenantRole,
-  { label: string; variant: NonNullable<BadgeProps['variant']> }
-> = {
-  ADMIN: { label: 'Company Admin', variant: 'warning' },
-  HC: { label: 'Human Capital', variant: 'success' },
-  KARYAWAN: { label: 'Employee', variant: 'secondary' },
+const ROLE_VARIANTS: Record<TenantRole, NonNullable<BadgeProps['variant']>> = {
+  ADMIN: 'warning',
+  HC: 'success',
+  KARYAWAN: 'secondary',
 }
 
 function AssignUserDialog({
@@ -93,6 +92,8 @@ function AssignUserDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const assignMutation = useAssignCompanyUserMutation()
   const [showPassword, setShowPassword] = useState(false)
 
@@ -102,6 +103,7 @@ function AssignUserDialog({
     reset,
     setError,
     clearErrors,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<AssignUserFormValues>({
     resolver: zodResolver(assignUserSchema),
@@ -112,6 +114,8 @@ function AssignUserDialog({
       password: '',
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (!open) return
@@ -142,7 +146,7 @@ function AssignUserDialog({
         setError,
         ['email', 'role', 'password'],
         'company member',
-        'Unable to assign user access.',
+        t('toast.users.assignFallback'),
       )
     }
   }
@@ -153,11 +157,9 @@ function AssignUserDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5 text-primary" aria-hidden="true" />
-            Assign User Access
+            {t('users.form.title')}
           </DialogTitle>
-          <DialogDescription>
-            Grant a user account access to this company with a specific role.
-          </DialogDescription>
+          <DialogDescription>{t('users.form.description')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -173,7 +175,8 @@ function AssignUserDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="assign-user-email">
-              User Email <span aria-hidden="true" className="text-destructive">*</span>
+              {t('users.form.email')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Input
               id="assign-user-email"
@@ -195,7 +198,8 @@ function AssignUserDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="assign-user-role">
-              Company Role <span aria-hidden="true" className="text-destructive">*</span>
+              {t('users.form.role')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Select
               id="assign-user-role"
@@ -204,9 +208,11 @@ function AssignUserDialog({
               aria-describedby={errors.role ? 'assign-user-role-error' : undefined}
               {...register('role')}
             >
-              <option value="ADMIN">Company Admin (ADMIN)</option>
-              <option value="HC">Human Capital (HC)</option>
-              <option value="KARYAWAN">Employee (KARYAWAN)</option>
+              <option value="ADMIN">{t('users.form.roleOption', { label: t('roles.ADMIN'), code: 'ADMIN' })}</option>
+              <option value="HC">{t('users.form.roleOption', { label: t('roles.HC'), code: 'HC' })}</option>
+              <option value="KARYAWAN">
+                {t('users.form.roleOption', { label: t('roles.KARYAWAN'), code: 'KARYAWAN' })}
+              </option>
             </Select>
             {errors.role?.message ? (
               <p id="assign-user-role-error" role="alert" className="text-xs text-destructive">
@@ -216,13 +222,13 @@ function AssignUserDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="assign-user-password">Initial Password (New Users Only)</Label>
+            <Label htmlFor="assign-user-password">{t('users.form.password')}</Label>
             <div className="relative">
               <Input
                 id="assign-user-password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
-                placeholder="Min. 8 characters if creating a new account"
+                placeholder={t('users.form.passwordPlaceholder')}
                 disabled={isPending}
                 className="pr-10"
                 aria-invalid={Boolean(errors.password)}
@@ -232,7 +238,7 @@ function AssignUserDialog({
               <button
                 type="button"
                 aria-pressed={showPassword}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('users.form.hidePassword') : t('users.form.showPassword')}
                 onClick={() => setShowPassword((prev) => !prev)}
                 className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -244,7 +250,7 @@ function AssignUserDialog({
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Leave blank if this email already has a Nakama account; required for brand-new users.
+              {t('users.form.passwordHint')}
             </p>
             {errors.password?.message ? (
               <p id="assign-user-password-error" role="alert" className="text-xs text-destructive">
@@ -260,16 +266,16 @@ function AssignUserDialog({
               disabled={isPending}
               onClick={() => handleDialogOpenChange(false)}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Assigning...
+                  {t('users.form.assigning')}
                 </>
               ) : (
-                'Assign Access'
+                t('users.form.submit')
               )}
             </Button>
           </DialogFooter>
@@ -280,6 +286,8 @@ function AssignUserDialog({
 }
 
 export function UserRolesTab() {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const { user: currentUser } = useAuth()
   const usersQuery = useCompanyUsersQuery()
   const updateRoleMutation = useUpdateCompanyUserRoleMutation()
@@ -317,15 +325,12 @@ export function UserRolesTab() {
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg">Company User Roles &amp; Access</CardTitle>
-          <CardDescription>
-            Assign company accounts and manage RBAC boundaries across Admin, HC, and Employee
-            roles.
-          </CardDescription>
+          <CardTitle className="text-lg">{t('users.title')}</CardTitle>
+          <CardDescription>{t('users.description')}</CardDescription>
         </div>
         <Button onClick={() => setAssignOpen(true)}>
           <UserPlus className="h-4 w-4" aria-hidden="true" />
-          Assign User
+          {t('users.assign')}
         </Button>
       </CardHeader>
 
@@ -333,9 +338,7 @@ export function UserRolesTab() {
         <div className="flex items-start gap-2.5 rounded-md border border-border bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <span>
-            RBAC Boundary: <strong>Company Admin</strong> manages organization master data and audit
-            logs without payroll access, while <strong>HC</strong> operates employees, attendance,
-            and payroll.
+            <Trans t={t} i18nKey="users.rbacNote" components={{ strong: <strong /> }} />
           </span>
         </div>
 
@@ -343,8 +346,8 @@ export function UserRolesTab() {
           <MasterRowsSkeleton rows={4} columns={4} />
         ) : usersQuery.isError ? (
           <MasterErrorState
-            title="Failed to Load Company Members"
-            message={getApiErrorMessage(usersQuery.error, 'Unable to load company user roles.')}
+            title={t('users.loadErrorTitle')}
+            message={getApiErrorMessage(usersQuery.error, t('users.loadErrorFallback'))}
             onRetry={() => {
               void usersQuery.refetch()
             }}
@@ -352,29 +355,26 @@ export function UserRolesTab() {
         ) : members.length === 0 ? (
           <MasterEmptyState
             icon={<Users className="h-6 w-6" aria-hidden="true" />}
-            title="No Assigned Users Found"
-            description="Assign Company Admin, HC, or Employee accounts to grant workspace access."
-            actionLabel="Assign User"
+            title={t('users.emptyTitle')}
+            description={t('users.emptyDescription')}
+            actionLabel={t('users.assign')}
             onAction={() => setAssignOpen(true)}
           />
         ) : (
-          <Table aria-label="Company user members">
+          <Table aria-label={t('users.tableLabel')}>
             <TableHeader>
               <TableRow>
-                <TableHead>Account Email</TableHead>
-                <TableHead>Current Role</TableHead>
-                <TableHead>Change Role</TableHead>
-                <TableHead>Joined</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t('users.columns.email')}</TableHead>
+                <TableHead>{t('users.columns.currentRole')}</TableHead>
+                <TableHead>{t('users.columns.changeRole')}</TableHead>
+                <TableHead>{t('users.columns.joined')}</TableHead>
+                <TableHead className="text-right">{tCommon('labels.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {members.map((member) => {
                 const isSelf = currentUser?.id === member.user_id
-                const roleMeta = ROLE_META[member.role] ?? {
-                  label: member.role,
-                  variant: 'outline' as const,
-                }
+                const roleVariant = ROLE_VARIANTS[member.role] ?? 'outline'
                 const isRowUpdating = updatingUserId === member.user_id
 
                 return (
@@ -384,18 +384,18 @@ export function UserRolesTab() {
                         <span className="font-medium text-foreground">{member.email}</span>
                         {isSelf ? (
                           <Badge variant="outline" className="text-[10px]">
-                            You
+                            {t('users.you')}
                           </Badge>
                         ) : null}
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={roleMeta.variant}>{roleMeta.label}</Badge>
+                      <Badge variant={roleVariant}>{getTenantRoleLabel(t, member.role)}</Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex w-44 items-center gap-2">
                         <Select
-                          aria-label={`Change role for ${member.email}`}
+                          aria-label={t('users.changeRoleFor', { email: member.email })}
                           value={member.role}
                           disabled={isRowUpdating}
                           onChange={(e) => {
@@ -420,12 +420,12 @@ export function UserRolesTab() {
                     </TableCell>
                     <TableCell className="text-right">
                       <IconButton
-                        label="Revoke access"
-                        aria-label={`Revoke access for ${member.email}`}
+                        label={t('users.revoke.action')}
+                        aria-label={t('users.revoke.actionFor', { email: member.email })}
                         destructive
                         disabled={isSelf}
                         // disabled buttons skip the tooltip, so keep the native hint for the self case
-                        title={isSelf ? 'You cannot revoke your own company membership' : undefined}
+                        title={isSelf ? t('users.revoke.selfBlocked') : undefined}
                         icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => setRemovingUser(member)}
                       />
@@ -445,10 +445,10 @@ export function UserRolesTab() {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setRemovingUser(null)
         }}
-        title="Revoke Company Access"
-        description={`Remove "${removingUser?.email ?? ''}" from this company?`}
-        warningText="The user will immediately lose access to this company workspace. At least one Company Admin must remain."
-        confirmLabel="Revoke Access"
+        title={t('users.revoke.title')}
+        description={t('users.revoke.confirm', { email: removingUser?.email ?? '' })}
+        warningText={t('users.revoke.warning')}
+        confirmLabel={t('users.revoke.confirmLabel')}
         isPending={removeUserMutation.isPending}
         onConfirm={handleConfirmRemove}
       />

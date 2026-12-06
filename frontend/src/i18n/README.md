@@ -63,6 +63,12 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 - Stage/status labels: `getApplicantStageLabel(t, stage)` and `getManpowerStatusLabel(t, status)` from `features/recruitment/components/recruitmentUtils.ts` (unknown enums fall back to the raw value). Schema messages use `recruitmentZodMessage('validation.*')`; the public apply form uses its own lazy `careersMessage` helper (`careers:validation.*`).
 - Hook toasts go through `notify` with `recruitment:`/`careers:` keys. The public careers page (`/careers/:companyCode`) renders `LanguageSwitcher` in its header; company/job content is data and never translated. The offering letter PDF stays English.
 
+## Master Data (`masterData` Namespace)
+
+- Schema messages use `masterZodMessage('validation.*', params)` and role badges/toasts use `getTenantRoleLabel(t, role)` (both in `features/master-data/components/masterFormUtils.ts`; unknown roles fall back to the raw code). Forms call `useRevalidateOnLanguageChange(errors, trigger)`.
+- Hook toasts go through `notify('masterData:toast.<entity>.<event>', { error, description, descriptionValues })`. `notify` checks keys with `i18n.exists()` without `count`, so **toast keys must not use plural suffixes**; use a named placeholder (e.g. `{{quota}}`) instead.
+- Branch/department/position/shift/holiday/leave-type names are data and are never translated; the demo geofence preset names/addresses and the raw role codes in the inline role select stay literal.
+
 ## Locale-Aware Dates, Times & Numbers (`src/lib/format.ts`)
 
 - Use `formatDate`, `formatTime`, `formatDateTime`, `formatMonthYear`, `formatMonthName`, `getMonthOptions`, `getWeekdayLabels` (Monday-first), `formatRelative`, and `formatNumber` from `@/lib/format`.

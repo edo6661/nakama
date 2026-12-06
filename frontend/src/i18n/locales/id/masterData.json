@@ -1,0 +1,424 @@
+{
+  "page": {
+    "badge": "Cakupan Admin Perusahaan",
+    "title": "Data Master Organisasi",
+    "description": "Atur cabang kantor beserta geofence, struktur organisasi, shift, hari libur, kategori cuti, dan peran pengguna perusahaan.",
+    "refresh": "Muat Ulang Data",
+    "tabsLabel": "Bagian data master",
+    "tabs": {
+      "branches": "Cabang",
+      "org": "Departemen & Jabatan",
+      "shifts": "Shift",
+      "holidays": "Hari Libur",
+      "leaveTypes": "Jenis Cuti",
+      "users": "Peran Pengguna"
+    }
+  },
+  "shared": {
+    "saveChanges": "Simpan Perubahan",
+    "deleting": "Menghapus...",
+    "deletePermanently": "Hapus Permanen",
+    "deleteConfirm": "Yakin ingin menghapus \"{{name}}\"?",
+    "editNamed": "Ubah {{name}}",
+    "deleteNamed": "Hapus {{name}}",
+    "columns": {
+      "created": "Dibuat"
+    }
+  },
+  "roles": {
+    "ADMIN": "Admin Perusahaan",
+    "HC": "Human Capital",
+    "KARYAWAN": "Karyawan"
+  },
+  "validation": {
+    "branchNameRequired": "Nama cabang wajib diisi",
+    "branchNameMax": "Nama cabang maksimal {{max}} karakter",
+    "addressMax": "Alamat maksimal {{max}} karakter",
+    "latitudeInvalid": "Latitude harus berupa angka yang valid",
+    "latitudeRange": "Latitude harus di antara -90 dan 90",
+    "longitudeInvalid": "Longitude harus berupa angka yang valid",
+    "longitudeRange": "Longitude harus di antara -180 dan 180",
+    "radiusInvalid": "Radius geofence harus berupa angka yang valid",
+    "radiusWhole": "Radius geofence harus berupa bilangan bulat",
+    "radiusMin": "Radius geofence minimal {{min}} meter",
+    "departmentNameRequired": "Nama departemen wajib diisi",
+    "departmentNameMax": "Nama departemen maksimal {{max}} karakter",
+    "departmentRequired": "Departemen wajib dipilih",
+    "positionNameRequired": "Nama jabatan wajib diisi",
+    "positionNameMax": "Nama jabatan maksimal {{max}} karakter",
+    "shiftNameRequired": "Nama shift wajib diisi",
+    "shiftNameMax": "Nama shift maksimal {{max}} karakter",
+    "startTimeFormat": "Jam mulai harus memakai format 24 jam HH:MM",
+    "endTimeFormat": "Jam selesai harus memakai format 24 jam HH:MM",
+    "toleranceInvalid": "Toleransi keterlambatan harus berupa angka yang valid",
+    "toleranceWhole": "Toleransi keterlambatan harus berupa bilangan bulat",
+    "toleranceMin": "Toleransi keterlambatan minimal 0",
+    "holidayDateFormat": "Tanggal hari libur harus memakai format YYYY-MM-DD",
+    "holidayNameRequired": "Nama hari libur wajib diisi",
+    "holidayNameMax": "Nama hari libur maksimal {{max}} karakter",
+    "leaveTypeNameRequired": "Nama jenis cuti wajib diisi",
+    "leaveTypeNameMax": "Nama jenis cuti maksimal {{max}} karakter",
+    "quotaInvalid": "Kuota default harus berupa angka yang valid",
+    "quotaWhole": "Kuota default harus berupa bilangan bulat",
+    "quotaMin": "Kuota default minimal 0",
+    "emailRequired": "Email wajib diisi",
+    "emailMax": "Email maksimal {{max}} karakter",
+    "emailInvalid": "Masukkan alamat email yang valid",
+    "roleInvalid": "Pilih peran perusahaan yang valid",
+    "passwordLength": "Kata sandi harus {{min}} sampai {{max}} karakter jika diisi"
+  },
+  "branches": {
+    "title": "Cabang Kantor & Geofence",
+    "description": "Atur koordinat kantor dan batas radius GPS Haversine untuk absen masuk.",
+    "new": "Cabang Baru",
+    "loadErrorTitle": "Gagal Memuat Cabang",
+    "loadErrorFallback": "Tidak dapat memuat cabang kantor.",
+    "emptyTitle": "Belum Ada Cabang Kantor",
+    "emptyDescription": "Daftarkan cabang kantor pertama Anda dengan koordinat GPS dan radius geofence agar karyawan dapat absen masuk.",
+    "tableLabel": "Cabang kantor",
+    "columns": {
+      "branch": "Cabang",
+      "coordinates": "Koordinat",
+      "radius": "Radius Geofence"
+    },
+    "noAddress": "Alamat jalan belum diisi",
+    "verifyOnMaps": "Cek di Peta",
+    "radiusValue": "{{radius}} m",
+    "actions": {
+      "edit": "Ubah cabang",
+      "delete": "Hapus cabang"
+    },
+    "presets": {
+      "scbd": "Demo Jakarta SCBD",
+      "thamrin": "Demo Jakarta Thamrin"
+    },
+    "form": {
+      "createTitle": "Tambah Cabang Kantor",
+      "editTitle": "Ubah Cabang & Geofence",
+      "description": "Tentukan koordinat lokasi kantor dan radius geofence GPS yang dipakai untuk validasi absen masuk biometrik.",
+      "presetsHint": "Isi cepat koordinat geofence demo Jakarta:",
+      "name": "Nama Cabang",
+      "address": "Alamat Jalan",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "radius": "Radius (meter)",
+      "preview": "Pratinjau: {{lat}}, {{lng}}",
+      "openMaps": "Buka di Google Maps",
+      "submitCreate": "Buat Cabang"
+    },
+    "delete": {
+      "title": "Hapus Cabang Kantor",
+      "warning": "Tindakan ini menghapus data secara permanen (hard delete). Penghapusan akan ditolak jika masih ada karyawan yang ditempatkan di cabang ini."
+    }
+  },
+  "org": {
+    "allDepartments": "Semua Departemen",
+    "department": {
+      "title": "Departemen",
+      "description": "Klik departemen untuk memfilter jabatan.",
+      "add": "Tambah Departemen",
+      "loadErrorTitle": "Gagal Memuat Departemen",
+      "loadErrorFallback": "Tidak dapat memuat departemen.",
+      "emptyTitle": "Belum Ada Departemen",
+      "emptyDescription": "Buat departemen pertama Anda sebelum menambahkan jabatan.",
+      "actions": {
+        "edit": "Ubah departemen",
+        "delete": "Hapus departemen"
+      },
+      "form": {
+        "createTitle": "Buat Departemen",
+        "editTitle": "Ubah Departemen",
+        "description": "Kelompokkan tim fungsional dalam struktur perusahaan Anda.",
+        "name": "Nama Departemen",
+        "namePlaceholder": "Engineering"
+      },
+      "delete": {
+        "title": "Hapus Departemen",
+        "confirm": "Hapus departemen \"{{name}}\"?",
+        "warning": "Menghapus departemen juga akan menghapus jabatan di dalamnya (CASCADE), atau gagal dengan 409 Conflict jika masih ada karyawan aktif yang terkait."
+      }
+    },
+    "position": {
+      "title": "Jabatan",
+      "description": "Jabatan yang terikat pada departemen perusahaan Anda.",
+      "new": "Jabatan Baru",
+      "filterLabel": "Filter jabatan berdasarkan departemen",
+      "loadErrorTitle": "Gagal Memuat Jabatan",
+      "loadErrorFallback": "Tidak dapat memuat jabatan.",
+      "emptyTitle": "Belum Ada Jabatan",
+      "emptyFilteredTitle": "Tidak Ada Jabatan di Departemen Ini",
+      "emptyDescription": "Buat jabatan yang terhubung ke departemen untuk penempatan karyawan.",
+      "emptyNoDepartments": "Buat minimal satu departemen terlebih dahulu, lalu tambahkan jabatan di dalamnya.",
+      "tableLabel": "Jabatan perusahaan",
+      "actions": {
+        "edit": "Ubah jabatan",
+        "delete": "Hapus jabatan"
+      },
+      "form": {
+        "createTitle": "Buat Jabatan",
+        "editTitle": "Ubah Jabatan",
+        "description": "Tetapkan nama jabatan di bawah departemen yang sudah ada.",
+        "department": "Departemen",
+        "selectDepartment": "Pilih departemen...",
+        "name": "Nama Jabatan",
+        "namePlaceholder": "Senior Backend Engineer"
+      },
+      "delete": {
+        "title": "Hapus Jabatan",
+        "confirm": "Hapus jabatan \"{{name}}\"?",
+        "warning": "Penghapusan akan ditolak jika masih ada karyawan aktif yang memegang jabatan ini."
+      }
+    }
+  },
+  "shifts": {
+    "title": "Shift Kerja",
+    "description": "Tentukan jam kerja dan masa toleransi keterlambatan untuk evaluasi absensi.",
+    "new": "Shift Baru",
+    "loadErrorTitle": "Gagal Memuat Shift",
+    "loadErrorFallback": "Tidak dapat memuat shift kerja.",
+    "emptyTitle": "Belum Ada Shift Kerja",
+    "emptyDescription": "Buat templat shift (mis. Shift Pagi 09:00 - 18:00) untuk penjadwalan karyawan.",
+    "tableLabel": "Shift kerja",
+    "columns": {
+      "name": "Nama Shift",
+      "hours": "Jam Kerja",
+      "tolerance": "Toleransi Terlambat"
+    },
+    "toleranceValue": "{{minutes}} mnt",
+    "actions": {
+      "edit": "Ubah shift",
+      "delete": "Hapus shift"
+    },
+    "form": {
+      "createTitle": "Buat Shift Kerja",
+      "editTitle": "Ubah Shift Kerja",
+      "description": "Atur jam mulai/selesai shift standar (HH:MM) dan masa toleransi sebelum dihitung terlambat.",
+      "name": "Nama Shift",
+      "namePlaceholder": "Kantor Reguler (09:00 - 18:00)",
+      "startTime": "Jam Mulai (HH:MM)",
+      "endTime": "Jam Selesai (HH:MM)",
+      "tolerance": "Toleransi Terlambat (menit)",
+      "toleranceHint": "Absen masuk dalam rentang ini setelah jam mulai tidak dihitung terlambat.",
+      "submitCreate": "Buat Shift"
+    },
+    "delete": {
+      "title": "Hapus Shift",
+      "confirm": "Yakin ingin menghapus shift \"{{name}}\"?",
+      "warning": "Penghapusan akan ditolak jika jadwal karyawan atau data absensi masih memakai shift ini."
+    }
+  },
+  "holidays": {
+    "title": "Hari Libur Perusahaan & Nasional",
+    "description": "Kelola tanggal non-kerja yang dipakai dalam perhitungan cuti dan cron job absensi harian.",
+    "yearFilterLabel": "Filter hari libur berdasarkan tahun",
+    "allYears": "Semua Tahun",
+    "new": "Hari Libur Baru",
+    "loadErrorTitle": "Gagal Memuat Hari Libur",
+    "loadErrorFallback": "Tidak dapat memuat hari libur.",
+    "emptyTitle": "Belum Ada Hari Libur",
+    "emptyYearTitle": "Tidak Ada Hari Libur di {{year}}",
+    "emptyDescription": "Tambahkan hari libur nasional atau hari libur perusahaan agar perhitungan hari kerja akurat.",
+    "tableLabel": "Hari libur perusahaan",
+    "columns": {
+      "category": "Kategori"
+    },
+    "category": {
+      "national": "Nasional",
+      "company": "Perusahaan"
+    },
+    "actions": {
+      "edit": "Ubah hari libur",
+      "delete": "Hapus hari libur"
+    },
+    "form": {
+      "createTitle": "Tambah Hari Libur",
+      "editTitle": "Ubah Hari Libur",
+      "description": "Hari libur tidak dihitung dalam potongan hari kerja efektif untuk cuti dan pengecekan Auto-Alpha harian.",
+      "date": "Tanggal",
+      "name": "Nama Hari Libur",
+      "namePlaceholder": "Hari Kemerdekaan",
+      "national": "Hari Libur Nasional",
+      "nationalHint": "Hapus centang jika ini hari libur khusus perusahaan atau cuti bersama."
+    },
+    "delete": {
+      "title": "Hapus Hari Libur",
+      "confirm": "Hapus \"{{name}}\" ({{date}})?"
+    }
+  },
+  "leaveTypes": {
+    "title": "Jenis Cuti & Kuota Tahunan",
+    "description": "Tentukan kategori cuti yang tersedia beserta alokasi hari default per tahun.",
+    "new": "Jenis Cuti Baru",
+    "loadErrorTitle": "Gagal Memuat Jenis Cuti",
+    "loadErrorFallback": "Tidak dapat memuat jenis cuti.",
+    "emptyTitle": "Belum Ada Jenis Cuti",
+    "emptyDescription": "Buat kategori cuti seperti Cuti Tahunan (12 hari) atau Cuti Sakit sebelum mengalokasikan saldo.",
+    "tableLabel": "Jenis cuti",
+    "columns": {
+      "name": "Jenis Cuti",
+      "quota": "Kuota Tahunan Default"
+    },
+    "quotaValue_one": "{{count}} hari / tahun",
+    "quotaValue_other": "{{count}} hari / tahun",
+    "actions": {
+      "edit": "Ubah jenis cuti",
+      "delete": "Hapus jenis cuti"
+    },
+    "form": {
+      "createTitle": "Buat Jenis Cuti",
+      "editTitle": "Ubah Jenis Cuti",
+      "description": "Atur kategori cuti dan jatah tahunan default per karyawan.",
+      "name": "Nama Jenis Cuti",
+      "namePlaceholder": "Cuti Tahunan",
+      "quota": "Kuota Tahunan Default (hari)",
+      "quotaHint": "Isi 0 untuk cuti tidak berbayar atau cuti berbasis peristiwa (mis. Cuti Sakit atau Cuti Duka)."
+    },
+    "delete": {
+      "title": "Hapus Jenis Cuti",
+      "confirm": "Hapus jenis cuti \"{{name}}\"?",
+      "warning": "Penghapusan akan ditolak jika saldo atau pengajuan cuti karyawan masih memakai jenis cuti ini."
+    }
+  },
+  "users": {
+    "title": "Peran & Akses Pengguna Perusahaan",
+    "description": "Tetapkan akun perusahaan dan kelola batas RBAC untuk peran Admin, HC, dan Karyawan.",
+    "assign": "Tetapkan Pengguna",
+    "rbacNote": "Batas RBAC: <strong>Admin Perusahaan</strong> mengelola data master organisasi dan log audit tanpa akses penggajian, sedangkan <strong>HC</strong> mengelola karyawan, absensi, dan penggajian.",
+    "loadErrorTitle": "Gagal Memuat Anggota Perusahaan",
+    "loadErrorFallback": "Tidak dapat memuat peran pengguna perusahaan.",
+    "emptyTitle": "Belum Ada Pengguna yang Ditetapkan",
+    "emptyDescription": "Tetapkan akun Admin Perusahaan, HC, atau Karyawan untuk memberikan akses ruang kerja.",
+    "tableLabel": "Anggota pengguna perusahaan",
+    "columns": {
+      "email": "Email Akun",
+      "currentRole": "Peran Saat Ini",
+      "changeRole": "Ubah Peran",
+      "joined": "Bergabung"
+    },
+    "you": "Anda",
+    "changeRoleFor": "Ubah peran untuk {{email}}",
+    "form": {
+      "title": "Tetapkan Akses Pengguna",
+      "description": "Berikan akses perusahaan ini ke akun pengguna dengan peran tertentu.",
+      "email": "Email Pengguna",
+      "role": "Peran Perusahaan",
+      "roleOption": "{{label}} ({{code}})",
+      "password": "Kata Sandi Awal (Khusus Pengguna Baru)",
+      "passwordPlaceholder": "Min. 8 karakter jika membuat akun baru",
+      "showPassword": "Tampilkan kata sandi",
+      "hidePassword": "Sembunyikan kata sandi",
+      "passwordHint": "Kosongkan jika email ini sudah memiliki akun Nakama; wajib untuk pengguna baru.",
+      "assigning": "Menetapkan...",
+      "submit": "Tetapkan Akses"
+    },
+    "revoke": {
+      "action": "Cabut akses",
+      "actionFor": "Cabut akses untuk {{email}}",
+      "selfBlocked": "Anda tidak dapat mencabut keanggotaan perusahaan Anda sendiri",
+      "title": "Cabut Akses Perusahaan",
+      "confirm": "Keluarkan \"{{email}}\" dari perusahaan ini?",
+      "warning": "Pengguna akan langsung kehilangan akses ke ruang kerja perusahaan ini. Minimal satu Admin Perusahaan harus tetap ada.",
+      "confirmLabel": "Cabut Akses"
+    }
+  },
+  "toast": {
+    "branch": {
+      "created": "Cabang dibuat",
+      "createdDescription": "{{name}} (geofence {{radius}}m) siap digunakan.",
+      "createFailed": "Gagal membuat cabang",
+      "createFallback": "Tidak dapat membuat cabang.",
+      "updated": "Cabang diperbarui",
+      "updatedDescription": "Pengaturan geofence untuk {{name}} disimpan.",
+      "updateFailed": "Gagal memperbarui cabang",
+      "updateFallback": "Tidak dapat memperbarui cabang.",
+      "deleted": "Cabang dihapus",
+      "deletedDescription": "Cabang telah dihapus dari perusahaan ini.",
+      "deleteFailed": "Tidak dapat menghapus cabang",
+      "deleteFallback": "Tidak dapat menghapus cabang."
+    },
+    "department": {
+      "created": "Departemen dibuat",
+      "createdDescription": "Departemen \"{{name}}\" ditambahkan.",
+      "createFailed": "Gagal membuat departemen",
+      "createFallback": "Tidak dapat membuat departemen.",
+      "updated": "Departemen diperbarui",
+      "updatedDescription": "Nama departemen diubah menjadi \"{{name}}\".",
+      "updateFailed": "Gagal memperbarui departemen",
+      "updateFallback": "Tidak dapat memperbarui departemen.",
+      "deleted": "Departemen dihapus",
+      "deletedDescription": "Departemen telah dihapus secara permanen.",
+      "deleteFailed": "Tidak dapat menghapus departemen",
+      "deleteFallback": "Tidak dapat menghapus departemen."
+    },
+    "position": {
+      "created": "Jabatan dibuat",
+      "createdDescription": "\"{{name}}\" ditambahkan di {{department}}.",
+      "createFailed": "Gagal membuat jabatan",
+      "createFallback": "Tidak dapat membuat jabatan.",
+      "updated": "Jabatan diperbarui",
+      "updatedDescription": "\"{{name}}\" ({{department}}) disimpan.",
+      "updateFailed": "Gagal memperbarui jabatan",
+      "updateFallback": "Tidak dapat memperbarui jabatan.",
+      "deleted": "Jabatan dihapus",
+      "deletedDescription": "Jabatan telah dihapus secara permanen.",
+      "deleteFailed": "Tidak dapat menghapus jabatan",
+      "deleteFallback": "Tidak dapat menghapus jabatan."
+    },
+    "shift": {
+      "created": "Shift dibuat",
+      "createdDescription": "{{name}} ({{start}} - {{end}}) siap digunakan.",
+      "createFailed": "Gagal membuat shift",
+      "createFallback": "Tidak dapat membuat shift.",
+      "updated": "Shift diperbarui",
+      "updatedDescription": "Jadwal \"{{name}}\" diperbarui.",
+      "updateFailed": "Gagal memperbarui shift",
+      "updateFallback": "Tidak dapat memperbarui shift.",
+      "deleted": "Shift dihapus",
+      "deletedDescription": "Shift telah dihapus secara permanen.",
+      "deleteFailed": "Tidak dapat menghapus shift",
+      "deleteFallback": "Tidak dapat menghapus shift."
+    },
+    "holiday": {
+      "created": "Hari libur dibuat",
+      "createdDescription": "\"{{name}}\" ditambahkan pada {{date}}.",
+      "createFailed": "Gagal membuat hari libur",
+      "createFallback": "Tidak dapat membuat hari libur.",
+      "updated": "Hari libur diperbarui",
+      "updatedDescription": "\"{{name}}\" ({{date}}) disimpan.",
+      "updateFailed": "Gagal memperbarui hari libur",
+      "updateFallback": "Tidak dapat memperbarui hari libur.",
+      "deleted": "Hari libur dihapus",
+      "deletedDescription": "Hari libur telah dihapus secara permanen.",
+      "deleteFailed": "Tidak dapat menghapus hari libur",
+      "deleteFallback": "Tidak dapat menghapus hari libur."
+    },
+    "leaveType": {
+      "created": "Jenis cuti dibuat",
+      "createdDescription": "{{name}} ({{quota}} hari/tahun) siap digunakan.",
+      "createFailed": "Gagal membuat jenis cuti",
+      "createFallback": "Tidak dapat membuat jenis cuti.",
+      "updated": "Jenis cuti diperbarui",
+      "updatedDescription": "\"{{name}}\" ({{quota}} hari/tahun) disimpan.",
+      "updateFailed": "Gagal memperbarui jenis cuti",
+      "updateFallback": "Tidak dapat memperbarui jenis cuti.",
+      "deleted": "Jenis cuti dihapus",
+      "deletedDescription": "Jenis cuti telah dihapus secara permanen.",
+      "deleteFailed": "Tidak dapat menghapus jenis cuti",
+      "deleteFallback": "Tidak dapat menghapus jenis cuti."
+    },
+    "users": {
+      "assigned": "Akses pengguna ditetapkan",
+      "assignedDescription": "{{email}} kini memiliki akses {{role}} di perusahaan ini.",
+      "assignFailed": "Gagal menetapkan akses pengguna",
+      "assignFallback": "Tidak dapat menetapkan akses pengguna.",
+      "roleUpdated": "Peran diperbarui",
+      "roleUpdatedDescription": "{{email}} kini berperan sebagai {{role}}.",
+      "roleUpdateFailed": "Gagal memperbarui peran",
+      "roleUpdateFallback": "Tidak dapat memperbarui peran pengguna.",
+      "revoked": "Akses dicabut",
+      "revokedDescription": "Pengguna telah dikeluarkan dari perusahaan ini.",
+      "revokeFailed": "Tidak dapat mencabut akses pengguna",
+      "revokeFallback": "Tidak dapat mengeluarkan pengguna."
+    }
+  }
+}

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
@@ -45,6 +46,7 @@ import {
 import {
   applyMasterServerErrors,
   formatShortDate,
+  masterZodMessage,
 } from '@/features/master-data/components/masterFormUtils'
 import {
   useBranchesQuery,
@@ -53,11 +55,12 @@ import {
   useUpdateBranchMutation,
 } from '@/features/master-data/hooks/useMasterData'
 import type { Branch } from '@/features/master-data/types/master.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 
 const JAKARTA_PRESETS = [
   {
-    label: 'Jakarta SCBD Demo',
+    labelKey: 'branches.presets.scbd',
     name: 'Jakarta HQ (SCBD)',
     address: 'Jl. Jend. Sudirman Kav. 52-53, SCBD, Jakarta Selatan',
     latitude: -6.2246,
@@ -65,7 +68,7 @@ const JAKARTA_PRESETS = [
     radius_meters: 100,
   },
   {
-    label: 'Jakarta Thamrin Demo',
+    labelKey: 'branches.presets.thamrin',
     name: 'Jakarta Thamrin Office',
     address: 'Jl. M.H. Thamrin No. 1, Jakarta Pusat',
     latitude: -6.1944,
@@ -78,23 +81,27 @@ const branchSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Branch name is required')
-    .max(100, 'Branch name must be at most 100 characters'),
-  address: z.string().trim().max(300, 'Address must be at most 300 characters').optional(),
+    .min(1, masterZodMessage('validation.branchNameRequired'))
+    .max(100, masterZodMessage('validation.branchNameMax', { max: 100 })),
+  address: z
+    .string()
+    .trim()
+    .max(300, masterZodMessage('validation.addressMax', { max: 300 }))
+    .optional(),
   latitude: z
-    .number({ message: 'Latitude must be a valid number' })
-    .refine((v) => Number.isFinite(v), 'Latitude must be a valid number')
-    .min(-90, 'Latitude must be between -90 and 90')
-    .max(90, 'Latitude must be between -90 and 90'),
+    .number(masterZodMessage('validation.latitudeInvalid'))
+    .refine((v) => Number.isFinite(v), masterZodMessage('validation.latitudeInvalid'))
+    .min(-90, masterZodMessage('validation.latitudeRange'))
+    .max(90, masterZodMessage('validation.latitudeRange')),
   longitude: z
-    .number({ message: 'Longitude must be a valid number' })
-    .refine((v) => Number.isFinite(v), 'Longitude must be a valid number')
-    .min(-180, 'Longitude must be between -180 and 180')
-    .max(180, 'Longitude must be between -180 and 180'),
+    .number(masterZodMessage('validation.longitudeInvalid'))
+    .refine((v) => Number.isFinite(v), masterZodMessage('validation.longitudeInvalid'))
+    .min(-180, masterZodMessage('validation.longitudeRange'))
+    .max(180, masterZodMessage('validation.longitudeRange')),
   radius_meters: z
-    .number({ message: 'Geofence radius must be a valid number' })
-    .int('Geofence radius must be a whole number')
-    .min(10, 'Geofence radius must be at least 10 meters'),
+    .number(masterZodMessage('validation.radiusInvalid'))
+    .int(masterZodMessage('validation.radiusWhole'))
+    .min(10, masterZodMessage('validation.radiusMin', { min: 10 })),
 })
 
 type BranchFormValues = z.infer<typeof branchSchema>
@@ -112,6 +119,8 @@ function BranchFormDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const isEditing = Boolean(branch)
   const createMutation = useCreateBranchMutation()
   const updateMutation = useUpdateBranchMutation()
@@ -125,6 +134,7 @@ function BranchFormDialog({
     setError,
     clearErrors,
     control,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<BranchFormValues>({
     resolver: zodResolver(branchSchema),
@@ -137,6 +147,8 @@ function BranchFormDialog({
       radius_meters: 100,
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (!open) return
@@ -207,7 +219,7 @@ function BranchFormDialog({
         setError,
         ['name', 'address', 'latitude', 'longitude', 'radius_meters'],
         'branch',
-        isEditing ? 'Unable to update branch.' : 'Unable to create branch.',
+        isEditing ? t('toast.branch.updateFallback') : t('toast.branch.createFallback'),
       )
     }
   }
@@ -221,12 +233,9 @@ function BranchFormDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
-            {isEditing ? 'Edit Branch & Geofence' : 'Add Office Branch'}
+            {isEditing ? t('branches.form.editTitle') : t('branches.form.createTitle')}
           </DialogTitle>
-          <DialogDescription>
-            Define the office location coordinates and GPS geofence radius used for biometric
-            clock-in validation.
-          </DialogDescription>
+          <DialogDescription>{t('branches.form.description')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -243,19 +252,19 @@ function BranchFormDialog({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/30 p-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>Quick-fill Jakarta geofence demo coordinates:</span>
+              <span>{t('branches.form.presetsHint')}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {JAKARTA_PRESETS.map((preset) => (
                 <Button
-                  key={preset.label}
+                  key={preset.labelKey}
                   type="button"
                   size="sm"
                   variant="secondary"
                   disabled={isPending}
                   onClick={() => handleApplyPreset(preset)}
                 >
-                  {preset.label}
+                  {t(preset.labelKey)}
                 </Button>
               ))}
             </div>
@@ -263,7 +272,8 @@ function BranchFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="branch-name">
-              Branch Name <span aria-hidden="true" className="text-destructive">*</span>
+              {t('branches.form.name')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Input
               id="branch-name"
@@ -281,7 +291,7 @@ function BranchFormDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="branch-address">Street Address</Label>
+            <Label htmlFor="branch-address">{t('branches.form.address')}</Label>
             <Input
               id="branch-address"
               placeholder="Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan"
@@ -300,7 +310,8 @@ function BranchFormDialog({
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="branch-latitude">
-                Latitude <span aria-hidden="true" className="text-destructive">*</span>
+                {t('branches.form.latitude')}{' '}
+                <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="branch-latitude"
@@ -321,7 +332,8 @@ function BranchFormDialog({
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="branch-longitude">
-                Longitude <span aria-hidden="true" className="text-destructive">*</span>
+                {t('branches.form.longitude')}{' '}
+                <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="branch-longitude"
@@ -342,7 +354,8 @@ function BranchFormDialog({
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="branch-radius">
-                Radius (meters) <span aria-hidden="true" className="text-destructive">*</span>
+                {t('branches.form.radius')}{' '}
+                <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="branch-radius"
@@ -366,7 +379,10 @@ function BranchFormDialog({
           {hasValidCoords ? (
             <div className="flex items-center justify-between rounded-md border border-border bg-muted/20 px-3 py-2 text-xs">
               <span className="font-mono text-muted-foreground">
-                Preview: {latValue.toFixed(6)}, {lngValue.toFixed(6)}
+                {t('branches.form.preview', {
+                  lat: latValue.toFixed(6),
+                  lng: lngValue.toFixed(6),
+                })}
               </span>
               <a
                 href={getGoogleMapsUrl(latValue, lngValue)}
@@ -374,7 +390,7 @@ function BranchFormDialog({
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
               >
-                Open in Google Maps
+                {t('branches.form.openMaps')}
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
@@ -387,18 +403,18 @@ function BranchFormDialog({
               disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving...
+                  {tCommon('actions.saving')}
                 </>
               ) : isEditing ? (
-                'Save Changes'
+                t('shared.saveChanges')
               ) : (
-                'Create Branch'
+                t('branches.form.submitCreate')
               )}
             </Button>
           </DialogFooter>
@@ -409,6 +425,8 @@ function BranchFormDialog({
 }
 
 export function BranchesTab() {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const branchesQuery = useBranchesQuery()
   const deleteMutation = useDeleteBranchMutation()
 
@@ -442,15 +460,12 @@ export function BranchesTab() {
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg">Office Branches &amp; Geofences</CardTitle>
-          <CardDescription>
-            Configure office coordinates and Haversine GPS radius thresholds for attendance
-            clock-in.
-          </CardDescription>
+          <CardTitle className="text-lg">{t('branches.title')}</CardTitle>
+          <CardDescription>{t('branches.description')}</CardDescription>
         </div>
         <Button onClick={handleOpenCreate}>
           <Plus className="h-4 w-4" aria-hidden="true" />
-          New Branch
+          {t('branches.new')}
         </Button>
       </CardHeader>
 
@@ -459,8 +474,8 @@ export function BranchesTab() {
           <MasterRowsSkeleton rows={4} columns={4} />
         ) : branchesQuery.isError ? (
           <MasterErrorState
-            title="Failed to Load Branches"
-            message={getApiErrorMessage(branchesQuery.error, 'Unable to load office branches.')}
+            title={t('branches.loadErrorTitle')}
+            message={getApiErrorMessage(branchesQuery.error, t('branches.loadErrorFallback'))}
             onRetry={() => {
               void branchesQuery.refetch()
             }}
@@ -468,20 +483,20 @@ export function BranchesTab() {
         ) : branches.length === 0 ? (
           <MasterEmptyState
             icon={<MapPin className="h-6 w-6" aria-hidden="true" />}
-            title="No Office Branches Yet"
-            description="Register your first office branch with GPS coordinates and a geofence radius so employees can clock in."
-            actionLabel="New Branch"
+            title={t('branches.emptyTitle')}
+            description={t('branches.emptyDescription')}
+            actionLabel={t('branches.new')}
             onAction={handleOpenCreate}
           />
         ) : (
-          <Table aria-label="Office branches">
+          <Table aria-label={t('branches.tableLabel')}>
             <TableHeader>
               <TableRow>
-                <TableHead>Branch</TableHead>
-                <TableHead>Coordinates</TableHead>
-                <TableHead>Geofence Radius</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t('branches.columns.branch')}</TableHead>
+                <TableHead>{t('branches.columns.coordinates')}</TableHead>
+                <TableHead>{t('branches.columns.radius')}</TableHead>
+                <TableHead>{t('shared.columns.created')}</TableHead>
+                <TableHead className="text-right">{tCommon('labels.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -491,7 +506,7 @@ export function BranchesTab() {
                     <div className="flex flex-col gap-0.5">
                       <span className="font-semibold text-foreground">{branch.name}</span>
                       <span className="max-w-xs truncate text-xs text-muted-foreground">
-                        {branch.address || 'No street address provided'}
+                        {branch.address || t('branches.noAddress')}
                       </span>
                     </div>
                   </TableCell>
@@ -506,7 +521,7 @@ export function BranchesTab() {
                         rel="noreferrer"
                         className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
                       >
-                        Verify on Maps
+                        {t('branches.verifyOnMaps')}
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       </a>
                     </div>
@@ -514,7 +529,7 @@ export function BranchesTab() {
                   <TableCell>
                     <Badge variant="secondary" className="font-mono">
                       <Radar className="h-3 w-3" aria-hidden="true" />
-                      {branch.radius_meters} m
+                      {t('branches.radiusValue', { radius: branch.radius_meters })}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
@@ -523,14 +538,14 @@ export function BranchesTab() {
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <IconButton
-                        label="Edit branch"
-                        aria-label={`Edit ${branch.name}`}
+                        label={t('branches.actions.edit')}
+                        aria-label={t('shared.editNamed', { name: branch.name })}
                         icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => handleOpenEdit(branch)}
                       />
                       <IconButton
-                        label="Delete branch"
-                        aria-label={`Delete ${branch.name}`}
+                        label={t('branches.actions.delete')}
+                        aria-label={t('shared.deleteNamed', { name: branch.name })}
                         destructive
                         icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => setDeletingBranch(branch)}
@@ -558,9 +573,9 @@ export function BranchesTab() {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setDeletingBranch(null)
         }}
-        title="Delete Office Branch"
-        description={`Are you sure you want to delete "${deletingBranch?.name ?? ''}"?`}
-        warningText="This executes a direct hard delete. Deletion will be blocked if employees are currently assigned to this branch."
+        title={t('branches.delete.title')}
+        description={t('shared.deleteConfirm', { name: deletingBranch?.name ?? '' })}
+        warningText={t('branches.delete.warning')}
         isPending={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
       />

@@ -30,10 +30,13 @@ export function MasterDeleteDialog({
   title,
   description,
   warningText,
-  confirmLabel = 'Delete Permanently',
+  confirmLabel,
   isPending,
   onConfirm,
 }: MasterDeleteDialogProps) {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent closeOnOutsideClick={!isPending} className="max-w-md">
@@ -61,7 +64,7 @@ export function MasterDeleteDialog({
             disabled={isPending}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {tCommon('actions.cancel')}
           </Button>
           <Button
             type="button"
@@ -74,12 +77,12 @@ export function MasterDeleteDialog({
             {isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Deleting...
+                {t('shared.deleting')}
               </>
             ) : (
               <>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
-                {confirmLabel}
+                {confirmLabel ?? t('shared.deletePermanently')}
               </>
             )}
           </Button>

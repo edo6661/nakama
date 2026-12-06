@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, Clock, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
@@ -35,6 +36,7 @@ import {
 import {
   applyMasterServerErrors,
   formatShortDate,
+  masterZodMessage,
 } from '@/features/master-data/components/masterFormUtils'
 import {
   useCreateShiftMutation,
@@ -43,6 +45,7 @@ import {
   useUpdateShiftMutation,
 } from '@/features/master-data/hooks/useMasterData'
 import type { Shift } from '@/features/master-data/types/master.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 
 const TIME_HHMM_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -51,20 +54,20 @@ const shiftSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Shift name is required')
-    .max(50, 'Shift name must be at most 50 characters'),
+    .min(1, masterZodMessage('validation.shiftNameRequired'))
+    .max(50, masterZodMessage('validation.shiftNameMax', { max: 50 })),
   start_time: z
     .string()
     .trim()
-    .regex(TIME_HHMM_PATTERN, 'Start time must use HH:MM 24-hour format'),
+    .regex(TIME_HHMM_PATTERN, masterZodMessage('validation.startTimeFormat')),
   end_time: z
     .string()
     .trim()
-    .regex(TIME_HHMM_PATTERN, 'End time must use HH:MM 24-hour format'),
+    .regex(TIME_HHMM_PATTERN, masterZodMessage('validation.endTimeFormat')),
   late_tolerance_minutes: z
-    .number({ message: 'Late tolerance must be a valid number' })
-    .int('Late tolerance must be a whole number')
-    .min(0, 'Late tolerance must be 0 or greater'),
+    .number(masterZodMessage('validation.toleranceInvalid'))
+    .int(masterZodMessage('validation.toleranceWhole'))
+    .min(0, masterZodMessage('validation.toleranceMin')),
 })
 
 type ShiftFormValues = z.infer<typeof shiftSchema>
@@ -78,6 +81,8 @@ function ShiftFormDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const isEditing = Boolean(shift)
   const createMutation = useCreateShiftMutation()
   const updateMutation = useUpdateShiftMutation()
@@ -88,6 +93,7 @@ function ShiftFormDialog({
     reset,
     setError,
     clearErrors,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<ShiftFormValues>({
     resolver: zodResolver(shiftSchema),
@@ -99,6 +105,8 @@ function ShiftFormDialog({
       late_tolerance_minutes: 15,
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (!open) return
@@ -142,7 +150,7 @@ function ShiftFormDialog({
         setError,
         ['name', 'start_time', 'end_time', 'late_tolerance_minutes'],
         'shift',
-        isEditing ? 'Unable to update shift.' : 'Unable to create shift.',
+        isEditing ? t('toast.shift.updateFallback') : t('toast.shift.createFallback'),
       )
     }
   }
@@ -153,11 +161,9 @@ function ShiftFormDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
-            {isEditing ? 'Edit Work Shift' : 'Create Work Shift'}
+            {isEditing ? t('shifts.form.editTitle') : t('shifts.form.createTitle')}
           </DialogTitle>
-          <DialogDescription>
-            Set standard shift start/end times (HH:MM) and grace period before late penalties apply.
-          </DialogDescription>
+          <DialogDescription>{t('shifts.form.description')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -173,11 +179,12 @@ function ShiftFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="shift-name">
-              Shift Name <span aria-hidden="true" className="text-destructive">*</span>
+              {t('shifts.form.name')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Input
               id="shift-name"
-              placeholder="Regular Office (09:00 - 18:00)"
+              placeholder={t('shifts.form.namePlaceholder')}
               disabled={isPending}
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'shift-name-error' : undefined}
@@ -193,7 +200,8 @@ function ShiftFormDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="shift-start">
-                Start Time (HH:MM) <span aria-hidden="true" className="text-destructive">*</span>
+                {t('shifts.form.startTime')}{' '}
+                <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="shift-start"
@@ -213,7 +221,8 @@ function ShiftFormDialog({
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="shift-end">
-                End Time (HH:MM) <span aria-hidden="true" className="text-destructive">*</span>
+                {t('shifts.form.endTime')}{' '}
+                <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="shift-end"
@@ -234,7 +243,8 @@ function ShiftFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="shift-tolerance">
-              Late Tolerance (minutes) <span aria-hidden="true" className="text-destructive">*</span>
+              {t('shifts.form.tolerance')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Input
               id="shift-tolerance"
@@ -250,7 +260,7 @@ function ShiftFormDialog({
               {...register('late_tolerance_minutes', { valueAsNumber: true })}
             />
             <p className="text-xs text-muted-foreground">
-              Clock-ins within this window after start time are not flagged as late.
+              {t('shifts.form.toleranceHint')}
             </p>
             {errors.late_tolerance_minutes?.message ? (
               <p id="shift-tolerance-error" role="alert" className="text-xs text-destructive">
@@ -266,18 +276,18 @@ function ShiftFormDialog({
               disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving...
+                  {tCommon('actions.saving')}
                 </>
               ) : isEditing ? (
-                'Save Changes'
+                t('shared.saveChanges')
               ) : (
-                'Create Shift'
+                t('shifts.form.submitCreate')
               )}
             </Button>
           </DialogFooter>
@@ -288,6 +298,8 @@ function ShiftFormDialog({
 }
 
 export function ShiftsTab() {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const shiftsQuery = useShiftsQuery()
   const deleteMutation = useDeleteShiftMutation()
 
@@ -311,9 +323,9 @@ export function ShiftsTab() {
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg">Work Shifts</CardTitle>
+          <CardTitle className="text-lg">{t('shifts.title')}</CardTitle>
           <CardDescription>
-            Define working hours and late arrival grace windows for attendance evaluation.
+            {t('shifts.description')}
           </CardDescription>
         </div>
         <Button
@@ -323,7 +335,7 @@ export function ShiftsTab() {
           }}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          New Shift
+          {t('shifts.new')}
         </Button>
       </CardHeader>
 
@@ -332,8 +344,8 @@ export function ShiftsTab() {
           <MasterRowsSkeleton rows={4} columns={4} />
         ) : shiftsQuery.isError ? (
           <MasterErrorState
-            title="Failed to Load Shifts"
-            message={getApiErrorMessage(shiftsQuery.error, 'Unable to load work shifts.')}
+            title={t('shifts.loadErrorTitle')}
+            message={getApiErrorMessage(shiftsQuery.error, t('shifts.loadErrorFallback'))}
             onRetry={() => {
               void shiftsQuery.refetch()
             }}
@@ -341,23 +353,23 @@ export function ShiftsTab() {
         ) : shifts.length === 0 ? (
           <MasterEmptyState
             icon={<Clock className="h-6 w-6" aria-hidden="true" />}
-            title="No Work Shifts Configured"
-            description="Create shift templates (e.g., Morning Shift 09:00 - 18:00) for employee scheduling."
-            actionLabel="New Shift"
+            title={t('shifts.emptyTitle')}
+            description={t('shifts.emptyDescription')}
+            actionLabel={t('shifts.new')}
             onAction={() => {
               setEditingShift(null)
               setFormOpen(true)
             }}
           />
         ) : (
-          <Table aria-label="Work shifts">
+          <Table aria-label={t('shifts.tableLabel')}>
             <TableHeader>
               <TableRow>
-                <TableHead>Shift Name</TableHead>
-                <TableHead>Working Hours</TableHead>
-                <TableHead>Late Tolerance</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t('shifts.columns.name')}</TableHead>
+                <TableHead>{t('shifts.columns.hours')}</TableHead>
+                <TableHead>{t('shifts.columns.tolerance')}</TableHead>
+                <TableHead>{t('shared.columns.created')}</TableHead>
+                <TableHead className="text-right">{tCommon('labels.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -371,7 +383,7 @@ export function ShiftsTab() {
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary" className="font-mono">
-                      {shift.late_tolerance_minutes} min
+                      {t('shifts.toleranceValue', { minutes: shift.late_tolerance_minutes })}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
@@ -380,8 +392,8 @@ export function ShiftsTab() {
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <IconButton
-                        label="Edit shift"
-                        aria-label={`Edit ${shift.name}`}
+                        label={t('shifts.actions.edit')}
+                        aria-label={t('shared.editNamed', { name: shift.name })}
                         icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => {
                           setEditingShift(shift)
@@ -389,8 +401,8 @@ export function ShiftsTab() {
                         }}
                       />
                       <IconButton
-                        label="Delete shift"
-                        aria-label={`Delete ${shift.name}`}
+                        label={t('shifts.actions.delete')}
+                        aria-label={t('shared.deleteNamed', { name: shift.name })}
                         destructive
                         icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => setDeletingShift(shift)}
@@ -418,9 +430,9 @@ export function ShiftsTab() {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setDeletingShift(null)
         }}
-        title="Delete Shift"
-        description={`Are you sure you want to delete shift "${deletingShift?.name ?? ''}"?`}
-        warningText="Deletion will be blocked if employee schedules or attendance records still reference this shift."
+        title={t('shifts.delete.title')}
+        description={t('shifts.delete.confirm', { name: deletingShift?.name ?? '' })}
+        warningText={t('shifts.delete.warning')}
         isPending={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
       />

@@ -1,4 +1,5 @@
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
+import type { ParseKeys } from 'i18next'
 import {
   Building2,
   CalendarCheck,
@@ -9,6 +10,7 @@ import {
   RefreshCw,
   Users,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -26,17 +28,17 @@ type MasterTabId = 'branches' | 'org' | 'shifts' | 'holidays' | 'leave-types' | 
 
 interface MasterTabConfig {
   id: MasterTabId
-  label: string
+  labelKey: Extract<ParseKeys<'masterData'>, `page.tabs.${string}`>
   icon: typeof MapPin
 }
 
 const MASTER_TABS: ReadonlyArray<MasterTabConfig> = [
-  { id: 'branches', label: 'Branches', icon: MapPin },
-  { id: 'org', label: 'Departments & Positions', icon: Network },
-  { id: 'shifts', label: 'Shifts', icon: Clock },
-  { id: 'holidays', label: 'Holidays', icon: CalendarDays },
-  { id: 'leave-types', label: 'Leave Types', icon: CalendarCheck },
-  { id: 'users', label: 'User Roles', icon: Users },
+  { id: 'branches', labelKey: 'page.tabs.branches', icon: MapPin },
+  { id: 'org', labelKey: 'page.tabs.org', icon: Network },
+  { id: 'shifts', labelKey: 'page.tabs.shifts', icon: Clock },
+  { id: 'holidays', labelKey: 'page.tabs.holidays', icon: CalendarDays },
+  { id: 'leave-types', labelKey: 'page.tabs.leaveTypes', icon: CalendarCheck },
+  { id: 'users', labelKey: 'page.tabs.users', icon: Users },
 ]
 
 function isValidTab(raw: string | null): raw is MasterTabId {
@@ -44,6 +46,7 @@ function isValidTab(raw: string | null): raw is MasterTabId {
 }
 
 export function MasterDataPage() {
+  const { t } = useTranslation('masterData')
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const fetchingMaster = useIsFetching({ queryKey: MASTER_QUERY_KEYS.all })
@@ -69,16 +72,11 @@ export function MasterDataPage() {
           <div className="mb-1 flex items-center gap-2">
             <Badge variant="secondary">
               <Building2 className="h-3 w-3" aria-hidden="true" />
-              Company Admin Scope
+              {t('page.badge')}
             </Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Organization Master Data
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Configure office geofence branches, organizational hierarchy, shifts, holidays, leave
-            categories, and tenant user roles.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('page.title')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('page.description')}</p>
         </div>
 
         <Button variant="outline" onClick={handleRefreshAll} disabled={isRefreshing}>
@@ -86,14 +84,14 @@ export function MasterDataPage() {
             className={cn('h-4 w-4', isRefreshing && 'animate-spin')}
             aria-hidden="true"
           />
-          Refresh Data
+          {t('page.refresh')}
         </Button>
       </div>
 
       {/* semantic tab navigation bar */}
       <div
         role="tablist"
-        aria-label="Master data sections"
+        aria-label={t('page.tabsLabel')}
         className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-muted/50 p-1.5"
       >
         {MASTER_TABS.map((tab) => {
@@ -119,7 +117,7 @@ export function MasterDataPage() {
                 className={cn('h-4 w-4', isActive ? 'text-primary' : 'text-muted-foreground')}
                 aria-hidden="true"
               />
-              <span>{tab.label}</span>
+              <span>{t(tab.labelKey)}</span>
             </button>
           )
         })}

@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import {
   assignCompanyUser,
@@ -41,7 +40,10 @@ import type {
   ShiftPayload,
   TenantRole,
 } from '@/features/master-data/types/master.types'
+import { getTenantRoleLabel } from '@/features/master-data/components/masterFormUtils'
+import i18n from '@/i18n'
 import { getApiErrorMessage } from '@/lib/api'
+import { notify } from '@/lib/notify'
 
 export const MASTER_QUERY_KEYS = {
   all: ['master'] as const,
@@ -80,13 +82,15 @@ export function useCreateBranchMutation() {
     mutationFn: (payload: BranchPayload) => createBranch(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.branches() })
-      toast.success('Branch created', {
-        description: `${created.name} (${created.radius_meters}m geofence) is ready.`,
+      notify.success('masterData:toast.branch.created', {
+        description: 'masterData:toast.branch.createdDescription',
+        descriptionValues: { name: created.name, radius: created.radius_meters },
       })
     },
     onError: (err) => {
-      toast.error('Failed to create branch', {
-        description: getMasterMutationErrorMessage(err, 'branch', 'Unable to create branch.'),
+      notify.error('masterData:toast.branch.createFailed', {
+        error: err,
+        description: 'masterData:toast.branch.createFallback',
       })
     },
   })
@@ -99,13 +103,15 @@ export function useUpdateBranchMutation() {
       updateBranch(id, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.branches() })
-      toast.success('Branch updated', {
-        description: `Saved geofence settings for ${updated.name}.`,
+      notify.success('masterData:toast.branch.updated', {
+        description: 'masterData:toast.branch.updatedDescription',
+        descriptionValues: { name: updated.name },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update branch', {
-        description: getMasterMutationErrorMessage(err, 'branch', 'Unable to update branch.'),
+      notify.error('masterData:toast.branch.updateFailed', {
+        error: err,
+        description: 'masterData:toast.branch.updateFallback',
       })
     },
   })
@@ -117,13 +123,14 @@ export function useDeleteBranchMutation() {
     mutationFn: (id: string) => deleteBranch(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.branches() })
-      toast.success('Branch deleted', {
-        description: 'The branch has been removed from this company.',
+      notify.success('masterData:toast.branch.deleted', {
+        description: 'masterData:toast.branch.deletedDescription',
       })
     },
     onError: (err) => {
-      toast.error('Cannot delete branch', {
-        description: getMasterMutationErrorMessage(err, 'branch', 'Unable to delete branch.'),
+      notify.error('masterData:toast.branch.deleteFailed', {
+        error: err,
+        description: 'masterData:toast.branch.deleteFallback',
       })
     },
   })
@@ -144,17 +151,15 @@ export function useCreateDepartmentMutation() {
     mutationFn: (payload: DepartmentPayload) => createDepartment(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.departments() })
-      toast.success('Department created', {
-        description: `Added department "${created.name}".`,
+      notify.success('masterData:toast.department.created', {
+        description: 'masterData:toast.department.createdDescription',
+        descriptionValues: { name: created.name },
       })
     },
     onError: (err) => {
-      toast.error('Failed to create department', {
-        description: getMasterMutationErrorMessage(
-          err,
-          'department',
-          'Unable to create department.',
-        ),
+      notify.error('masterData:toast.department.createFailed', {
+        error: err,
+        description: 'masterData:toast.department.createFallback',
       })
     },
   })
@@ -169,17 +174,15 @@ export function useUpdateDepartmentMutation() {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.departments() })
       // refresh positions too since they carry denormalized department_name
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.positionsAll() })
-      toast.success('Department updated', {
-        description: `Renamed department to "${updated.name}".`,
+      notify.success('masterData:toast.department.updated', {
+        description: 'masterData:toast.department.updatedDescription',
+        descriptionValues: { name: updated.name },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update department', {
-        description: getMasterMutationErrorMessage(
-          err,
-          'department',
-          'Unable to update department.',
-        ),
+      notify.error('masterData:toast.department.updateFailed', {
+        error: err,
+        description: 'masterData:toast.department.updateFallback',
       })
     },
   })
@@ -192,17 +195,14 @@ export function useDeleteDepartmentMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.departments() })
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.positionsAll() })
-      toast.success('Department deleted', {
-        description: 'The department has been permanently removed.',
+      notify.success('masterData:toast.department.deleted', {
+        description: 'masterData:toast.department.deletedDescription',
       })
     },
     onError: (err) => {
-      toast.error('Cannot delete department', {
-        description: getMasterMutationErrorMessage(
-          err,
-          'department',
-          'Unable to delete department.',
-        ),
+      notify.error('masterData:toast.department.deleteFailed', {
+        error: err,
+        description: 'masterData:toast.department.deleteFallback',
       })
     },
   })
@@ -223,13 +223,15 @@ export function useCreatePositionMutation() {
     mutationFn: (payload: PositionPayload) => createPosition(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.positionsAll() })
-      toast.success('Position created', {
-        description: `Added "${created.name}" under ${created.department_name}.`,
+      notify.success('masterData:toast.position.created', {
+        description: 'masterData:toast.position.createdDescription',
+        descriptionValues: { name: created.name, department: created.department_name },
       })
     },
     onError: (err) => {
-      toast.error('Failed to create position', {
-        description: getMasterMutationErrorMessage(err, 'position', 'Unable to create position.'),
+      notify.error('masterData:toast.position.createFailed', {
+        error: err,
+        description: 'masterData:toast.position.createFallback',
       })
     },
   })
@@ -242,13 +244,15 @@ export function useUpdatePositionMutation() {
       updatePosition(id, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.positionsAll() })
-      toast.success('Position updated', {
-        description: `Saved "${updated.name}" (${updated.department_name}).`,
+      notify.success('masterData:toast.position.updated', {
+        description: 'masterData:toast.position.updatedDescription',
+        descriptionValues: { name: updated.name, department: updated.department_name },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update position', {
-        description: getMasterMutationErrorMessage(err, 'position', 'Unable to update position.'),
+      notify.error('masterData:toast.position.updateFailed', {
+        error: err,
+        description: 'masterData:toast.position.updateFallback',
       })
     },
   })
@@ -260,13 +264,14 @@ export function useDeletePositionMutation() {
     mutationFn: (id: string) => deletePosition(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.positionsAll() })
-      toast.success('Position deleted', {
-        description: 'The position has been permanently removed.',
+      notify.success('masterData:toast.position.deleted', {
+        description: 'masterData:toast.position.deletedDescription',
       })
     },
     onError: (err) => {
-      toast.error('Cannot delete position', {
-        description: getMasterMutationErrorMessage(err, 'position', 'Unable to delete position.'),
+      notify.error('masterData:toast.position.deleteFailed', {
+        error: err,
+        description: 'masterData:toast.position.deleteFallback',
       })
     },
   })
@@ -287,13 +292,15 @@ export function useCreateShiftMutation() {
     mutationFn: (payload: ShiftPayload) => createShift(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.shifts() })
-      toast.success('Shift created', {
-        description: `${created.name} (${created.start_time} - ${created.end_time}) is ready.`,
+      notify.success('masterData:toast.shift.created', {
+        description: 'masterData:toast.shift.createdDescription',
+        descriptionValues: { name: created.name, start: created.start_time, end: created.end_time },
       })
     },
     onError: (err) => {
-      toast.error('Failed to create shift', {
-        description: getMasterMutationErrorMessage(err, 'shift', 'Unable to create shift.'),
+      notify.error('masterData:toast.shift.createFailed', {
+        error: err,
+        description: 'masterData:toast.shift.createFallback',
       })
     },
   })
@@ -306,13 +313,15 @@ export function useUpdateShiftMutation() {
       updateShift(id, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.shifts() })
-      toast.success('Shift updated', {
-        description: `Updated "${updated.name}" schedule.`,
+      notify.success('masterData:toast.shift.updated', {
+        description: 'masterData:toast.shift.updatedDescription',
+        descriptionValues: { name: updated.name },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update shift', {
-        description: getMasterMutationErrorMessage(err, 'shift', 'Unable to update shift.'),
+      notify.error('masterData:toast.shift.updateFailed', {
+        error: err,
+        description: 'masterData:toast.shift.updateFallback',
       })
     },
   })
@@ -324,13 +333,14 @@ export function useDeleteShiftMutation() {
     mutationFn: (id: string) => deleteShift(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.shifts() })
-      toast.success('Shift deleted', {
-        description: 'The shift has been permanently removed.',
+      notify.success('masterData:toast.shift.deleted', {
+        description: 'masterData:toast.shift.deletedDescription',
       })
     },
     onError: (err) => {
-      toast.error('Cannot delete shift', {
-        description: getMasterMutationErrorMessage(err, 'shift', 'Unable to delete shift.'),
+      notify.error('masterData:toast.shift.deleteFailed', {
+        error: err,
+        description: 'masterData:toast.shift.deleteFallback',
       })
     },
   })
@@ -351,13 +361,15 @@ export function useCreateHolidayMutation() {
     mutationFn: (payload: HolidayPayload) => createHoliday(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.holidaysAll() })
-      toast.success('Holiday created', {
-        description: `Added "${created.name}" on ${created.holiday_date}.`,
+      notify.success('masterData:toast.holiday.created', {
+        description: 'masterData:toast.holiday.createdDescription',
+        descriptionValues: { name: created.name, date: created.holiday_date },
       })
     },
     onError: (err) => {
-      toast.error('Failed to create holiday', {
-        description: getMasterMutationErrorMessage(err, 'holiday', 'Unable to create holiday.'),
+      notify.error('masterData:toast.holiday.createFailed', {
+        error: err,
+        description: 'masterData:toast.holiday.createFallback',
       })
     },
   })
@@ -370,13 +382,15 @@ export function useUpdateHolidayMutation() {
       updateHoliday(id, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.holidaysAll() })
-      toast.success('Holiday updated', {
-        description: `Saved "${updated.name}" (${updated.holiday_date}).`,
+      notify.success('masterData:toast.holiday.updated', {
+        description: 'masterData:toast.holiday.updatedDescription',
+        descriptionValues: { name: updated.name, date: updated.holiday_date },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update holiday', {
-        description: getMasterMutationErrorMessage(err, 'holiday', 'Unable to update holiday.'),
+      notify.error('masterData:toast.holiday.updateFailed', {
+        error: err,
+        description: 'masterData:toast.holiday.updateFallback',
       })
     },
   })
@@ -388,13 +402,14 @@ export function useDeleteHolidayMutation() {
     mutationFn: (id: string) => deleteHoliday(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.holidaysAll() })
-      toast.success('Holiday deleted', {
-        description: 'The holiday has been permanently removed.',
+      notify.success('masterData:toast.holiday.deleted', {
+        description: 'masterData:toast.holiday.deletedDescription',
       })
     },
     onError: (err) => {
-      toast.error('Cannot delete holiday', {
-        description: getMasterMutationErrorMessage(err, 'holiday', 'Unable to delete holiday.'),
+      notify.error('masterData:toast.holiday.deleteFailed', {
+        error: err,
+        description: 'masterData:toast.holiday.deleteFallback',
       })
     },
   })
@@ -415,17 +430,15 @@ export function useCreateLeaveTypeMutation() {
     mutationFn: (payload: LeaveTypePayload) => createLeaveType(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.leaveTypes() })
-      toast.success('Leave type created', {
-        description: `${created.name} (${created.default_quota} days/year) is ready.`,
+      notify.success('masterData:toast.leaveType.created', {
+        description: 'masterData:toast.leaveType.createdDescription',
+        descriptionValues: { name: created.name, quota: created.default_quota },
       })
     },
     onError: (err) => {
-      toast.error('Failed to create leave type', {
-        description: getMasterMutationErrorMessage(
-          err,
-          'leave type',
-          'Unable to create leave type.',
-        ),
+      notify.error('masterData:toast.leaveType.createFailed', {
+        error: err,
+        description: 'masterData:toast.leaveType.createFallback',
       })
     },
   })
@@ -438,17 +451,15 @@ export function useUpdateLeaveTypeMutation() {
       updateLeaveType(id, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.leaveTypes() })
-      toast.success('Leave type updated', {
-        description: `Saved "${updated.name}" (${updated.default_quota} days/year).`,
+      notify.success('masterData:toast.leaveType.updated', {
+        description: 'masterData:toast.leaveType.updatedDescription',
+        descriptionValues: { name: updated.name, quota: updated.default_quota },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update leave type', {
-        description: getMasterMutationErrorMessage(
-          err,
-          'leave type',
-          'Unable to update leave type.',
-        ),
+      notify.error('masterData:toast.leaveType.updateFailed', {
+        error: err,
+        description: 'masterData:toast.leaveType.updateFallback',
       })
     },
   })
@@ -460,17 +471,14 @@ export function useDeleteLeaveTypeMutation() {
     mutationFn: (id: string) => deleteLeaveType(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.leaveTypes() })
-      toast.success('Leave type deleted', {
-        description: 'The leave type has been permanently removed.',
+      notify.success('masterData:toast.leaveType.deleted', {
+        description: 'masterData:toast.leaveType.deletedDescription',
       })
     },
     onError: (err) => {
-      toast.error('Cannot delete leave type', {
-        description: getMasterMutationErrorMessage(
-          err,
-          'leave type',
-          'Unable to delete leave type.',
-        ),
+      notify.error('masterData:toast.leaveType.deleteFailed', {
+        error: err,
+        description: 'masterData:toast.leaveType.deleteFallback',
       })
     },
   })
@@ -491,13 +499,18 @@ export function useAssignCompanyUserMutation() {
     mutationFn: (payload: AssignCompanyUserPayload) => assignCompanyUser(payload),
     onSuccess: (member) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.companyUsers() })
-      toast.success('User access assigned', {
-        description: `${member.email} now has ${member.role} access in this company.`,
+      notify.success('masterData:toast.users.assigned', {
+        description: 'masterData:toast.users.assignedDescription',
+        descriptionValues: {
+          email: member.email,
+          role: getTenantRoleLabel(i18n.getFixedT(null, 'masterData'), member.role),
+        },
       })
     },
     onError: (err) => {
-      toast.error('Failed to assign user access', {
-        description: getMasterMutationErrorMessage(err, 'company member', 'Unable to assign user.'),
+      notify.error('masterData:toast.users.assignFailed', {
+        error: err,
+        description: 'masterData:toast.users.assignFallback',
       })
     },
   })
@@ -510,17 +523,18 @@ export function useUpdateCompanyUserRoleMutation() {
       updateCompanyUserRole(userId, { role }),
     onSuccess: (member) => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.companyUsers() })
-      toast.success('Role updated', {
-        description: `${member.email} is now ${member.role}.`,
+      notify.success('masterData:toast.users.roleUpdated', {
+        description: 'masterData:toast.users.roleUpdatedDescription',
+        descriptionValues: {
+          email: member.email,
+          role: getTenantRoleLabel(i18n.getFixedT(null, 'masterData'), member.role),
+        },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update role', {
-        description: getMasterMutationErrorMessage(
-          err,
-          'user role',
-          'Unable to update user role.',
-        ),
+      notify.error('masterData:toast.users.roleUpdateFailed', {
+        error: err,
+        description: 'masterData:toast.users.roleUpdateFallback',
       })
     },
   })
@@ -532,17 +546,14 @@ export function useRemoveCompanyUserMutation() {
     mutationFn: (userId: string) => removeCompanyUser(userId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEYS.companyUsers() })
-      toast.success('Access revoked', {
-        description: 'The user has been removed from this company.',
+      notify.success('masterData:toast.users.revoked', {
+        description: 'masterData:toast.users.revokedDescription',
       })
     },
     onError: (err) => {
-      toast.error('Cannot revoke user access', {
-        description: getMasterMutationErrorMessage(
-          err,
-          'company member',
-          'Unable to remove user.',
-        ),
+      notify.error('masterData:toast.users.revokeFailed', {
+        error: err,
+        description: 'masterData:toast.users.revokeFallback',
       })
     },
   })

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, CalendarDays, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
@@ -36,6 +37,7 @@ import {
 import {
   applyMasterServerErrors,
   formatShortDate,
+  masterZodMessage,
 } from '@/features/master-data/components/masterFormUtils'
 import {
   useCreateHolidayMutation,
@@ -44,6 +46,7 @@ import {
   useUpdateHolidayMutation,
 } from '@/features/master-data/hooks/useMasterData'
 import type { Holiday } from '@/features/master-data/types/master.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 
 const DATE_YMD_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -52,12 +55,12 @@ const holidaySchema = z.object({
   holiday_date: z
     .string()
     .trim()
-    .regex(DATE_YMD_PATTERN, 'Holiday date must use YYYY-MM-DD format'),
+    .regex(DATE_YMD_PATTERN, masterZodMessage('validation.holidayDateFormat')),
   name: z
     .string()
     .trim()
-    .min(1, 'Holiday name is required')
-    .max(150, 'Holiday name must be at most 150 characters'),
+    .min(1, masterZodMessage('validation.holidayNameRequired'))
+    .max(150, masterZodMessage('validation.holidayNameMax', { max: 150 })),
   is_national: z.boolean(),
 })
 
@@ -72,6 +75,8 @@ function HolidayFormDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const isEditing = Boolean(holiday)
   const createMutation = useCreateHolidayMutation()
   const updateMutation = useUpdateHolidayMutation()
@@ -82,6 +87,7 @@ function HolidayFormDialog({
     reset,
     setError,
     clearErrors,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<HolidayFormValues>({
     resolver: zodResolver(holidaySchema),
@@ -92,6 +98,8 @@ function HolidayFormDialog({
       is_national: true,
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (!open) return
@@ -132,7 +140,7 @@ function HolidayFormDialog({
         setError,
         ['holiday_date', 'name', 'is_national'],
         'holiday',
-        isEditing ? 'Unable to update holiday.' : 'Unable to create holiday.',
+        isEditing ? t('toast.holiday.updateFallback') : t('toast.holiday.createFallback'),
       )
     }
   }
@@ -143,12 +151,9 @@ function HolidayFormDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarDays className="h-5 w-5 text-primary" aria-hidden="true" />
-            {isEditing ? 'Edit Holiday' : 'Add Holiday'}
+            {isEditing ? t('holidays.form.editTitle') : t('holidays.form.createTitle')}
           </DialogTitle>
-          <DialogDescription>
-            Holidays are excluded from effective working-day leave deductions and daily Auto-Alpha
-            checks.
-          </DialogDescription>
+          <DialogDescription>{t('holidays.form.description')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -164,7 +169,8 @@ function HolidayFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="holiday-date">
-              Date <span aria-hidden="true" className="text-destructive">*</span>
+              {t('holidays.form.date')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Input
               id="holiday-date"
@@ -184,11 +190,12 @@ function HolidayFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="holiday-name">
-              Holiday Name <span aria-hidden="true" className="text-destructive">*</span>
+              {t('holidays.form.name')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Input
               id="holiday-name"
-              placeholder="Independence Day"
+              placeholder={t('holidays.form.namePlaceholder')}
               disabled={isPending}
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'holiday-name-error' : undefined}
@@ -209,10 +216,10 @@ function HolidayFormDialog({
               {...register('is_national')}
             />
             <span className="flex flex-col gap-0.5">
-              <span className="text-sm font-medium text-foreground">National Public Holiday</span>
-              <span className="text-xs text-muted-foreground">
-                Uncheck if this is a company-specific holiday or collective leave day.
+              <span className="text-sm font-medium text-foreground">
+                {t('holidays.form.national')}
               </span>
+              <span className="text-xs text-muted-foreground">{t('holidays.form.nationalHint')}</span>
             </span>
           </label>
 
@@ -223,18 +230,18 @@ function HolidayFormDialog({
               disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving...
+                  {tCommon('actions.saving')}
                 </>
               ) : isEditing ? (
-                'Save Changes'
+                t('shared.saveChanges')
               ) : (
-                'Add Holiday'
+                t('holidays.form.createTitle')
               )}
             </Button>
           </DialogFooter>
@@ -245,6 +252,8 @@ function HolidayFormDialog({
 }
 
 export function HolidaysTab() {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const [currentYear] = useState(() => new Date().getFullYear())
   const [selectedYear, setSelectedYear] = useState<string>('')
   const numericYear = selectedYear ? Number.parseInt(selectedYear, 10) : undefined
@@ -277,20 +286,18 @@ export function HolidaysTab() {
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg">Company &amp; National Holidays</CardTitle>
-          <CardDescription>
-            Manage non-working dates referenced by leave calculation and daily attendance cron jobs.
-          </CardDescription>
+          <CardTitle className="text-lg">{t('holidays.title')}</CardTitle>
+          <CardDescription>{t('holidays.description')}</CardDescription>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-36">
             <Select
-              aria-label="Filter holidays by year"
+              aria-label={t('holidays.yearFilterLabel')}
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
             >
-              <option value="">All Years</option>
+              <option value="">{t('holidays.allYears')}</option>
               {yearOptions.map((year) => (
                 <option key={year} value={String(year)}>
                   {year}
@@ -305,7 +312,7 @@ export function HolidaysTab() {
             }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            New Holiday
+            {t('holidays.new')}
           </Button>
         </div>
       </CardHeader>
@@ -315,8 +322,8 @@ export function HolidaysTab() {
           <MasterRowsSkeleton rows={4} columns={4} />
         ) : holidaysQuery.isError ? (
           <MasterErrorState
-            title="Failed to Load Holidays"
-            message={getApiErrorMessage(holidaysQuery.error, 'Unable to load holidays.')}
+            title={t('holidays.loadErrorTitle')}
+            message={getApiErrorMessage(holidaysQuery.error, t('holidays.loadErrorFallback'))}
             onRetry={() => {
               void holidaysQuery.refetch()
             }}
@@ -324,22 +331,26 @@ export function HolidaysTab() {
         ) : holidays.length === 0 ? (
           <MasterEmptyState
             icon={<CalendarDays className="h-6 w-6" aria-hidden="true" />}
-            title={selectedYear ? `No Holidays in ${selectedYear}` : 'No Holidays Registered'}
-            description="Add national public holidays or company-wide off days to ensure accurate working-day calculations."
-            actionLabel="New Holiday"
+            title={
+              selectedYear
+                ? t('holidays.emptyYearTitle', { year: selectedYear })
+                : t('holidays.emptyTitle')
+            }
+            description={t('holidays.emptyDescription')}
+            actionLabel={t('holidays.new')}
             onAction={() => {
               setEditingHoliday(null)
               setFormOpen(true)
             }}
           />
         ) : (
-          <Table aria-label="Company holidays">
+          <Table aria-label={t('holidays.tableLabel')}>
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Holiday Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t('holidays.form.date')}</TableHead>
+                <TableHead>{t('holidays.form.name')}</TableHead>
+                <TableHead>{t('holidays.columns.category')}</TableHead>
+                <TableHead className="text-right">{tCommon('labels.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -358,14 +369,16 @@ export function HolidaysTab() {
                   <TableCell className="font-semibold text-foreground">{holiday.name}</TableCell>
                   <TableCell>
                     <Badge variant={holiday.is_national ? 'default' : 'secondary'}>
-                      {holiday.is_national ? 'National' : 'Company'}
+                      {holiday.is_national
+                        ? t('holidays.category.national')
+                        : t('holidays.category.company')}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <IconButton
-                        label="Edit holiday"
-                        aria-label={`Edit ${holiday.name}`}
+                        label={t('holidays.actions.edit')}
+                        aria-label={t('shared.editNamed', { name: holiday.name })}
                         icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => {
                           setEditingHoliday(holiday)
@@ -373,8 +386,8 @@ export function HolidaysTab() {
                         }}
                       />
                       <IconButton
-                        label="Delete holiday"
-                        aria-label={`Delete ${holiday.name}`}
+                        label={t('holidays.actions.delete')}
+                        aria-label={t('shared.deleteNamed', { name: holiday.name })}
                         destructive
                         icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => setDeletingHoliday(holiday)}
@@ -402,8 +415,11 @@ export function HolidaysTab() {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setDeletingHoliday(null)
         }}
-        title="Delete Holiday"
-        description={`Remove "${deletingHoliday?.name ?? ''}" (${deletingHoliday?.holiday_date ?? ''})?`}
+        title={t('holidays.delete.title')}
+        description={t('holidays.delete.confirm', {
+          name: deletingHoliday?.name ?? '',
+          date: deletingHoliday?.holiday_date ?? '',
+        })}
         isPending={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
       />

@@ -10,6 +10,7 @@ import type errors from './locales/en/errors.json'
 import type face from './locales/en/face.json'
 import type kpi from './locales/en/kpi.json'
 import type leave from './locales/en/leave.json'
+import type masterData from './locales/en/masterData.json'
 import type notifications from './locales/en/notifications.json'
 import type payroll from './locales/en/payroll.json'
 import type recruitment from './locales/en/recruitment.json'
@@ -36,6 +37,7 @@ declare module 'i18next' {
       payroll: typeof payroll
       recruitment: typeof recruitment
       careers: typeof careers
+      masterData: typeof masterData
     }
   }
 }

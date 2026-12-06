@@ -1,0 +1,424 @@
+{
+  "page": {
+    "badge": "Company Admin Scope",
+    "title": "Organization Master Data",
+    "description": "Configure office geofence branches, organizational hierarchy, shifts, holidays, leave categories, and tenant user roles.",
+    "refresh": "Refresh Data",
+    "tabsLabel": "Master data sections",
+    "tabs": {
+      "branches": "Branches",
+      "org": "Departments & Positions",
+      "shifts": "Shifts",
+      "holidays": "Holidays",
+      "leaveTypes": "Leave Types",
+      "users": "User Roles"
+    }
+  },
+  "shared": {
+    "saveChanges": "Save Changes",
+    "deleting": "Deleting...",
+    "deletePermanently": "Delete Permanently",
+    "deleteConfirm": "Are you sure you want to delete \"{{name}}\"?",
+    "editNamed": "Edit {{name}}",
+    "deleteNamed": "Delete {{name}}",
+    "columns": {
+      "created": "Created"
+    }
+  },
+  "roles": {
+    "ADMIN": "Company Admin",
+    "HC": "Human Capital",
+    "KARYAWAN": "Employee"
+  },
+  "validation": {
+    "branchNameRequired": "Branch name is required",
+    "branchNameMax": "Branch name must be at most {{max}} characters",
+    "addressMax": "Address must be at most {{max}} characters",
+    "latitudeInvalid": "Latitude must be a valid number",
+    "latitudeRange": "Latitude must be between -90 and 90",
+    "longitudeInvalid": "Longitude must be a valid number",
+    "longitudeRange": "Longitude must be between -180 and 180",
+    "radiusInvalid": "Geofence radius must be a valid number",
+    "radiusWhole": "Geofence radius must be a whole number",
+    "radiusMin": "Geofence radius must be at least {{min}} meters",
+    "departmentNameRequired": "Department name is required",
+    "departmentNameMax": "Department name must be at most {{max}} characters",
+    "departmentRequired": "Department is required",
+    "positionNameRequired": "Position title is required",
+    "positionNameMax": "Position title must be at most {{max}} characters",
+    "shiftNameRequired": "Shift name is required",
+    "shiftNameMax": "Shift name must be at most {{max}} characters",
+    "startTimeFormat": "Start time must use HH:MM 24-hour format",
+    "endTimeFormat": "End time must use HH:MM 24-hour format",
+    "toleranceInvalid": "Late tolerance must be a valid number",
+    "toleranceWhole": "Late tolerance must be a whole number",
+    "toleranceMin": "Late tolerance must be 0 or greater",
+    "holidayDateFormat": "Holiday date must use YYYY-MM-DD format",
+    "holidayNameRequired": "Holiday name is required",
+    "holidayNameMax": "Holiday name must be at most {{max}} characters",
+    "leaveTypeNameRequired": "Leave type name is required",
+    "leaveTypeNameMax": "Leave type name must be at most {{max}} characters",
+    "quotaInvalid": "Default quota must be a valid number",
+    "quotaWhole": "Default quota must be a whole number",
+    "quotaMin": "Default quota must be 0 or greater",
+    "emailRequired": "Email is required",
+    "emailMax": "Email must be at most {{max}} characters",
+    "emailInvalid": "Please enter a valid email address",
+    "roleInvalid": "Select a valid company role",
+    "passwordLength": "Password must be between {{min}} and {{max}} characters when provided"
+  },
+  "branches": {
+    "title": "Office Branches & Geofences",
+    "description": "Configure office coordinates and Haversine GPS radius thresholds for attendance clock-in.",
+    "new": "New Branch",
+    "loadErrorTitle": "Failed to Load Branches",
+    "loadErrorFallback": "Unable to load office branches.",
+    "emptyTitle": "No Office Branches Yet",
+    "emptyDescription": "Register your first office branch with GPS coordinates and a geofence radius so employees can clock in.",
+    "tableLabel": "Office branches",
+    "columns": {
+      "branch": "Branch",
+      "coordinates": "Coordinates",
+      "radius": "Geofence Radius"
+    },
+    "noAddress": "No street address provided",
+    "verifyOnMaps": "Verify on Maps",
+    "radiusValue": "{{radius}} m",
+    "actions": {
+      "edit": "Edit branch",
+      "delete": "Delete branch"
+    },
+    "presets": {
+      "scbd": "Jakarta SCBD Demo",
+      "thamrin": "Jakarta Thamrin Demo"
+    },
+    "form": {
+      "createTitle": "Add Office Branch",
+      "editTitle": "Edit Branch & Geofence",
+      "description": "Define the office location coordinates and GPS geofence radius used for biometric clock-in validation.",
+      "presetsHint": "Quick-fill Jakarta geofence demo coordinates:",
+      "name": "Branch Name",
+      "address": "Street Address",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "radius": "Radius (meters)",
+      "preview": "Preview: {{lat}}, {{lng}}",
+      "openMaps": "Open in Google Maps",
+      "submitCreate": "Create Branch"
+    },
+    "delete": {
+      "title": "Delete Office Branch",
+      "warning": "This executes a direct hard delete. Deletion will be blocked if employees are currently assigned to this branch."
+    }
+  },
+  "org": {
+    "allDepartments": "All Departments",
+    "department": {
+      "title": "Departments",
+      "description": "Click a department to filter positions.",
+      "add": "Add Department",
+      "loadErrorTitle": "Failed to Load Departments",
+      "loadErrorFallback": "Unable to load departments.",
+      "emptyTitle": "No Departments Yet",
+      "emptyDescription": "Create your first department before adding job positions.",
+      "actions": {
+        "edit": "Edit department",
+        "delete": "Delete department"
+      },
+      "form": {
+        "createTitle": "Create Department",
+        "editTitle": "Edit Department",
+        "description": "Organize functional teams across your company structure.",
+        "name": "Department Name",
+        "namePlaceholder": "Engineering"
+      },
+      "delete": {
+        "title": "Delete Department",
+        "confirm": "Delete department \"{{name}}\"?",
+        "warning": "Deleting a department will also remove its positions (CASCADE), or fail with 409 Conflict if active employees still reference it."
+      }
+    },
+    "position": {
+      "title": "Positions",
+      "description": "Job roles scoped to your company's departments.",
+      "new": "New Position",
+      "filterLabel": "Filter positions by department",
+      "loadErrorTitle": "Failed to Load Positions",
+      "loadErrorFallback": "Unable to load positions.",
+      "emptyTitle": "No Positions Created Yet",
+      "emptyFilteredTitle": "No Positions in Selected Department",
+      "emptyDescription": "Create job positions linked to departments for employee assignments.",
+      "emptyNoDepartments": "Create at least one department first, then add positions under it.",
+      "tableLabel": "Company positions",
+      "actions": {
+        "edit": "Edit position",
+        "delete": "Delete position"
+      },
+      "form": {
+        "createTitle": "Create Position",
+        "editTitle": "Edit Position",
+        "description": "Assign job titles under an existing department.",
+        "department": "Department",
+        "selectDepartment": "Select department...",
+        "name": "Position Title",
+        "namePlaceholder": "Senior Backend Engineer"
+      },
+      "delete": {
+        "title": "Delete Position",
+        "confirm": "Delete position \"{{name}}\"?",
+        "warning": "Deletion will be blocked if active employees currently hold this position."
+      }
+    }
+  },
+  "shifts": {
+    "title": "Work Shifts",
+    "description": "Define working hours and late arrival grace windows for attendance evaluation.",
+    "new": "New Shift",
+    "loadErrorTitle": "Failed to Load Shifts",
+    "loadErrorFallback": "Unable to load work shifts.",
+    "emptyTitle": "No Work Shifts Configured",
+    "emptyDescription": "Create shift templates (e.g., Morning Shift 09:00 - 18:00) for employee scheduling.",
+    "tableLabel": "Work shifts",
+    "columns": {
+      "name": "Shift Name",
+      "hours": "Working Hours",
+      "tolerance": "Late Tolerance"
+    },
+    "toleranceValue": "{{minutes}} min",
+    "actions": {
+      "edit": "Edit shift",
+      "delete": "Delete shift"
+    },
+    "form": {
+      "createTitle": "Create Work Shift",
+      "editTitle": "Edit Work Shift",
+      "description": "Set standard shift start/end times (HH:MM) and grace period before late penalties apply.",
+      "name": "Shift Name",
+      "namePlaceholder": "Regular Office (09:00 - 18:00)",
+      "startTime": "Start Time (HH:MM)",
+      "endTime": "End Time (HH:MM)",
+      "tolerance": "Late Tolerance (minutes)",
+      "toleranceHint": "Clock-ins within this window after start time are not flagged as late.",
+      "submitCreate": "Create Shift"
+    },
+    "delete": {
+      "title": "Delete Shift",
+      "confirm": "Are you sure you want to delete shift \"{{name}}\"?",
+      "warning": "Deletion will be blocked if employee schedules or attendance records still reference this shift."
+    }
+  },
+  "holidays": {
+    "title": "Company & National Holidays",
+    "description": "Manage non-working dates referenced by leave calculation and daily attendance cron jobs.",
+    "yearFilterLabel": "Filter holidays by year",
+    "allYears": "All Years",
+    "new": "New Holiday",
+    "loadErrorTitle": "Failed to Load Holidays",
+    "loadErrorFallback": "Unable to load holidays.",
+    "emptyTitle": "No Holidays Registered",
+    "emptyYearTitle": "No Holidays in {{year}}",
+    "emptyDescription": "Add national public holidays or company-wide off days to ensure accurate working-day calculations.",
+    "tableLabel": "Company holidays",
+    "columns": {
+      "category": "Category"
+    },
+    "category": {
+      "national": "National",
+      "company": "Company"
+    },
+    "actions": {
+      "edit": "Edit holiday",
+      "delete": "Delete holiday"
+    },
+    "form": {
+      "createTitle": "Add Holiday",
+      "editTitle": "Edit Holiday",
+      "description": "Holidays are excluded from effective working-day leave deductions and daily Auto-Alpha checks.",
+      "date": "Date",
+      "name": "Holiday Name",
+      "namePlaceholder": "Independence Day",
+      "national": "National Public Holiday",
+      "nationalHint": "Uncheck if this is a company-specific holiday or collective leave day."
+    },
+    "delete": {
+      "title": "Delete Holiday",
+      "confirm": "Remove \"{{name}}\" ({{date}})?"
+    }
+  },
+  "leaveTypes": {
+    "title": "Leave Types & Annual Quotas",
+    "description": "Define available leave categories and default yearly day allocations.",
+    "new": "New Leave Type",
+    "loadErrorTitle": "Failed to Load Leave Types",
+    "loadErrorFallback": "Unable to load leave types.",
+    "emptyTitle": "No Leave Types Yet",
+    "emptyDescription": "Create leave categories such as Annual Leave (12 days) or Sick Leave before allocating balances.",
+    "tableLabel": "Leave types",
+    "columns": {
+      "name": "Leave Type",
+      "quota": "Default Annual Quota"
+    },
+    "quotaValue_one": "{{count}} day / year",
+    "quotaValue_other": "{{count}} days / year",
+    "actions": {
+      "edit": "Edit leave type",
+      "delete": "Delete leave type"
+    },
+    "form": {
+      "createTitle": "Create Leave Type",
+      "editTitle": "Edit Leave Type",
+      "description": "Configure leave categories and default annual allowance per employee.",
+      "name": "Leave Type Name",
+      "namePlaceholder": "Annual Leave",
+      "quota": "Default Annual Quota (days)",
+      "quotaHint": "Set to 0 for unpaid or event-based leave types (e.g., Sick Leave or Bereavement)."
+    },
+    "delete": {
+      "title": "Delete Leave Type",
+      "confirm": "Delete leave type \"{{name}}\"?",
+      "warning": "Deletion will be blocked if employee leave balances or requests still reference this leave type."
+    }
+  },
+  "users": {
+    "title": "Company User Roles & Access",
+    "description": "Assign company accounts and manage RBAC boundaries across Admin, HC, and Employee roles.",
+    "assign": "Assign User",
+    "rbacNote": "RBAC Boundary: <strong>Company Admin</strong> manages organization master data and audit logs without payroll access, while <strong>HC</strong> operates employees, attendance, and payroll.",
+    "loadErrorTitle": "Failed to Load Company Members",
+    "loadErrorFallback": "Unable to load company user roles.",
+    "emptyTitle": "No Assigned Users Found",
+    "emptyDescription": "Assign Company Admin, HC, or Employee accounts to grant workspace access.",
+    "tableLabel": "Company user members",
+    "columns": {
+      "email": "Account Email",
+      "currentRole": "Current Role",
+      "changeRole": "Change Role",
+      "joined": "Joined"
+    },
+    "you": "You",
+    "changeRoleFor": "Change role for {{email}}",
+    "form": {
+      "title": "Assign User Access",
+      "description": "Grant a user account access to this company with a specific role.",
+      "email": "User Email",
+      "role": "Company Role",
+      "roleOption": "{{label}} ({{code}})",
+      "password": "Initial Password (New Users Only)",
+      "passwordPlaceholder": "Min. 8 characters if creating a new account",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "passwordHint": "Leave blank if this email already has a Nakama account; required for brand-new users.",
+      "assigning": "Assigning...",
+      "submit": "Assign Access"
+    },
+    "revoke": {
+      "action": "Revoke access",
+      "actionFor": "Revoke access for {{email}}",
+      "selfBlocked": "You cannot revoke your own company membership",
+      "title": "Revoke Company Access",
+      "confirm": "Remove \"{{email}}\" from this company?",
+      "warning": "The user will immediately lose access to this company workspace. At least one Company Admin must remain.",
+      "confirmLabel": "Revoke Access"
+    }
+  },
+  "toast": {
+    "branch": {
+      "created": "Branch created",
+      "createdDescription": "{{name}} ({{radius}}m geofence) is ready.",
+      "createFailed": "Failed to create branch",
+      "createFallback": "Unable to create branch.",
+      "updated": "Branch updated",
+      "updatedDescription": "Saved geofence settings for {{name}}.",
+      "updateFailed": "Failed to update branch",
+      "updateFallback": "Unable to update branch.",
+      "deleted": "Branch deleted",
+      "deletedDescription": "The branch has been removed from this company.",
+      "deleteFailed": "Cannot delete branch",
+      "deleteFallback": "Unable to delete branch."
+    },
+    "department": {
+      "created": "Department created",
+      "createdDescription": "Added department \"{{name}}\".",
+      "createFailed": "Failed to create department",
+      "createFallback": "Unable to create department.",
+      "updated": "Department updated",
+      "updatedDescription": "Renamed department to \"{{name}}\".",
+      "updateFailed": "Failed to update department",
+      "updateFallback": "Unable to update department.",
+      "deleted": "Department deleted",
+      "deletedDescription": "The department has been permanently removed.",
+      "deleteFailed": "Cannot delete department",
+      "deleteFallback": "Unable to delete department."
+    },
+    "position": {
+      "created": "Position created",
+      "createdDescription": "Added \"{{name}}\" under {{department}}.",
+      "createFailed": "Failed to create position",
+      "createFallback": "Unable to create position.",
+      "updated": "Position updated",
+      "updatedDescription": "Saved \"{{name}}\" ({{department}}).",
+      "updateFailed": "Failed to update position",
+      "updateFallback": "Unable to update position.",
+      "deleted": "Position deleted",
+      "deletedDescription": "The position has been permanently removed.",
+      "deleteFailed": "Cannot delete position",
+      "deleteFallback": "Unable to delete position."
+    },
+    "shift": {
+      "created": "Shift created",
+      "createdDescription": "{{name}} ({{start}} - {{end}}) is ready.",
+      "createFailed": "Failed to create shift",
+      "createFallback": "Unable to create shift.",
+      "updated": "Shift updated",
+      "updatedDescription": "Updated \"{{name}}\" schedule.",
+      "updateFailed": "Failed to update shift",
+      "updateFallback": "Unable to update shift.",
+      "deleted": "Shift deleted",
+      "deletedDescription": "The shift has been permanently removed.",
+      "deleteFailed": "Cannot delete shift",
+      "deleteFallback": "Unable to delete shift."
+    },
+    "holiday": {
+      "created": "Holiday created",
+      "createdDescription": "Added \"{{name}}\" on {{date}}.",
+      "createFailed": "Failed to create holiday",
+      "createFallback": "Unable to create holiday.",
+      "updated": "Holiday updated",
+      "updatedDescription": "Saved \"{{name}}\" ({{date}}).",
+      "updateFailed": "Failed to update holiday",
+      "updateFallback": "Unable to update holiday.",
+      "deleted": "Holiday deleted",
+      "deletedDescription": "The holiday has been permanently removed.",
+      "deleteFailed": "Cannot delete holiday",
+      "deleteFallback": "Unable to delete holiday."
+    },
+    "leaveType": {
+      "created": "Leave type created",
+      "createdDescription": "{{name}} ({{quota}} days/year) is ready.",
+      "createFailed": "Failed to create leave type",
+      "createFallback": "Unable to create leave type.",
+      "updated": "Leave type updated",
+      "updatedDescription": "Saved \"{{name}}\" ({{quota}} days/year).",
+      "updateFailed": "Failed to update leave type",
+      "updateFallback": "Unable to update leave type.",
+      "deleted": "Leave type deleted",
+      "deletedDescription": "The leave type has been permanently removed.",
+      "deleteFailed": "Cannot delete leave type",
+      "deleteFallback": "Unable to delete leave type."
+    },
+    "users": {
+      "assigned": "User access assigned",
+      "assignedDescription": "{{email}} now has {{role}} access in this company.",
+      "assignFailed": "Failed to assign user access",
+      "assignFallback": "Unable to assign user access.",
+      "roleUpdated": "Role updated",
+      "roleUpdatedDescription": "{{email}} is now {{role}}.",
+      "roleUpdateFailed": "Failed to update role",
+      "roleUpdateFallback": "Unable to update user role.",
+      "revoked": "Access revoked",
+      "revokedDescription": "The user has been removed from this company.",
+      "revokeFailed": "Cannot revoke user access",
+      "revokeFallback": "Unable to remove user."
+    }
+  }
+}

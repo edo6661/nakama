@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
@@ -41,7 +42,10 @@ import {
   MasterErrorState,
   MasterRowsSkeleton,
 } from '@/features/master-data/components/MasterStateViews'
-import { applyMasterServerErrors } from '@/features/master-data/components/masterFormUtils'
+import {
+  applyMasterServerErrors,
+  masterZodMessage,
+} from '@/features/master-data/components/masterFormUtils'
 import {
   useCreateDepartmentMutation,
   useCreatePositionMutation,
@@ -53,6 +57,7 @@ import {
   useUpdatePositionMutation,
 } from '@/features/master-data/hooks/useMasterData'
 import type { Department, Position } from '@/features/master-data/types/master.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -60,19 +65,19 @@ const departmentSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Department name is required')
-    .max(100, 'Department name must be at most 100 characters'),
+    .min(1, masterZodMessage('validation.departmentNameRequired'))
+    .max(100, masterZodMessage('validation.departmentNameMax', { max: 100 })),
 })
 
 type DepartmentFormValues = z.infer<typeof departmentSchema>
 
 const positionSchema = z.object({
-  department_id: z.string().trim().min(1, 'Department is required'),
+  department_id: z.string().trim().min(1, masterZodMessage('validation.departmentRequired')),
   name: z
     .string()
     .trim()
-    .min(1, 'Position title is required')
-    .max(100, 'Position title must be at most 100 characters'),
+    .min(1, masterZodMessage('validation.positionNameRequired'))
+    .max(100, masterZodMessage('validation.positionNameMax', { max: 100 })),
 })
 
 type PositionFormValues = z.infer<typeof positionSchema>
@@ -86,6 +91,8 @@ function DepartmentFormDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const isEditing = Boolean(department)
   const createMutation = useCreateDepartmentMutation()
   const updateMutation = useUpdateDepartmentMutation()
@@ -96,12 +103,15 @@ function DepartmentFormDialog({
     reset,
     setError,
     clearErrors,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<DepartmentFormValues>({
     resolver: zodResolver(departmentSchema),
     mode: 'onBlur',
     defaultValues: { name: '' },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (!open) return
@@ -126,7 +136,7 @@ function DepartmentFormDialog({
         setError,
         ['name'],
         'department',
-        isEditing ? 'Unable to update department.' : 'Unable to create department.',
+        isEditing ? t('toast.department.updateFallback') : t('toast.department.createFallback'),
       )
     }
   }
@@ -137,10 +147,10 @@ function DepartmentFormDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Building className="h-5 w-5 text-primary" aria-hidden="true" />
-            {isEditing ? 'Edit Department' : 'Create Department'}
+            {isEditing ? t('org.department.form.editTitle') : t('org.department.form.createTitle')}
           </DialogTitle>
           <DialogDescription>
-            Organize functional teams across your company structure.
+            {t('org.department.form.description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -157,11 +167,12 @@ function DepartmentFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="dept-name">
-              Department Name <span aria-hidden="true" className="text-destructive">*</span>
+              {t('org.department.form.name')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Input
               id="dept-name"
-              placeholder="Engineering"
+              placeholder={t('org.department.form.namePlaceholder')}
               disabled={isPending}
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'dept-name-error' : undefined}
@@ -181,18 +192,18 @@ function DepartmentFormDialog({
               disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving...
+                  {tCommon('actions.saving')}
                 </>
               ) : isEditing ? (
-                'Save Changes'
+                t('shared.saveChanges')
               ) : (
-                'Create Department'
+                t('org.department.form.createTitle')
               )}
             </Button>
           </DialogFooter>
@@ -215,6 +226,8 @@ function PositionFormDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const isEditing = Boolean(position)
   const createMutation = useCreatePositionMutation()
   const updateMutation = useUpdatePositionMutation()
@@ -225,6 +238,7 @@ function PositionFormDialog({
     reset,
     setError,
     clearErrors,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<PositionFormValues>({
     resolver: zodResolver(positionSchema),
@@ -234,6 +248,8 @@ function PositionFormDialog({
       name: '',
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (!open) return
@@ -265,7 +281,7 @@ function PositionFormDialog({
         setError,
         ['department_id', 'name'],
         'position',
-        isEditing ? 'Unable to update position.' : 'Unable to create position.',
+        isEditing ? t('toast.position.updateFallback') : t('toast.position.createFallback'),
       )
     }
   }
@@ -276,10 +292,10 @@ function PositionFormDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Briefcase className="h-5 w-5 text-primary" aria-hidden="true" />
-            {isEditing ? 'Edit Position' : 'Create Position'}
+            {isEditing ? t('org.position.form.editTitle') : t('org.position.form.createTitle')}
           </DialogTitle>
           <DialogDescription>
-            Assign job titles under an existing department.
+            {t('org.position.form.description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -296,7 +312,8 @@ function PositionFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="pos-department">
-              Department <span aria-hidden="true" className="text-destructive">*</span>
+              {t('org.position.form.department')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Select
               id="pos-department"
@@ -305,7 +322,7 @@ function PositionFormDialog({
               aria-describedby={errors.department_id ? 'pos-department-error' : undefined}
               {...register('department_id')}
             >
-              <option value="">Select department...</option>
+              <option value="">{t('org.position.form.selectDepartment')}</option>
               {departments.map((dept) => (
                 <option key={dept.id} value={dept.id}>
                   {dept.name}
@@ -321,11 +338,12 @@ function PositionFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="pos-name">
-              Position Title <span aria-hidden="true" className="text-destructive">*</span>
+              {t('org.position.form.name')}{' '}
+              <span aria-hidden="true" className="text-destructive">*</span>
             </Label>
             <Input
               id="pos-name"
-              placeholder="Senior Backend Engineer"
+              placeholder={t('org.position.form.namePlaceholder')}
               disabled={isPending}
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'pos-name-error' : undefined}
@@ -345,18 +363,18 @@ function PositionFormDialog({
               disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={isPending || departments.length === 0}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving...
+                  {tCommon('actions.saving')}
                 </>
               ) : isEditing ? (
-                'Save Changes'
+                t('shared.saveChanges')
               ) : (
-                'Create Position'
+                t('org.position.form.createTitle')
               )}
             </Button>
           </DialogFooter>
@@ -367,6 +385,8 @@ function PositionFormDialog({
 }
 
 export function OrgStructureTab() {
+  const { t } = useTranslation('masterData')
+  const { t: tCommon } = useTranslation('common')
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<string>('')
 
   const departmentsQuery = useDepartmentsQuery()
@@ -415,8 +435,8 @@ export function OrgStructureTab() {
       <Card className="lg:col-span-5">
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-lg">Departments</CardTitle>
-            <CardDescription>Click a department to filter positions.</CardDescription>
+            <CardTitle className="text-lg">{t('org.department.title')}</CardTitle>
+            <CardDescription>{t('org.department.description')}</CardDescription>
           </div>
           <Button
             size="sm"
@@ -426,7 +446,7 @@ export function OrgStructureTab() {
             }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add
+            {tCommon('actions.add')}
           </Button>
         </CardHeader>
 
@@ -435,10 +455,10 @@ export function OrgStructureTab() {
             <MasterRowsSkeleton rows={4} columns={2} />
           ) : departmentsQuery.isError ? (
             <MasterErrorState
-              title="Failed to Load Departments"
+              title={t('org.department.loadErrorTitle')}
               message={getApiErrorMessage(
                 departmentsQuery.error,
-                'Unable to load departments.',
+                t('org.department.loadErrorFallback'),
               )}
               onRetry={() => {
                 void departmentsQuery.refetch()
@@ -447,9 +467,9 @@ export function OrgStructureTab() {
           ) : departments.length === 0 ? (
             <MasterEmptyState
               icon={<Building className="h-6 w-6" aria-hidden="true" />}
-              title="No Departments Yet"
-              description="Create your first department before adding job positions."
-              actionLabel="Add Department"
+              title={t('org.department.emptyTitle')}
+              description={t('org.department.emptyDescription')}
+              actionLabel={t('org.department.add')}
               onAction={() => {
                 setEditingDepartment(null)
                 setDeptFormOpen(true)
@@ -467,7 +487,7 @@ export function OrgStructureTab() {
                     : 'border-border bg-card text-foreground hover:bg-muted/50',
                 )}
               >
-                <span>All Departments</span>
+                <span>{t('org.allDepartments')}</span>
                 <Badge variant="outline">{departments.length}</Badge>
               </button>
 
@@ -503,8 +523,8 @@ export function OrgStructureTab() {
 
                       <div className="flex shrink-0 items-center gap-1">
                         <IconButton
-                          label="Edit department"
-                          aria-label={`Edit ${dept.name}`}
+                          label={t('org.department.actions.edit')}
+                          aria-label={t('shared.editNamed', { name: dept.name })}
                           icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                           onClick={() => {
                             setEditingDepartment(dept)
@@ -512,8 +532,8 @@ export function OrgStructureTab() {
                           }}
                         />
                         <IconButton
-                          label="Delete department"
-                          aria-label={`Delete ${dept.name}`}
+                          label={t('org.department.actions.delete')}
+                          aria-label={t('shared.deleteNamed', { name: dept.name })}
                           destructive
                           icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                           onClick={() => setDeletingDepartment(dept)}
@@ -532,19 +552,19 @@ export function OrgStructureTab() {
       <Card className="lg:col-span-7">
         <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-lg">Positions</CardTitle>
+            <CardTitle className="text-lg">{t('org.position.title')}</CardTitle>
             <CardDescription>
-              Job roles scoped to your company&apos;s departments.
+              {t('org.position.description')}
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-44">
               <Select
-                aria-label="Filter positions by department"
+                aria-label={t('org.position.filterLabel')}
                 value={selectedDeptFilter}
                 onChange={(e) => setSelectedDeptFilter(e.target.value)}
               >
-                <option value="">All Departments</option>
+                <option value="">{t('org.allDepartments')}</option>
                 {departments.map((dept) => (
                   <option key={dept.id} value={dept.id}>
                     {dept.name}
@@ -561,7 +581,7 @@ export function OrgStructureTab() {
               }}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              New Position
+              {t('org.position.new')}
             </Button>
           </div>
         </CardHeader>
@@ -571,8 +591,8 @@ export function OrgStructureTab() {
             <MasterRowsSkeleton rows={4} columns={3} />
           ) : positionsQuery.isError ? (
             <MasterErrorState
-              title="Failed to Load Positions"
-              message={getApiErrorMessage(positionsQuery.error, 'Unable to load positions.')}
+              title={t('org.position.loadErrorTitle')}
+              message={getApiErrorMessage(positionsQuery.error, t('org.position.loadErrorFallback'))}
               onRetry={() => {
                 void positionsQuery.refetch()
               }}
@@ -582,15 +602,15 @@ export function OrgStructureTab() {
               icon={<Briefcase className="h-6 w-6" aria-hidden="true" />}
               title={
                 selectedDeptFilter
-                  ? 'No Positions in Selected Department'
-                  : 'No Positions Created Yet'
+                  ? t('org.position.emptyFilteredTitle')
+                  : t('org.position.emptyTitle')
               }
               description={
                 departments.length === 0
-                  ? 'Create at least one department first, then add positions under it.'
-                  : 'Create job positions linked to departments for employee assignments.'
+                  ? t('org.position.emptyNoDepartments')
+                  : t('org.position.emptyDescription')
               }
-              actionLabel={departments.length > 0 ? 'New Position' : undefined}
+              actionLabel={departments.length > 0 ? t('org.position.new') : undefined}
               onAction={
                 departments.length > 0
                   ? () => {
@@ -601,12 +621,12 @@ export function OrgStructureTab() {
               }
             />
           ) : (
-            <Table aria-label="Company positions">
+            <Table aria-label={t('org.position.tableLabel')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Position Title</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t('org.position.form.name')}</TableHead>
+                  <TableHead>{t('org.position.form.department')}</TableHead>
+                  <TableHead className="text-right">{tCommon('labels.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -619,8 +639,8 @@ export function OrgStructureTab() {
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         <IconButton
-                          label="Edit position"
-                          aria-label={`Edit ${pos.name}`}
+                          label={t('org.position.actions.edit')}
+                          aria-label={t('shared.editNamed', { name: pos.name })}
                           icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                           onClick={() => {
                             setEditingPosition(pos)
@@ -628,8 +648,8 @@ export function OrgStructureTab() {
                           }}
                         />
                         <IconButton
-                          label="Delete position"
-                          aria-label={`Delete ${pos.name}`}
+                          label={t('org.position.actions.delete')}
+                          aria-label={t('shared.deleteNamed', { name: pos.name })}
                           destructive
                           icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                           onClick={() => setDeletingPosition(pos)}
@@ -669,9 +689,9 @@ export function OrgStructureTab() {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setDeletingDepartment(null)
         }}
-        title="Delete Department"
-        description={`Delete department "${deletingDepartment?.name ?? ''}"?`}
-        warningText="Deleting a department will also remove its positions (CASCADE), or fail with 409 Conflict if active employees still reference it."
+        title={t('org.department.delete.title')}
+        description={t('org.department.delete.confirm', { name: deletingDepartment?.name ?? '' })}
+        warningText={t('org.department.delete.warning')}
         isPending={deleteDepartmentMutation.isPending}
         onConfirm={handleConfirmDeleteDept}
       />
@@ -681,9 +701,9 @@ export function OrgStructureTab() {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setDeletingPosition(null)
         }}
-        title="Delete Position"
-        description={`Delete position "${deletingPosition?.name ?? ''}"?`}
-        warningText="Deletion will be blocked if active employees currently hold this position."
+        title={t('org.position.delete.title')}
+        description={t('org.position.delete.confirm', { name: deletingPosition?.name ?? '' })}
+        warningText={t('org.position.delete.warning')}
         isPending={deletePositionMutation.isPending}
         onConfirm={handleConfirmDeletePos}
       />

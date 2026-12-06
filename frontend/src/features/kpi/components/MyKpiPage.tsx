@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Inbox,
+  Info,
   Loader2,
   PencilLine,
   RefreshCw,
@@ -46,6 +47,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { useMyProfileQuery } from '@/features/employees/hooks/useEmployees'
 import {
   formatWeightedScore,
   getCurrentWibPeriod,
@@ -210,6 +212,11 @@ export function MyKpiPage() {
   }, [initialPeriod.year, year])
 
   const kpiQuery = useMyKpisQuery(quarter, year)
+  const profileQuery = useMyProfileQuery()
+  const profile = profileQuery.data
+  const reviewerName =
+    profile?.reports_to_id && profile.reports_to_name ? profile.reports_to_name : null
+  const isHC = user?.active_role === 'HC'
   const summary = kpiQuery.data
   const items = useMemo(() => summary?.items ?? [], [summary?.items])
   const totalWeight = summary?.total_weight ?? 0
@@ -242,6 +249,24 @@ export function MyKpiPage() {
             Track your quarterly objectives, submit actual realizations, and review manager scores
             and feedback.
           </p>
+          {profile ? (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Info className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span>
+                {reviewerName ? (
+                  <>
+                    Your KPI targets are set and reviewed by{' '}
+                    <span className="font-medium text-foreground">{reviewerName}</span> or{' '}
+                    {isHC ? 'another HC reviewer' : 'HC'}.
+                  </>
+                ) : isHC ? (
+                  'No direct manager assigned — another HC reviewer manages your KPIs (you cannot review your own).'
+                ) : (
+                  'No direct manager assigned — HC manages your KPIs.'
+                )}
+              </span>
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -423,7 +448,11 @@ export function MyKpiPage() {
                     No KPI targets found
                   </h2>
                   <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                    Your Direct Manager or HC has not assigned any KPIs for Q{quarter} {year}.
+                    {reviewerName
+                      ? `${reviewerName} or ${isHC ? 'another HC reviewer' : 'HC'} has not assigned any KPIs for Q${quarter} ${year}.`
+                      : profile
+                        ? `${isHC ? 'Another HC reviewer' : 'HC'} has not assigned any KPIs for Q${quarter} ${year}.`
+                        : `Your Direct Manager or HC has not assigned any KPIs for Q${quarter} ${year}.`}
                   </p>
                 </div>
               ) : (

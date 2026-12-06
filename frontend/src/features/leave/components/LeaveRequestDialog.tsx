@@ -29,6 +29,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { useMyProfileQuery } from '@/features/employees/hooks/useEmployees'
 import {
   ALLOWED_LEAVE_ATTACHMENT_TYPES,
   formatFileSize,
@@ -143,6 +144,7 @@ function LeaveRequestFormBody({
   pendingDaysByType: Record<string, number>
 }) {
   const { user } = useAuth()
+  const profileQuery = useMyProfileQuery()
   const submitMutation = useSubmitLeaveMutation()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
@@ -260,6 +262,11 @@ function LeaveRequestFormBody({
   const isDateRangeValid = Boolean(
     watchedStartDate && watchedEndDate && watchedEndDate >= watchedStartDate,
   )
+  const reviewerName =
+    profileQuery.data?.reports_to_id && profileQuery.data.reports_to_name
+      ? profileQuery.data.reports_to_name
+      : null
+  const isHC = user?.active_role === 'HC'
 
   return (
     <form
@@ -475,6 +482,17 @@ function LeaveRequestFormBody({
               </p>
             )}
           </div>
+
+          {reviewerName ? (
+            <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span>
+                Will be reviewed by{' '}
+                <span className="font-medium text-foreground">{reviewerName}</span>.{' '}
+                {isHC ? 'Another HC reviewer can also review.' : 'HC can also review.'}
+              </span>
+            </div>
+          ) : null}
 
           {submitError ? <InlineAlert>{submitError}</InlineAlert> : null}
 

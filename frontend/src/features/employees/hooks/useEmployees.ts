@@ -33,6 +33,7 @@ export const EMPLOYEE_QUERY_KEYS = {
   list: (params: EmployeeListParams) => ['employees', 'list', params] as const,
   lists: () => ['employees', 'list'] as const,
   directReports: () => ['employees', 'direct-reports'] as const,
+  details: () => ['employees', 'detail'] as const,
   detail: (id: string) => ['employees', 'detail', id] as const,
   salary: (id: string) => ['employees', 'salary', id] as const,
   me: () => ['employees', 'me'] as const,
@@ -110,6 +111,8 @@ export function useCreateEmployeeMutation() {
     mutationFn: (payload: CreateEmployeePayload) => createEmployee(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
+      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.details() })
+      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.directReports() })
       toast.success('Employee onboarded', {
         description: `${created.full_name} (${created.nik}) has been added to the directory.`,
       })
@@ -128,7 +131,8 @@ export function useUpdateEmployeeMutation(employeeId: string) {
     mutationFn: (payload: UpdateEmployeePayload) => updateEmployee(employeeId, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
-      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.detail(employeeId) })
+      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.details() })
+      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.directReports() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.me() })
       toast.success('Employee updated', {
         description: `Saved profile changes for ${updated.full_name}.`,
@@ -148,6 +152,8 @@ export function useDeleteEmployeeMutation() {
     mutationFn: (employeeId: string) => deleteEmployee(employeeId),
     onSuccess: (_, employeeId) => {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
+      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.details() })
+      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.directReports() })
       queryClient.removeQueries({ queryKey: EMPLOYEE_QUERY_KEYS.detail(employeeId) })
       queryClient.removeQueries({ queryKey: EMPLOYEE_QUERY_KEYS.salary(employeeId) })
       toast.success('Employee deleted', {

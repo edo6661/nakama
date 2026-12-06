@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, PencilLine } from 'lucide-react'
+import { Info, Loader2, PencilLine } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -26,6 +26,8 @@ import {
   useCreateCorrectionMutation,
 } from '@/features/attendance/hooks/useAttendance'
 import type { AttendanceRecord } from '@/features/attendance/types/attendance.types'
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import { useMyProfileQuery } from '@/features/employees/hooks/useEmployees'
 import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
 
 const correctionSchema = z
@@ -96,6 +98,8 @@ export function CorrectionRequestDialog({
   open,
   onOpenChange,
 }: CorrectionRequestDialogProps) {
+  const { user } = useAuth()
+  const profileQuery = useMyProfileQuery(open)
   const createMutation = useCreateCorrectionMutation()
 
   const {
@@ -180,6 +184,10 @@ export function CorrectionRequestDialog({
   })
 
   const busy = isSubmitting || createMutation.isPending
+  const profile = profileQuery.data
+  const reviewerName =
+    profile?.reports_to_id && profile.reports_to_name ? profile.reports_to_name : null
+  const isHC = user?.active_role === 'HC'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -194,8 +202,7 @@ export function CorrectionRequestDialog({
             <span className="font-medium text-foreground">
               {record?.attendance_date ?? 'this record'}
             </span>
-            . Uncheck a side to leave it unchanged. Your direct manager or HC will review the
-            request.
+            . Uncheck a side to leave it unchanged.
           </DialogDescription>
         </DialogHeader>
 
@@ -208,6 +215,25 @@ export function CorrectionRequestDialog({
             →{' '}
             <span className="font-medium text-foreground">
               {formatWibDateTime(record.clock_out)}
+            </span>
+          </div>
+        ) : null}
+
+        {profile ? (
+          <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <span>
+              {reviewerName ? (
+                <>
+                  Will be reviewed by{' '}
+                  <span className="font-medium text-foreground">{reviewerName}</span>.{' '}
+                  {isHC ? 'Another HC reviewer can also review.' : 'HC can also review.'}
+                </>
+              ) : isHC ? (
+                'No direct manager assigned — another HC reviewer can review this request (you cannot review your own).'
+              ) : (
+                'No direct manager assigned — HC will review this request.'
+              )}
             </span>
           </div>
         ) : null}

@@ -188,6 +188,7 @@ type EmployeeListFilter struct {
 	Search       string
 	DepartmentID *uuid.UUID
 	BranchID     *uuid.UUID
+	ReportsToID  *uuid.UUID
 	Status       string
 	Limit        int
 	Offset       int

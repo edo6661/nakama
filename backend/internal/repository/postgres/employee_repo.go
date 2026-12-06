@@ -61,6 +61,10 @@ func (r *EmployeeRepository) ListEmployees(ctx context.Context, companyID uuid.U
 		args = append(args, *filter.BranchID)
 		conditions = append(conditions, fmt.Sprintf("e.branch_id = $%d", len(args)))
 	}
+	if filter.ReportsToID != nil && *filter.ReportsToID != uuid.Nil {
+		args = append(args, *filter.ReportsToID)
+		conditions = append(conditions, fmt.Sprintf("e.reports_to_id = $%d", len(args)))
+	}
 	if status := strings.ToUpper(strings.TrimSpace(filter.Status)); status != "" {
 		args = append(args, status)
 		conditions = append(conditions, fmt.Sprintf("e.status = $%d", len(args)))

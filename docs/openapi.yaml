@@ -1113,6 +1113,12 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: reports_to_id
+          in: query
+          description: Filter employees reporting directly to this manager employee ID.
+          schema:
+            type: string
+            format: uuid
         - name: status
           in: query
           schema:

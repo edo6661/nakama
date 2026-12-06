@@ -128,6 +128,7 @@ export interface EmployeeListParams {
   search?: string
   department_id?: string
   branch_id?: string
+  reports_to_id?: string
   status?: EmployeeStatus | ''
   limit?: number
   offset?: number

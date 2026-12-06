@@ -114,6 +114,15 @@ func (h *EmployeeHandler) ListEmployees(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
+	if rawReportsToID := strings.TrimSpace(q.Get("reports_to_id")); rawReportsToID != "" {
+		parsed, err := uuid.Parse(rawReportsToID)
+		if err != nil || parsed == uuid.Nil {
+			fields["reports_to_id"] = "must be a valid UUID"
+		} else {
+			filter.ReportsToID = &parsed
+		}
+	}
+
 	if rawLimit := strings.TrimSpace(q.Get("limit")); rawLimit != "" {
 		parsed, err := strconv.Atoi(rawLimit)
 		if err != nil || parsed <= 0 {

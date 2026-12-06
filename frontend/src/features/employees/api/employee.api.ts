@@ -34,6 +34,9 @@ export async function listEmployees(params: EmployeeListParams = {}): Promise<Em
   if (params.branch_id?.trim()) {
     queryParams.branch_id = params.branch_id.trim()
   }
+  if (params.reports_to_id?.trim()) {
+    queryParams.reports_to_id = params.reports_to_id.trim()
+  }
   if (params.status?.trim()) {
     queryParams.status = params.status.trim()
   }

@@ -33,6 +33,8 @@ import { MoneyInput } from '@/components/ui/money-input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { DirectReportsCard } from '@/features/employees/components/DirectReportsCard'
+import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
 import { EmployeeFormDialog } from '@/features/employees/components/EmployeeFormDialog'
 import {
   applyEmployeeServerErrors,
@@ -42,10 +44,12 @@ import {
   getEmploymentTypeLabel,
 } from '@/features/employees/components/employeeUtils'
 import { FaceEnrollmentWidget } from '@/features/employees/components/FaceEnrollmentWidget'
+import { ReportsToLabel } from '@/features/employees/components/ReportsToLabel'
 import {
   useDeleteEmployeeFaceMutation,
   useEmployeeDetailQuery,
   useEmployeeSalaryQuery,
+  useEmployeesQuery,
   useEnrollEmployeeFaceMutation,
   useUpsertBankTaxMutation,
   useUpsertSalaryMutation,
@@ -606,7 +610,13 @@ export function EmployeeDetailPage() {
   const [editDialogOpen, setEditDialogOpen] = useState(false)
 
   const isHC = user?.active_role === 'HC'
+  const canViewEmployeeDetail = user?.active_role === 'HC' || user?.active_role === 'ADMIN'
   const detailQuery = useEmployeeDetailQuery(id)
+  const employee = detailQuery.data
+  const directReportsQuery = useEmployeesQuery(
+    { reports_to_id: employee?.id, limit: 100, offset: 0 },
+    Boolean(employee?.id && employee.is_manager),
+  )
   const enrollFaceMutation = useEnrollEmployeeFaceMutation(id ?? '')
   const deleteFaceMutation = useDeleteEmployeeFaceMutation(id ?? '')
 
@@ -640,7 +650,7 @@ export function EmployeeDetailPage() {
     )
   }
 
-  if (detailQuery.isError || !detailQuery.data) {
+  if (detailQuery.isError || !employee) {
     return (
       <div className="flex flex-col gap-4">
         <Link to="/employees" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-fit')}>
@@ -658,8 +668,6 @@ export function EmployeeDetailPage() {
     )
   }
 
-  const employee = detailQuery.data
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -672,23 +680,38 @@ export function EmployeeDetailPage() {
             Back to Employee Directory
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              {employee.full_name}
-            </h1>
-            <Badge variant={getEmployeeStatusBadgeVariant(employee.status)}>
-              {employee.status}
-            </Badge>
-            <Badge variant={employee.has_face_enrolled ? 'success' : 'secondary'}>
-              <ScanFace className="h-3 w-3" aria-hidden="true" />
-              {employee.has_face_enrolled ? 'Face Enrolled' : 'Face Pending'}
-            </Badge>
+          <div className="flex flex-wrap items-center gap-3">
+            <EmployeeAvatar
+              name={employee.full_name}
+              photoUrl={employee.face_photo_url}
+              size="lg"
+            />
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                  {employee.full_name}
+                </h1>
+                <Badge variant={getEmployeeStatusBadgeVariant(employee.status)}>
+                  {employee.status}
+                </Badge>
+                <Badge variant={employee.has_face_enrolled ? 'success' : 'secondary'}>
+                  <ScanFace className="h-3 w-3" aria-hidden="true" />
+                  {employee.has_face_enrolled ? 'Face Enrolled' : 'Face Pending'}
+                </Badge>
+              </div>
+
+              <p className="text-sm text-muted-foreground">
+                <span className="font-mono">{employee.nik}</span> &middot; {employee.position_name} (
+                {employee.department_name}) &middot; {employee.branch.name}
+              </p>
+            </div>
           </div>
 
-          <p className="text-sm text-muted-foreground">
-            <span className="font-mono">{employee.nik}</span> &middot; {employee.position_name} (
-            {employee.department_name}) &middot; {employee.branch.name}
-          </p>
+          <ReportsToLabel
+            reportsToId={employee.reports_to_id}
+            reportsToName={employee.reports_to_name}
+            canLinkToDetail={canViewEmployeeDetail}
+          />
         </div>
 
         {isHC ? (
@@ -739,11 +762,30 @@ export function EmployeeDetailPage() {
         aria-labelledby={`emp-tab-${activeTab}`}
       >
         {activeTab === 'profile' ? (
-          <ProfileTabPanel
-            employee={employee}
-            canEdit={isHC}
-            onEditClick={() => setEditDialogOpen(true)}
-          />
+          <div className="flex flex-col gap-6">
+            <ProfileTabPanel
+              employee={employee}
+              canEdit={isHC}
+              onEditClick={() => setEditDialogOpen(true)}
+            />
+            {employee.is_manager ? (
+              <DirectReportsCard
+                items={directReportsQuery.data?.items ?? []}
+                total={directReportsQuery.data?.total}
+                canLinkToDetail={canViewEmployeeDetail}
+                isLoading={directReportsQuery.isLoading}
+                isError={directReportsQuery.isError}
+                errorMessage={
+                  directReportsQuery.error
+                    ? getApiErrorMessage(directReportsQuery.error, 'Failed to load direct reports.')
+                    : undefined
+                }
+                onRetry={() => {
+                  void directReportsQuery.refetch()
+                }}
+              />
+            ) : null}
+          </div>
         ) : null}
 
         {activeTab === 'bank-tax' ? (

@@ -2,8 +2,6 @@ export type AttendanceStatus = 'PRESENT' | 'LATE' | 'ALPHA' | 'LEAVE' | 'SICK'
 
 export type CorrectionStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
-export type CronJobStatus = 'SUCCESS' | 'FAILED'
-
 export interface AttendanceRecord {
   id: string
   company_id: string
@@ -124,50 +122,4 @@ export interface ReviewCorrectionPayload {
   status: 'APPROVED' | 'REJECTED'
   // required (5-500 chars) by the backend when rejecting
   review_note?: string
-}
-
-export interface EmployeeSchedule {
-  id: string
-  company_id: string
-  employee_id: string
-  employee_nik?: string
-  employee_name?: string
-  shift_id: string
-  shift_name?: string
-  start_time?: string
-  end_time?: string
-  schedule_date: string
-  is_day_off: boolean
-  created_at: string
-}
-
-export interface ScheduleListParams {
-  employee_id?: string
-  start_date?: string
-  end_date?: string
-}
-
-export interface UpsertScheduleItemPayload {
-  employee_id: string
-  shift_id: string
-  schedule_date: string
-  is_day_off: boolean
-}
-
-export interface UpsertSchedulesPayload {
-  items: UpsertScheduleItemPayload[]
-}
-
-export interface CronLog {
-  id: string
-  company_id: string
-  job_name: string
-  status: CronJobStatus | string
-  records_processed: number
-  error_message: string | null
-  executed_at: string
-}
-
-export interface RunAlphaPayload {
-  date?: string
 }

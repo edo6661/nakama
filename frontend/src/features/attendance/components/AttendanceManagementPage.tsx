@@ -1,20 +1,14 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import {
   AlertCircle,
-  CalendarOff,
   Check,
   ClipboardList,
   Filter,
   Loader2,
-  Play,
   Search,
-  TimerReset,
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
-import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -47,25 +41,18 @@ import {
   getAttendanceStatusBadgeVariant,
   getCorrectionStatusBadgeVariant,
   startAndEndOfCurrentWibMonth,
-  toWibDateInputValue,
 } from '@/features/attendance/components/attendanceUtils'
 import {
   getAttendanceErrorMessage,
   useAttendanceCorrectionsQuery,
   useAttendancesQuery,
-  useCronLogsQuery,
-  useEmployeeSchedulesQuery,
   useReviewCorrectionMutation,
-  useRunAutoAlphaMutation,
-  useUpsertSchedulesMutation,
 } from '@/features/attendance/hooks/useAttendance'
 import type {
   AttendanceCorrection,
   AttendanceRecord,
 } from '@/features/attendance/types/attendance.types'
 import { useAuth } from '@/features/auth/hooks/useAuth'
-import { useEmployeesQuery } from '@/features/employees/hooks/useEmployees'
-import { useShiftsQuery } from '@/features/master-data/hooks/useMasterData'
 import { getApiFieldError } from '@/lib/api'
 import {
   parseEnumParam,
@@ -75,7 +62,7 @@ import {
 } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
-const MANAGE_TABS = ['recap', 'corrections', 'schedules'] as const
+const MANAGE_TABS = ['recap', 'corrections'] as const
 
 type ManageTab = (typeof MANAGE_TABS)[number]
 
@@ -88,18 +75,6 @@ const parseRecapStatus = parseEnumParam<(typeof RECAP_STATUSES)[number] | ''>(RE
 // empty keeps the "cleared date input = unbounded" behaviour distinct from the month default
 const parseRecapDate: SearchParamParser<string> = (raw) =>
   raw === '' ? '' : parseIsoDateParam(raw)
-
-const scheduleSchema = z.object({
-  employee_id: z.string().trim().min(1, 'Select an employee'),
-  shift_id: z.string().trim().min(1, 'Select a shift'),
-  schedule_date: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Schedule date must use YYYY-MM-DD'),
-  is_day_off: z.boolean(),
-})
-
-type ScheduleFormValues = z.infer<typeof scheduleSchema>
 
 export function AttendanceManagementPage() {
   const { user } = useAuth()
@@ -114,16 +89,12 @@ export function AttendanceManagementPage() {
   })
   const pendingCount = pendingCorrectionsQuery.data?.total ?? 0
 
-  const tabs: ReadonlyArray<{ id: ManageTab; label: string; hcOnly?: boolean }> = [
+  const tabs: ReadonlyArray<{ id: ManageTab; label: string }> = [
     { id: 'recap', label: 'Daily / Monthly Recap' },
     { id: 'corrections', label: 'Correction Approvals' },
-    { id: 'schedules', label: 'Schedules & Cron Demo', hcOnly: true },
   ]
 
-  const visibleTabs = tabs.filter((tab) => !tab.hcOnly || isHC)
-  const resolvedTab = visibleTabs.some((tab) => tab.id === activeTab)
-    ? activeTab
-    : 'recap'
+  const resolvedTab: ManageTab = tabs.some((tab) => tab.id === activeTab) ? activeTab : 'recap'
 
   return (
     <div className="flex flex-col gap-6">
@@ -140,8 +111,7 @@ export function AttendanceManagementPage() {
             Attendance Management
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Monitor team attendance, review correction requests
-            {isHC ? ', manage day-off schedules, and simulate the 23:59 WIB auto-alpha cron.' : '.'}
+            Monitor team attendance and review correction requests.
           </p>
         </div>
         <Link to="/attendance" className={cn(buttonVariants({ variant: 'outline' }), 'w-fit')}>
@@ -154,7 +124,7 @@ export function AttendanceManagementPage() {
         aria-label="Attendance management sections"
         className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-muted/50 p-1.5"
       >
-        {visibleTabs.map((tab) => {
+        {tabs.map((tab) => {
           const isActive = resolvedTab === tab.id
           const showPendingCount = tab.id === 'corrections' && pendingCount > 0
           return (
@@ -186,7 +156,6 @@ export function AttendanceManagementPage() {
 
       {resolvedTab === 'recap' ? <RecapTab /> : null}
       {resolvedTab === 'corrections' ? <CorrectionsTab /> : null}
-      {resolvedTab === 'schedules' && isHC ? <SchedulesCronTab /> : null}
     </div>
   )
 }
@@ -637,323 +606,6 @@ function CorrectionsTab() {
         ) : null}
       </ReasonDialog>
     </Card>
-  )
-}
-
-function SchedulesCronTab() {
-  const today = toWibDateInputValue()
-  const [rangeStart, setRangeStart] = useState(today)
-  const [rangeEnd, setRangeEnd] = useState(today)
-  const [cronDate, setCronDate] = useState(today)
-
-  const schedulesQuery = useEmployeeSchedulesQuery({
-    start_date: rangeStart || undefined,
-    end_date: rangeEnd || undefined,
-  })
-  const employeesQuery = useEmployeesQuery({ limit: 100, offset: 0 })
-  const shiftsQuery = useShiftsQuery()
-  const cronLogsQuery = useCronLogsQuery(50, true)
-  const upsertMutation = useUpsertSchedulesMutation()
-  const runCronMutation = useRunAutoAlphaMutation()
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    watch,
-    setValue,
-    formState: { errors, isSubmitting },
-  } = useForm<ScheduleFormValues>({
-    resolver: zodResolver(scheduleSchema),
-    defaultValues: {
-      employee_id: '',
-      shift_id: '',
-      schedule_date: today,
-      is_day_off: true,
-    },
-  })
-
-  const isDayOff = watch('is_day_off')
-
-  const onSubmitSchedule = handleSubmit(async (values) => {
-    await upsertMutation.mutateAsync({
-      items: [
-        {
-          employee_id: values.employee_id,
-          shift_id: values.shift_id,
-          schedule_date: values.schedule_date,
-          is_day_off: values.is_day_off,
-        },
-      ],
-    })
-    reset({
-      employee_id: values.employee_id,
-      shift_id: values.shift_id,
-      schedule_date: values.schedule_date,
-      is_day_off: values.is_day_off,
-    })
-  })
-
-  return (
-    <div className="grid gap-6 xl:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <CalendarOff className="h-5 w-5 text-primary" aria-hidden="true" />
-            Employee Schedules & Day-Off
-          </CardTitle>
-          <CardDescription>
-            Upsert special schedules (<code className="font-mono text-xs">employee_schedules</code>) including day-off overrides.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <form className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmitSchedule} noValidate>
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="schedule_employee">Employee</Label>
-              <Select id="schedule_employee" disabled={upsertMutation.isPending} {...register('employee_id')}>
-                <option value="">Select employee</option>
-                {(employeesQuery.data?.items ?? []).map((emp) => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.full_name} ({emp.nik})
-                  </option>
-                ))}
-              </Select>
-              {errors.employee_id ? (
-                <p className="text-xs text-destructive">{errors.employee_id.message}</p>
-              ) : null}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="schedule_shift">Shift</Label>
-              <Select id="schedule_shift" disabled={upsertMutation.isPending} {...register('shift_id')}>
-                <option value="">Select shift</option>
-                {(shiftsQuery.data ?? []).map((shift) => (
-                  <option key={shift.id} value={shift.id}>
-                    {shift.name} ({shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)})
-                  </option>
-                ))}
-              </Select>
-              {errors.shift_id ? (
-                <p className="text-xs text-destructive">{errors.shift_id.message}</p>
-              ) : null}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="schedule_date">Schedule Date</Label>
-              <Input
-                id="schedule_date"
-                type="date"
-                disabled={upsertMutation.isPending}
-                {...register('schedule_date')}
-              />
-              {errors.schedule_date ? (
-                <p className="text-xs text-destructive">{errors.schedule_date.message}</p>
-              ) : null}
-            </div>
-
-            <div className="flex items-center gap-2 sm:col-span-2">
-              <input
-                id="schedule_day_off"
-                type="checkbox"
-                className="h-4 w-4 rounded border border-input text-primary"
-                checked={isDayOff}
-                onChange={(e) => setValue('is_day_off', e.target.checked, { shouldValidate: true })}
-                disabled={upsertMutation.isPending}
-              />
-              <Label htmlFor="schedule_day_off" className="font-normal">
-                Mark as day off (<code className="font-mono text-xs">is_day_off</code>)
-              </Label>
-            </div>
-
-            <div className="sm:col-span-2">
-              <Button type="submit" disabled={isSubmitting || upsertMutation.isPending}>
-                {upsertMutation.isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Saving...
-                  </>
-                ) : (
-                  'Save Schedule'
-                )}
-              </Button>
-            </div>
-          </form>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="sched_range_start">List From</Label>
-              <Input
-                id="sched_range_start"
-                type="date"
-                value={rangeStart}
-                onChange={(e) => setRangeStart(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="sched_range_end">List To</Label>
-              <Input
-                id="sched_range_end"
-                type="date"
-                value={rangeEnd}
-                onChange={(e) => setRangeEnd(e.target.value)}
-              />
-            </div>
-          </div>
-
-          {schedulesQuery.isLoading ? (
-            <RowsSkeleton />
-          ) : schedulesQuery.isError ? (
-            <ErrorBanner
-              message={getAttendanceErrorMessage(
-                schedulesQuery.error,
-                'Unable to load employee schedules.',
-              )}
-              onRetry={() => {
-                void schedulesQuery.refetch()
-              }}
-            />
-          ) : (schedulesQuery.data ?? []).length === 0 ? (
-            <EmptyState message="No schedules found in the selected range." />
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Shift</TableHead>
-                    <TableHead>Day Off</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(schedulesQuery.data ?? []).map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="font-medium text-foreground">
-                            {item.employee_name ?? 'Unknown'}
-                          </span>
-                          <span className="font-mono text-xs text-muted-foreground">
-                            {item.employee_nik ?? item.employee_id}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell>{item.schedule_date}</TableCell>
-                      <TableCell>{item.shift_name ?? item.shift_id}</TableCell>
-                      <TableCell>
-                        <Badge variant={item.is_day_off ? 'warning' : 'success'}>
-                          {item.is_day_off ? 'YES' : 'NO'}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <TimerReset className="h-5 w-5 text-primary" aria-hidden="true" />
-            Simulate Cron Auto-Alpha (23:59 WIB)
-          </CardTitle>
-          <CardDescription>
-            Manually trigger the daily auto-alpha evaluation for a selected date without waiting for
-            the scheduler.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="cron_date">Target Date</Label>
-              <Input
-                id="cron_date"
-                type="date"
-                value={cronDate}
-                onChange={(e) => setCronDate(e.target.value)}
-                disabled={runCronMutation.isPending}
-              />
-            </div>
-            <Button
-              type="button"
-              disabled={runCronMutation.isPending || !cronDate}
-              onClick={() => {
-                void runCronMutation.mutateAsync({ date: cronDate })
-              }}
-            >
-              {runCronMutation.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Running...
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4" aria-hidden="true" />
-                  Run Auto-Alpha
-                </>
-              )}
-            </Button>
-          </div>
-
-          <div>
-            <h3 className="mb-3 text-sm font-semibold text-foreground">Cron Execution Logs</h3>
-            {cronLogsQuery.isLoading ? (
-              <RowsSkeleton />
-            ) : cronLogsQuery.isError ? (
-              <ErrorBanner
-                message={getAttendanceErrorMessage(
-                  cronLogsQuery.error,
-                  'Unable to load cron logs.',
-                )}
-                onRetry={() => {
-                  void cronLogsQuery.refetch()
-                }}
-              />
-            ) : (cronLogsQuery.data ?? []).length === 0 ? (
-              <EmptyState message="No cron executions logged yet for this company." />
-            ) : (
-              <div className="overflow-x-auto rounded-lg border border-border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Executed At</TableHead>
-                      <TableHead>Job</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Processed</TableHead>
-                      <TableHead>Error</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {(cronLogsQuery.data ?? []).map((log) => (
-                      <TableRow key={log.id}>
-                        <TableCell className="text-xs">
-                          {formatWibDateTime(log.executed_at)}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">{log.job_name}</TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={log.status === 'SUCCESS' ? 'success' : 'destructive'}
-                          >
-                            {log.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{log.records_processed}</TableCell>
-                        <TableCell className="max-w-48 truncate text-xs text-muted-foreground">
-                          {log.error_message ?? '—'}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
   )
 }
 

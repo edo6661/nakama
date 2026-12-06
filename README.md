@@ -83,7 +83,7 @@ flowchart LR
   - Face detection and 128-dimensional embedding extraction run entirely in the browser via `@vladmandic/face-api` (`tiny_face_detector`, `face_landmark_68_tiny`, `face_recognition`).
   - The Go backend verifies GPS proximity via the **Haversine formula** against `branches.radius_meters` and validates identity via **Cosine Similarity** against `company_settings.face_similarity_threshold`.
 - **Automated 23:59 WIB Auto-Alpha Scheduler:**
-  - `robfig/cron/v3` locked to `Asia/Jakarta` runs daily at `23:59:00 WIB` to evaluate active employees without clock-in, approved leave, scheduled day-off, or holiday—marking `ALPHA` idempotently and recording execution metrics in `cron_logs` (plus a manual HC trigger endpoint for live demos).
+  - `robfig/cron/v3` locked to `Asia/Jakarta` runs daily at `23:59:00 WIB` to evaluate active employees without clock-in, approved leave, scheduled day-off, or holiday—marking `ALPHA` idempotently and recording execution metrics in `cron_logs` (plus an API-only manual HC trigger endpoint `POST /api/v1/attendance/cron/run-alpha` for live demos; no UI tab).
 - **Indonesian Regulatory Payroll Engine (`PPh 21 TER PP 58/2023` & `BPJS`):**
   - **Alpha Deduction:** $\text{AlphaCut} = \text{round}\left(\frac{\text{BasicSalary}}{\text{WorkingDays}} \times \text{AlphaCount}\right)$
   - **BPJS Kesehatan (Perpres 64/2020):** 1% employee / 4% employer capped at **Rp 12,000,000** monthly wage basis.
@@ -206,7 +206,7 @@ You can preview it in Swagger Editor, Postman, Insomnia, or Redocly.
 ## Post-Smoke Fix Scopes & Remaining Checks
 
 After the core `prepare/01`–`26` build, portfolio smoke-test follow-ups live in:
-- [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — micro-fix prompts `01`–`31` (`01`–`12` DONE; `13`–`31` PENDING, from the 2026-12-06 full smoke)
+- [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — micro-fix prompts `01`–`31` (`01`–`25` DONE; `26`–`31` PENDING, from the 2026-12-06 full smoke)
 - [`prepare/i18n/00_INDEX.md`](prepare/i18n/00_INDEX.md) — planned internationalization (English default + Bahasa Indonesia), scopes `01`–`11`
 - [`prepare/ai/00_INDEX.md`](prepare/ai/00_INDEX.md) — planned AI track (CV auto-fill, RAG, guarded chatbot with LangChain/LangGraph on a Python sidecar), scopes `01`–`08`
 - [`prepare/00_ROADMAP.md`](prepare/00_ROADMAP.md) — overall roadmap incl. Fase 9–11 status

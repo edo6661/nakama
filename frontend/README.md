@@ -11,7 +11,7 @@ src/
 │   ├── layout/       # AppShell (Sidebar, Topbar, Role Nav, Company Switcher), ThemeProvider, ThemeToggle
 │   └── ui/           # Atomic UI primitives berbasis semantic design tokens
 ├── features/
-│   ├── attendance/   # Webcam Biometric Clock-In/Out (TF.js + GPS), History, Corrections, Schedules & Cron Alpha
+│   ├── attendance/   # Webcam Biometric Clock-In/Out (TF.js + GPS), History & Corrections
 │   ├── audit-logs/   # Audit Log Viewer: Filter Entity/Action/Tanggal, Pagination & JSON Payload Inspector
 │   ├── auth/         # Modul Autentikasi, ProtectedRoute & 1-Click Quick-Login Demo Switcher
 │   ├── dashboard/    # Role-Based Analytics Dashboard (Recharts) & Export Excel/PDF Reports

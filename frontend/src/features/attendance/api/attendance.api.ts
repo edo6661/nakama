@@ -7,13 +7,8 @@ import type {
   CorrectionListParams,
   CorrectionListResult,
   CreateCorrectionPayload,
-  CronLog,
-  EmployeeSchedule,
   ReviewCorrectionPayload,
-  RunAlphaPayload,
-  ScheduleListParams,
   TodayAttendanceResponse,
-  UpsertSchedulesPayload,
 } from '@/features/attendance/types/attendance.types'
 import { apiClient, unwrapApiData } from '@/lib/api'
 import type { ApiEnvelope } from '@/types/api'
@@ -31,7 +26,7 @@ function buildClockFormData(payload: ClockAttendancePayload): FormData {
 }
 
 function cleanListParams(
-  params: AttendanceListParams | CorrectionListParams | ScheduleListParams = {},
+  params: AttendanceListParams | CorrectionListParams = {},
 ): Record<string, string | number> {
   const query: Record<string, string | number> = {}
   for (const [key, value] of Object.entries(params)) {
@@ -115,38 +110,4 @@ export async function reviewAttendanceCorrection(
     payload,
   )
   return unwrapApiData(response.data.data, 'Empty review correction response from server')
-}
-
-export async function listEmployeeSchedules(
-  params: ScheduleListParams = {},
-): Promise<EmployeeSchedule[]> {
-  const response = await apiClient.get<ApiEnvelope<EmployeeSchedule[]>>('/attendance/schedules', {
-    params: cleanListParams(params),
-  })
-  return unwrapApiData(response.data.data, 'Empty schedules response from server')
-}
-
-export async function upsertEmployeeSchedules(
-  payload: UpsertSchedulesPayload,
-): Promise<EmployeeSchedule[]> {
-  const response = await apiClient.put<ApiEnvelope<EmployeeSchedule[]>>(
-    '/attendance/schedules',
-    payload,
-  )
-  return unwrapApiData(response.data.data, 'Empty upsert schedules response from server')
-}
-
-export async function runAutoAlphaCron(payload: RunAlphaPayload = {}): Promise<CronLog> {
-  const response = await apiClient.post<ApiEnvelope<CronLog>>(
-    '/attendance/cron/run-alpha',
-    payload.date ? { date: payload.date } : {},
-  )
-  return unwrapApiData(response.data.data, 'Empty cron run response from server')
-}
-
-export async function listCronLogs(limit = 50): Promise<CronLog[]> {
-  const response = await apiClient.get<ApiEnvelope<CronLog[]>>('/attendance/cron/logs', {
-    params: { limit },
-  })
-  return unwrapApiData(response.data.data, 'Empty cron logs response from server')
 }

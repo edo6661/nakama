@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -35,45 +36,47 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { CreateCompanyDialog } from '@/features/superadmin/components/CreateCompanyDialog'
+import {
+  getManpowerPolicyLabel,
+  type SuperadminTranslator,
+} from '@/features/superadmin/components/companyFormSchema'
 import { DeleteCompanyDialog } from '@/features/superadmin/components/DeleteCompanyDialog'
 import { EditCompanyDialog } from '@/features/superadmin/components/EditCompanyDialog'
 import { useCompaniesQuery } from '@/features/superadmin/hooks/useCompanies'
 import type { Company, ManpowerApprovalPolicy } from '@/features/superadmin/types/superadmin.types'
 import { getApiErrorMessage } from '@/lib/api'
+import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 function formatShortDate(isoDate: string): string {
-  const parsed = new Date(isoDate)
-  if (Number.isNaN(parsed.getTime())) {
-    return '-'
-  }
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(parsed)
+  return formatDate(isoDate, { fallback: '-', day: 'numeric', englishLocale: 'en-US' })
 }
 
-function formatManpowerPolicy(policy: ManpowerApprovalPolicy): {
+function formatManpowerPolicy(
+  t: SuperadminTranslator,
+  policy: ManpowerApprovalPolicy,
+): {
   label: string
   variant: 'secondary' | 'outline'
 } {
   if (policy === 'HC_DEPARTMENT') {
-    return { label: 'HC Department', variant: 'secondary' }
+    return { label: getManpowerPolicyLabel(t, policy), variant: 'secondary' }
   }
-  return { label: 'Direct Manager', variant: 'outline' }
+  return { label: getManpowerPolicyLabel(t, 'DIRECT_MANAGER'), variant: 'outline' }
 }
 
 function CompaniesTableSkeleton() {
+  const { t } = useTranslation('superadmin')
+
   return (
-    <Table aria-label="Loading tenant companies">
+    <Table aria-label={t('table.loadingAriaLabel')}>
       <TableHeader>
         <TableRow>
-          <TableHead>Company</TableHead>
-          <TableHead>Accounts</TableHead>
-          <TableHead>Schedule &amp; Cutoff</TableHead>
-          <TableHead>Biometric &amp; Manpower</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
+          <TableHead>{t('table.company')}</TableHead>
+          <TableHead>{t('table.accounts')}</TableHead>
+          <TableHead>{t('table.schedule')}</TableHead>
+          <TableHead>{t('table.biometric')}</TableHead>
+          <TableHead className="text-right">{t('table.actions')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -114,6 +117,7 @@ function CompaniesTableSkeleton() {
 }
 
 export function SuperAdminPage() {
+  const { t } = useTranslation('superadmin')
   const [searchInput, setSearchInput] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
 
@@ -141,10 +145,7 @@ export function SuperAdminPage() {
     [companies],
   )
 
-  const queryErrorMessage = getApiErrorMessage(
-    companiesQuery.error,
-    'Unable to load tenant companies.',
-  )
+  const queryErrorMessage = getApiErrorMessage(companiesQuery.error, t('error.fallback'))
 
   const hasActiveSearch = debouncedSearch.length > 0
 
@@ -153,15 +154,12 @@ export function SuperAdminPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="mb-1 flex items-center gap-2">
-            <Badge variant="secondary">Super Admin Scope</Badge>
+            <Badge variant="secondary">{t('page.scope')}</Badge>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Tenant Companies
+            {t('page.title')}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Provision tenant organizations, configure biometric and payroll policies, and manage
-            company lifecycles.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('page.description')}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -176,11 +174,11 @@ export function SuperAdminPage() {
               className={cn('h-4 w-4', companiesQuery.isFetching && 'animate-spin')}
               aria-hidden="true"
             />
-            Refresh
+            {t('page.refresh')}
           </Button>
           <Button onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            New Tenant
+            {t('page.newTenant')}
           </Button>
         </div>
       </div>
@@ -189,7 +187,7 @@ export function SuperAdminPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Total Tenants
+              {t('stats.totalTenants')}
             </CardTitle>
             <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </CardHeader>
@@ -201,8 +199,8 @@ export function SuperAdminPage() {
             )}
             <p className="mt-1 text-xs text-muted-foreground">
               {hasActiveSearch
-                ? `Matching search query "${debouncedSearch}"`
-                : 'Active registered tenant companies'}
+                ? t('stats.matchingSearch', { query: debouncedSearch })
+                : t('stats.activeTenants')}
             </p>
           </CardContent>
         </Card>
@@ -210,7 +208,7 @@ export function SuperAdminPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Total Registered Accounts
+              {t('stats.totalAccounts')}
             </CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </CardHeader>
@@ -221,7 +219,7 @@ export function SuperAdminPage() {
               <div className="text-2xl font-bold text-foreground">{totalAccounts}</div>
             )}
             <p className="mt-1 text-xs text-muted-foreground">
-              Combined user memberships across listed tenants
+              {t('stats.combinedAccounts')}
             </p>
           </CardContent>
         </Card>
@@ -230,10 +228,8 @@ export function SuperAdminPage() {
       <Card>
         <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-lg">Registered Organizations</CardTitle>
-            <CardDescription>
-              Review tenant policy parameters or update company settings per organization.
-            </CardDescription>
+            <CardTitle className="text-lg">{t('directory.title')}</CardTitle>
+            <CardDescription>{t('directory.description')}</CardDescription>
           </div>
 
           <div className="relative w-full sm:w-72">
@@ -242,8 +238,8 @@ export function SuperAdminPage() {
               aria-hidden="true"
             />
             <Input
-              aria-label="Search tenant companies"
-              placeholder="Search by name or code..."
+              aria-label={t('directory.searchLabel')}
+              placeholder={t('directory.searchPlaceholder')}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               className="pr-9 pl-9"
@@ -251,7 +247,7 @@ export function SuperAdminPage() {
             {searchInput ? (
               <button
                 type="button"
-                aria-label="Clear search"
+                aria-label={t('directory.clearSearchLabel')}
                 onClick={() => {
                   setSearchInput('')
                   setDebouncedSearch('')
@@ -274,9 +270,7 @@ export function SuperAdminPage() {
             >
               <AlertCircle className="h-8 w-8 text-destructive" aria-hidden="true" />
               <div className="max-w-md space-y-1">
-                <p className="text-sm font-semibold text-destructive">
-                  Failed to Load Tenant Companies
-                </p>
+                <p className="text-sm font-semibold text-destructive">{t('error.title')}</p>
                 <p className="text-xs text-muted-foreground">{queryErrorMessage}</p>
               </div>
               <Button
@@ -286,7 +280,7 @@ export function SuperAdminPage() {
                   void companiesQuery.refetch()
                 }}
               >
-                Try Again
+                {t('error.retry')}
               </Button>
             </div>
           ) : companies.length === 0 ? (
@@ -296,12 +290,12 @@ export function SuperAdminPage() {
               </div>
               <div className="max-w-md space-y-1">
                 <p className="text-sm font-semibold text-foreground">
-                  {hasActiveSearch ? 'No Matching Tenants Found' : 'No Tenant Companies Yet'}
+                  {hasActiveSearch ? t('empty.noMatchTitle') : t('empty.title')}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {hasActiveSearch
-                    ? `No registered organizations match "${debouncedSearch}". Try a different company name or code.`
-                    : 'Create your first tenant company to initialize its workspace settings and Company Admin account.'}
+                    ? t('empty.noMatchDescription', { query: debouncedSearch })
+                    : t('empty.description')}
                 </p>
               </div>
               {hasActiveSearch ? (
@@ -313,30 +307,31 @@ export function SuperAdminPage() {
                     setDebouncedSearch('')
                   }}
                 >
-                  Clear Search
+                  {t('empty.clearSearch')}
                 </Button>
               ) : (
                 <Button size="sm" onClick={() => setCreateOpen(true)}>
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  New Tenant
+                  {t('empty.newTenant')}
                 </Button>
               )}
             </div>
           ) : (
-            <Table aria-label="Tenant companies directory">
+            <Table aria-label={t('table.ariaLabel')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Company</TableHead>
-                  <TableHead>Accounts</TableHead>
-                  <TableHead>Schedule &amp; Cutoff</TableHead>
-                  <TableHead>Biometric &amp; Manpower</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t('table.company')}</TableHead>
+                  <TableHead>{t('table.accounts')}</TableHead>
+                  <TableHead>{t('table.schedule')}</TableHead>
+                  <TableHead>{t('table.biometric')}</TableHead>
+                  <TableHead className="text-right">{t('table.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {companies.map((company) => {
                   const settings = company.settings
                   const policyBadge = formatManpowerPolicy(
+                    t,
                     settings?.manpower_approval_policy ?? 'DIRECT_MANAGER',
                   )
                   const workDays = settings?.work_days_per_week ?? 5
@@ -354,7 +349,7 @@ export function SuperAdminPage() {
                             </Badge>
                           </div>
                           <span className="text-xs text-muted-foreground">
-                            Created {formatShortDate(company.created_at)}
+                            {t('table.created', { date: formatShortDate(company.created_at) })}
                           </span>
                         </div>
                       </TableCell>
@@ -373,10 +368,10 @@ export function SuperAdminPage() {
                               className="h-3.5 w-3.5 text-muted-foreground"
                               aria-hidden="true"
                             />
-                            {workDays} Work Days / Week
+                            {t('table.workDays', { days: workDays })}
                           </span>
                           <span className="text-muted-foreground">
-                            Payroll cutoff: Day {cutoffDay}
+                            {t('table.cutoff', { day: cutoffDay })}
                           </span>
                         </div>
                       </TableCell>
@@ -388,7 +383,7 @@ export function SuperAdminPage() {
                               className="h-3.5 w-3.5 text-primary"
                               aria-hidden="true"
                             />
-                            Threshold{' '}
+                            {t('table.threshold')}{' '}
                             <span className="font-mono font-medium">
                               {faceThreshold.toFixed(2)}
                             </span>
@@ -403,14 +398,14 @@ export function SuperAdminPage() {
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           <IconButton
-                            label="Edit tenant"
-                            aria-label={`Edit ${company.name}`}
+                            label={t('table.editTenant')}
+                            aria-label={t('table.editTenantNamed', { name: company.name })}
                             icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                             onClick={() => setEditingCompany(company)}
                           />
                           <IconButton
-                            label="Delete tenant"
-                            aria-label={`Delete ${company.name}`}
+                            label={t('table.deleteTenant')}
+                            aria-label={t('table.deleteTenantNamed', { name: company.name })}
                             destructive
                             icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                             onClick={() => setDeletingCompany(company)}

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, Building2, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -21,6 +22,7 @@ import {
 } from '@/features/superadmin/components/companyFormSchema'
 import { CompanyPolicyFields } from '@/features/superadmin/components/CompanyPolicyFields'
 import { useCreateCompanyMutation } from '@/features/superadmin/hooks/useCompanies'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 
 export interface CreateCompanyDialogProps {
   open: boolean
@@ -39,6 +41,7 @@ const DEFAULT_VALUES: CreateCompanyFormValues = {
 }
 
 export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogProps) {
+  const { t } = useTranslation('superadmin')
   const createMutation = useCreateCompanyMutation()
   const [showPassword, setShowPassword] = useState(false)
 
@@ -49,6 +52,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
     setValue,
     setError,
     clearErrors,
+    trigger,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<CreateCompanyFormValues>({
@@ -56,6 +60,8 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
     mode: 'onBlur',
     defaultValues: DEFAULT_VALUES,
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (open) {
@@ -95,7 +101,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
           'payroll_cutoff_day',
           'manpower_approval_policy',
         ],
-        'Unable to create tenant company. Please review the form and try again.',
+        t('create.fallback'),
       )
     }
   }
@@ -109,12 +115,9 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
-            Create Tenant Company
+            {t('create.title')}
           </DialogTitle>
-          <DialogDescription>
-            Provision a new company workspace, default HR policies, and its initial Company Admin
-            account in a single transaction.
-          </DialogDescription>
+          <DialogDescription>{t('create.description')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -131,11 +134,11 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="create-company-name">
-                Company Name <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.companyName')} <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="create-company-name"
-                placeholder="PT Nakama Nusantara"
+                placeholder={t('form.namePlaceholder')}
                 disabled={isPending}
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errors.name ? 'create-company-name-error' : undefined}
@@ -154,11 +157,11 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="create-company-code">
-                Company Code <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.companyCode')} <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="create-company-code"
-                placeholder="NAKAMA-01"
+                placeholder={t('form.codePlaceholder')}
                 autoCapitalize="characters"
                 spellCheck={false}
                 disabled={isPending}
@@ -183,14 +186,14 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="create-admin-email">
-                Initial Admin Email <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.adminEmail')} <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="create-admin-email"
                 type="email"
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="admin@company.co.id"
+                placeholder={t('form.emailPlaceholder')}
                 disabled={isPending}
                 aria-invalid={Boolean(errors.admin_email)}
                 aria-describedby={errors.admin_email ? 'create-admin-email-error' : undefined}
@@ -209,14 +212,14 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="create-admin-password">
-                Initial Admin Password <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.adminPassword')} <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <div className="relative">
                 <Input
                   id="create-admin-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
-                  placeholder="Min. 8 characters"
+                  placeholder={t('form.passwordPlaceholder')}
                   disabled={isPending}
                   className="pr-10"
                   aria-invalid={Boolean(errors.admin_password)}
@@ -232,7 +235,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
                 <button
                   type="button"
                   aria-pressed={showPassword}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('form.hidePassword') : t('form.showPassword')}
                   onClick={() => setShowPassword((prev) => !prev)}
                   className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -271,16 +274,16 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
               disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t('create.cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Creating Tenant...
+                  {t('create.submitting')}
                 </>
               ) : (
-                'Create Tenant'
+                t('create.submit')
               )}
             </Button>
           </DialogFooter>

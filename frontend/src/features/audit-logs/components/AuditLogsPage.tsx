@@ -11,7 +11,7 @@ import {
   ScrollText,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -43,92 +43,23 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  AUDIT_ENTITY_CODES,
+  AUDIT_FILTER_ACTION_CODES,
+  getAuditActionLabel,
+  getAuditEntityLabel,
+  type AuditTranslator,
+} from '@/features/audit-logs/components/auditLabels'
 import { useAuditLogsQuery } from '@/features/audit-logs/hooks/useAuditLogs'
 import type { AuditLog } from '@/features/audit-logs/types/audit.types'
 import { getApiErrorMessage } from '@/lib/api'
+import { formatDateTime } from '@/lib/format'
+import { notify } from '@/lib/notify'
 import { cn } from '@/lib/utils'
 
-const AUDIT_ENTITY_OPTIONS = [
-  { value: 'branches', label: 'branches' },
-  { value: 'departments', label: 'departments' },
-  { value: 'positions', label: 'positions' },
-  { value: 'shifts', label: 'shifts' },
-  { value: 'holidays', label: 'holidays' },
-  { value: 'leave_types', label: 'leave_types' },
-  { value: 'user_companies', label: 'user_companies' },
-  { value: 'employees', label: 'employees' },
-  { value: 'employee_bank_tax', label: 'employee_bank_tax' },
-  { value: 'employee_salaries', label: 'employee_salaries' },
-  { value: 'attendances', label: 'attendances' },
-  { value: 'attendance_corrections', label: 'attendance_corrections' },
-  { value: 'employee_schedules', label: 'employee_schedules' },
-  { value: 'leave_requests', label: 'leave_requests' },
-  { value: 'leave_balances', label: 'leave_balances' },
-  { value: 'payroll_periods', label: 'payroll_periods' },
-  { value: 'kpis', label: 'kpis' },
-  { value: 'manpower_requests', label: 'manpower_requests' },
-  { value: 'applicants', label: 'applicants' },
-  { value: 'companies', label: 'companies' },
-] as const
+type BadgeVariant = NonNullable<BadgeProps['variant']>
 
-const AUDIT_ACTION_OPTIONS = [
-  'CREATE_BRANCH',
-  'UPDATE_BRANCH',
-  'DELETE_BRANCH',
-  'CREATE_DEPARTMENT',
-  'UPDATE_DEPARTMENT',
-  'DELETE_DEPARTMENT',
-  'CREATE_POSITION',
-  'UPDATE_POSITION',
-  'DELETE_POSITION',
-  'CREATE_SHIFT',
-  'UPDATE_SHIFT',
-  'DELETE_SHIFT',
-  'CREATE_HOLIDAY',
-  'UPDATE_HOLIDAY',
-  'DELETE_HOLIDAY',
-  'CREATE_LEAVE_TYPE',
-  'UPDATE_LEAVE_TYPE',
-  'DELETE_LEAVE_TYPE',
-  'ASSIGN_USER_ROLE',
-  'UPDATE_USER_ROLE',
-  'REMOVE_USER_ROLE',
-  'CREATE_EMPLOYEE',
-  'UPDATE_EMPLOYEE',
-  'DELETE_EMPLOYEE',
-  'UPSERT_EMPLOYEE_BANK_TAX',
-  'UPSERT_EMPLOYEE_SALARY',
-  'ENROLL_FACE',
-  'CLOCK_IN',
-  'CLOCK_OUT',
-  'CREATE_ATTENDANCE_CORRECTION',
-  'REVIEW_ATTENDANCE_CORRECTION',
-  'UPSERT_ATTENDANCE_SCHEDULES',
-  'ALLOCATE_LEAVE_BALANCES',
-  'SUBMIT_LEAVE_REQUEST',
-  'REVIEW_LEAVE_REQUEST',
-  'CANCEL_LEAVE_REQUEST',
-  'CREATE_PAYROLL_PERIOD',
-  'CALCULATE_PAYROLL_PERIOD',
-  'REVIEW_PAYROLL_PERIOD',
-  'FINALIZE_PAYROLL_PERIOD',
-  'DELETE_PAYROLL_PERIOD',
-  'CREATE_MANPOWER_REQUEST',
-  'REVIEW_MANPOWER_REQUEST',
-  'PUBLISH_MANPOWER_REQUEST',
-  'UPDATE_APPLICANT_STAGE',
-  'GENERATE_OFFERING_LETTER',
-  'CONVERT_APPLICANT_TO_EMPLOYEE',
-  'CREATE_KPI',
-  'UPDATE_KPI',
-  'UPDATE_KPI_ACTUAL',
-  'REVIEW_KPI',
-  'DELETE_KPI',
-  'CREATE_COMPANY',
-  'UPDATE_COMPANY',
-] as const
-
-function getActionBadgeVariant(action: string): NonNullable<BadgeProps['variant']> {
+function getActionBadgeVariant(action: string): BadgeVariant {
   const upper = action.toUpperCase()
   if (upper.startsWith('CREATE_') || upper.startsWith('ASSIGN_')) {
     return 'success'
@@ -143,18 +74,7 @@ function getActionBadgeVariant(action: string): NonNullable<BadgeProps['variant'
 }
 
 function formatAuditTimestamp(isoDate: string): string {
-  const parsed = new Date(isoDate)
-  if (Number.isNaN(parsed.getTime())) {
-    return '-'
-  }
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).format(parsed)
+  return formatDateTime(isoDate, { withSeconds: true, fallback: '-', englishLocale: 'en-US' })
 }
 
 function shortenUuid(id: string | null | undefined): string {
@@ -164,20 +84,49 @@ function shortenUuid(id: string | null | undefined): string {
 }
 
 // fallback chain: employee name -> email -> super admin -> system (user_id null)
-function resolveActorLabel(log: AuditLog): { primary: string; secondary: string | null } {
+function resolveActorLabel(
+  t: AuditTranslator,
+  log: AuditLog,
+): { primary: string; secondary: string | null } {
   const name = log.actor_name?.trim() || null
   const email = log.actor_email?.trim() || null
   if (name) return { primary: name, secondary: email }
   if (email) return { primary: email, secondary: null }
-  if (log.actor_is_super_admin) return { primary: 'Super Admin', secondary: null }
-  if (log.user_id) return { primary: 'Unknown user', secondary: null }
-  return { primary: 'System / Automated', secondary: null }
+  if (log.actor_is_super_admin) return { primary: t('actor.superAdmin'), secondary: null }
+  if (log.user_id) return { primary: t('actor.unknownUser'), secondary: null }
+  return { primary: t('actor.system'), secondary: null }
+}
+
+// human label first, raw code muted underneath for support; raw code alone when unmapped
+function AuditCodeBadge({
+  label,
+  code,
+  variant,
+}: {
+  label: string | null
+  code: string
+  variant: BadgeVariant
+}) {
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-0.5">
+      <Badge variant={variant} className={cn('text-[11px]', label ? null : 'font-mono')}>
+        {label ?? code}
+      </Badge>
+      {label ? (
+        <span className="font-mono text-[10px] text-muted-foreground">{code}</span>
+      ) : null}
+    </div>
+  )
 }
 
 function AuditActorCell({ log }: { log: AuditLog }) {
-  const { primary, secondary } = resolveActorLabel(log)
+  const { t } = useTranslation('audit')
+  const { primary, secondary } = resolveActorLabel(t, log)
   return (
-    <div className="flex min-w-0 flex-col gap-0.5" title={log.user_id ?? 'System'}>
+    <div
+      className="flex min-w-0 flex-col gap-0.5"
+      title={log.user_id ?? t('actor.systemTitle')}
+    >
       <div className="flex items-center gap-1.5">
         <span
           className={cn(
@@ -189,7 +138,7 @@ function AuditActorCell({ log }: { log: AuditLog }) {
         </span>
         {log.actor_is_super_admin ? (
           <Badge variant="secondary" className="text-[10px]">
-            Super Admin
+            {t('actor.superAdmin')}
           </Badge>
         ) : null}
       </div>
@@ -207,6 +156,7 @@ function AuditPayloadDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('audit')
   const [copied, setCopied] = useState(false)
 
   const formattedJson = useMemo(() => {
@@ -220,10 +170,10 @@ function AuditPayloadDialog({
     try {
       await navigator.clipboard.writeText(formattedJson)
       setCopied(true)
-      toast.success('Copied payload JSON')
+      notify.success('audit:toast.payloadCopied')
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
-      toast.error('Unable to copy to clipboard')
+      notify.error('audit:toast.copyFailed')
     }
   }
 
@@ -231,9 +181,9 @@ function AuditPayloadDialog({
     if (!userId) return
     try {
       await navigator.clipboard.writeText(userId)
-      toast.success('Copied user ID')
+      notify.success('audit:toast.userIdCopied')
     } catch {
-      toast.error('Unable to copy to clipboard')
+      notify.error('audit:toast.copyFailed')
     }
   }
 
@@ -243,50 +193,48 @@ function AuditPayloadDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileJson className="h-5 w-5 text-primary" aria-hidden="true" />
-            Audit Event Payload
+            {t('dialog.title')}
           </DialogTitle>
-          <DialogDescription>
-            Immutable event record captured during administrative mutations.
-          </DialogDescription>
+          <DialogDescription>{t('dialog.description')}</DialogDescription>
         </DialogHeader>
 
         {log ? (
           <div className="flex flex-col gap-4">
             <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3.5 text-xs sm:grid-cols-2">
               <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground">Action</span>
-                <div>
-                  <Badge variant={getActionBadgeVariant(log.action)} className="font-mono">
-                    {log.action}
-                  </Badge>
-                </div>
+                <span className="text-muted-foreground">{t('dialog.action')}</span>
+                <AuditCodeBadge
+                  label={getAuditActionLabel(t, log.action)}
+                  code={log.action}
+                  variant={getActionBadgeVariant(log.action)}
+                />
               </div>
               <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground">Entity</span>
-                <div>
-                  <Badge variant="outline" className="font-mono">
-                    {log.entity}
-                  </Badge>
-                </div>
+                <span className="text-muted-foreground">{t('dialog.entity')}</span>
+                <AuditCodeBadge
+                  label={getAuditEntityLabel(t, log.entity)}
+                  code={log.entity}
+                  variant="outline"
+                />
               </div>
               <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground">Timestamp</span>
+                <span className="text-muted-foreground">{t('dialog.timestamp')}</span>
                 <span className="font-medium text-foreground">
                   {formatAuditTimestamp(log.created_at)}
                 </span>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground">Entity ID</span>
+                <span className="text-muted-foreground">{t('dialog.entityId')}</span>
                 <span className="truncate font-mono text-foreground" title={log.entity_id}>
                   {log.entity_id}
                 </span>
               </div>
               <div className="flex flex-col gap-1 sm:col-span-2">
-                <span className="text-muted-foreground">Actor</span>
+                <span className="text-muted-foreground">{t('dialog.actor')}</span>
                 <AuditActorCell log={log} />
                 {log.user_id ? (
                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <span className="shrink-0">User ID:</span>
+                    <span className="shrink-0">{t('dialog.userId')}</span>
                     <span className="truncate font-mono" title={log.user_id}>
                       {log.user_id}
                     </span>
@@ -296,7 +244,7 @@ function AuditPayloadDialog({
                       variant="ghost"
                       size="icon-sm"
                       className="h-6 w-6"
-                      aria-label="Copy user ID"
+                      aria-label={t('dialog.copyUserId')}
                       onClick={() => void handleCopyUserId(log.user_id)}
                     >
                       <Copy className="h-3 w-3" aria-hidden="true" />
@@ -309,18 +257,18 @@ function AuditPayloadDialog({
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  JSON Payload
+                  {t('dialog.jsonPayload')}
                 </span>
                 <Button variant="outline" size="sm" onClick={() => void handleCopyJson()}>
                   {copied ? (
                     <>
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      Copied
+                      {t('dialog.copied')}
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      Copy JSON
+                      {t('dialog.copyJson')}
                     </>
                   )}
                 </Button>
@@ -334,7 +282,7 @@ function AuditPayloadDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Close
+            {t('dialog.close')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -359,6 +307,7 @@ function AuditLogsSkeleton() {
 }
 
 export function AuditLogsPage() {
+  const { t } = useTranslation('audit')
   const [entityFilter, setEntityFilter] = useState('')
   const [actionFilter, setActionFilter] = useState('')
   const [fromFilter, setFromFilter] = useState('')
@@ -402,14 +351,13 @@ export function AuditLogsPage() {
           <div className="mb-1 flex items-center gap-2">
             <Badge variant="secondary">
               <ScrollText className="h-3 w-3" aria-hidden="true" />
-              Company Admin Scope
+              {t('header.scope')}
             </Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Audit Logs</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Inspect tenant-scoped immutable activity records for master data changes and role
-            assignments.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            {t('header.title')}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('header.description')}</p>
         </div>
 
         <Button
@@ -423,7 +371,7 @@ export function AuditLogsPage() {
             className={cn('h-4 w-4', auditQuery.isFetching && 'animate-spin')}
             aria-hidden="true"
           />
-          Refresh
+          {t('header.refresh')}
         </Button>
       </div>
 
@@ -431,22 +379,20 @@ export function AuditLogsPage() {
         <CardHeader className="gap-4">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div>
-              <CardTitle className="text-lg">Activity Trail</CardTitle>
-              <CardDescription>
-                Filter by entity, action, or date range and inspect raw JSON event payloads.
-              </CardDescription>
+              <CardTitle className="text-lg">{t('card.title')}</CardTitle>
+              <CardDescription>{t('card.description')}</CardDescription>
             </div>
             {hasActiveFilters ? (
               <Button variant="ghost" size="sm" onClick={handleResetFilters}>
                 <FilterX className="h-4 w-4" aria-hidden="true" />
-                Reset Filters
+                {t('card.resetFilters')}
               </Button>
             ) : null}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="audit-entity-filter">Entity</Label>
+              <Label htmlFor="audit-entity-filter">{t('filters.entity')}</Label>
               <Select
                 id="audit-entity-filter"
                 value={entityFilter}
@@ -455,17 +401,17 @@ export function AuditLogsPage() {
                   setPageIndex(0)
                 }}
               >
-                <option value="">All Entities</option>
-                {AUDIT_ENTITY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                <option value="">{t('filters.allEntities')}</option>
+                {AUDIT_ENTITY_CODES.map((code) => (
+                  <option key={code} value={code}>
+                    {t('filters.option', { label: getAuditEntityLabel(t, code) ?? code, code })}
                   </option>
                 ))}
               </Select>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="audit-action-filter">Action</Label>
+              <Label htmlFor="audit-action-filter">{t('filters.action')}</Label>
               <Select
                 id="audit-action-filter"
                 value={actionFilter}
@@ -474,17 +420,17 @@ export function AuditLogsPage() {
                   setPageIndex(0)
                 }}
               >
-                <option value="">All Actions</option>
-                {AUDIT_ACTION_OPTIONS.map((action) => (
-                  <option key={action} value={action}>
-                    {action}
+                <option value="">{t('filters.allActions')}</option>
+                {AUDIT_FILTER_ACTION_CODES.map((code) => (
+                  <option key={code} value={code}>
+                    {t('filters.option', { label: getAuditActionLabel(t, code) ?? code, code })}
                   </option>
                 ))}
               </Select>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="audit-from-filter">From Date</Label>
+              <Label htmlFor="audit-from-filter">{t('filters.fromDate')}</Label>
               <Input
                 id="audit-from-filter"
                 type="date"
@@ -497,7 +443,7 @@ export function AuditLogsPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="audit-to-filter">To Date</Label>
+              <Label htmlFor="audit-to-filter">{t('filters.toDate')}</Label>
               <Input
                 id="audit-to-filter"
                 type="date"
@@ -521,9 +467,9 @@ export function AuditLogsPage() {
             >
               <AlertCircle className="h-8 w-8 text-destructive" aria-hidden="true" />
               <div className="max-w-md space-y-1">
-                <p className="text-sm font-semibold text-destructive">Failed to Load Audit Logs</p>
+                <p className="text-sm font-semibold text-destructive">{t('error.title')}</p>
                 <p className="text-xs text-muted-foreground">
-                  {getApiErrorMessage(auditQuery.error, 'Unable to load audit log entries.')}
+                  {getApiErrorMessage(auditQuery.error, t('error.fallback'))}
                 </p>
               </div>
               <Button
@@ -533,7 +479,7 @@ export function AuditLogsPage() {
                   void auditQuery.refetch()
                 }}
               >
-                Try Again
+                {t('error.retry')}
               </Button>
             </div>
           ) : items.length === 0 ? (
@@ -543,31 +489,29 @@ export function AuditLogsPage() {
               </div>
               <div className="max-w-md space-y-1">
                 <p className="text-sm font-semibold text-foreground">
-                  {hasActiveFilters ? 'No Matching Audit Events' : 'No Audit Events Recorded Yet'}
+                  {hasActiveFilters ? t('empty.filteredTitle') : t('empty.title')}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {hasActiveFilters
-                    ? 'Try clearing or adjusting your entity, action, or date filters.'
-                    : 'Administrative changes to branches, departments, shifts, holidays, and user roles will appear here.'}
+                  {hasActiveFilters ? t('empty.filteredDescription') : t('empty.description')}
                 </p>
               </div>
               {hasActiveFilters ? (
                 <Button variant="outline" size="sm" onClick={handleResetFilters}>
-                  Clear Filters
+                  {t('empty.clearFilters')}
                 </Button>
               ) : null}
             </div>
           ) : (
             <>
-              <Table aria-label="Company audit logs">
+              <Table aria-label={t('table.ariaLabel')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Timestamp</TableHead>
-                    <TableHead>Action</TableHead>
-                    <TableHead>Entity</TableHead>
-                    <TableHead>Entity ID</TableHead>
-                    <TableHead>Actor</TableHead>
-                    <TableHead className="text-right">Payload</TableHead>
+                    <TableHead>{t('table.timestamp')}</TableHead>
+                    <TableHead>{t('table.action')}</TableHead>
+                    <TableHead>{t('table.entity')}</TableHead>
+                    <TableHead>{t('table.entityId')}</TableHead>
+                    <TableHead>{t('table.actor')}</TableHead>
+                    <TableHead className="text-right">{t('table.payload')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -577,17 +521,18 @@ export function AuditLogsPage() {
                         {formatAuditTimestamp(log.created_at)}
                       </TableCell>
                       <TableCell>
-                        <Badge
+                        <AuditCodeBadge
+                          label={getAuditActionLabel(t, log.action)}
+                          code={log.action}
                           variant={getActionBadgeVariant(log.action)}
-                          className="font-mono text-[11px]"
-                        >
-                          {log.action}
-                        </Badge>
+                        />
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="font-mono text-[11px]">
-                          {log.entity}
-                        </Badge>
+                        <AuditCodeBadge
+                          label={getAuditEntityLabel(t, log.entity)}
+                          code={log.entity}
+                          variant="outline"
+                        />
                       </TableCell>
                       <TableCell>
                         <span
@@ -602,7 +547,7 @@ export function AuditLogsPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <IconButton
-                          label="Inspect JSON"
+                          label={t('table.inspect')}
                           icon={<Code2 className="h-4 w-4" aria-hidden="true" />}
                           onClick={() => setInspectingLog(log)}
                         />
@@ -615,13 +560,16 @@ export function AuditLogsPage() {
               <div className="flex flex-col items-center justify-between gap-3 border-t border-border pt-4 sm:flex-row">
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span>
-                    Showing <strong className="text-foreground">{showingFrom}</strong>–
-                    <strong className="text-foreground">{showingTo}</strong> of{' '}
-                    <strong className="text-foreground">{total}</strong> events
+                    <Trans
+                      t={t}
+                      i18nKey="pagination.showing"
+                      values={{ from: showingFrom, to: showingTo, total }}
+                      components={{ b: <strong className="text-foreground" /> }}
+                    />
                   </span>
-                  <div className="w-28">
+                  <div className="w-32">
                     <Select
-                      aria-label="Rows per page"
+                      aria-label={t('pagination.rowsPerPage')}
                       value={String(pageSize)}
                       onChange={(e) => {
                         setPageSize(Number.parseInt(e.target.value, 10))
@@ -629,9 +577,9 @@ export function AuditLogsPage() {
                       }}
                       className="h-8 text-xs"
                     >
-                      <option value="20">20 / page</option>
-                      <option value="50">50 / page</option>
-                      <option value="100">100 / page</option>
+                      <option value="20">{t('pagination.perPage', { size: 20 })}</option>
+                      <option value="50">{t('pagination.perPage', { size: 50 })}</option>
+                      <option value="100">{t('pagination.perPage', { size: 100 })}</option>
                     </Select>
                   </div>
                 </div>
@@ -644,11 +592,15 @@ export function AuditLogsPage() {
                     onClick={() => setPageIndex((prev) => Math.max(0, prev - 1))}
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    Previous
+                    {t('pagination.previous')}
                   </Button>
                   <span className="px-2 text-xs text-muted-foreground">
-                    Page <strong className="text-foreground">{pageIndex + 1}</strong> of{' '}
-                    <strong className="text-foreground">{totalPages}</strong>
+                    <Trans
+                      t={t}
+                      i18nKey="pagination.page"
+                      values={{ page: pageIndex + 1, total: totalPages }}
+                      components={{ b: <strong className="text-foreground" /> }}
+                    />
                   </span>
                   <Button
                     variant="outline"
@@ -656,7 +608,7 @@ export function AuditLogsPage() {
                     disabled={pageIndex + 1 >= totalPages || auditQuery.isFetching}
                     onClick={() => setPageIndex((prev) => prev + 1)}
                   >
-                    Next
+                    {t('pagination.next')}
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>

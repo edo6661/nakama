@@ -1,8 +1,10 @@
 import type { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { getManpowerPolicyLabel } from '@/features/superadmin/components/companyFormSchema'
 import type { ManpowerApprovalPolicy } from '@/features/superadmin/types/superadmin.types'
 
 interface CompanyPolicyFieldShape {
@@ -29,6 +31,7 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
   thresholdValue,
   disabled = false,
 }: CompanyPolicyFieldsProps<TFormValues>) {
+  const { t } = useTranslation('superadmin')
   const safeThreshold = Number.isFinite(thresholdValue)
     ? Math.min(0.99, Math.max(0.5, thresholdValue))
     : 0.8
@@ -42,15 +45,13 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-sm font-semibold text-foreground">Tenant Policy Settings</h2>
-        <p className="text-xs text-muted-foreground">
-          Configure attendance biometrics, payroll cutoff schedule, and manpower approval routing.
-        </p>
+        <h2 className="text-sm font-semibold text-foreground">{t('policyFields.title')}</h2>
+        <p className="text-xs text-muted-foreground">{t('policyFields.description')}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${idPrefix}-work-days`}>Work Days per Week</Label>
+          <Label htmlFor={`${idPrefix}-work-days`}>{t('policyFields.workDays')}</Label>
           <Select
             id={`${idPrefix}-work-days`}
             disabled={disabled}
@@ -58,8 +59,8 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
             aria-describedby={errors.work_days_per_week ? `${idPrefix}-work-days-error` : undefined}
             {...workDaysRegister}
           >
-            <option value={5}>5 Days (Mon - Fri)</option>
-            <option value={6}>6 Days (Mon - Sat)</option>
+            <option value={5}>{t('policyFields.workDays5')}</option>
+            <option value={6}>{t('policyFields.workDays6')}</option>
           </Select>
           {errors.work_days_per_week?.message ? (
             <p id={`${idPrefix}-work-days-error`} role="alert" className="text-xs text-destructive">
@@ -69,7 +70,7 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${idPrefix}-cutoff-day`}>Payroll Cutoff Day (1 - 28)</Label>
+          <Label htmlFor={`${idPrefix}-cutoff-day`}>{t('policyFields.cutoffDay')}</Label>
           <Input
             id={`${idPrefix}-cutoff-day`}
             type="number"
@@ -91,14 +92,14 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <Label htmlFor={`${idPrefix}-face-threshold`}>Face Similarity Threshold</Label>
+          <Label htmlFor={`${idPrefix}-face-threshold`}>{t('policyFields.faceThreshold')}</Label>
           <span className="rounded-md border border-border bg-card px-2 py-0.5 font-mono text-xs font-medium text-foreground">
             {safeThreshold.toFixed(2)}
           </span>
         </div>
         <div className="flex items-center gap-3">
           <input
-            aria-label="Face similarity threshold slider"
+            aria-label={t('policyFields.faceThresholdSlider')}
             type="range"
             min={0.5}
             max={0.99}
@@ -129,9 +130,7 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
             {...thresholdRegister}
           />
         </div>
-        <p className="text-xs text-muted-foreground">
-          Minimum cosine similarity score (0.50 - 0.99) required for webcam clock-in verification.
-        </p>
+        <p className="text-xs text-muted-foreground">{t('policyFields.faceThresholdHelp')}</p>
         {errors.face_similarity_threshold?.message ? (
           <p
             id={`${idPrefix}-face-threshold-error`}
@@ -144,7 +143,7 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${idPrefix}-manpower-policy`}>Manpower Approval Policy</Label>
+        <Label htmlFor={`${idPrefix}-manpower-policy`}>{t('policyFields.manpowerPolicy')}</Label>
         <Select
           id={`${idPrefix}-manpower-policy`}
           disabled={disabled}
@@ -154,9 +153,23 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
           }
           {...policyRegister}
         >
-          <option value="DIRECT_MANAGER">Direct Manager (DIRECT_MANAGER)</option>
-          <option value="HC_DEPARTMENT">HC Department (HC_DEPARTMENT)</option>
+          <option value="DIRECT_MANAGER">
+            {t('policy.option', {
+              label: getManpowerPolicyLabel(t, 'DIRECT_MANAGER'),
+              code: 'DIRECT_MANAGER',
+            })}
+          </option>
+          <option value="HC_DEPARTMENT">
+            {t('policy.option', {
+              label: getManpowerPolicyLabel(t, 'HC_DEPARTMENT'),
+              code: 'HC_DEPARTMENT',
+            })}
+          </option>
         </Select>
+        <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          <li>{t('policy.help.DIRECT_MANAGER')}</li>
+          <li>{t('policy.help.HC_DEPARTMENT')}</li>
+        </ul>
         {errors.manpower_approval_policy?.message ? (
           <p
             id={`${idPrefix}-manpower-policy-error`}

@@ -1,0 +1,153 @@
+{
+  "page": {
+    "scope": "Super Admin Scope",
+    "title": "Tenant Companies",
+    "description": "Provision tenant organizations, configure biometric and payroll policies, and manage company lifecycles.",
+    "refresh": "Refresh",
+    "newTenant": "New Tenant"
+  },
+  "stats": {
+    "totalTenants": "Total Tenants",
+    "matchingSearch": "Matching search query \"{{query}}\"",
+    "activeTenants": "Active registered tenant companies",
+    "totalAccounts": "Total Registered Accounts",
+    "combinedAccounts": "Combined user memberships across listed tenants"
+  },
+  "directory": {
+    "title": "Registered Organizations",
+    "description": "Review tenant policy parameters or update company settings per organization.",
+    "searchLabel": "Search tenant companies",
+    "searchPlaceholder": "Search by name or code...",
+    "clearSearchLabel": "Clear search"
+  },
+  "error": {
+    "title": "Failed to Load Tenant Companies",
+    "fallback": "Unable to load tenant companies.",
+    "retry": "Try Again"
+  },
+  "empty": {
+    "noMatchTitle": "No Matching Tenants Found",
+    "noMatchDescription": "No registered organizations match \"{{query}}\". Try a different company name or code.",
+    "title": "No Tenant Companies Yet",
+    "description": "Create your first tenant company to initialize its workspace settings and Company Admin account.",
+    "clearSearch": "Clear Search",
+    "newTenant": "New Tenant"
+  },
+  "table": {
+    "ariaLabel": "Tenant companies directory",
+    "loadingAriaLabel": "Loading tenant companies",
+    "company": "Company",
+    "accounts": "Accounts",
+    "schedule": "Schedule & Cutoff",
+    "biometric": "Biometric & Manpower",
+    "actions": "Actions",
+    "created": "Created {{date}}",
+    "workDays": "{{days}} Work Days / Week",
+    "cutoff": "Payroll cutoff: Day {{day}}",
+    "threshold": "Threshold",
+    "editTenant": "Edit tenant",
+    "editTenantNamed": "Edit {{name}}",
+    "deleteTenant": "Delete tenant",
+    "deleteTenantNamed": "Delete {{name}}"
+  },
+  "policy": {
+    "label": {
+      "DIRECT_MANAGER": "Direct Manager",
+      "HC_DEPARTMENT": "HC Department"
+    },
+    "option": "{{label}} ({{code}})",
+    "help": {
+      "DIRECT_MANAGER": "Direct Manager: the requester's direct manager or HC can approve or reject manpower requests.",
+      "HC_DEPARTMENT": "HC Department: only HC can approve or reject manpower requests."
+    }
+  },
+  "policyFields": {
+    "title": "Tenant Policy Settings",
+    "description": "Configure attendance biometrics, payroll cutoff schedule, and manpower approval routing.",
+    "workDays": "Work Days per Week",
+    "workDays5": "5 Days (Mon - Fri)",
+    "workDays6": "6 Days (Mon - Sat)",
+    "cutoffDay": "Payroll Cutoff Day (1 - 28)",
+    "faceThreshold": "Face Similarity Threshold",
+    "faceThresholdSlider": "Face similarity threshold slider",
+    "faceThresholdHelp": "Minimum cosine similarity score (0.50 - 0.99) required for webcam clock-in verification.",
+    "manpowerPolicy": "Manpower Approval Policy"
+  },
+  "form": {
+    "companyName": "Company Name",
+    "companyCode": "Company Code",
+    "adminEmail": "Initial Admin Email",
+    "adminPassword": "Initial Admin Password",
+    "passwordPlaceholder": "Min. 8 characters",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "namePlaceholder": "PT Nakama Nusantara",
+    "codePlaceholder": "NAKAMA-01",
+    "emailPlaceholder": "admin@company.co.id"
+  },
+  "create": {
+    "title": "Create Tenant Company",
+    "description": "Provision a new company workspace, default HR policies, and its initial Company Admin account in a single transaction.",
+    "submit": "Create Tenant",
+    "submitting": "Creating Tenant...",
+    "cancel": "Cancel",
+    "fallback": "Unable to create tenant company. Please review the form and try again."
+  },
+  "edit": {
+    "title": "Edit Tenant & Policies",
+    "description": "Update company identity and tenant-level HR policy settings for <name>{{name}}</name>.",
+    "thisTenant": "this tenant",
+    "submit": "Save Changes",
+    "submitting": "Saving Changes...",
+    "cancel": "Cancel",
+    "fallback": "Unable to update tenant company. Please review your changes and try again."
+  },
+  "delete": {
+    "title": "Permanently Delete Tenant",
+    "description": "This action executes an irreversible hard delete on <name>{{name}}</name>.",
+    "warningTitle": "Warning: Irreversible CASCADE Deletion",
+    "warningRecords": "All associated company records—including user memberships ({{accounts}}), master data, employee profiles, attendance logs, leave balances, and payroll history—will be permanently erased.",
+    "accounts_one": "{{count}} registered account",
+    "accounts_other": "{{count}} registered accounts",
+    "warningUsers": "User accounts that belong only to this tenant are deleted too, so their emails can be registered again. Accounts that still belong to another tenant are kept.",
+    "confirmLabel": "Type <code>{{code}}</code> to confirm",
+    "cancel": "Cancel",
+    "deleting": "Deleting Tenant...",
+    "submit": "Delete Permanently"
+  },
+  "validation": {
+    "workDaysInvalid": "Work days must be 5 or 6",
+    "workDaysRange": "Work days per week must be 5 or 6",
+    "thresholdInvalid": "Face similarity threshold must be a valid number",
+    "thresholdMin": "Threshold must be at least {{min}}",
+    "thresholdMax": "Threshold must be at most {{max}}",
+    "cutoffInvalid": "Payroll cutoff day must be a valid number",
+    "cutoffWhole": "Payroll cutoff day must be a whole number",
+    "cutoffRange": "Cutoff day must be between {{min}} and {{max}}",
+    "policyInvalid": "Select a valid manpower approval policy",
+    "nameRequired": "Company name is required",
+    "nameMax": "Company name must be at most {{max}} characters",
+    "codeRequired": "Company code is required",
+    "codeMax": "Company code must be at most {{max}} characters",
+    "codePattern": "Use uppercase letters, numbers, hyphens, or underscores (e.g. NAKAMA-01)",
+    "adminEmailRequired": "Initial admin email is required",
+    "emailMax": "Email must be at most {{max}} characters",
+    "emailInvalid": "Please enter a valid email address",
+    "passwordMin": "Password must be at least {{min}} characters",
+    "passwordMax": "Password must be at most {{max}} characters"
+  },
+  "toast": {
+    "created": "Tenant company created",
+    "createdDescription": "{{name}} ({{code}}) and its initial Company Admin are ready.",
+    "createFailed": "Failed to create tenant company",
+    "createFallback": "Unable to create tenant company.",
+    "updated": "Tenant company updated",
+    "updatedDescription": "Saved profile and policy settings for {{name}} ({{code}}).",
+    "updateFailed": "Failed to update tenant company",
+    "updateFallback": "Unable to update tenant company.",
+    "deleted": "Tenant company deleted",
+    "deletedDescription": "The tenant and all cascaded records have been permanently removed.",
+    "deleteFailed": "Failed to delete tenant company",
+    "deleteFallback": "Unable to delete tenant company."
+  }
+}

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, Loader2, SlidersHorizontal } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -22,6 +23,7 @@ import {
 import { CompanyPolicyFields } from '@/features/superadmin/components/CompanyPolicyFields'
 import { useUpdateCompanyMutation } from '@/features/superadmin/hooks/useCompanies'
 import type { Company } from '@/features/superadmin/types/superadmin.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 
 export interface EditCompanyDialogProps {
   company: Company | null
@@ -30,6 +32,7 @@ export interface EditCompanyDialogProps {
 }
 
 export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDialogProps) {
+  const { t } = useTranslation('superadmin')
   const updateMutation = useUpdateCompanyMutation()
 
   const {
@@ -39,6 +42,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
     setValue,
     setError,
     clearErrors,
+    trigger,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<EditCompanyFormValues>({
@@ -53,6 +57,8 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
       manpower_approval_policy: 'DIRECT_MANAGER',
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (open && company) {
@@ -101,7 +107,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
           'payroll_cutoff_day',
           'manpower_approval_policy',
         ],
-        'Unable to update tenant company. Please review your changes and try again.',
+        t('edit.fallback'),
       )
     }
   }
@@ -115,11 +121,15 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <SlidersHorizontal className="h-5 w-5 text-primary" aria-hidden="true" />
-            Edit Tenant &amp; Policies
+            {t('edit.title')}
           </DialogTitle>
           <DialogDescription>
-            Update company identity and tenant-level HR policy settings for{' '}
-            <span className="font-medium text-foreground">{company?.name ?? 'this tenant'}</span>.
+            <Trans
+              t={t}
+              i18nKey="edit.description"
+              values={{ name: company?.name ?? t('edit.thisTenant') }}
+              components={{ name: <span className="font-medium text-foreground" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 
@@ -137,7 +147,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="edit-company-name">
-                Company Name <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.companyName')} <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="edit-company-name"
@@ -159,7 +169,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="edit-company-code">
-                Company Code <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.companyCode')} <span aria-hidden="true" className="text-destructive">*</span>
               </Label>
               <Input
                 id="edit-company-code"
@@ -200,16 +210,16 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
               disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t('edit.cancel')}
             </Button>
             <Button type="submit" disabled={isPending || !company}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving Changes...
+                  {t('edit.submitting')}
                 </>
               ) : (
-                'Save Changes'
+                t('edit.submit')
               )}
             </Button>
           </DialogFooter>

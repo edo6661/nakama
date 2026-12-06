@@ -1,5 +1,6 @@
 import { AlertTriangle, Loader2, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -30,6 +31,7 @@ function DeleteCompanyForm({
   onCancel: () => void
   onDeleted: () => void
 }) {
+  const { t } = useTranslation('superadmin')
   const deleteMutation = useDeleteCompanyMutation()
   const [confirmationCode, setConfirmationCode] = useState('')
 
@@ -56,25 +58,27 @@ function DeleteCompanyForm({
         role="alert"
         className="rounded-md border border-destructive/40 bg-destructive/10 p-3.5 text-xs leading-relaxed text-destructive"
       >
-        <p className="font-semibold">Warning: Irreversible CASCADE Deletion</p>
+        <p className="font-semibold">{t('delete.warningTitle')}</p>
         <p className="mt-1">
-          All associated company records—including user memberships ({company?.user_count ?? 0}{' '}
-          registered account{company?.user_count === 1 ? '' : 's'}), master data, employee
-          profiles, attendance logs, leave balances, and payroll history—will be permanently erased.
+          {t('delete.warningRecords', {
+            accounts: t('delete.accounts', { count: company?.user_count ?? 0 }),
+          })}
         </p>
-        <p className="mt-1">
-          User accounts that belong only to this tenant are deleted too, so their emails can be
-          registered again. Accounts that still belong to another tenant are kept.
-        </p>
+        <p className="mt-1">{t('delete.warningUsers')}</p>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="delete-confirm-code">
-          Type{' '}
-          <code className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">
-            {expectedCode}
-          </code>{' '}
-          to confirm
+          <Trans
+            t={t}
+            i18nKey="delete.confirmLabel"
+            values={{ code: expectedCode }}
+            components={{
+              code: (
+                <code className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground" />
+              ),
+            }}
+          />
         </Label>
         <Input
           id="delete-confirm-code"
@@ -90,18 +94,18 @@ function DeleteCompanyForm({
 
       <DialogFooter className="pt-1">
         <Button type="button" variant="outline" disabled={isPending} onClick={onCancel}>
-          Cancel
+          {t('delete.cancel')}
         </Button>
         <Button type="submit" variant="destructive" disabled={!isConfirmed || isPending}>
           {isPending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Deleting Tenant...
+              {t('delete.deleting')}
             </>
           ) : (
             <>
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Delete Permanently
+              {t('delete.submit')}
             </>
           )}
         </Button>
@@ -111,17 +115,23 @@ function DeleteCompanyForm({
 }
 
 export function DeleteCompanyDialog({ company, open, onOpenChange }: DeleteCompanyDialogProps) {
+  const { t } = useTranslation('superadmin')
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
-            Permanently Delete Tenant
+            {t('delete.title')}
           </DialogTitle>
           <DialogDescription>
-            This action executes an irreversible hard delete on{' '}
-            <span className="font-semibold text-foreground">{company?.name}</span>.
+            <Trans
+              t={t}
+              i18nKey="delete.description"
+              values={{ name: company?.name ?? '' }}
+              components={{ name: <span className="font-semibold text-foreground" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 

@@ -1,28 +1,54 @@
+import type { ParseKeys, TFunction } from 'i18next'
 import type { FieldPath, FieldValues, UseFormSetError } from 'react-hook-form'
 import { z } from 'zod'
 
+import type { ManpowerApprovalPolicy } from '@/features/superadmin/types/superadmin.types'
+import i18n from '@/i18n'
+import { getApiErrorCode } from '@/i18n/errors'
 import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
+
+type SuperadminKey = ParseKeys<'superadmin'>
+export type SuperadminTranslator = TFunction<'superadmin'>
+
+// lazy zod message so schema-level rules follow the active language at validation time
+function superadminZodMessage(
+  key: Extract<SuperadminKey, `validation.${string}`>,
+  params?: Record<string, string | number>,
+): { error: () => string } {
+  return { error: () => i18n.t(key, { ns: 'superadmin', ...params }) }
+}
+
+const MANPOWER_POLICY_LABEL_KEYS = {
+  DIRECT_MANAGER: 'policy.label.DIRECT_MANAGER',
+  HC_DEPARTMENT: 'policy.label.HC_DEPARTMENT',
+} as const satisfies Record<ManpowerApprovalPolicy, SuperadminKey>
+
+// unknown backend policies fall back to the raw value instead of crashing
+export function getManpowerPolicyLabel(t: SuperadminTranslator, policy: string): string {
+  const key = MANPOWER_POLICY_LABEL_KEYS[policy as ManpowerApprovalPolicy]
+  return key ? t(key) : policy
+}
 
 // matches backend companyCodePattern: uppercase alphanumeric slug separated by - or _
 export const COMPANY_CODE_PATTERN = /^[A-Z0-9]+(?:[-_][A-Z0-9]+)*$/
 
 export const companySettingsFormSchema = z.object({
   work_days_per_week: z
-    .number({ message: 'Work days must be 5 or 6' })
-    .int('Work days must be 5 or 6')
-    .min(5, 'Work days per week must be 5 or 6')
-    .max(6, 'Work days per week must be 5 or 6'),
+    .number(superadminZodMessage('validation.workDaysInvalid'))
+    .int(superadminZodMessage('validation.workDaysInvalid'))
+    .min(5, superadminZodMessage('validation.workDaysRange'))
+    .max(6, superadminZodMessage('validation.workDaysRange')),
   face_similarity_threshold: z
-    .number({ message: 'Face similarity threshold must be a valid number' })
-    .min(0.5, 'Threshold must be at least 0.50')
-    .max(0.99, 'Threshold must be at most 0.99'),
+    .number(superadminZodMessage('validation.thresholdInvalid'))
+    .min(0.5, superadminZodMessage('validation.thresholdMin', { min: '0.50' }))
+    .max(0.99, superadminZodMessage('validation.thresholdMax', { max: '0.99' })),
   payroll_cutoff_day: z
-    .number({ message: 'Payroll cutoff day must be a valid number' })
-    .int('Payroll cutoff day must be a whole number')
-    .min(1, 'Cutoff day must be between 1 and 28')
-    .max(28, 'Cutoff day must be between 1 and 28'),
+    .number(superadminZodMessage('validation.cutoffInvalid'))
+    .int(superadminZodMessage('validation.cutoffWhole'))
+    .min(1, superadminZodMessage('validation.cutoffRange', { min: 1, max: 28 }))
+    .max(28, superadminZodMessage('validation.cutoffRange', { min: 1, max: 28 })),
   manpower_approval_policy: z.enum(['DIRECT_MANAGER', 'HC_DEPARTMENT'], {
-    message: 'Select a valid manpower approval policy',
+    error: () => i18n.t('validation.policyInvalid', { ns: 'superadmin' }),
   }),
 })
 
@@ -30,8 +56,8 @@ export const companyIdentityFormSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Company name is required')
-    .max(150, 'Company name must be at most 150 characters'),
+    .min(1, superadminZodMessage('validation.nameRequired'))
+    .max(150, superadminZodMessage('validation.nameMax', { max: 150 })),
   code: z
     .string()
     .trim()
@@ -39,12 +65,9 @@ export const companyIdentityFormSchema = z.object({
     .pipe(
       z
         .string()
-        .min(1, 'Company code is required')
-        .max(50, 'Company code must be at most 50 characters')
-        .regex(
-          COMPANY_CODE_PATTERN,
-          'Use uppercase letters, numbers, hyphens, or underscores (e.g. NAKAMA-01)',
-        ),
+        .min(1, superadminZodMessage('validation.codeRequired'))
+        .max(50, superadminZodMessage('validation.codeMax', { max: 50 }))
+        .regex(COMPANY_CODE_PATTERN, superadminZodMessage('validation.codePattern')),
     ),
 })
 
@@ -54,13 +77,13 @@ export const createCompanyFormSchema = companyIdentityFormSchema
       .string()
       .trim()
       .toLowerCase()
-      .min(1, 'Initial admin email is required')
-      .max(150, 'Email must be at most 150 characters')
-      .email('Please enter a valid email address'),
+      .min(1, superadminZodMessage('validation.adminEmailRequired'))
+      .max(150, superadminZodMessage('validation.emailMax', { max: 150 }))
+      .email(superadminZodMessage('validation.emailInvalid')),
     admin_password: z
       .string()
-      .min(8, 'Password must be at least 8 characters')
-      .max(72, 'Password must be at most 72 characters'),
+      .min(8, superadminZodMessage('validation.passwordMin', { min: 8 }))
+      .max(72, superadminZodMessage('validation.passwordMax', { max: 72 })),
   })
   .merge(companySettingsFormSchema)
 
@@ -69,6 +92,11 @@ export const editCompanyFormSchema = companyIdentityFormSchema.merge(companySett
 export type CreateCompanyFormValues = z.infer<typeof createCompanyFormSchema>
 export type EditCompanyFormValues = z.infer<typeof editCompanyFormSchema>
 
+const TRANSLATED_FIELD_ERROR_CODES: ReadonlySet<string> = new Set([
+  'COMPANY_CODE_CONFLICT',
+  'USER_EMAIL_CONFLICT',
+])
+
 export function applyServerFormErrors<TFormValues extends FieldValues>(
   err: unknown,
   setError: UseFormSetError<TFormValues>,
@@ -76,10 +104,14 @@ export function applyServerFormErrors<TFormValues extends FieldValues>(
   fallbackMessage: string,
 ): void {
   if (err instanceof ApiRequestError && isApiErrorDetail(err.error) && err.error.fields) {
+    // conflict codes carry english field text ("already exists"); show the code-mapped copy instead
+    const isConflict = TRANSLATED_FIELD_ERROR_CODES.has(getApiErrorCode(err) ?? '')
     let mappedField = false
     for (const [field, message] of Object.entries(err.error.fields)) {
       if (allowedFields.includes(field as FieldPath<TFormValues>)) {
-        setError(field as FieldPath<TFormValues>, { message })
+        setError(field as FieldPath<TFormValues>, {
+          message: isConflict ? getApiErrorMessage(err, message) : message,
+        })
         mappedField = true
       }
     }

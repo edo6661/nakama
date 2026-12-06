@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import {
   createCompany,
@@ -11,7 +10,7 @@ import type {
   CreateCompanyPayload,
   UpdateCompanyPayload,
 } from '@/features/superadmin/types/superadmin.types'
-import { getApiErrorMessage } from '@/lib/api'
+import { notify } from '@/lib/notify'
 
 const COMPANIES_QUERY_KEY = ['superadmin', 'companies'] as const
 
@@ -31,13 +30,15 @@ export function useCreateCompanyMutation() {
     mutationFn: (payload: CreateCompanyPayload) => createCompany(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: [...COMPANIES_QUERY_KEY] })
-      toast.success('Tenant company created', {
-        description: `${created.name} (${created.code}) and its initial Company Admin are ready.`,
+      notify.success('superadmin:toast.created', {
+        description: 'superadmin:toast.createdDescription',
+        descriptionValues: { name: created.name, code: created.code },
       })
     },
     onError: (err) => {
-      toast.error('Failed to create tenant company', {
-        description: getApiErrorMessage(err, 'Unable to create tenant company.'),
+      notify.error('superadmin:toast.createFailed', {
+        error: err,
+        description: 'superadmin:toast.createFallback',
       })
     },
   })
@@ -55,13 +56,15 @@ export function useUpdateCompanyMutation() {
     mutationFn: ({ id, payload }: UpdateCompanyVariables) => updateCompany(id, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: [...COMPANIES_QUERY_KEY] })
-      toast.success('Tenant company updated', {
-        description: `Saved profile and policy settings for ${updated.name} (${updated.code}).`,
+      notify.success('superadmin:toast.updated', {
+        description: 'superadmin:toast.updatedDescription',
+        descriptionValues: { name: updated.name, code: updated.code },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update tenant company', {
-        description: getApiErrorMessage(err, 'Unable to update tenant company.'),
+      notify.error('superadmin:toast.updateFailed', {
+        error: err,
+        description: 'superadmin:toast.updateFallback',
       })
     },
   })
@@ -74,13 +77,14 @@ export function useDeleteCompanyMutation() {
     mutationFn: (id: string) => deleteCompany(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [...COMPANIES_QUERY_KEY] })
-      toast.success('Tenant company deleted', {
-        description: 'The tenant and all cascaded records have been permanently removed.',
+      notify.success('superadmin:toast.deleted', {
+        description: 'superadmin:toast.deletedDescription',
       })
     },
     onError: (err) => {
-      toast.error('Failed to delete tenant company', {
-        description: getApiErrorMessage(err, 'Unable to delete tenant company.'),
+      notify.error('superadmin:toast.deleteFailed', {
+        error: err,
+        description: 'superadmin:toast.deleteFallback',
       })
     },
   })

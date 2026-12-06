@@ -1,0 +1,153 @@
+{
+  "page": {
+    "scope": "Lingkup Super Admin",
+    "title": "Perusahaan Tenant",
+    "description": "Siapkan organisasi tenant, atur kebijakan biometrik dan payroll, serta kelola siklus hidup perusahaan.",
+    "refresh": "Muat Ulang",
+    "newTenant": "Tenant Baru"
+  },
+  "stats": {
+    "totalTenants": "Total Tenant",
+    "matchingSearch": "Sesuai kata kunci pencarian \"{{query}}\"",
+    "activeTenants": "Perusahaan tenant yang terdaftar aktif",
+    "totalAccounts": "Total Akun Terdaftar",
+    "combinedAccounts": "Gabungan keanggotaan pengguna di seluruh tenant yang ditampilkan"
+  },
+  "directory": {
+    "title": "Organisasi Terdaftar",
+    "description": "Tinjau parameter kebijakan tenant atau ubah pengaturan perusahaan per organisasi.",
+    "searchLabel": "Cari perusahaan tenant",
+    "searchPlaceholder": "Cari berdasarkan nama atau kode...",
+    "clearSearchLabel": "Hapus pencarian"
+  },
+  "error": {
+    "title": "Gagal Memuat Perusahaan Tenant",
+    "fallback": "Tidak dapat memuat perusahaan tenant.",
+    "retry": "Coba Lagi"
+  },
+  "empty": {
+    "noMatchTitle": "Tenant yang Cocok Tidak Ditemukan",
+    "noMatchDescription": "Tidak ada organisasi terdaftar yang cocok dengan \"{{query}}\". Coba nama atau kode perusahaan lain.",
+    "title": "Belum Ada Perusahaan Tenant",
+    "description": "Buat perusahaan tenant pertama Anda untuk menyiapkan pengaturan workspace dan akun Admin Perusahaan.",
+    "clearSearch": "Hapus Pencarian",
+    "newTenant": "Tenant Baru"
+  },
+  "table": {
+    "ariaLabel": "Direktori perusahaan tenant",
+    "loadingAriaLabel": "Memuat perusahaan tenant",
+    "company": "Perusahaan",
+    "accounts": "Akun",
+    "schedule": "Jadwal & Cutoff",
+    "biometric": "Biometrik & Tenaga Kerja",
+    "actions": "Aksi",
+    "created": "Dibuat {{date}}",
+    "workDays": "{{days}} Hari Kerja / Minggu",
+    "cutoff": "Cutoff payroll: Tanggal {{day}}",
+    "threshold": "Ambang batas",
+    "editTenant": "Ubah tenant",
+    "editTenantNamed": "Ubah {{name}}",
+    "deleteTenant": "Hapus tenant",
+    "deleteTenantNamed": "Hapus {{name}}"
+  },
+  "policy": {
+    "label": {
+      "DIRECT_MANAGER": "Atasan Langsung",
+      "HC_DEPARTMENT": "Departemen HC"
+    },
+    "option": "{{label}} ({{code}})",
+    "help": {
+      "DIRECT_MANAGER": "Atasan Langsung: atasan langsung pemohon atau HC dapat menyetujui atau menolak permintaan tenaga kerja.",
+      "HC_DEPARTMENT": "Departemen HC: hanya HC yang dapat menyetujui atau menolak permintaan tenaga kerja."
+    }
+  },
+  "policyFields": {
+    "title": "Pengaturan Kebijakan Tenant",
+    "description": "Atur biometrik absensi, jadwal cutoff payroll, dan alur persetujuan permintaan tenaga kerja.",
+    "workDays": "Hari Kerja per Minggu",
+    "workDays5": "5 Hari (Sen - Jum)",
+    "workDays6": "6 Hari (Sen - Sab)",
+    "cutoffDay": "Tanggal Cutoff Payroll (1 - 28)",
+    "faceThreshold": "Ambang Batas Kemiripan Wajah",
+    "faceThresholdSlider": "Penggeser ambang batas kemiripan wajah",
+    "faceThresholdHelp": "Skor kemiripan kosinus minimum (0.50 - 0.99) yang diperlukan untuk verifikasi absen masuk lewat webcam.",
+    "manpowerPolicy": "Kebijakan Persetujuan Tenaga Kerja"
+  },
+  "form": {
+    "companyName": "Nama Perusahaan",
+    "companyCode": "Kode Perusahaan",
+    "adminEmail": "Email Admin Awal",
+    "adminPassword": "Kata Sandi Admin Awal",
+    "passwordPlaceholder": "Min. 8 karakter",
+    "showPassword": "Tampilkan kata sandi",
+    "hidePassword": "Sembunyikan kata sandi",
+    "namePlaceholder": "PT Nakama Nusantara",
+    "codePlaceholder": "NAKAMA-01",
+    "emailPlaceholder": "admin@company.co.id"
+  },
+  "create": {
+    "title": "Buat Perusahaan Tenant",
+    "description": "Siapkan workspace perusahaan baru, kebijakan HR bawaan, dan akun Admin Perusahaan awalnya dalam satu transaksi.",
+    "submit": "Buat Tenant",
+    "submitting": "Membuat Tenant...",
+    "cancel": "Batal",
+    "fallback": "Tidak dapat membuat perusahaan tenant. Periksa formulir lalu coba lagi."
+  },
+  "edit": {
+    "title": "Ubah Tenant & Kebijakan",
+    "description": "Perbarui identitas perusahaan dan pengaturan kebijakan HR tingkat tenant untuk <name>{{name}}</name>.",
+    "thisTenant": "tenant ini",
+    "submit": "Simpan Perubahan",
+    "submitting": "Menyimpan Perubahan...",
+    "cancel": "Batal",
+    "fallback": "Tidak dapat memperbarui perusahaan tenant. Periksa perubahan Anda lalu coba lagi."
+  },
+  "delete": {
+    "title": "Hapus Tenant Secara Permanen",
+    "description": "Tindakan ini menjalankan penghapusan permanen (hard delete) yang tidak dapat dibatalkan pada <name>{{name}}</name>.",
+    "warningTitle": "Peringatan: Penghapusan CASCADE yang Tidak Dapat Dibatalkan",
+    "warningRecords": "Seluruh data perusahaan terkait—termasuk keanggotaan pengguna ({{accounts}}), data master, profil karyawan, log absensi, saldo cuti, dan riwayat payroll—akan dihapus secara permanen.",
+    "accounts_one": "{{count}} akun terdaftar",
+    "accounts_other": "{{count}} akun terdaftar",
+    "warningUsers": "Akun pengguna yang hanya tergabung di tenant ini juga ikut dihapus, sehingga email-nya dapat didaftarkan kembali. Akun yang masih tergabung di tenant lain tetap dipertahankan.",
+    "confirmLabel": "Ketik <code>{{code}}</code> untuk mengonfirmasi",
+    "cancel": "Batal",
+    "deleting": "Menghapus Tenant...",
+    "submit": "Hapus Permanen"
+  },
+  "validation": {
+    "workDaysInvalid": "Hari kerja harus 5 atau 6",
+    "workDaysRange": "Hari kerja per minggu harus 5 atau 6",
+    "thresholdInvalid": "Ambang batas kemiripan wajah harus berupa angka yang valid",
+    "thresholdMin": "Ambang batas minimal {{min}}",
+    "thresholdMax": "Ambang batas maksimal {{max}}",
+    "cutoffInvalid": "Tanggal cutoff payroll harus berupa angka yang valid",
+    "cutoffWhole": "Tanggal cutoff payroll harus berupa bilangan bulat",
+    "cutoffRange": "Tanggal cutoff harus antara {{min}} dan {{max}}",
+    "policyInvalid": "Pilih kebijakan persetujuan tenaga kerja yang valid",
+    "nameRequired": "Nama perusahaan wajib diisi",
+    "nameMax": "Nama perusahaan maksimal {{max}} karakter",
+    "codeRequired": "Kode perusahaan wajib diisi",
+    "codeMax": "Kode perusahaan maksimal {{max}} karakter",
+    "codePattern": "Gunakan huruf kapital, angka, tanda hubung, atau garis bawah (mis. NAKAMA-01)",
+    "adminEmailRequired": "Email admin awal wajib diisi",
+    "emailMax": "Email maksimal {{max}} karakter",
+    "emailInvalid": "Masukkan alamat email yang valid",
+    "passwordMin": "Kata sandi minimal {{min}} karakter",
+    "passwordMax": "Kata sandi maksimal {{max}} karakter"
+  },
+  "toast": {
+    "created": "Perusahaan tenant dibuat",
+    "createdDescription": "{{name}} ({{code}}) beserta Admin Perusahaan awalnya siap digunakan.",
+    "createFailed": "Gagal membuat perusahaan tenant",
+    "createFallback": "Tidak dapat membuat perusahaan tenant.",
+    "updated": "Perusahaan tenant diperbarui",
+    "updatedDescription": "Profil dan pengaturan kebijakan untuk {{name}} ({{code}}) telah disimpan.",
+    "updateFailed": "Gagal memperbarui perusahaan tenant",
+    "updateFallback": "Tidak dapat memperbarui perusahaan tenant.",
+    "deleted": "Perusahaan tenant dihapus",
+    "deletedDescription": "Tenant beserta seluruh data turunannya telah dihapus secara permanen.",
+    "deleteFailed": "Gagal menghapus perusahaan tenant",
+    "deleteFallback": "Tidak dapat menghapus perusahaan tenant."
+  }
+}

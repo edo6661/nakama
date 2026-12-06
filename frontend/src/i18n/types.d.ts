@@ -1,6 +1,7 @@
 import 'i18next'
 
 import type attendance from './locales/en/attendance.json'
+import type audit from './locales/en/audit.json'
 import type auth from './locales/en/auth.json'
 import type careers from './locales/en/careers.json'
 import type common from './locales/en/common.json'
@@ -15,6 +16,7 @@ import type notifications from './locales/en/notifications.json'
 import type payroll from './locales/en/payroll.json'
 import type recruitment from './locales/en/recruitment.json'
 import type shell from './locales/en/shell.json'
+import type superadmin from './locales/en/superadmin.json'
 import type validation from './locales/en/validation.json'
 
 declare module 'i18next' {
@@ -38,6 +40,8 @@ declare module 'i18next' {
       recruitment: typeof recruitment
       careers: typeof careers
       masterData: typeof masterData
+      audit: typeof audit
+      superadmin: typeof superadmin
     }
   }
 }

@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -418,22 +419,16 @@ export function UserRolesTab() {
                       {formatShortDate(member.created_at)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={isSelf}
-                        title={
-                          isSelf
-                            ? 'You cannot revoke your own company membership'
-                            : `Revoke access for ${member.email}`
-                        }
+                      <IconButton
+                        label="Revoke access"
                         aria-label={`Revoke access for ${member.email}`}
+                        destructive
+                        disabled={isSelf}
+                        // disabled buttons skip the tooltip, so keep the native hint for the self case
+                        title={isSelf ? 'You cannot revoke your own company membership' : undefined}
+                        icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => setRemovingUser(member)}
-                        className="border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground disabled:border-border disabled:text-muted-foreground"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span className="hidden md:inline">Revoke</span>
-                      </Button>
+                      />
                     </TableCell>
                   </TableRow>
                 )

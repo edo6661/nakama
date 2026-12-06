@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -543,14 +544,11 @@ export function AuditLogsPage() {
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          variant="outline"
-                          size="sm"
+                        <IconButton
+                          label="Inspect JSON"
+                          icon={<Code2 className="h-4 w-4" aria-hidden="true" />}
                           onClick={() => setInspectingLog(log)}
-                        >
-                          <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Inspect JSON
-                        </Button>
+                        />
                       </TableCell>
                     </TableRow>
                   ))}

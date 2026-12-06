@@ -33,6 +33,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -441,48 +442,38 @@ export function RecruitmentPipelinePage() {
                               </p>
                             ) : null}
 
-                            <div className="flex flex-wrap gap-1.5">
-                              <Button
+                            <div className="flex flex-wrap gap-1">
+                              <IconButton
                                 type="button"
-                                size="sm"
+                                label="Open CV"
                                 variant="outline"
-                                className="h-7 px-2 text-xs"
+                                icon={<FileText className="h-4 w-4" aria-hidden="true" />}
                                 disabled={
                                   openingResumeId === candidate.id && openResumeMutation.isPending
                                 }
                                 onClick={() => void handleOpenResume(candidate.id)}
-                              >
-                                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                                Open CV
-                              </Button>
+                              />
 
                               {candidate.offering_letter_url ? (
-                                <Button
+                                <IconButton
                                   type="button"
-                                  size="sm"
+                                  label="View offer"
                                   variant="outline"
-                                  className="h-7 px-2 text-xs"
+                                  icon={<FileCheck2 className="h-4 w-4" aria-hidden="true" />}
                                   disabled={
                                     openingOfferId === candidate.id && openOfferMutation.isPending
                                   }
                                   onClick={() => void handleOpenOfferingLetter(candidate.id)}
-                                >
-                                  <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                  View Offer
-                                </Button>
+                                />
                               ) : null}
 
                               {!isConverted ? (
-                                <Button
+                                <IconButton
                                   type="button"
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-7 px-2 text-xs"
+                                  label={candidate.notes ? 'Edit notes' : 'Add notes'}
+                                  icon={<MessageSquareText className="h-4 w-4" aria-hidden="true" />}
                                   onClick={() => setNotesTarget(candidate)}
-                                >
-                                  <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
-                                  {candidate.notes ? 'Edit Notes' : 'Add Notes'}
-                                </Button>
+                                />
                               ) : null}
                             </div>
 

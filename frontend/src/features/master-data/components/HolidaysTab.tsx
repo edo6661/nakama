@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -361,29 +362,23 @@ export function HolidaysTab() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button
-                        variant="outline"
-                        size="sm"
+                    <div className="flex items-center justify-end gap-1">
+                      <IconButton
+                        label="Edit holiday"
                         aria-label={`Edit ${holiday.name}`}
+                        icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => {
                           setEditingHoliday(holiday)
                           setFormOpen(true)
                         }}
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span className="hidden md:inline">Edit</span>
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
+                      />
+                      <IconButton
+                        label="Delete holiday"
                         aria-label={`Delete ${holiday.name}`}
+                        destructive
+                        icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => setDeletingHoliday(holiday)}
-                        className="border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span className="hidden md:inline">Delete</span>
-                      </Button>
+                      />
                     </div>
                   </TableCell>
                 </TableRow>

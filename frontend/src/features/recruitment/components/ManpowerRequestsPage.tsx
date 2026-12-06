@@ -9,6 +9,7 @@ import {
   GlobeLock,
   Kanban,
   Loader2,
+  Pencil,
   Plus,
   RefreshCw,
   Users,
@@ -37,6 +38,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -803,61 +805,48 @@ export function ManpowerRequestsPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <div className="flex flex-wrap items-center justify-end gap-1">
                           {item.status === 'PENDING' && item.can_review ? (
                             <>
-                              <Button
-                                size="sm"
-                                variant="default"
+                              <IconButton
+                                label="Approve"
+                                icon={<Check className="h-4 w-4" aria-hidden="true" />}
                                 disabled={isBusy}
                                 onClick={() => void handleApprove(item.id)}
-                              >
-                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                Approve
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
+                              />
+                              <IconButton
+                                label="Reject"
+                                destructive
+                                icon={<X className="h-4 w-4" aria-hidden="true" />}
                                 disabled={isBusy}
                                 onClick={() => openRejectDialog(item)}
-                              >
-                                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                                Reject
-                              </Button>
+                              />
                             </>
                           ) : null}
 
                           {isHC && item.status === 'APPROVED' ? (
                             item.is_published ? (
                               <>
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
+                                <IconButton
+                                  label="Edit listing"
+                                  icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                                   disabled={isBusy}
                                   onClick={() => setPublishTarget(item)}
-                                >
-                                  Edit Listing
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
+                                />
+                                <IconButton
+                                  label="Unpublish from careers page"
+                                  icon={<GlobeLock className="h-4 w-4" aria-hidden="true" />}
                                   disabled={isBusy}
                                   onClick={() => void handleUnpublish(item)}
-                                >
-                                  <GlobeLock className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Unpublish
-                                </Button>
+                                />
                               </>
                             ) : (
-                              <Button
-                                size="sm"
-                                variant="secondary"
+                              <IconButton
+                                label="Publish to careers page"
+                                icon={<Globe className="h-4 w-4" aria-hidden="true" />}
                                 disabled={isBusy}
                                 onClick={() => setPublishTarget(item)}
-                              >
-                                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                                Publish
-                              </Button>
+                              />
                             )
                           ) : null}
                         </div>

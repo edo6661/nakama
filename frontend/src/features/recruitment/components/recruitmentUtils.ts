@@ -1,8 +1,22 @@
 import type { BadgeProps } from '@/components/ui/badge'
 import type {
   ApplicantStage,
+  ManpowerRequest,
   ManpowerRequestStatus,
 } from '@/features/recruitment/types/recruitment.types'
+
+// who can review a pending request, derived from the company policy and requester's manager
+export function getManpowerPendingReviewerLabel(
+  item: Pick<ManpowerRequest, 'approval_policy' | 'requester_manager_name'>,
+): string {
+  if (item.approval_policy === 'HC_DEPARTMENT') {
+    return 'Awaiting review by HC team'
+  }
+  if (item.requester_manager_name) {
+    return `Awaiting review by ${item.requester_manager_name} or HC`
+  }
+  return 'Awaiting review by HC'
+}
 
 export function getManpowerStatusLabel(status: ManpowerRequestStatus): string {
   switch (status) {

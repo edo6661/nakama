@@ -96,6 +96,10 @@ type ManpowerRequest struct {
 	RequestedBy        uuid.UUID  `json:"requested_by"`
 	RequestedByName    string     `json:"requested_by_name,omitempty"`
 	RequesterManagerID *uuid.UUID `json:"-"`
+	// computed per caller in usecase; manager name comes from the list select
+	RequesterManagerName *string `json:"requester_manager_name"`
+	ApprovalPolicy       string  `json:"approval_policy,omitempty"`
+	CanReview            bool    `json:"can_review"`
 	PositionID         uuid.UUID  `json:"position_id"`
 	PositionName       string     `json:"position_name,omitempty"`
 	DepartmentID       uuid.UUID  `json:"department_id,omitempty"`

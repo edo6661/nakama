@@ -4278,6 +4278,9 @@ components:
         company_id: { type: string, format: uuid }
         requested_by: { type: string, format: uuid }
         requested_by_name: { type: string }
+        requester_manager_name: { type: string, nullable: true, description: Name of the requester's reports_to manager; null if none }
+        approval_policy: { type: string, enum: [DIRECT_MANAGER, HC_DEPARTMENT], description: Company manpower_approval_policy at read time }
+        can_review: { type: boolean, description: True only when the caller may review this item now (PENDING, not own request, same rule as the review endpoint); always false outside the list }
         position_id: { type: string, format: uuid }
         position_name: { type: string }
         department_id: { type: string, format: uuid }

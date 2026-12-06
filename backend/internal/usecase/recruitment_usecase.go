@@ -216,28 +216,62 @@ func (u *RecruitmentUsecase) ListManpowerRequests(
 		return nil, err
 	}
 
-	if claims.Role == domain.RoleHC {
-		return items, nil
+	// policy is per company, so read it once for the whole list
+	policy, err := u.repo.GetManpowerApprovalPolicy(ctx, companyID)
+	if err != nil {
+		return nil, err
 	}
 
-	// non-hc employees/managers only see requests they submitted or must review as direct manager
 	me, err := u.employeeRepo.GetEmployeeByUserID(ctx, companyID, claims.UserID)
 	if err != nil {
-		if errors.Is(err, domain.ErrEmployeeNotFound) {
-			return []domain.ManpowerRequest{}, nil
+		if !errors.Is(err, domain.ErrEmployeeNotFound) {
+			return nil, err
 		}
-		return nil, err
+		me = nil
+	}
+
+	isHC := claims.Role == domain.RoleHC
+	if !isHC && me == nil {
+		return []domain.ManpowerRequest{}, nil
 	}
 
 	visible := make([]domain.ManpowerRequest, 0, len(items))
 	for _, item := range items {
-		isRequester := item.RequestedBy == me.ID
-		isDirectManager := item.RequesterManagerID != nil && *item.RequesterManagerID == me.ID
-		if isRequester || isDirectManager {
-			visible = append(visible, item)
+		// non-hc employees/managers only see requests they submitted or must review as direct manager
+		if !isHC {
+			isRequester := item.RequestedBy == me.ID
+			isDirectManager := item.RequesterManagerID != nil && *item.RequesterManagerID == me.ID
+			if !isRequester && !isDirectManager {
+				continue
+			}
 		}
+		item.ApprovalPolicy = policy
+		item.CanReview = item.Status == domain.ManpowerStatusPending &&
+			checkManpowerReviewPermission(policy, isHC, me, &item) == nil
+		visible = append(visible, item)
 	}
 	return visible, nil
+}
+
+// checkManpowerReviewPermission is the single reviewer rule shared by list (can_review) and review action.
+func checkManpowerReviewPermission(policy string, isHC bool, me *domain.EmployeeDetail, mr *domain.ManpowerRequest) error {
+	if me != nil && mr.RequestedBy == me.ID {
+		return domain.ErrManpowerSelfReview
+	}
+
+	if policy == domain.ManpowerPolicyHC {
+		if !isHC {
+			return domain.ErrManpowerNotAllowed
+		}
+		return nil
+	}
+
+	// DIRECT_MANAGER allows requester's direct manager or HC
+	isDirectManager := me != nil && mr.RequesterManagerID != nil && *mr.RequesterManagerID == me.ID
+	if !isHC && !isDirectManager {
+		return domain.ErrManpowerNotAllowed
+	}
+	return nil
 }
 
 func (u *RecruitmentUsecase) CreateManpowerRequest(
@@ -312,6 +346,7 @@ func (u *RecruitmentUsecase) CreateManpowerRequest(
 	if policyErr != nil {
 		policy = domain.ManpowerPolicyDirectManager
 	}
+	created.ApprovalPolicy = policy
 
 	notifTitle := "New Manpower Request"
 	notifMsg := fmt.Sprintf("%s requested %d headcount for %s.", me.FullName, created.Headcount, created.PositionName)
@@ -372,22 +407,8 @@ func (u *RecruitmentUsecase) ReviewManpowerRequest(
 	if empErr != nil && !errors.Is(empErr, domain.ErrEmployeeNotFound) {
 		return nil, empErr
 	}
-	if me != nil && mr.RequestedBy == me.ID {
-		return nil, domain.ErrManpowerSelfReview
-	}
-
-	isHC := claims.Role == domain.RoleHC
-	switch policy {
-	case domain.ManpowerPolicyHC:
-		if !isHC {
-			return nil, domain.ErrManpowerNotAllowed
-		}
-	default:
-		// DIRECT_MANAGER allows requester's direct manager or HC
-		isDirectManager := me != nil && mr.RequesterManagerID != nil && *mr.RequesterManagerID == me.ID
-		if !isHC && !isDirectManager {
-			return nil, domain.ErrManpowerNotAllowed
-		}
+	if err := checkManpowerReviewPermission(policy, claims.Role == domain.RoleHC, me, mr); err != nil {
+		return nil, err
 	}
 
 	var approverEmployeeID uuid.UUID
@@ -399,6 +420,8 @@ func (u *RecruitmentUsecase) ReviewManpowerRequest(
 	if err != nil {
 		return nil, err
 	}
+
+	reviewed.ApprovalPolicy = policy
 
 	u.recordAudit(ctx, "REVIEW_MANPOWER_REQUEST", "manpower_requests", reviewed.ID, map[string]any{
 		"decision":    reviewed.Status,

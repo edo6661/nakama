@@ -90,6 +90,7 @@ const manpowerRequestSelectBase = `
 		mr.requested_by,
 		req_emp.full_name,
 		req_emp.reports_to_id,
+		mgr_emp.full_name,
 		mr.position_id,
 		p.name,
 		p.department_id,
@@ -111,6 +112,7 @@ const manpowerRequestSelectBase = `
 	INNER JOIN employees req_emp ON req_emp.id = mr.requested_by AND req_emp.company_id = mr.company_id
 	INNER JOIN positions p ON p.id = mr.position_id AND p.company_id = mr.company_id
 	INNER JOIN departments d ON d.id = p.department_id AND d.company_id = mr.company_id
+	LEFT JOIN employees mgr_emp ON mgr_emp.id = req_emp.reports_to_id AND mgr_emp.company_id = mr.company_id
 	LEFT JOIN employees app_emp ON app_emp.id = mr.approved_by AND app_emp.company_id = mr.company_id
 `
 
@@ -692,6 +694,7 @@ func scanManpowerRequests(rows pgx.Rows) ([]domain.ManpowerRequest, error) {
 			&m.RequestedBy,
 			&m.RequestedByName,
 			&m.RequesterManagerID,
+			&m.RequesterManagerName,
 			&m.PositionID,
 			&m.PositionName,
 			&m.DepartmentID,

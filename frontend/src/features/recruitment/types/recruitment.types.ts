@@ -6,6 +6,8 @@ import type {
 
 export type ManpowerRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
+export type ManpowerApprovalPolicy = 'DIRECT_MANAGER' | 'HC_DEPARTMENT'
+
 export type ApplicantStage =
   | 'APPLIED'
   | 'SCREENING'
@@ -30,6 +32,12 @@ export interface ManpowerRequest {
   company_id: string
   requested_by: string
   requested_by_name?: string
+  // requester's reports_to manager; null when none
+  requester_manager_name: string | null
+  // set on list/create/review responses
+  approval_policy?: ManpowerApprovalPolicy
+  // server-computed for the caller; false outside the list
+  can_review: boolean
   position_id: string
   position_name?: string
   department_id?: string

@@ -53,10 +53,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/hooks/useAuth'
-import { useMyProfileQuery } from '@/features/employees/hooks/useEmployees'
 import { usePositionsQuery } from '@/features/master-data/hooks/useMasterData'
 import {
   formatRecruitmentDate,
+  getManpowerPendingReviewerLabel,
   getManpowerStatusBadgeVariant,
   getManpowerStatusLabel,
 } from '@/features/recruitment/components/recruitmentUtils'
@@ -451,8 +451,6 @@ export function ManpowerRequestsPage() {
   const [rejectError, setRejectError] = useState<string | null>(null)
   const [rejectFieldError, setRejectFieldError] = useState<string | null>(null)
 
-  const myProfileQuery = useMyProfileQuery(Boolean(user))
-  const myEmployeeId = myProfileQuery.data?.id ?? null
   const requestsQuery = useManpowerRequestsQuery({ status: statusFilter })
   const reviewMutation = useReviewManpowerRequestMutation()
   const publishMutation = usePublishManpowerRequestMutation()
@@ -774,6 +772,11 @@ export function ManpowerRequestsPage() {
                           <Badge variant={getManpowerStatusBadgeVariant(item.status)}>
                             {getManpowerStatusLabel(item.status)}
                           </Badge>
+                          {item.status === 'PENDING' ? (
+                            <span className="text-[11px] text-muted-foreground">
+                              {getManpowerPendingReviewerLabel(item)}
+                            </span>
+                          ) : null}
                           {item.approved_by_name ? (
                             <span className="text-[11px] text-muted-foreground">
                               by {item.approved_by_name}
@@ -801,7 +804,7 @@ export function ManpowerRequestsPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          {item.status === 'PENDING' && item.requested_by !== myEmployeeId ? (
+                          {item.status === 'PENDING' && item.can_review ? (
                             <>
                               <Button
                                 size="sm"
@@ -822,8 +825,6 @@ export function ManpowerRequestsPage() {
                                 Reject
                               </Button>
                             </>
-                          ) : item.status === 'PENDING' ? (
-                            <span className="text-xs text-muted-foreground">Awaiting reviewer</span>
                           ) : null}
 
                           {isHC && item.status === 'APPROVED' ? (

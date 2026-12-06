@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
-  AlertCircle,
   ArrowRight,
   CheckCircle2,
   Eye,
@@ -23,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -338,15 +338,16 @@ export function ConvertEmployeeDialog({
               </div>
             ) : null}
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+            <form
+              onSubmit={handleSubmit}
+              onChange={() => {
+                if (form.formState.errors.root) form.clearErrors('root')
+              }}
+              className="flex flex-col gap-4"
+              noValidate
+            >
               {form.formState.errors.root?.message ? (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{form.formState.errors.root.message}</span>
-                </div>
+                <InlineAlert>{form.formState.errors.root.message}</InlineAlert>
               ) : null}
 
               <div className="grid gap-4 sm:grid-cols-2">

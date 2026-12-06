@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, Eye, EyeOff, Loader2, UserCog, UserPlus } from 'lucide-react'
+import { Eye, EyeOff, Loader2, UserCog, UserPlus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -335,16 +336,15 @@ export function EmployeeFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-          {errors.root?.message ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{errors.root.message}</span>
-            </div>
-          ) : null}
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          onChange={() => {
+            if (errors.root) clearErrors('root')
+          }}
+          noValidate
+          className="flex flex-col gap-4"
+        >
+          {errors.root?.message ? <InlineAlert>{errors.root.message}</InlineAlert> : null}
 
           {!isEdit ? (
             <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-4">

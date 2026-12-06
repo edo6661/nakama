@@ -35,6 +35,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -161,13 +162,25 @@ function KpiTargetFormBody({
         })
       }
       onClose()
-    } catch {
-      // toast handled by mutation
+    } catch (err) {
+      // toast alone is hidden behind the native dialog top layer
+      form.setError('root', {
+        message: getKpiErrorMessage(
+          err,
+          isEditing ? 'Unable to update KPI target.' : 'Unable to create KPI target.',
+        ),
+      })
     }
   })
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form
+      onSubmit={handleSubmit}
+      onChange={() => {
+        if (form.formState.errors.root) form.clearErrors('root')
+      }}
+      className="flex flex-col gap-4"
+    >
       <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
         <span className="text-muted-foreground">
           {isEditing ? 'Maximum weight allowed for this KPI' : 'Available quarterly weight budget'}
@@ -223,6 +236,10 @@ function KpiTargetFormBody({
           </p>
         ) : null}
       </div>
+
+      {form.formState.errors.root?.message ? (
+        <InlineAlert>{form.formState.errors.root.message}</InlineAlert>
+      ) : null}
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
@@ -331,8 +348,10 @@ function ReviewKpiDialog({
         },
       })
       onOpenChange(false)
-    } catch {
-      // toast handled by mutation
+    } catch (err) {
+      form.setError('root', {
+        message: getKpiErrorMessage(err, 'Unable to save KPI review.'),
+      })
     }
   })
 
@@ -348,7 +367,13 @@ function ReviewKpiDialog({
         </DialogHeader>
 
         {kpi ? (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form
+            onSubmit={handleSubmit}
+            onChange={() => {
+              if (form.formState.errors.root) form.clearErrors('root')
+            }}
+            className="flex flex-col gap-4"
+          >
             <div className="rounded-md border border-border bg-muted/40 p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-foreground">{kpi.title}</span>
@@ -393,6 +418,10 @@ function ReviewKpiDialog({
                 <p className="text-xs text-destructive">{form.formState.errors.feedback.message}</p>
               ) : null}
             </div>
+
+            {form.formState.errors.root?.message ? (
+              <InlineAlert>{form.formState.errors.root.message}</InlineAlert>
+            ) : null}
 
             <DialogFooter>
               <Button

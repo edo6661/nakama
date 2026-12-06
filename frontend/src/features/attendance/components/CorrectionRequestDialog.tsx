@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -20,7 +21,10 @@ import {
   formatWibDateTime,
   toDatetimeLocalValue,
 } from '@/features/attendance/components/attendanceUtils'
-import { useCreateCorrectionMutation } from '@/features/attendance/hooks/useAttendance'
+import {
+  getAttendanceErrorMessage,
+  useCreateCorrectionMutation,
+} from '@/features/attendance/hooks/useAttendance'
 import type { AttendanceRecord } from '@/features/attendance/types/attendance.types'
 import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
 
@@ -148,6 +152,7 @@ export function CorrectionRequestDialog({
       })
       onOpenChange(false)
     } catch (err) {
+      let mappedField = false
       if (err instanceof ApiRequestError && isApiErrorDetail(err.error) && err.error.fields) {
         const fields = err.error.fields
         for (const [key, message] of Object.entries(fields)) {
@@ -161,8 +166,15 @@ export function CorrectionRequestDialog({
               type: 'server',
               message,
             })
+            mappedField = true
           }
         }
+      }
+      // toast alone is hidden behind the native dialog top layer
+      if (!mappedField) {
+        setError('root', {
+          message: getAttendanceErrorMessage(err, 'Unable to submit attendance correction.'),
+        })
       }
     }
   })
@@ -200,7 +212,14 @@ export function CorrectionRequestDialog({
           </div>
         ) : null}
 
-        <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={onSubmit}
+          onChange={() => {
+            if (errors.root) clearErrors('root')
+          }}
+          noValidate
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <label className="flex cursor-pointer items-center gap-2">
@@ -274,6 +293,8 @@ export function CorrectionRequestDialog({
               <p className="text-xs text-destructive">{errors.reason.message}</p>
             ) : null}
           </div>
+
+          {errors.root?.message ? <InlineAlert>{errors.root.message}</InlineAlert> : null}
 
           <DialogFooter>
             <Button

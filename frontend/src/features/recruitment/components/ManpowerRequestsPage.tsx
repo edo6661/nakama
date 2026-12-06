@@ -37,6 +37,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -180,15 +181,16 @@ function CreateManpowerDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+        <form
+          onSubmit={handleSubmit}
+          onChange={() => {
+            if (form.formState.errors.root) form.clearErrors('root')
+          }}
+          className="flex flex-col gap-4"
+          noValidate
+        >
           {form.formState.errors.root?.message ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{form.formState.errors.root.message}</span>
-            </div>
+            <InlineAlert>{form.formState.errors.root.message}</InlineAlert>
           ) : null}
 
           <div className="grid gap-4 sm:grid-cols-3">
@@ -348,8 +350,11 @@ function PublishVacancyDialog({
         },
       })
       onOpenChange(false)
-    } catch {
-      // error toast handled in mutation hook
+    } catch (err) {
+      // toast alone is hidden behind the native dialog top layer
+      form.setError('root', {
+        message: getRecruitmentErrorMessage(err, 'Unable to update vacancy publication.'),
+      })
     }
   })
 
@@ -364,7 +369,14 @@ function PublishVacancyDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+        <form
+          onSubmit={handleSubmit}
+          onChange={() => {
+            if (form.formState.errors.root) form.clearErrors('root')
+          }}
+          className="flex flex-col gap-4"
+          noValidate
+        >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="pub-job-title">Public Job Title *</Label>
             <Input
@@ -392,6 +404,10 @@ function PublishVacancyDialog({
               </p>
             ) : null}
           </div>
+
+          {form.formState.errors.root?.message ? (
+            <InlineAlert>{form.formState.errors.root.message}</InlineAlert>
+          ) : null}
 
           <DialogFooter>
             <Button

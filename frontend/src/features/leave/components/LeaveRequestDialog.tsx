@@ -22,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -117,6 +118,7 @@ function LeaveRequestFormBody({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
   const [attachmentError, setAttachmentError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const defaultLeaveTypeId = balances[0]?.leave_type_id ?? ''
   const todayStr = useMemo(() => getTodayWibDateInput(), [])
@@ -210,6 +212,7 @@ function LeaveRequestFormBody({
     if (attachmentError || hasInsufficientBalance || workingDaysQuery.isError) {
       return
     }
+    setSubmitError(null)
     try {
       await submitMutation.mutateAsync({
         leave_type_id: values.leave_type_id,
@@ -219,8 +222,9 @@ function LeaveRequestFormBody({
         attachment: attachmentFile,
       })
       onClose()
-    } catch {
-      // error toast handled by useSubmitLeaveMutation
+    } catch (err) {
+      // toast alone is hidden behind the native dialog top layer, so surface it inline
+      setSubmitError(getLeaveErrorMessage(err, 'Unable to submit leave request.'))
     }
   }
 
@@ -229,7 +233,11 @@ function LeaveRequestFormBody({
   )
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      onChange={() => setSubmitError(null)}
+      className="space-y-4"
+    >
           <div className="space-y-2">
             <Label htmlFor="leave-type-select">Leave Type</Label>
             <Select
@@ -425,6 +433,8 @@ function LeaveRequestFormBody({
               </p>
             )}
           </div>
+
+          {submitError ? <InlineAlert>{submitError}</InlineAlert> : null}
 
           <DialogFooter className="pt-2">
             <Button

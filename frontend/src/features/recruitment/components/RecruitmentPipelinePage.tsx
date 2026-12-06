@@ -33,6 +33,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -101,8 +102,11 @@ function ApplicantNotesDialog({
         },
       })
       onOpenChange(false)
-    } catch {
-      // error toast handled by mutation hook
+    } catch (err) {
+      // toast alone is hidden behind the native dialog top layer
+      form.setError('root', {
+        message: getRecruitmentErrorMessage(err, 'Unable to update candidate stage.'),
+      })
     }
   })
 
@@ -116,7 +120,14 @@ function ApplicantNotesDialog({
             <span className="font-medium text-foreground">{applicant?.full_name}</span>.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+        <form
+          onSubmit={handleSubmit}
+          onChange={() => {
+            if (form.formState.errors.root) form.clearErrors('root')
+          }}
+          className="flex flex-col gap-4"
+          noValidate
+        >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="candidate-notes">HC / Interview Notes</Label>
             <textarea
@@ -130,6 +141,9 @@ function ApplicantNotesDialog({
               <p className="text-xs text-destructive">{form.formState.errors.notes.message}</p>
             ) : null}
           </div>
+          {form.formState.errors.root?.message ? (
+            <InlineAlert>{form.formState.errors.root.message}</InlineAlert>
+          ) : null}
           <DialogFooter>
             <Button
               type="button"

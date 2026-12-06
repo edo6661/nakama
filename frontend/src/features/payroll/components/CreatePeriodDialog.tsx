@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, CalendarPlus, Loader2 } from 'lucide-react'
+import { CalendarPlus, Loader2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -89,6 +90,7 @@ function CreatePeriodFormBody({
     register,
     handleSubmit,
     setError,
+    clearErrors,
     formState: { errors },
   } = useForm<CreatePeriodFormValues, unknown, CreatePeriodParsedValues>({
     resolver: zodResolver(createPeriodSchema),
@@ -114,16 +116,14 @@ function CreatePeriodFormBody({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {errors.root?.message ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{errors.root.message}</span>
-        </div>
-      ) : null}
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      onChange={() => {
+        if (errors.root) clearErrors('root')
+      }}
+      className="space-y-4"
+    >
+      {errors.root?.message ? <InlineAlert>{errors.root.message}</InlineAlert> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">

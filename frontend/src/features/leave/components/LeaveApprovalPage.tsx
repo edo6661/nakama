@@ -31,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -77,6 +78,8 @@ export function LeaveApprovalPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [reviewState, setReviewState] = useState<ReviewDialogState | null>(null)
   const [isAllocateDialogOpen, setIsAllocateDialogOpen] = useState(false)
+  const [reviewError, setReviewError] = useState<string | null>(null)
+  const [allocateError, setAllocateError] = useState<string | null>(null)
   const [allocateYear, setAllocateYear] = useState<number>(currentYear)
   const [openingAttachmentId, setOpeningAttachmentId] = useState<string | null>(null)
 
@@ -126,23 +129,38 @@ export function LeaveApprovalPage() {
     if (!reviewState) {
       return
     }
+    setReviewError(null)
     try {
       await reviewMutation.mutateAsync({
         requestId: reviewState.request.id,
         payload: { decision: reviewState.decision },
       })
       setReviewState(null)
-    } catch {
-      // toast handled by mutation
+    } catch (err) {
+      // toast alone is hidden behind the native dialog top layer
+      setReviewError(getLeaveErrorMessage(err, 'Unable to review leave request.'))
+    }
+  }
+
+  const closeReviewDialog = () => {
+    setReviewState(null)
+    setReviewError(null)
+  }
+
+  const closeAllocateDialog = (open: boolean) => {
+    setIsAllocateDialogOpen(open)
+    if (!open) {
+      setAllocateError(null)
     }
   }
 
   const handleConfirmAllocate = async () => {
+    setAllocateError(null)
     try {
       await allocateMutation.mutateAsync({ period_year: allocateYear })
       setIsAllocateDialogOpen(false)
-    } catch {
-      // toast handled by mutation
+    } catch (err) {
+      setAllocateError(getLeaveErrorMessage(err, 'Unable to allocate annual leave balances.'))
     }
   }
 
@@ -419,7 +437,7 @@ export function LeaveApprovalPage() {
         open={reviewState !== null}
         onOpenChange={(open) => {
           if (!open) {
-            setReviewState(null)
+            closeReviewDialog()
           }
         }}
       >
@@ -456,11 +474,13 @@ export function LeaveApprovalPage() {
             </div>
           ) : null}
 
+          {reviewError ? <InlineAlert>{reviewError}</InlineAlert> : null}
+
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
-              onClick={() => setReviewState(null)}
+              onClick={closeReviewDialog}
               disabled={reviewMutation.isPending}
             >
               Cancel
@@ -488,7 +508,7 @@ export function LeaveApprovalPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isAllocateDialogOpen} onOpenChange={setIsAllocateDialogOpen}>
+      <Dialog open={isAllocateDialogOpen} onOpenChange={closeAllocateDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Synchronize Annual Leave Quotas</DialogTitle>
@@ -506,7 +526,10 @@ export function LeaveApprovalPage() {
               id="allocate-period-year"
               value={String(allocateYear)}
               disabled={allocateMutation.isPending}
-              onChange={(e) => setAllocateYear(Number(e.target.value))}
+              onChange={(e) => {
+                setAllocateYear(Number(e.target.value))
+                setAllocateError(null)
+              }}
             >
               {allocateYearOptions.map((year) => (
                 <option key={year} value={year}>
@@ -516,11 +539,13 @@ export function LeaveApprovalPage() {
             </Select>
           </div>
 
+          {allocateError ? <InlineAlert>{allocateError}</InlineAlert> : null}
+
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
-              onClick={() => setIsAllocateDialogOpen(false)}
+              onClick={() => closeAllocateDialog(false)}
               disabled={allocateMutation.isPending}
             >
               Cancel

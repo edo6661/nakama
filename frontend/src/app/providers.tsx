@@ -23,7 +23,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <BrowserRouter>
           <AuthProvider>
             {children}
-            <Toaster position="top-right" />
+            <Toaster position="bottom-right" />
           </AuthProvider>
         </BrowserRouter>
       </ThemeProvider>

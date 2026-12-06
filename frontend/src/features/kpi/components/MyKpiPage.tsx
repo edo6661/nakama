@@ -33,6 +33,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -103,8 +104,11 @@ function UpdateActualDialog({
         payload: { actual_metric: values.actual_metric },
       })
       onOpenChange(false)
-    } catch {
-      // toast handled by mutation
+    } catch (err) {
+      // toast alone is hidden behind the native dialog top layer
+      form.setError('root', {
+        message: getKpiErrorMessage(err, 'Unable to update KPI realization.'),
+      })
     }
   })
 
@@ -120,7 +124,13 @@ function UpdateActualDialog({
         </DialogHeader>
 
         {kpi ? (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form
+            onSubmit={handleSubmit}
+            onChange={() => {
+              if (form.formState.errors.root) form.clearErrors('root')
+            }}
+            className="flex flex-col gap-4"
+          >
             <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-foreground">{kpi.title}</span>
@@ -148,6 +158,10 @@ function UpdateActualDialog({
                 </p>
               ) : null}
             </div>
+
+            {form.formState.errors.root?.message ? (
+              <InlineAlert>{form.formState.errors.root.message}</InlineAlert>
+            ) : null}
 
             <DialogFooter>
               <Button

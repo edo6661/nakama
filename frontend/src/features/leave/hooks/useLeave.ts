@@ -21,7 +21,6 @@ import type {
   SubmitLeavePayload,
 } from '@/features/leave/types/leave.types'
 import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
-import { openExternalUrl } from '@/lib/utils'
 
 export const LEAVE_QUERY_KEYS = {
   all: ['leave'] as const,
@@ -213,21 +212,5 @@ export function useAllocateBalancesMutation() {
 export function useOpenLeaveAttachmentMutation() {
   return useMutation({
     mutationFn: (requestId: string) => getLeaveAttachmentUrl(requestId),
-    onSuccess: (res) => {
-      if (!openExternalUrl(res.url)) {
-        toast.info('Pop-up blocked by browser', {
-          description: 'Click Open File to view the leave attachment.',
-          action: {
-            label: 'Open File',
-            onClick: () => openExternalUrl(res.url),
-          },
-        })
-      }
-    },
-    onError: (err) => {
-      toast.error('Unable to open attachment', {
-        description: getLeaveErrorMessage(err, 'Failed to generate presigned attachment link.'),
-      })
-    },
   })
 }

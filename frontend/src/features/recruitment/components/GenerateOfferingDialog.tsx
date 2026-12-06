@@ -22,7 +22,7 @@ import {
   getRecruitmentErrorMessage,
   useGenerateOfferingLetterMutation,
 } from '@/features/recruitment/hooks/useRecruitment'
-import type { Applicant } from '@/features/recruitment/types/recruitment.types'
+import type { Applicant, GenerateOfferingResult } from '@/features/recruitment/types/recruitment.types'
 import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
 
 const offeringSchema = z.object({
@@ -55,12 +55,14 @@ export interface GenerateOfferingDialogProps {
   applicant: Applicant | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  onGenerated?: (result: GenerateOfferingResult) => void
 }
 
 export function GenerateOfferingDialog({
   applicant,
   open,
   onOpenChange,
+  onGenerated,
 }: GenerateOfferingDialogProps) {
   const generateMutation = useGenerateOfferingLetterMutation()
 
@@ -97,7 +99,7 @@ export function GenerateOfferingDialog({
       return
     }
     try {
-      await generateMutation.mutateAsync({
+      const result = await generateMutation.mutateAsync({
         applicantId: applicant.id,
         payload: {
           position_title: values.position_title,
@@ -109,6 +111,7 @@ export function GenerateOfferingDialog({
         },
       })
       onOpenChange(false)
+      onGenerated?.(result)
     } catch (err) {
       if (err instanceof ApiRequestError && isApiErrorDetail(err.error) && err.error.fields) {
         for (const [field, message] of Object.entries(err.error.fields)) {

@@ -18,7 +18,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
@@ -34,6 +34,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { FilePreviewDialog } from '@/components/ui/file-preview-dialog'
 import { IconButton } from '@/components/ui/icon-button'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
@@ -63,9 +64,15 @@ import {
   type Applicant,
   type ApplicantStage,
 } from '@/features/recruitment/types/recruitment.types'
+import { getFileExtension } from '@/lib/filePreview'
 import { formatIDR } from '@/lib/money'
 import { parseEnumParam, useSearchParamState } from '@/lib/searchParams'
+import { usePresignedFilePreview } from '@/lib/usePresignedFilePreview'
 import { cn } from '@/lib/utils'
+
+type PipelineFilePreviewTarget =
+  | { kind: 'resume'; applicant: Applicant }
+  | { kind: 'offer'; applicant: Applicant }
 
 const parseFocusedStage = parseEnumParam<ApplicantStage | ''>(APPLICANT_STAGES)
 
@@ -186,8 +193,6 @@ export function RecruitmentPipelinePage() {
   const [offeringTarget, setOfferingTarget] = useState<Applicant | null>(null)
   const [convertTarget, setConvertTarget] = useState<Applicant | null>(null)
   const [notesTarget, setNotesTarget] = useState<Applicant | null>(null)
-  const [openingResumeId, setOpeningResumeId] = useState<string | null>(null)
-  const [openingOfferId, setOpeningOfferId] = useState<string | null>(null)
   const [updatingStageId, setUpdatingStageId] = useState<string | null>(null)
   const [focusedStage, setFocusedStage] = useSearchParamState('stage', parseFocusedStage, '')
   const stageColumnRefs = useRef<Partial<Record<ApplicantStage, HTMLElement | null>>>({})
@@ -214,8 +219,48 @@ export function RecruitmentPipelinePage() {
     })
   }, [focusedStage, isKanbanRendered])
   const updateStageMutation = useUpdateApplicantStageMutation()
-  const openResumeMutation = useOpenApplicantResumeMutation()
-  const openOfferMutation = useOpenOfferingLetterMutation()
+  const { mutateAsync: fetchResumeUrl } = useOpenApplicantResumeMutation()
+  const { mutateAsync: fetchOfferingLetterUrl } = useOpenOfferingLetterMutation()
+
+  const fetchPreviewUrl = useCallback(
+    async (target: PipelineFilePreviewTarget) => {
+      const res =
+        target.kind === 'resume'
+          ? await fetchResumeUrl(target.applicant.id)
+          : await fetchOfferingLetterUrl(target.applicant.id)
+      return res.url
+    },
+    [fetchOfferingLetterUrl, fetchResumeUrl],
+  )
+
+  const formatPreviewError = useCallback(
+    (err: unknown, target: PipelineFilePreviewTarget) =>
+      getRecruitmentErrorMessage(
+        err,
+        target.kind === 'resume'
+          ? 'Failed to generate resume preview link.'
+          : 'Failed to generate offering letter preview link.',
+      ),
+    [],
+  )
+
+  const filePreview = usePresignedFilePreview<PipelineFilePreviewTarget>({
+    fetchUrl: fetchPreviewUrl,
+    formatError: formatPreviewError,
+  })
+
+  const previewFileName = useMemo(() => {
+    if (!filePreview.target) {
+      return null
+    }
+    if (filePreview.target.kind === 'offer') {
+      return `${filePreview.target.applicant.full_name} - Offering Letter.pdf`
+    }
+    const ext =
+      getFileExtension(filePreview.target.applicant.resume_url) ||
+      getFileExtension(filePreview.url)
+    return `${filePreview.target.applicant.full_name} - CV${ext}`
+  }, [filePreview.target, filePreview.url])
 
   const activeCompany = useMemo(
     () => user?.companies.find((c) => c.company_id === user.active_company_id) ?? null,
@@ -255,22 +300,12 @@ export function RecruitmentPipelinePage() {
     }
   }
 
-  const handleOpenResume = async (applicantId: string) => {
-    setOpeningResumeId(applicantId)
-    try {
-      await openResumeMutation.mutateAsync(applicantId)
-    } finally {
-      setOpeningResumeId(null)
-    }
+  const handleOpenResume = (applicant: Applicant) => {
+    void filePreview.openPreview({ kind: 'resume', applicant })
   }
 
-  const handleOpenOfferingLetter = async (applicantId: string) => {
-    setOpeningOfferId(applicantId)
-    try {
-      await openOfferMutation.mutateAsync(applicantId)
-    } finally {
-      setOpeningOfferId(null)
-    }
+  const handleOpenOfferingLetter = (applicant: Applicant) => {
+    void filePreview.openPreview({ kind: 'offer', applicant })
   }
 
   return (
@@ -474,6 +509,14 @@ export function RecruitmentPipelinePage() {
                       const isConverted = Boolean(candidate.converted_employee_id)
                       const isStageUpdating =
                         updatingStageId === candidate.id && updateStageMutation.isPending
+                      const isOpeningResume =
+                        filePreview.isLoading &&
+                        filePreview.target?.kind === 'resume' &&
+                        filePreview.target.applicant.id === candidate.id
+                      const isOpeningOffer =
+                        filePreview.isLoading &&
+                        filePreview.target?.kind === 'offer' &&
+                        filePreview.target.applicant.id === candidate.id
                       const canGenerateOffering =
                         !isConverted &&
                         (candidate.stage === 'INTERVIEW' || candidate.stage === 'OFFERING')
@@ -543,11 +586,15 @@ export function RecruitmentPipelinePage() {
                                 type="button"
                                 label="Open CV"
                                 variant="outline"
-                                icon={<FileText className="h-4 w-4" aria-hidden="true" />}
-                                disabled={
-                                  openingResumeId === candidate.id && openResumeMutation.isPending
+                                icon={
+                                  isOpeningResume ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                  ) : (
+                                    <FileText className="h-4 w-4" aria-hidden="true" />
+                                  )
                                 }
-                                onClick={() => void handleOpenResume(candidate.id)}
+                                disabled={isOpeningResume}
+                                onClick={() => handleOpenResume(candidate)}
                               />
 
                               {candidate.offering_letter_url ? (
@@ -555,11 +602,15 @@ export function RecruitmentPipelinePage() {
                                   type="button"
                                   label="View offer"
                                   variant="outline"
-                                  icon={<FileCheck2 className="h-4 w-4" aria-hidden="true" />}
-                                  disabled={
-                                    openingOfferId === candidate.id && openOfferMutation.isPending
+                                  icon={
+                                    isOpeningOffer ? (
+                                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                    ) : (
+                                      <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                                    )
                                   }
-                                  onClick={() => void handleOpenOfferingLetter(candidate.id)}
+                                  disabled={isOpeningOffer}
+                                  onClick={() => handleOpenOfferingLetter(candidate)}
                                 />
                               ) : null}
 
@@ -683,6 +734,12 @@ export function RecruitmentPipelinePage() {
         onOpenChange={(open) => {
           if (!open) setOfferingTarget(null)
         }}
+        onGenerated={(result) => {
+          filePreview.openWithUrl(
+            { kind: 'offer', applicant: result.applicant },
+            result.offering_letter_url,
+          )
+        }}
       />
 
       <ConvertEmployeeDialog
@@ -700,6 +757,24 @@ export function RecruitmentPipelinePage() {
         onOpenChange={(open) => {
           if (!open) setNotesTarget(null)
         }}
+      />
+
+      <FilePreviewDialog
+        open={filePreview.open}
+        onOpenChange={filePreview.onOpenChange}
+        title={
+          filePreview.target
+            ? filePreview.target.kind === 'resume'
+              ? `Candidate CV — ${filePreview.target.applicant.full_name}`
+              : `Offering Letter — ${filePreview.target.applicant.full_name}`
+            : 'File Preview'
+        }
+        url={filePreview.url}
+        fileName={previewFileName}
+        mimeType={filePreview.target?.kind === 'offer' ? 'application/pdf' : null}
+        isLoading={filePreview.isLoading}
+        errorMessage={filePreview.errorMessage}
+        onRetry={filePreview.retry}
       />
     </div>
   )

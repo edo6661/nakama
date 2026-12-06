@@ -11,7 +11,7 @@ import {
   UsersRound,
   X,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -31,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { FilePreviewDialog } from '@/components/ui/file-preview-dialog'
 import { IconButton } from '@/components/ui/icon-button'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
@@ -66,6 +67,8 @@ import type {
   LeaveReviewDecision,
 } from '@/features/leave/types/leave.types'
 import { getApiFieldError } from '@/lib/api'
+import { getFileExtension } from '@/lib/filePreview'
+import { usePresignedFilePreview } from '@/lib/usePresignedFilePreview'
 import { cn } from '@/lib/utils'
 
 interface ReviewDialogState {
@@ -103,7 +106,6 @@ export function LeaveApprovalPage() {
   const [reviewFieldError, setReviewFieldError] = useState<string | null>(null)
   const [allocateError, setAllocateError] = useState<string | null>(null)
   const [allocateYear, setAllocateYear] = useState<number>(currentYear)
-  const [openingAttachmentId, setOpeningAttachmentId] = useState<string | null>(null)
 
   const allocateYearOptions = useMemo(
     () => [currentYear - 1, currentYear, currentYear + 1],
@@ -113,7 +115,34 @@ export function LeaveApprovalPage() {
   const approvalsQuery = useLeaveApprovalsQuery(statusFilter)
   const reviewMutation = useReviewLeaveMutation()
   const allocateMutation = useAllocateBalancesMutation()
-  const openAttachmentMutation = useOpenLeaveAttachmentMutation()
+  const { mutateAsync: fetchAttachmentUrl } = useOpenLeaveAttachmentMutation()
+
+  const fetchPreviewUrl = useCallback(
+    async (req: LeaveRequest) => {
+      const res = await fetchAttachmentUrl(req.id)
+      return res.url
+    },
+    [fetchAttachmentUrl],
+  )
+
+  const formatPreviewError = useCallback(
+    (err: unknown) => getLeaveErrorMessage(err, 'Failed to generate presigned attachment link.'),
+    [],
+  )
+
+  const filePreview = usePresignedFilePreview<LeaveRequest>({
+    fetchUrl: fetchPreviewUrl,
+    formatError: formatPreviewError,
+  })
+
+  const previewFileName = useMemo(() => {
+    if (!filePreview.target) {
+      return null
+    }
+    const ext =
+      getFileExtension(filePreview.target.attachment_url) || getFileExtension(filePreview.url)
+    return `${filePreview.target.employee_name || 'Employee'} - ${filePreview.target.leave_type_name || 'Leave'} Attachment${ext}`
+  }, [filePreview.target, filePreview.url])
 
   const approvals = useMemo(() => approvalsQuery.data ?? [], [approvalsQuery.data])
 
@@ -136,15 +165,8 @@ export function LeaveApprovalPage() {
     })
   }, [approvals, searchTerm])
 
-  const handleOpenAttachment = async (requestId: string) => {
-    setOpeningAttachmentId(requestId)
-    try {
-      await openAttachmentMutation.mutateAsync(requestId)
-    } catch {
-      // toast handled by mutation
-    } finally {
-      setOpeningAttachmentId(null)
-    }
+  const handleOpenAttachment = (request: LeaveRequest) => {
+    void filePreview.openPreview(request)
   }
 
   const handleConfirmReview = async (reviewNote?: string) => {
@@ -367,7 +389,7 @@ export function LeaveApprovalPage() {
               <TableBody>
                 {filteredApprovals.map((req) => {
                   const isOwnRequest = Boolean(user?.employee_id && req.employee_id === user.employee_id)
-                  const isOpeningThis = openingAttachmentId === req.id
+                  const isOpeningThis = filePreview.isLoading && filePreview.target?.id === req.id
                   const isPending = req.status === 'PENDING'
 
                   return (
@@ -404,7 +426,7 @@ export function LeaveApprovalPage() {
                             label="View attachment"
                             disabled={isOpeningThis}
                             onClick={() => {
-                              void handleOpenAttachment(req.id)
+                              handleOpenAttachment(req)
                             }}
                             icon={
                               isOpeningThis ? (
@@ -604,6 +626,26 @@ export function LeaveApprovalPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <FilePreviewDialog
+        open={filePreview.open}
+        onOpenChange={filePreview.onOpenChange}
+        title={
+          filePreview.target
+            ? `Attachment — ${filePreview.target.employee_name || 'Employee'}`
+            : 'Attachment Preview'
+        }
+        description={
+          filePreview.target
+            ? `${filePreview.target.leave_type_name || 'Leave'} · ${formatLeaveDateRange(filePreview.target.start_date, filePreview.target.end_date)}`
+            : undefined
+        }
+        url={filePreview.url}
+        fileName={previewFileName}
+        isLoading={filePreview.isLoading}
+        errorMessage={filePreview.errorMessage}
+        onRetry={filePreview.retry}
+      />
     </div>
   )
 }

@@ -4,14 +4,16 @@ import {
   BriefcaseBusiness,
   Building2,
   CheckCircle2,
+  Eye,
   FileText,
   Loader2,
   Send,
   Sparkles,
   Upload,
   Users,
+  X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useParams } from 'react-router-dom'
 import { z } from 'zod'
@@ -35,6 +37,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { FilePreviewDialog } from '@/components/ui/file-preview-dialog'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -51,6 +54,7 @@ import {
   type PublicVacancy,
 } from '@/features/recruitment/types/recruitment.types'
 import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
+import { formatPreviewFileSize } from '@/lib/filePreview'
 import { cn } from '@/lib/utils'
 
 const applyFormSchema = z.object({
@@ -110,7 +114,9 @@ function ApplyJobDialog({
   onOpenChange,
 }: ApplyJobDialogProps) {
   const applyMutation = useApplyPublicJobMutation(companyCode)
+  const resumeInputRef = useRef<HTMLInputElement>(null)
   const [submittedApplicant, setSubmittedApplicant] = useState<Applicant | null>(null)
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
 
   const form = useForm<ApplyFormValues>({
     resolver: zodResolver(applyFormSchema),
@@ -127,6 +133,7 @@ function ApplyJobDialog({
 
   const handleDialogOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
+      setIsPreviewOpen(false)
       setSubmittedApplicant(null)
       applyMutation.reset()
       form.reset({
@@ -136,8 +143,24 @@ function ApplyJobDialog({
         notes: '',
         resume: null as unknown as File,
       })
+      if (resumeInputRef.current) {
+        resumeInputRef.current.value = ''
+      }
     }
     onOpenChange(nextOpen)
+  }
+
+  const clearResume = () => {
+    setIsPreviewOpen(false)
+    form.setValue('resume', null as unknown as File, {
+      shouldValidate: form.formState.isSubmitted,
+    })
+    if (!form.formState.isSubmitted) {
+      form.clearErrors('resume')
+    }
+    if (resumeInputRef.current) {
+      resumeInputRef.current.value = ''
+    }
   }
 
   const handleSubmit = form.handleSubmit(async (values) => {
@@ -175,7 +198,8 @@ function ApplyJobDialog({
   })
 
   return (
-    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
+    <>
+      <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         {submittedApplicant ? (
           <div className="flex flex-col items-center gap-4 py-4 text-center">
@@ -284,41 +308,78 @@ function ApplyJobDialog({
 
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="apply-resume">Resume / CV (PDF or DOCX, max 5 MB) *</Label>
-                <label
-                  htmlFor="apply-resume"
-                  className={cn(
-                    'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-input bg-muted/30 px-4 py-5 text-center transition-colors hover:bg-accent/40',
-                    form.formState.errors.resume && 'border-destructive bg-destructive/5',
-                  )}
-                >
-                  <Upload className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-                  {selectedFile instanceof File ? (
-                    <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                      <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
-                      <span className="max-w-xs truncate">{selectedFile.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        ({(selectedFile.size / (1024 * 1024)).toFixed(2)} MB)
+                {selectedFile instanceof File ? (
+                  <div
+                    className={cn(
+                      'flex items-center justify-between gap-2 rounded-lg border border-input bg-muted/30 px-3 py-2.5 text-sm',
+                      form.formState.errors.resume && 'border-destructive bg-destructive/5',
+                    )}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <FileText className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      <span className="truncate font-medium text-foreground">
+                        {selectedFile.name}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        ({formatPreviewFileSize(selectedFile.size) ?? '0 B'})
                       </span>
                     </div>
-                  ) : (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Preview file"
+                        title="Preview file"
+                        onClick={() => setIsPreviewOpen(true)}
+                        disabled={applyMutation.isPending}
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Remove file"
+                        title="Remove file"
+                        onClick={clearResume}
+                        disabled={applyMutation.isPending}
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor="apply-resume"
+                    className={cn(
+                      'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-input bg-muted/30 px-4 py-5 text-center transition-colors hover:bg-accent/40',
+                      form.formState.errors.resume && 'border-destructive bg-destructive/5',
+                    )}
+                  >
+                    <Upload className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                     <div className="space-y-0.5">
                       <p className="text-sm font-medium text-foreground">
                         Click to select PDF or DOCX resume
                       </p>
-                      <p className="text-xs text-muted-foreground">PDF or DOCX document up to 5 MB</p>
+                      <p className="text-xs text-muted-foreground">
+                        PDF or DOCX document up to 5 MB
+                      </p>
                     </div>
-                  )}
-                  <input
-                    id="apply-resume"
-                    type="file"
-                    accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0] ?? null
-                      form.setValue('resume', file as File, { shouldValidate: true })
-                    }}
-                  />
-                </label>
+                  </label>
+                )}
+                <input
+                  ref={resumeInputRef}
+                  id="apply-resume"
+                  type="file"
+                  accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  disabled={applyMutation.isPending}
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] ?? null
+                    form.setValue('resume', file as File, { shouldValidate: true })
+                  }}
+                />
                 {form.formState.errors.resume?.message ? (
                   <p className="text-xs text-destructive">{form.formState.errors.resume.message}</p>
                 ) : null}
@@ -366,6 +427,13 @@ function ApplyJobDialog({
         )}
       </DialogContent>
     </Dialog>
+    <FilePreviewDialog
+      open={isPreviewOpen && selectedFile instanceof File}
+      onOpenChange={setIsPreviewOpen}
+      title="CV Preview"
+      file={selectedFile instanceof File ? selectedFile : null}
+    />
+    </>
   )
 }
 

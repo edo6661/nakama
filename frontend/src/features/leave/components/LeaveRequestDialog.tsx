@@ -3,6 +3,7 @@ import {
   AlertCircle,
   AlertTriangle,
   CalendarDays,
+  Eye,
   FileUp,
   Info,
   Loader2,
@@ -22,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { FilePreviewDialog } from '@/components/ui/file-preview-dialog'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -83,35 +85,60 @@ export function LeaveRequestDialog({
   balances,
   pendingDaysByType = {},
 }: LeaveRequestDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Request Leave</DialogTitle>
-          <DialogDescription>
-            Submit a leave or time-off request. Weekends and configured company holidays are
-            excluded automatically from your balance calculation.
-          </DialogDescription>
-        </DialogHeader>
+  const [previewFile, setPreviewFile] = useState<File | null>(null)
 
-        {open ? (
-          <LeaveRequestFormBody
-            onClose={() => onOpenChange(false)}
-            balances={balances}
-            pendingDaysByType={pendingDaysByType}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      setPreviewFile(null)
+    }
+    onOpenChange(nextOpen)
+  }
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Request Leave</DialogTitle>
+            <DialogDescription>
+              Submit a leave or time-off request. Weekends and configured company holidays are
+              excluded automatically from your balance calculation.
+            </DialogDescription>
+          </DialogHeader>
+
+          {open ? (
+            <LeaveRequestFormBody
+              onClose={() => handleOpenChange(false)}
+              onPreviewAttachment={setPreviewFile}
+              balances={balances}
+              pendingDaysByType={pendingDaysByType}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <FilePreviewDialog
+        open={previewFile !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setPreviewFile(null)
+          }
+        }}
+        title="Attachment Preview"
+        file={previewFile}
+      />
+    </>
   )
 }
 
 function LeaveRequestFormBody({
   onClose,
+  onPreviewAttachment,
   balances,
   pendingDaysByType,
 }: {
   onClose: () => void
+  onPreviewAttachment: (file: File) => void
   balances: LeaveBalance[]
   pendingDaysByType: Record<string, number>
 }) {
@@ -393,17 +420,30 @@ function LeaveRequestFormBody({
                     ({formatFileSize(attachmentFile.size)})
                   </span>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Remove attachment"
-                  onClick={clearAttachment}
-                  disabled={submitMutation.isPending}
-                  className="h-7 w-7 shrink-0"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </Button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Preview file"
+                    title="Preview file"
+                    onClick={() => onPreviewAttachment(attachmentFile)}
+                    disabled={submitMutation.isPending}
+                  >
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Remove attachment"
+                    title="Remove attachment"
+                    onClick={clearAttachment}
+                    disabled={submitMutation.isPending}
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
               </div>
             ) : (
               <label

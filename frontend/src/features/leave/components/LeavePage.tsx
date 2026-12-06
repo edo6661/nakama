@@ -10,7 +10,7 @@ import {
   RefreshCw,
   UserX,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { FilePreviewDialog } from '@/components/ui/file-preview-dialog'
 import { IconButton } from '@/components/ui/icon-button'
 import { ReasonText } from '@/components/ui/reason-text'
 import { Select } from '@/components/ui/select'
@@ -62,6 +63,8 @@ import {
   useOpenLeaveAttachmentMutation,
 } from '@/features/leave/hooks/useLeave'
 import type { LeaveRequest } from '@/features/leave/types/leave.types'
+import { getFileExtension } from '@/lib/filePreview'
+import { usePresignedFilePreview } from '@/lib/usePresignedFilePreview'
 import { cn } from '@/lib/utils'
 
 export function LeavePage() {
@@ -70,7 +73,6 @@ export function LeavePage() {
   const [selectedYear, setSelectedYear] = useState<number>(currentYear)
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false)
   const [cancelTarget, setCancelTarget] = useState<LeaveRequest | null>(null)
-  const [openingAttachmentId, setOpeningAttachmentId] = useState<string | null>(null)
 
   const yearOptions = useMemo(() => [currentYear - 1, currentYear, currentYear + 1], [currentYear])
 
@@ -78,7 +80,34 @@ export function LeavePage() {
   const requestsQuery = useMyLeaveRequestsQuery(selectedYear)
   const profileQuery = useMyProfileQuery()
   const cancelMutation = useCancelLeaveMutation()
-  const openAttachmentMutation = useOpenLeaveAttachmentMutation()
+  const { mutateAsync: fetchAttachmentUrl } = useOpenLeaveAttachmentMutation()
+
+  const fetchPreviewUrl = useCallback(
+    async (req: LeaveRequest) => {
+      const res = await fetchAttachmentUrl(req.id)
+      return res.url
+    },
+    [fetchAttachmentUrl],
+  )
+
+  const formatPreviewError = useCallback(
+    (err: unknown) => getLeaveErrorMessage(err, 'Failed to generate presigned attachment link.'),
+    [],
+  )
+
+  const filePreview = usePresignedFilePreview<LeaveRequest>({
+    fetchUrl: fetchPreviewUrl,
+    formatError: formatPreviewError,
+  })
+
+  const previewFileName = useMemo(() => {
+    if (!filePreview.target) {
+      return null
+    }
+    const ext =
+      getFileExtension(filePreview.target.attachment_url) || getFileExtension(filePreview.url)
+    return `${filePreview.target.leave_type_name || 'Leave'} Attachment${ext}`
+  }, [filePreview.target, filePreview.url])
 
   const balances = balancesQuery.data ?? []
   const requests = useMemo(() => requestsQuery.data ?? [], [requestsQuery.data])
@@ -92,15 +121,8 @@ export function LeavePage() {
     [requests, selectedYear],
   )
 
-  const handleOpenAttachment = async (requestId: string) => {
-    setOpeningAttachmentId(requestId)
-    try {
-      await openAttachmentMutation.mutateAsync(requestId)
-    } catch {
-      // toast handled by mutation
-    } finally {
-      setOpeningAttachmentId(null)
-    }
+  const handleOpenAttachment = (request: LeaveRequest) => {
+    void filePreview.openPreview(request)
   }
 
   const handleConfirmCancel = async () => {
@@ -326,7 +348,7 @@ export function LeavePage() {
               </TableHeader>
               <TableBody>
                 {requests.map((req) => {
-                  const isOpeningThis = openingAttachmentId === req.id
+                  const isOpeningThis = filePreview.isLoading && filePreview.target?.id === req.id
                   return (
                     <TableRow key={req.id}>
                       <TableCell className="font-medium">
@@ -355,7 +377,7 @@ export function LeavePage() {
                             label="View attachment"
                             disabled={isOpeningThis}
                             onClick={() => {
-                              void handleOpenAttachment(req.id)
+                              handleOpenAttachment(req)
                             }}
                             icon={
                               isOpeningThis ? (
@@ -471,6 +493,26 @@ export function LeavePage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <FilePreviewDialog
+        open={filePreview.open}
+        onOpenChange={filePreview.onOpenChange}
+        title={
+          filePreview.target
+            ? `Attachment — ${filePreview.target.leave_type_name || 'Leave Request'}`
+            : 'Attachment Preview'
+        }
+        description={
+          filePreview.target
+            ? `${formatLeaveDateRange(filePreview.target.start_date, filePreview.target.end_date)}`
+            : undefined
+        }
+        url={filePreview.url}
+        fileName={previewFileName}
+        isLoading={filePreview.isLoading}
+        errorMessage={filePreview.errorMessage}
+        onRetry={filePreview.retry}
+      />
     </div>
   )
 }

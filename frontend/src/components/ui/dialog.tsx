@@ -153,12 +153,14 @@ export function DialogContent({
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onPointerDown={(e) => {
+        e.stopPropagation()
         if (!closeOnOutsideClick || !dialogRef.current) {
           return
         }
         pressedOutsideRef.current = isOutsideDialogBounds(e, dialogRef.current)
       }}
       onPointerUp={(e) => {
+        e.stopPropagation()
         if (!closeOnOutsideClick || !dialogRef.current) {
           return
         }

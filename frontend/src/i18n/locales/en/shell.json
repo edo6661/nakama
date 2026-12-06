@@ -1,0 +1,62 @@
+{
+  "brand": {
+    "tagline": "Enterprise Platform"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "tenantCompanies": "Tenant Companies",
+    "organizationMaster": "Organization Master",
+    "employees": "Employees",
+    "auditLogs": "Audit Logs",
+    "myProfile": "My Profile",
+    "attendance": "Attendance",
+    "attendanceMonitor": "Attendance Monitor",
+    "leave": "Leave",
+    "leaveApprovals": "Leave Approvals",
+    "payroll": "Payroll",
+    "myPayslips": "My Payslips",
+    "manpowerRequests": "Manpower Requests",
+    "recruitment": "Recruitment",
+    "myKpis": "My KPIs",
+    "teamKpis": "Team KPIs",
+    "myAttendance": "My Attendance",
+    "kpi": "KPI",
+    "teamApprovals": "Team Approvals"
+  },
+  "sidebar": {
+    "menu": "Workspace Menu",
+    "activeSession": "Active Session",
+    "coreTitle": "Core Shell",
+    "coreDescription": "Multi-tenant HRIS workspace ready for module integration."
+  },
+  "actions": {
+    "signOut": "Sign Out",
+    "signingOut": "Signing out..."
+  },
+  "header": {
+    "superAdminConsole": "Super Admin Console",
+    "workspace": "Workspace",
+    "globalTenant": "Global Tenant"
+  },
+  "company": {
+    "switched": "Active company switched",
+    "switchedDetail": "{{company}} ({{role}})",
+    "activeRole": "Active role: {{role}}",
+    "switchFailed": "Company switch failed"
+  },
+  "a11y": {
+    "skipToContent": "Skip to main content",
+    "primaryNav": "Primary",
+    "mobileNav": "Mobile navigation",
+    "closeMenu": "Close navigation menu",
+    "openMenu": "Open navigation menu",
+    "signOut": "Sign out of active session",
+    "selectCompany": "Select active company"
+  },
+  "theme": {
+    "group": "Color theme",
+    "light": "Light theme",
+    "dark": "Dark theme",
+    "system": "System theme"
+  }
+}

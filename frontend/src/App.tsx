@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/AppShell'
@@ -31,17 +32,17 @@ import { SuperAdminPage } from '@/features/superadmin/components/SuperAdminPage'
 import { cn } from '@/lib/utils'
 
 function NotFoundPage() {
+  const { t } = useTranslation('auth')
+
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
       <Badge variant="outline" className="mb-3">
-        404
+        {t('notFound.code')}
       </Badge>
-      <h1 className="text-3xl font-bold tracking-tight text-foreground">Page Not Found</h1>
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">
-        The requested route does not exist in this Nakama HRIS workspace.
-      </p>
+      <h1 className="text-3xl font-bold tracking-tight text-foreground">{t('notFound.title')}</h1>
+      <p className="mt-2 max-w-md text-sm text-muted-foreground">{t('notFound.description')}</p>
       <Link to="/" className={cn(buttonVariants({ variant: 'default' }), 'mt-6')}>
-        Back to Dashboard
+        {t('backToDashboard')}
       </Link>
     </div>
   )
@@ -52,7 +53,7 @@ function AttendanceManageGate() {
   if (user?.active_role === 'HC' || user?.is_manager === true) {
     return <AttendanceManagementPage />
   }
-  return <ForbiddenView activeRole={user?.active_role} />
+  return <ForbiddenView activeRole={user?.active_role} isManager={user?.is_manager} />
 }
 
 function LeaveApprovalsGate() {
@@ -60,7 +61,7 @@ function LeaveApprovalsGate() {
   if (user?.active_role === 'HC' || user?.is_manager === true) {
     return <LeaveApprovalPage />
   }
-  return <ForbiddenView activeRole={user?.active_role} />
+  return <ForbiddenView activeRole={user?.active_role} isManager={user?.is_manager} />
 }
 
 function ManpowerRequestsGate() {
@@ -68,7 +69,7 @@ function ManpowerRequestsGate() {
   if (user?.active_role === 'HC' || user?.is_manager === true) {
     return <ManpowerRequestsPage />
   }
-  return <ForbiddenView activeRole={user?.active_role} />
+  return <ForbiddenView activeRole={user?.active_role} isManager={user?.is_manager} />
 }
 
 function RecruitmentIndexGate() {
@@ -79,7 +80,7 @@ function RecruitmentIndexGate() {
   if (user?.is_manager === true) {
     return <Navigate to="/recruitment/manpower" replace />
   }
-  return <ForbiddenView activeRole={user?.active_role} />
+  return <ForbiddenView activeRole={user?.active_role} isManager={user?.is_manager} />
 }
 
 function TeamKpiGate() {
@@ -87,7 +88,7 @@ function TeamKpiGate() {
   if (user?.active_role === 'HC' || user?.is_manager === true) {
     return <TeamKpiPage />
   }
-  return <ForbiddenView activeRole={user?.active_role} />
+  return <ForbiddenView activeRole={user?.active_role} isManager={user?.is_manager} />
 }
 
 export function App() {

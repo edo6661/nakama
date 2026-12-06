@@ -1,0 +1,62 @@
+{
+  "brand": {
+    "tagline": "Platform Perusahaan"
+  },
+  "nav": {
+    "dashboard": "Dasbor",
+    "tenantCompanies": "Perusahaan Tenant",
+    "organizationMaster": "Master Organisasi",
+    "employees": "Karyawan",
+    "auditLogs": "Log Audit",
+    "myProfile": "Profil Saya",
+    "attendance": "Absensi",
+    "attendanceMonitor": "Monitor Absensi",
+    "leave": "Cuti",
+    "leaveApprovals": "Persetujuan Cuti",
+    "payroll": "Penggajian",
+    "myPayslips": "Slip Gaji Saya",
+    "manpowerRequests": "Permintaan Tenaga Kerja",
+    "recruitment": "Rekrutmen",
+    "myKpis": "KPI Saya",
+    "teamKpis": "KPI Tim",
+    "myAttendance": "Absensi Saya",
+    "kpi": "KPI",
+    "teamApprovals": "Persetujuan Tim"
+  },
+  "sidebar": {
+    "menu": "Menu Kerja",
+    "activeSession": "Sesi Aktif",
+    "coreTitle": "Shell Inti",
+    "coreDescription": "Ruang kerja HRIS multi-perusahaan siap untuk integrasi modul."
+  },
+  "actions": {
+    "signOut": "Keluar",
+    "signingOut": "Keluar..."
+  },
+  "header": {
+    "superAdminConsole": "Konsol Super Admin",
+    "workspace": "Ruang Kerja",
+    "globalTenant": "Perusahaan Global"
+  },
+  "company": {
+    "switched": "Perusahaan aktif diganti",
+    "switchedDetail": "{{company}} ({{role}})",
+    "activeRole": "Peran aktif: {{role}}",
+    "switchFailed": "Gagal mengganti perusahaan"
+  },
+  "a11y": {
+    "skipToContent": "Lewati ke konten utama",
+    "primaryNav": "Navigasi utama",
+    "mobileNav": "Navigasi seluler",
+    "closeMenu": "Tutup menu navigasi",
+    "openMenu": "Buka menu navigasi",
+    "signOut": "Keluar dari sesi aktif",
+    "selectCompany": "Pilih perusahaan aktif"
+  },
+  "theme": {
+    "group": "Tema warna",
+    "light": "Tema terang",
+    "dark": "Tema gelap",
+    "system": "Tema sistem"
+  }
+}

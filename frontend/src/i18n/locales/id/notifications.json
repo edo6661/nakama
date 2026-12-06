@@ -1,0 +1,15 @@
+{
+  "bellLabel": "Notifikasi",
+  "bellLabelUnread_one": "Notifikasi, {{count}} belum dibaca",
+  "bellLabelUnread_other": "Notifikasi, {{count}} belum dibaca",
+  "title": "Notifikasi",
+  "feedLabel": "Daftar notifikasi",
+  "unread_one": "{{count}} belum dibaca",
+  "unread_other": "{{count}} belum dibaca",
+  "markAllRead": "Tandai semua dibaca",
+  "loadErrorTitle": "Gagal memuat notifikasi",
+  "loadErrorDescription": "Periksa koneksi Anda, lalu coba lagi.",
+  "emptyTitle": "Belum ada notifikasi",
+  "emptyDescription": "Pembaruan pengajuan cuti, koreksi absensi, dan penggajian akan muncul di sini.",
+  "unreadMark": "Belum dibaca"
+}

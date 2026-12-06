@@ -9,7 +9,7 @@ import {
   UserCheck,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import {
@@ -28,6 +28,7 @@ import {
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { AuthUser } from '@/features/auth/types/auth.types'
 import { ApiRequestError } from '@/lib/api'
+import { notify } from '@/lib/notify'
 import { cn } from '@/lib/utils'
 
 const PERSONA_ICONS: Record<DemoAccount['id'], typeof ShieldCheck> = {
@@ -45,6 +46,7 @@ export interface DemoQuickSwitcherProps {
 }
 
 export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwitcherProps) {
+  const { t } = useTranslation('auth')
   const { login, isLoggingIn } = useAuth()
   const [activePersonaId, setActivePersonaId] = useState<DemoAccount['id'] | null>(null)
 
@@ -56,31 +58,28 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
         email: account.email,
         password: account.password,
       })
-      toast.success(`Signed in as ${account.label}`, {
-        description: account.scopeSummary,
+      notify.success('auth:demo.signedIn', {
+        values: { persona: t(account.labelKey) },
+        description: `auth:${account.scopeKey}`,
       })
       onSuccess?.(response.user)
     } catch (err) {
       onError?.()
       if (err instanceof ApiRequestError) {
         if (err.status === null) {
-          toast.error('Backend server is unreachable', {
-            description:
-              'Ensure the API server is running and demo accounts have been seeded before using Quick Login.',
+          notify.error('auth:demo.unreachable', {
+            description: 'auth:demo.unreachableHint',
           })
         } else if (err.status === 401 || err.status === 404) {
-          toast.error('Demo account is not seeded yet', {
-            description: `Credentials for ${account.email} are not registered. Run the backend seeder first.`,
+          notify.error('auth:demo.notSeeded', {
+            description: 'auth:demo.notSeededHint',
+            descriptionValues: { email: account.email },
           })
         } else {
-          toast.error('Quick Login failed', {
-            description: err.message,
-          })
+          notify.error('auth:demo.failed', { error: err })
         }
       } else {
-        toast.error('Quick Login failed', {
-          description: 'An unexpected error occurred.',
-        })
+        notify.error('auth:demo.failed', { description: 'errors:generic' })
       }
     } finally {
       setActivePersonaId(null)
@@ -90,30 +89,30 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
   return (
     <Card className="h-full border-border bg-card">
       <CardHeader className="pb-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge variant="secondary" className="w-fit">
             <Sparkles className="h-3 w-3" aria-hidden="true" />
-            Portfolio Quick-Login
+            {t('demo.badge')}
           </Badge>
-          <span className="text-xs text-muted-foreground">1-Click Role Switcher</span>
+          <span className="text-xs text-muted-foreground">{t('demo.hint')}</span>
         </div>
-        <CardTitle className="mt-1 text-xl">Instant Multi-Role Evaluation</CardTitle>
-        <CardDescription>
-          Select any persona below to sign in immediately and verify RBAC boundaries, tenant
-          isolation, and Payroll access controls without retyping credentials.
-        </CardDescription>
+        <CardTitle className="mt-1 text-xl">{t('demo.title')}</CardTitle>
+        <CardDescription>{t('demo.description')}</CardDescription>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-2.5">
         {DEMO_ACCOUNTS.map((account) => {
           const Icon = PERSONA_ICONS[account.id]
           const isThisLoading = isLoggingIn && activePersonaId === account.id
+          const personaLabel = t(account.labelKey)
 
           return (
             <button
               key={account.id}
               type="button"
               disabled={isLoggingIn}
+              aria-label={personaLabel}
+              aria-busy={isThisLoading}
               onClick={() => {
                 void handleQuickLogin(account)
               }}
@@ -129,12 +128,12 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-foreground">{account.label}</span>
+                    <span className="text-sm font-semibold text-foreground">{personaLabel}</span>
                     <Badge variant={account.badgeVariant} className="px-2 py-0 text-[10px]">
-                      {account.roleLabel}
+                      {t(account.roleLabelKey)}
                     </Badge>
                   </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{account.scopeSummary}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{t(account.scopeKey)}</p>
                   <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground/85">
                     {account.email}
                   </p>
@@ -155,7 +154,7 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
 
       <CardFooter className="border-t border-border pt-4">
         <p className="text-xs text-muted-foreground">
-          Shared dev/demo password:{' '}
+          {t('demo.passwordHint')}{' '}
           <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">
             {DEMO_ACCOUNT_PASSWORD}
           </code>

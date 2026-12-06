@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -25,32 +26,8 @@ import type {
   NotificationItem,
   NotificationType,
 } from '@/features/notifications/types/notification.types'
+import { formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
-
-function formatRelativeTime(isoDate: string): string {
-  const date = new Date(isoDate)
-  if (Number.isNaN(date.getTime())) {
-    return ''
-  }
-
-  const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000)
-  if (diffSeconds < 60) {
-    return 'Just now'
-  }
-  const diffMinutes = Math.floor(diffSeconds / 60)
-  if (diffMinutes < 60) {
-    return `${diffMinutes}m ago`
-  }
-  const diffHours = Math.floor(diffMinutes / 60)
-  if (diffHours < 24) {
-    return `${diffHours}h ago`
-  }
-  const diffDays = Math.floor(diffHours / 24)
-  if (diffDays < 7) {
-    return `${diffDays}d ago`
-  }
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
 
 function getNotificationIcon(type: NotificationType) {
   switch (type) {
@@ -71,6 +48,8 @@ function getNotificationIcon(type: NotificationType) {
 }
 
 export function NotificationBell() {
+  const { t } = useTranslation('notifications')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
@@ -81,6 +60,8 @@ export function NotificationBell() {
   const markAllReadMutation = useMarkAllNotificationsReadMutation()
 
   const isTenantScoped = Boolean(user && user.active_company_id)
+  // mobile header grows a second row when the company switcher is visible
+  const hasMobileCompanyRow = (user?.companies.length ?? 0) > 1
 
   useEffect(() => {
     if (!isOpen) {
@@ -114,6 +95,16 @@ export function NotificationBell() {
   const items = notificationsQuery.data?.items ?? []
   const unreadCount = notificationsQuery.data?.unread_count ?? 0
   const unreadLabel = unreadCount > 99 ? '99+' : String(unreadCount)
+  const unreadSummary =
+    unreadCount === 1
+      ? t('unread_one', { count: unreadCount })
+      : t('unread_other', { count: unreadCount })
+  const bellLabel =
+    unreadCount > 0
+      ? unreadCount === 1
+        ? t('bellLabelUnread_one', { count: unreadCount })
+        : t('bellLabelUnread_other', { count: unreadCount })
+      : t('bellLabel')
 
   const handleItemClick = (item: NotificationItem) => {
     if (!item.is_read) {
@@ -131,7 +122,7 @@ export function NotificationBell() {
         type="button"
         variant="outline"
         size="icon"
-        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+        aria-label={bellLabel}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         onClick={() => setIsOpen((prev) => !prev)}
@@ -151,15 +142,18 @@ export function NotificationBell() {
       {isOpen ? (
         <div
           role="dialog"
-          aria-label="Notifications feed"
-          className="fixed inset-x-3 top-[4.25rem] z-50 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96"
+          aria-label={t('feedLabel')}
+          className={cn(
+            'fixed inset-x-3 z-50 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96',
+            hasMobileCompanyRow ? 'top-[7.75rem] sm:top-auto' : 'top-[4.25rem]',
+          )}
         >
-          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground">Notifications</h2>
+              <h2 className="text-sm font-semibold text-foreground">{t('title')}</h2>
               {unreadCount > 0 ? (
                 <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                  {unreadCount} unread
+                  {unreadSummary}
                 </Badge>
               ) : null}
             </div>
@@ -170,10 +164,10 @@ export function NotificationBell() {
               size="sm"
               disabled={unreadCount === 0 || markAllReadMutation.isPending}
               onClick={() => markAllReadMutation.mutate()}
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+              className="h-auto min-h-7 px-2 py-1 text-xs whitespace-normal text-muted-foreground hover:text-foreground"
             >
-              <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Mark all as read
+              <CheckCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {t('markAllRead')}
             </Button>
           </div>
 
@@ -187,10 +181,8 @@ export function NotificationBell() {
             ) : notificationsQuery.isError ? (
               <div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
                 <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
-                <p className="text-sm font-medium text-foreground">Unable to load notifications</p>
-                <p className="text-xs text-muted-foreground">
-                  Please check your connection and try again.
-                </p>
+                <p className="text-sm font-medium text-foreground">{t('loadErrorTitle')}</p>
+                <p className="text-xs text-muted-foreground">{t('loadErrorDescription')}</p>
                 <Button
                   type="button"
                   variant="outline"
@@ -199,7 +191,7 @@ export function NotificationBell() {
                   className="mt-1"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Retry
+                  {tCommon('actions.retry')}
                 </Button>
               </div>
             ) : items.length === 0 ? (
@@ -207,10 +199,8 @@ export function NotificationBell() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                   <Bell className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <p className="mt-1 text-sm font-medium text-foreground">No notifications yet</p>
-                <p className="text-xs text-muted-foreground">
-                  Updates on leave requests, attendance corrections, and payroll will appear here.
-                </p>
+                <p className="mt-1 text-sm font-medium text-foreground">{t('emptyTitle')}</p>
+                <p className="text-xs text-muted-foreground">{t('emptyDescription')}</p>
               </div>
             ) : (
               <ul className="divide-y divide-border">
@@ -248,7 +238,7 @@ export function NotificationBell() {
                               {item.title}
                             </p>
                             <span className="shrink-0 text-[11px] text-muted-foreground">
-                              {formatRelativeTime(item.created_at)}
+                              {formatRelative(item.created_at, { fallback: '' })}
                             </span>
                           </div>
                           <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
@@ -258,7 +248,7 @@ export function NotificationBell() {
 
                         {!item.is_read ? (
                           <span
-                            aria-label="Unread"
+                            aria-label={t('unreadMark')}
                             className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary"
                           />
                         ) : null}

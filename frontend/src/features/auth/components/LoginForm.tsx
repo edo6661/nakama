@@ -3,7 +3,6 @@ import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -11,8 +10,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { AuthUser } from '@/features/auth/types/auth.types'
+import { getRoleLabelKey } from '@/features/auth/utils/roleLabel'
 import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
+import { notify } from '@/lib/notify'
 
 const loginSchema = z.object({
   email: z
@@ -30,7 +31,10 @@ export interface LoginFormProps {
 }
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
+  const { t } = useTranslation('auth')
+  const { t: tCommon } = useTranslation('common')
   const { t: tErrors } = useTranslation('errors')
+  const { t: tValidation } = useTranslation('validation')
   const { login, isLoggingIn } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
@@ -61,8 +65,14 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     clearErrors('root')
     try {
       const response = await login(values)
-      toast.success('Sign in successful', {
-        description: `Signed in as ${response.user.email} (${response.user.active_role})`,
+      notify.success('auth:login.success', {
+        description: 'auth:login.successDetail',
+        descriptionValues: {
+          email: response.user.email,
+          role: tCommon(
+            getRoleLabelKey(response.user.active_role, response.user.is_manager),
+          ),
+        },
       })
       onSuccess?.(response.user)
     } catch (err) {
@@ -84,7 +94,10 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="login-email">
-          Email <span aria-hidden="true" className="text-destructive">*</span>
+          {tValidation('fields.email')}{' '}
+          <span aria-hidden="true" className="text-destructive">
+            *
+          </span>
         </Label>
         <Input
           id="login-email"
@@ -93,7 +106,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           spellCheck={false}
           autoCapitalize="none"
           enterKeyHint="next"
-          placeholder="name@company.com"
+          placeholder={t('form.emailPlaceholder')}
           required
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? 'login-email-error' : undefined}
@@ -113,7 +126,10 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="login-password">
-          Password <span aria-hidden="true" className="text-destructive">*</span>
+          {tValidation('fields.password')}{' '}
+          <span aria-hidden="true" className="text-destructive">
+            *
+          </span>
         </Label>
         <div className="relative">
           <Input
@@ -121,7 +137,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             enterKeyHint="done"
-            placeholder="Enter your password"
+            placeholder={t('form.passwordPlaceholder')}
             required
             className="pr-10"
             aria-invalid={Boolean(errors.password)}
@@ -136,7 +152,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           <button
             type="button"
             aria-pressed={showPassword}
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            aria-label={showPassword ? t('form.hidePassword') : t('form.showPassword')}
             onClick={() => setShowPassword((prev) => !prev)}
             className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -158,12 +174,12 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Signing in...
+            {t('form.signingIn')}
           </>
         ) : (
           <>
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            Sign In
+            {t('form.signIn')}
           </>
         )}
       </Button>

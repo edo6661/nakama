@@ -1,0 +1,15 @@
+{
+  "bellLabel": "Notifications",
+  "bellLabelUnread_one": "Notifications, {{count}} unread",
+  "bellLabelUnread_other": "Notifications, {{count}} unread",
+  "title": "Notifications",
+  "feedLabel": "Notifications feed",
+  "unread_one": "{{count}} unread",
+  "unread_other": "{{count}} unread",
+  "markAllRead": "Mark all as read",
+  "loadErrorTitle": "Unable to load notifications",
+  "loadErrorDescription": "Please check your connection and try again.",
+  "emptyTitle": "No notifications yet",
+  "emptyDescription": "Updates on leave requests, attendance corrections, and payroll will appear here.",
+  "unreadMark": "Unread"
+}

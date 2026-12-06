@@ -18,6 +18,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { Link, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -484,7 +485,8 @@ export function PublicCareersPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <LanguageSwitcher />
             <ThemeToggle />
             <Link to="/login" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
               Employee Sign In

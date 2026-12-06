@@ -1,5 +1,6 @@
 import { Building2, CheckCircle2, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
@@ -34,6 +35,7 @@ function buildFromPath(from?: RedirectLocationState['from']): string | undefined
 }
 
 export function LoginPage() {
+  const { t } = useTranslation('auth')
   const { user, isAuthenticated, isLoading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -70,19 +72,17 @@ export function LoginPage() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="border-b border-border bg-card/80 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
               <Building2 className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div className="flex flex-col">
-              <span className="text-sm font-semibold tracking-tight">Nakama HRIS</span>
-              <span className="text-xs text-muted-foreground">
-                Multi-Tenant Enterprise HR Platform
-              </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-semibold tracking-tight">Nakama HRIS</span>
+              <span className="truncate text-xs text-muted-foreground">{t('login.tagline')}</span>
             </div>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <LanguageSwitcher />
             <ThemeToggle />
           </div>
@@ -97,16 +97,13 @@ export function LoginPage() {
                 <div className="mb-1 flex items-center gap-2">
                   <Badge variant="outline">
                     <LockKeyhole className="h-3 w-3" aria-hidden="true" />
-                    JWT + Tenant Isolation
+                    {t('login.securityBadge')}
                   </Badge>
                 </div>
                 <CardTitle className="text-2xl font-bold tracking-tight">
-                  Sign in to Nakama HRIS
+                  {t('login.title')}
                 </CardTitle>
-                <CardDescription>
-                  Enter your company credentials or choose a demo persona on the right for
-                  instant exploration.
-                </CardDescription>
+                <CardDescription>{t('login.description')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <LoginForm onSuccess={handleLoginSuccess} />
@@ -114,17 +111,17 @@ export function LoginPage() {
                 <Separator className="my-5" />
 
                 <ul className="flex flex-col gap-2 text-xs text-muted-foreground">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
-                    <span>Strict tenant data isolation enforced via JWT company context</span>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
+                    <span>{t('login.highlightIsolation')}</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
-                    <span>PPh 21 TER (PP 58/2023) &amp; BPJS Cap payroll exclusive to HC</span>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
+                    <span>{t('login.highlightPayroll')}</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                    <span>Company Admin is blocked from Payroll routes and data</span>
+                  <li className="flex items-start gap-2">
+                    <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span>{t('login.highlightAdmin')}</span>
                   </li>
                 </ul>
 
@@ -132,15 +129,19 @@ export function LoginPage() {
 
                 {/* portfolio demo: public careers needs no auth; NAKAMA is the seeded company code */}
                 <p className="text-center text-xs text-muted-foreground">
-                  Hiring?{' '}
-                  <Link
-                    to="/careers/NAKAMA"
-                    className="font-medium text-primary underline-offset-4 hover:underline"
-                  >
-                    View open roles
-                  </Link>
-                  <span className="text-muted-foreground"> (public demo)</span>
-                  <span className="mt-1 block">Employees sign in above.</span>
+                  <Trans
+                    t={t}
+                    i18nKey="login.careersPrompt"
+                    components={{
+                      careersLink: (
+                        <Link
+                          to="/careers/NAKAMA"
+                          className="font-medium text-primary underline-offset-4 hover:underline"
+                        />
+                      ),
+                    }}
+                  />
+                  <span className="mt-1 block">{t('login.careersEmployees')}</span>
                 </p>
               </CardContent>
             </Card>

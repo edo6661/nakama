@@ -186,18 +186,8 @@ func seedNakamaCompany(
 		HasFace        bool
 	}
 
+	// acyclic hierarchy: manager is top-level (gets REPORTS_TO_REQUIRED on leave by design); hc -> manager
 	specs := []empSpec{
-		{
-			Email: "hc@nakamatech.id", Role: domain.RoleHC,
-			NIK: "NKM-2024-001", FullName: "Sari Wulandari", Phone: "+6281210001001", Gender: "FEMALE",
-			JoinDate: "2024-01-15", EmpStatus: domain.EmploymentStatusPermanent,
-			BranchID: jakartaID, BranchLat: -6.2088, BranchLng: 106.8456,
-			DepartmentID: hcDeptID, PositionID: posHcMgrID,
-			ShiftID: regularShiftID, ShiftStartHour: 9, ShiftStartMin: 0, ShiftEndHour: 18, ShiftEndMin: 0,
-			BankName: "BCA", BankAccount: "5210045101", NPWP: "09.254.294.3-001.000", PTKPStatus: "K/1",
-			BpjsKes: "0001428910001", BpjsTk: "240110001001",
-			BasicSalary: 15_000_000, FixedAllowance: 3_000_000, HasFace: true,
-		},
 		{
 			Email: "manager@nakamatech.id", Role: domain.RoleEmployee,
 			NIK: "NKM-2024-002", FullName: "Budi Santoso", Phone: "+6281210001002", Gender: "MALE",
@@ -205,10 +195,21 @@ func seedNakamaCompany(
 			BranchID: jakartaID, BranchLat: -6.2088, BranchLng: 106.8456,
 			DepartmentID: engDeptID, PositionID: posEngMgrID,
 			ShiftID: regularShiftID, ShiftStartHour: 9, ShiftStartMin: 0, ShiftEndHour: 18, ShiftEndMin: 0,
-			ManagerEmail: "hc@nakamatech.id",
-			BankName:     "Mandiri", BankAccount: "1240009182002", NPWP: "09.254.294.3-002.000", PTKPStatus: "K/3",
+			BankName: "Mandiri", BankAccount: "1240009182002", NPWP: "09.254.294.3-002.000", PTKPStatus: "K/3",
 			BpjsKes: "0001428910002", BpjsTk: "240110001002",
 			BasicSalary: 22_000_000, FixedAllowance: 6_000_000, HasFace: true,
+		},
+		{
+			Email: "hc@nakamatech.id", Role: domain.RoleHC,
+			NIK: "NKM-2024-001", FullName: "Sari Wulandari", Phone: "+6281210001001", Gender: "FEMALE",
+			JoinDate: "2024-01-15", EmpStatus: domain.EmploymentStatusPermanent,
+			BranchID: jakartaID, BranchLat: -6.2088, BranchLng: 106.8456,
+			DepartmentID: hcDeptID, PositionID: posHcMgrID,
+			ShiftID: regularShiftID, ShiftStartHour: 9, ShiftStartMin: 0, ShiftEndHour: 18, ShiftEndMin: 0,
+			ManagerEmail: "manager@nakamatech.id",
+			BankName:     "BCA", BankAccount: "5210045101", NPWP: "09.254.294.3-001.000", PTKPStatus: "K/1",
+			BpjsKes: "0001428910001", BpjsTk: "240110001001",
+			BasicSalary: 15_000_000, FixedAllowance: 3_000_000, HasFace: true,
 		},
 		{
 			Email: "karyawan@nakamatech.id", Role: domain.RoleEmployee,

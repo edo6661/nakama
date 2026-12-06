@@ -8,6 +8,7 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  UserX,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -40,6 +41,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { useMyProfileQuery } from '@/features/employees/hooks/useEmployees'
 import { LeaveBalanceCards } from '@/features/leave/components/LeaveBalanceCards'
 import { LeaveRequestDialog } from '@/features/leave/components/LeaveRequestDialog'
 import {
@@ -51,6 +53,7 @@ import {
 } from '@/features/leave/components/leaveUtils'
 import {
   getLeaveErrorMessage,
+  getReportsToRequiredMessage,
   useCancelLeaveMutation,
   useMyLeaveBalancesQuery,
   useMyLeaveRequestsQuery,
@@ -71,12 +74,16 @@ export function LeavePage() {
 
   const balancesQuery = useMyLeaveBalancesQuery(selectedYear)
   const requestsQuery = useMyLeaveRequestsQuery(selectedYear)
+  const profileQuery = useMyProfileQuery()
   const cancelMutation = useCancelLeaveMutation()
   const openAttachmentMutation = useOpenLeaveAttachmentMutation()
 
   const balances = balancesQuery.data ?? []
   const requests = useMemo(() => requestsQuery.data ?? [], [requestsQuery.data])
   const canAccessApprovals = user?.active_role === 'HC' || user?.is_manager === true
+  const isHC = user?.active_role === 'HC'
+  // backend stays the source of truth; this only pre-empts a guaranteed REPORTS_TO_REQUIRED
+  const isMissingManager = profileQuery.data !== undefined && !profileQuery.data.reports_to_id
 
   const pendingDaysByType = useMemo(
     () => getPendingDaysByLeaveType(requests, selectedYear),
@@ -148,12 +155,37 @@ export function LeavePage() {
             </Link>
           ) : null}
 
-          <Button onClick={() => setIsRequestDialogOpen(true)}>
+          <Button onClick={() => setIsRequestDialogOpen(true)} disabled={isMissingManager}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Request Leave
           </Button>
         </div>
       </div>
+
+      {isMissingManager && profileQuery.data ? (
+        <div
+          role="status"
+          className="flex flex-col items-start justify-between gap-3 rounded-md border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center"
+        >
+          <div className="flex items-start gap-3">
+            <UserX className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                Leave requests need a direct manager
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {getReportsToRequiredMessage(user?.active_role)}
+              </p>
+            </div>
+          </div>
+          <Link
+            to={isHC ? `/employees/${profileQuery.data.id}` : '/profile'}
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0')}
+          >
+            {isHC ? 'Open my employee profile' : 'View my profile'}
+          </Link>
+        </div>
+      ) : null}
 
       <section aria-labelledby="leave-balances-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -271,6 +303,7 @@ export function LeavePage() {
                 size="sm"
                 className="mt-4"
                 onClick={() => setIsRequestDialogOpen(true)}
+                disabled={isMissingManager}
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Request Leave

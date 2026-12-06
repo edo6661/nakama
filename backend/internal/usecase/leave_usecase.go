@@ -141,6 +141,10 @@ func (u *LeaveUsecase) SubmitLeave(ctx context.Context, input domain.SubmitLeave
 		return nil, err
 	}
 	employeeID := me.ID
+	// without a direct manager nobody owns the approval, so block before any write
+	if me.ReportsToID == nil || *me.ReportsToID == uuid.Nil {
+		return nil, domain.ErrReportsToRequired
+	}
 
 	fields := make(map[string]string)
 	if input.LeaveTypeID == uuid.Nil {
@@ -270,12 +274,12 @@ func (u *LeaveUsecase) SubmitLeave(ctx context.Context, input domain.SubmitLeave
 	if leaveLabel == "" {
 		leaveLabel = "leave"
 	}
-	notifySupervisorOrHC(
+	notifyEmployeeByID(
 		ctx,
 		u.notifier,
 		u.employeeRepo,
 		companyID,
-		me,
+		*me.ReportsToID,
 		"New Leave Request",
 		fmt.Sprintf("%s submitted a %s request (%s to %s, %d working day(s)).", applicantName, leaveLabel, created.StartDate, created.EndDate, created.TotalDays),
 		domain.NotificationTypeLeaveSubmitted,
@@ -442,7 +446,7 @@ func (u *LeaveUsecase) ReviewLeave(
 	}
 
 	isDirectManager := me != nil && req.EmployeeReportsToID != nil && *req.EmployeeReportsToID == me.ID
-	// empty reports_to falls back to hc; otherwise only direct manager or hc may decide
+	// hc may decide any request (incl. legacy ones without a manager); others only as direct manager
 	if claims.Role != domain.RoleHC && !isDirectManager {
 		return nil, domain.ErrLeaveNotAllowed
 	}

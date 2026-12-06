@@ -120,13 +120,15 @@ func TestSubmitLeave_RejectsInsufficientBalanceAndOverlap(t *testing.T) {
 		Used:          0,
 	}
 
+	managerID := uuid.New()
 	empRepo := &memoryEmployeeRepo{
 		byUser: map[uuid.UUID]*domain.EmployeeDetail{
 			userID: {
-				ID:        employeeID,
-				CompanyID: companyID,
-				UserID:    userID,
-				Status:    domain.EmployeeStatusActive,
+				ID:          employeeID,
+				CompanyID:   companyID,
+				UserID:      userID,
+				Status:      domain.EmployeeStatusActive,
+				ReportsToID: &managerID,
 			},
 		},
 	}
@@ -196,9 +198,10 @@ func TestSubmitLeave_RejectsWhenPendingReservesExceedBalance(t *testing.T) {
 		StartDate: "2026-03-02", EndDate: "2026-03-03", TotalDays: 2, Status: domain.LeaveStatusPending,
 	}}
 
+	managerID := uuid.New()
 	empRepo := &memoryEmployeeRepo{
 		byUser: map[uuid.UUID]*domain.EmployeeDetail{
-			userID: {ID: employeeID, CompanyID: companyID, UserID: userID, Status: domain.EmployeeStatusActive},
+			userID: {ID: employeeID, CompanyID: companyID, UserID: userID, Status: domain.EmployeeStatusActive, ReportsToID: &managerID},
 		},
 	}
 	uc := NewLeaveUsecase(repo, empRepo, nil, nil, nil)
@@ -215,6 +218,54 @@ func TestSubmitLeave_RejectsWhenPendingReservesExceedBalance(t *testing.T) {
 	})
 	if !errors.Is(err, domain.ErrLeaveInsufficientBalance) {
 		t.Fatalf("expected insufficient balance due to pending reserve, got %v", err)
+	}
+}
+
+func TestSubmitLeave_RequiresReportsTo(t *testing.T) {
+	companyID := uuid.New()
+	leaveTypeID := uuid.New()
+	zeroID := uuid.Nil
+
+	cases := []struct {
+		name      string
+		reportsTo *uuid.UUID
+	}{
+		{name: "nil reports_to", reportsTo: nil},
+		{name: "zero uuid reports_to", reportsTo: &zeroID},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			userID := uuid.New()
+			employeeID := uuid.New()
+			repo := newMemoryLeaveRepo(companyID, 5)
+			repo.balances[balanceKey{employeeID, leaveTypeID, 2026}] = domain.LeaveBalance{
+				ID: uuid.New(), CompanyID: companyID, EmployeeID: employeeID, LeaveTypeID: leaveTypeID,
+				PeriodYear: 2026, Balance: 12, Used: 0,
+			}
+			empRepo := &memoryEmployeeRepo{
+				byUser: map[uuid.UUID]*domain.EmployeeDetail{
+					userID: {ID: employeeID, CompanyID: companyID, UserID: userID, Status: domain.EmployeeStatusActive, ReportsToID: tc.reportsTo},
+				},
+			}
+			uc := NewLeaveUsecase(repo, empRepo, nil, nil, nil)
+			ctx := domain.WithAuthContext(context.Background(), &domain.AuthClaims{
+				UserID: userID, CompanyID: &companyID, Role: domain.RoleHC,
+			})
+
+			_, err := uc.SubmitLeave(ctx, domain.SubmitLeaveInput{
+				LeaveTypeID: leaveTypeID,
+				StartDate:   "2026-03-02",
+				EndDate:     "2026-03-03",
+				Reason:      "family event",
+			})
+			if !errors.Is(err, domain.ErrReportsToRequired) {
+				t.Fatalf("expected ErrReportsToRequired, got %v", err)
+			}
+			if len(repo.requests) != 0 {
+				t.Fatalf("expected no leave request written, got %d", len(repo.requests))
+			}
+		})
 	}
 }
 

@@ -195,6 +195,10 @@ func (h *LeaveHandler) handleLeaveError(w http.ResponseWriter, err error) {
 		response.Error(w, http.StatusForbidden, err.Error(), &response.ErrorDetail{
 			Code: "EMPLOYEE_INACTIVE",
 		})
+	case errors.Is(err, domain.ErrReportsToRequired):
+		response.Error(w, http.StatusUnprocessableEntity, "No direct manager is assigned to your profile", &response.ErrorDetail{
+			Code: "REPORTS_TO_REQUIRED",
+		})
 	case errors.Is(err, domain.ErrUserNotFound):
 		response.Error(w, http.StatusNotFound, "User not found", &response.ErrorDetail{
 			Code: "USER_NOT_FOUND",

@@ -33,6 +33,7 @@ var (
 	ErrLeaveZeroWorkingDays     = errors.New("selected date range contains no effective working days")
 	ErrLeaveInvalidDateRange    = errors.New("end_date must be on or after start_date")
 	ErrLeaveInvalidWorkDaysWeek = errors.New("work_days_per_week must be 5 or 6")
+	ErrReportsToRequired        = errors.New("no direct manager is assigned to your profile")
 )
 
 // CalculateEffectiveWorkingDays counts working days in [startDate, endDate] using WIB calendar days.

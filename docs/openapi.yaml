@@ -1793,6 +1793,20 @@ paths:
                 $ref: '#/components/schemas/ApiSuccessLeaveRequest'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          description: |
+            `REPORTS_TO_REQUIRED` — the caller's employee profile has no `reports_to_id`, so nobody owns the approval.
+            Checked before balance/overlap validation; nothing is written. HC must assign a direct manager (Reports To) first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                success: false
+                message: No direct manager is assigned to your profile
+                data: null
+                error:
+                  code: REPORTS_TO_REQUIRED
 
   /api/v1/leaves/requests/me:
     get:

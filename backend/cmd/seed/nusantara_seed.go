@@ -65,18 +65,22 @@ func seedNusantaraCompany(
 		PTKP           string
 		BasicSalary    float64
 		FixedAllowance float64
+		ManagerEmail   string
 	}{
 		{
 			Email: "rina@nusantara.id", NIK: "NUS-2025-001", FullName: "Rina Kusuma",
 			Gender: "FEMALE", PTKP: "TK/0", BasicSalary: 8_000_000, FixedAllowance: 1_000_000,
 		},
 		{
+			// no hc in this tenant, so the direct manager is the only leave approver
 			Email: "dimas@nusantara.id", NIK: "NUS-2025-002", FullName: "Dimas Pratama",
 			Gender: "MALE", PTKP: "K/0", BasicSalary: 9_500_000, FixedAllowance: 1_500_000,
+			ManagerEmail: "rina@nusantara.id",
 		},
 	}
 
 	attCount := 0
+	empIDByEmail := make(map[string]uuid.UUID, len(empSpecs))
 	for idx, spec := range empSpecs {
 		userID, err := insertUser(ctx, tx, spec.Email, passwordHash, false)
 		if err != nil {
@@ -91,26 +95,36 @@ func seedNusantaraCompany(
 			return nil, err
 		}
 
+		var reportsToID *uuid.UUID
+		if spec.ManagerEmail != "" {
+			mgrID, ok := empIDByEmail[spec.ManagerEmail]
+			if !ok {
+				return nil, fmt.Errorf("manager %s must be seeded before %s", spec.ManagerEmail, spec.Email)
+			}
+			reportsToID = &mgrID
+		}
+
 		var empID uuid.UUID
 		err = tx.QueryRow(ctx, `
 			INSERT INTO employees (
 				company_id, user_id, nik, full_name, gender, join_date,
-				employment_status, branch_id, department_id, position_id, shift_id,
+				employment_status, reports_to_id, branch_id, department_id, position_id, shift_id,
 				status, face_embedding
 			) VALUES (
 				$1, $2, $3, $4, $5, '2025-01-15',
-				$6, $7, $8, $9, $10,
-				$11, $12::jsonb
+				$6, $7, $8, $9, $10, $11,
+				$12, $13::jsonb
 			)
 			RETURNING id
 		`,
 			companyID, userID, spec.NIK, spec.FullName, spec.Gender,
-			domain.EmploymentStatusPermanent, branchID, deptID, posID, shiftID,
+			domain.EmploymentStatusPermanent, reportsToID, branchID, deptID, posID, shiftID,
 			domain.EmployeeStatusActive, string(rawVec),
 		).Scan(&empID)
 		if err != nil {
 			return nil, fmt.Errorf("insert nusantara employee %s: %w", spec.Email, err)
 		}
+		empIDByEmail[spec.Email] = empID
 
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO employee_bank_tax (company_id, employee_id, bank_name, bank_account_number, ptkp_status)

@@ -610,7 +610,11 @@ export function EmployeeFormDialog({
               </Select>
               {errors.reports_to_id?.message ? (
                 <p className="text-xs text-destructive">{errors.reports_to_id.message}</p>
-              ) : null}
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Required before this employee can request leave. Nobody can report to themself.
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">

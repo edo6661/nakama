@@ -174,8 +174,8 @@ All demo accounts share the password: **`Password123!`**
 | :--- | :--- | :--- | :--- |
 | **Super Admin** | `superadmin@nakama.id` | `SUPER_ADMIN` | Platform-wide tenant company & global settings management (`company_id = NULL`) |
 | **Company Admin** | `admin@nakamatech.id` | `ADMIN` | Branches, departments, positions, shifts, holidays, user roles, audit logs (**Payroll blocked**) |
-| **Human Capital (HC)** | `hc@nakamatech.id` | `HC` | Employee directory, salary config, payroll runs (PPh 21 TER & BPJS), recruitment Kanban, exports |
-| **Direct Manager** | `manager@nakamatech.id` | `KARYAWAN` | Budi Santoso — manages Engineering direct reports, leave/correction approvals, & team KPI reviews |
+| **Human Capital (HC)** | `hc@nakamatech.id` | `HC` | Employee directory, salary config, payroll runs (PPh 21 TER & BPJS), recruitment Kanban, exports. Reports to Budi, so HC's own leave lands in his queue |
+| **Direct Manager** | `manager@nakamatech.id` | `KARYAWAN` | Budi Santoso — top of the hierarchy (no Reports To, so his own leave is blocked with `REPORTS_TO_REQUIRED` by design); manages Engineering + HC direct reports, leave/correction approvals, & team KPI reviews |
 | **Employee** | `karyawan@nakamatech.id` | `KARYAWAN` | Andi Pratama — **seeded with `face_embedding = NULL`** so you can test live webcam enrollment immediately |
 
 ### Tenant 2: PT Nusantara Kreatif (`NUSANTARA`) — Multi-Tenant Isolation Verification

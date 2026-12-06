@@ -26,6 +26,7 @@ import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { useAuth } from '@/features/auth/hooks/useAuth'
 import {
   ALLOWED_LEAVE_ATTACHMENT_TYPES,
   formatFileSize,
@@ -114,6 +115,7 @@ function LeaveRequestFormBody({
   balances: LeaveBalance[]
   pendingDaysByType: Record<string, number>
 }) {
+  const { user } = useAuth()
   const submitMutation = useSubmitLeaveMutation()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
@@ -224,7 +226,7 @@ function LeaveRequestFormBody({
       onClose()
     } catch (err) {
       // toast alone is hidden behind the native dialog top layer, so surface it inline
-      setSubmitError(getLeaveErrorMessage(err, 'Unable to submit leave request.'))
+      setSubmitError(getLeaveErrorMessage(err, 'Unable to submit leave request.', user?.active_role))
     }
   }
 

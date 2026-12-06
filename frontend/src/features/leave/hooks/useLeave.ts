@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import type { UserRole } from '@/features/auth/types/auth.types'
 import {
   allocateLeaveBalances,
   cancelLeaveRequest,
@@ -34,10 +36,20 @@ export const LEAVE_QUERY_KEYS = {
     ['leave', 'approvals', status ?? 'ALL'] as const,
 }
 
-export function getLeaveErrorMessage(err: unknown, fallback: string): string {
+export function getReportsToRequiredMessage(role?: UserRole): string {
+  if (role === 'HC') {
+    return 'No direct manager is assigned to your profile. Set your own Reports To in Employees → your profile (choose someone other than yourself).'
+  }
+  return 'No direct manager is assigned to your profile. Ask HC to assign your direct manager (Reports To).'
+}
+
+export function getLeaveErrorMessage(err: unknown, fallback: string, role?: UserRole): string {
   if (err instanceof ApiRequestError) {
     const detail = isApiErrorDetail(err.error) ? err.error : undefined
     const code = detail?.code
+    if (code === 'REPORTS_TO_REQUIRED') {
+      return getReportsToRequiredMessage(role)
+    }
     if (code === 'VALIDATION_ERROR' && detail?.fields) {
       const fieldMessages = Object.entries(detail.fields)
         .map(([field, message]) => `${field}: ${message}`)
@@ -115,6 +127,7 @@ export function useLeaveApprovalsQuery(
 
 export function useSubmitLeaveMutation() {
   const queryClient = useQueryClient()
+  const { user } = useAuth()
   return useMutation({
     mutationFn: (payload: SubmitLeavePayload) => submitLeaveRequest(payload),
     onSuccess: (created) => {
@@ -125,7 +138,7 @@ export function useSubmitLeaveMutation() {
     },
     onError: (err) => {
       toast.error('Failed to submit leave request', {
-        description: getLeaveErrorMessage(err, 'Unable to submit leave request.'),
+        description: getLeaveErrorMessage(err, 'Unable to submit leave request.', user?.active_role),
       })
     },
   })

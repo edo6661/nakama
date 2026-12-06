@@ -28,7 +28,7 @@ import type {
   ReviewManpowerRequestPayload,
   UpdateApplicantStagePayload,
 } from '@/features/recruitment/types/recruitment.types'
-import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
+import { ApiRequestError, getApiErrorMessage } from '@/lib/api'
 
 export const RECRUITMENT_QUERY_KEYS = {
   all: ['recruitment'] as const,
@@ -43,37 +43,6 @@ export const RECRUITMENT_QUERY_KEYS = {
 }
 
 export function getRecruitmentErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiRequestError) {
-    const detail = isApiErrorDetail(err.error) ? err.error : undefined
-    const code = detail?.code
-
-    if (code === 'VALIDATION_ERROR' && detail?.fields) {
-      const fieldMessages = Object.entries(detail.fields)
-        .map(([field, message]) => `${field}: ${message}`)
-        .join('; ')
-      if (fieldMessages) {
-        return fieldMessages
-      }
-    }
-    if (code === 'FORBIDDEN_ROLE') {
-      return err.message || 'You are not authorized to perform this recruitment action.'
-    }
-    if (code === 'MANPOWER_STATUS_CONFLICT') {
-      return err.message || 'This manpower request status cannot be changed right now.'
-    }
-    if (code === 'APPLICANT_CONVERSION_CONFLICT') {
-      return err.message || 'This applicant is not eligible for this action.'
-    }
-    if (code === 'NIK_CONFLICT') {
-      return 'An employee with this NIK already exists in the company.'
-    }
-    if (code === 'EMPLOYEE_USER_CONFLICT') {
-      return 'An active employee profile already exists for this applicant email in this company.'
-    }
-    if (code === 'STORAGE_UNAVAILABLE') {
-      return 'Object storage service is currently unavailable. Please try again later.'
-    }
-  }
   return getApiErrorMessage(err, fallback)
 }
 

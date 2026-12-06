@@ -4,6 +4,7 @@ import type { BadgeProps } from '@/components/ui/badge'
 import { getEmployeeErrorMessage } from '@/features/employees/hooks/useEmployees'
 import type { EmployeeStatus, EmploymentStatus } from '@/features/employees/types/employee.types'
 import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
+import { formatDate } from '@/lib/format'
 import { formatIDR } from '@/lib/money'
 
 export function applyEmployeeServerErrors<TFormValues extends FieldValues>(
@@ -31,27 +32,7 @@ export function applyEmployeeServerErrors<TFormValues extends FieldValues>(
 }
 
 export function formatEmployeeDate(isoDate: string | null | undefined): string {
-  if (!isoDate) {
-    return '-'
-  }
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim())
-  const parsed = match
-    ? new Date(
-        Number.parseInt(match[1], 10),
-        Number.parseInt(match[2], 10) - 1,
-        Number.parseInt(match[3], 10),
-      )
-    : new Date(isoDate)
-
-  if (Number.isNaN(parsed.getTime())) {
-    return '-'
-  }
-
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(parsed)
+  return formatDate(isoDate, { fallback: '-', day: 'numeric', englishLocale: 'en-US' })
 }
 
 /** salary tab display alias — same digits as formatIDR, no Rp prefix */

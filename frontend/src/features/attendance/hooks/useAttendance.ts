@@ -18,7 +18,7 @@ import type {
   CreateCorrectionPayload,
   ReviewCorrectionPayload,
 } from '@/features/attendance/types/attendance.types'
-import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api'
 
 export const ATTENDANCE_QUERY_KEYS = {
   all: ['attendance'] as const,
@@ -32,36 +32,6 @@ export const ATTENDANCE_QUERY_KEYS = {
 }
 
 export function getAttendanceErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiRequestError) {
-    const code = isApiErrorDetail(err.error) ? err.error.code : undefined
-    if (code === 'OUT_OF_GEOFENCE') {
-      return err.message || 'You are outside the allowed office geofence radius.'
-    }
-    if (code === 'FACE_MISMATCH') {
-      return err.message || 'Face biometric did not match the enrolled template.'
-    }
-    if (code === 'FACE_NOT_ENROLLED') {
-      return 'Master face biometric has not been enrolled yet. Please enroll your face first.'
-    }
-    if (code === 'ALREADY_CLOCKED_IN') {
-      return 'You have already clocked in today.'
-    }
-    if (code === 'ALREADY_CLOCKED_OUT') {
-      return 'You have already clocked out today.'
-    }
-    if (code === 'NOT_CLOCKED_IN_TODAY') {
-      return 'You must clock in before clocking out.'
-    }
-    if (code === 'DAY_OFF_SCHEDULED') {
-      return 'Today is scheduled as a day off.'
-    }
-    if (code === 'CORRECTION_ALREADY_REVIEWED') {
-      return 'This correction request has already been reviewed.'
-    }
-    if (code === 'SELF_REVIEW_FORBIDDEN') {
-      return 'You cannot review your own attendance correction.'
-    }
-  }
   return getApiErrorMessage(err, fallback)
 }
 

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { CalendarPlus, Loader2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -19,7 +20,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import {
   getCurrentWibMonthYear,
-  PAYROLL_MONTH_OPTIONS,
+  getPayrollMonthOptions,
 } from '@/features/payroll/components/payrollUtils'
 import {
   getPayrollErrorMessage,
@@ -83,6 +84,8 @@ function CreatePeriodFormBody({
   onClose: () => void
   onCreated?: (period: PayrollPeriod) => void
 }) {
+  // subscribe so month names re-render on language change
+  useTranslation()
   const createMutation = useCreatePeriodMutation()
   const defaults = useMemo(() => getCurrentWibMonthYear(), [])
 
@@ -134,7 +137,7 @@ function CreatePeriodFormBody({
             disabled={createMutation.isPending}
             {...register('period_month')}
           >
-            {PAYROLL_MONTH_OPTIONS.map((option) => (
+            {getPayrollMonthOptions().map((option) => (
               <option key={option.value} value={option.value}>
                 {option.value.toString().padStart(2, '0')} — {option.label}
               </option>

@@ -1,8 +1,14 @@
 import type { BadgeProps } from '@/components/ui/badge'
 import type { AttendanceRecord, AttendanceStatus } from '@/features/attendance/types/attendance.types'
+import {
+  formatDate,
+  formatDateTime,
+  formatTime,
+  toWibIsoDateString,
+  WIB_TIME_ZONE,
+} from '@/lib/format'
 
 const EARTH_RADIUS_METERS = 6_371_000
-const WIB_TIME_ZONE = 'Asia/Jakarta'
 
 export function haversineDistanceMeters(
   lat1: number,
@@ -21,54 +27,19 @@ export function haversineDistanceMeters(
 }
 
 export function formatWibTime(value: string | Date | null | undefined, withSeconds = false): string {
-  if (!value) {
-    return '—'
-  }
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) {
-    return '—'
-  }
-  return date.toLocaleTimeString('en-GB', {
-    timeZone: WIB_TIME_ZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: withSeconds ? '2-digit' : undefined,
-    hour12: false,
-  })
+  return formatTime(value, { withSeconds })
 }
 
 export function formatWibDateTime(value: string | Date | null | undefined): string {
-  if (!value) {
-    return '—'
-  }
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) {
-    return '—'
-  }
-  return date.toLocaleString('en-GB', {
-    timeZone: WIB_TIME_ZONE,
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
+  return formatDateTime(value)
 }
 
 export function formatWibClockLabel(now: Date): string {
-  return now.toLocaleTimeString('en-GB', {
-    timeZone: WIB_TIME_ZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
+  return formatTime(now, { withSeconds: true })
 }
 
 export function formatWibDateLabel(now: Date): string {
-  return now.toLocaleDateString('en-GB', {
-    timeZone: WIB_TIME_ZONE,
+  return formatDate(now, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -77,12 +48,7 @@ export function formatWibDateLabel(now: Date): string {
 }
 
 export function toWibDateInputValue(date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: WIB_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date)
+  return toWibIsoDateString(date)
 }
 
 export function toDatetimeLocalValue(iso: string | null | undefined): string {

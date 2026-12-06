@@ -2,6 +2,7 @@ import type { FieldPath, FieldValues, UseFormSetError } from 'react-hook-form'
 
 import { getMasterMutationErrorMessage } from '@/features/master-data/hooks/useMasterData'
 import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
+import { formatDate } from '@/lib/format'
 
 export function applyMasterServerErrors<TFormValues extends FieldValues>(
   err: unknown,
@@ -29,22 +30,5 @@ export function applyMasterServerErrors<TFormValues extends FieldValues>(
 }
 
 export function formatShortDate(isoDate: string): string {
-  // parse date-only YYYY-MM-DD in local time so western timezones never shift the day backward
-  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim())
-  const parsed = dateOnlyMatch
-    ? new Date(
-        Number.parseInt(dateOnlyMatch[1], 10),
-        Number.parseInt(dateOnlyMatch[2], 10) - 1,
-        Number.parseInt(dateOnlyMatch[3], 10),
-      )
-    : new Date(isoDate)
-
-  if (Number.isNaN(parsed.getTime())) {
-    return '-'
-  }
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(parsed)
+  return formatDate(isoDate, { fallback: '-', day: 'numeric', englishLocale: 'en-US' })
 }

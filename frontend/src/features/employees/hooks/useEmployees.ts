@@ -26,7 +26,7 @@ import type {
   UpsertBankTaxPayload,
   UpsertSalaryPayload,
 } from '@/features/employees/types/employee.types'
-import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
+import { ApiRequestError, getApiErrorMessage } from '@/lib/api'
 
 export const EMPLOYEE_QUERY_KEYS = {
   all: ['employees'] as const,
@@ -40,21 +40,6 @@ export const EMPLOYEE_QUERY_KEYS = {
 }
 
 export function getEmployeeErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiRequestError && err.status === 409) {
-    const code = isApiErrorDetail(err.error) ? err.error.code : undefined
-    if (code === 'EMPLOYEE_NIK_CONFLICT') {
-      return 'An employee with this NIK already exists in this company.'
-    }
-    if (code === 'EMPLOYEE_USER_CONFLICT') {
-      return 'This user account is already linked to another employee profile.'
-    }
-    if (code === 'USER_EMAIL_CONFLICT') {
-      return 'This email belongs to an account in another tenant company.'
-    }
-    if (code === 'RESOURCE_IN_USE') {
-      return 'This employee cannot be deleted because they are still referenced by active records.'
-    }
-  }
   return getApiErrorMessage(err, fallback)
 }
 

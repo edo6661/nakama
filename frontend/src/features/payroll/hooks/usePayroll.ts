@@ -16,7 +16,7 @@ import {
 } from '@/features/payroll/api/payroll.api'
 import { formatPeriodLabel } from '@/features/payroll/components/payrollUtils'
 import type { CreatePeriodPayload } from '@/features/payroll/types/payroll.types'
-import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api'
 import { openExternalUrl } from '@/lib/utils'
 
 export const PAYROLL_QUERY_KEYS = {
@@ -28,40 +28,6 @@ export const PAYROLL_QUERY_KEYS = {
 }
 
 export function getPayrollErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiRequestError) {
-    const detail = isApiErrorDetail(err.error) ? err.error : undefined
-    const code = detail?.code
-
-    if (code === 'VALIDATION_ERROR' && detail?.fields) {
-      const fieldMessages = Object.entries(detail.fields)
-        .map(([field, message]) => `${field}: ${message}`)
-        .join('; ')
-      if (fieldMessages) {
-        return fieldMessages
-      }
-    }
-    if (code === 'PAYROLL_PERIOD_EXISTS') {
-      return 'A payroll period for the selected month and year already exists.'
-    }
-    if (code === 'PAYROLL_PERIOD_LOCKED') {
-      if (err.message === 'Only draft periods can be deleted') {
-        return err.message
-      }
-      return 'This payroll period is finalized and locked permanently.'
-    }
-    if (code === 'PAYROLL_INVALID_TRANSITION') {
-      return 'This action is not allowed for the current payroll period status.'
-    }
-    if (code === 'INVALID_PAYROLL_INPUT') {
-      return err.message || 'One or more employees have invalid salary or PTKP configuration.'
-    }
-    if (code === 'STORAGE_UNAVAILABLE') {
-      return 'Cloudflare R2 storage service is currently unavailable.'
-    }
-    if (code === 'FORBIDDEN_ROLE') {
-      return 'Your role is not authorized to access payroll resources.'
-    }
-  }
   return getApiErrorMessage(err, fallback)
 }
 

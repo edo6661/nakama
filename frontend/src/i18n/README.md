@@ -8,6 +8,8 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 - **Persistence:** `localStorage` key `nakama.lang` (guarded for restricted environments); `<html lang>` mirrors the active language.
 - **Resource Layout:** `src/i18n/locales/{en,id}/<namespace>.json`.
 - **Untranslated Terms:** Keep Indonesian statutory/domain terms literal (`PPh 21 TER`, `BPJS Kesehatan`, `BPJS Ketenagakerjaan`, `PTKP`, `NIK`, `NPWP`, `WIB`, `KPI`), brand `Nakama`, user data, and demo account names.
+- **Locale & Timezone Variants:** English formatting uses `en-GB` (`DD MMM YYYY` and 24-hour time) and Indonesian uses `id-ID`. **All dates and times stay pinned to `Asia/Jakarta` (WIB)** — never switch to the browser's local timezone.
+- **IDR Formatting:** Currency amounts stay `12.000.000` (dot grouping, no `Rp`) via `formatIDR` / `formatCompactIDR` in `src/lib/money.ts` across both languages.
 - **Authoritative Conventions & Glossary:** See `prepare/i18n/00_INDEX.md` (key naming, Indonesian glossary, tone).
 
 ## Adding Keys to an Existing Namespace
@@ -23,7 +25,40 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 2. Add `<ns>` to `ACTIVE_I18N_NAMESPACES` (and `PLANNED_I18N_NAMESPACES` if not already listed) in `src/i18n/namespaces.ts`.
 3. Import the English JSON type and register `<ns>` inside `CustomTypeOptions.resources` in `src/i18n/types.d.ts` so `t('<ns>:...')` is typechecked.
 4. Load it inside components with `useTranslation('<ns>')`. Vite's `import.meta.glob` in `src/i18n/index.ts` automatically splits each locale JSON into a lazy chunk.
-5. Verify with:
-   - `npm run i18n:check`
-   - `npm run typecheck`
-   - `npm run build`
+
+## API Errors (`errors` Namespace + `getApiErrorMessage`)
+
+- `src/i18n/locales/{en,id}/errors.json` defines `code.<ERROR_CODE>` for every backend error code plus fallback keys (`generic`, `network`, `timeout`, `unauthorized`, `forbidden`, `notFound`, `validation`, `rateLimited`, `serverError`).
+- Use `getApiErrorMessage(err, t)` (from `@/i18n/errors` or re-exported from `@/lib/api`):
+  - Resolves `error.code` → `errors:code.<ERROR_CODE>`.
+  - Passes through `VALIDATION_ERROR` field details (`error.fields`) when present.
+  - Blocks raw technical strings (SQL, stack traces, Axios internals) and all 5xx backend messages, falling back to `errors:serverError` or `errors:generic`.
+- Dialogs use native `<dialog>` (top layer) so toasts are hidden behind them — pass the translated string from `getApiErrorMessage(err, t)` to `<InlineAlert>` or `setError('root', { message })`.
+
+## Toasts (`notify`)
+
+- Use `notify.success`, `notify.error`, `notify.info`, `notify.warning` from `@/lib/notify` instead of calling `sonner`'s `toast` directly with hardcoded strings.
+- Both title and `description` accept an i18n key (`'errors:network'`), a backend error code (`'LEAVE_DATE_OVERLAP'`), or a translated string, plus interpolation values (`{ count: 3 }`) and `{ error }` to attach `getApiErrorMessage(error)` as the toast description.
+- Never pass JSX into Sonner `title` or `description`.
+
+## Zod 4 Validation (`validation` Namespace)
+
+- `configureZodI18n()` (called in `src/main.tsx`) sets Zod 4's global `z.config({ customError })` so default Zod issues translate dynamically at validation time using `validation.json`.
+- For custom or field-specific rules in module-level schemas, use `zodMessage(key, params)` from `@/i18n/zod` (for example `.min(1, zodMessage('emailRequired'))` or `zodMessage('fieldMinLength', { field: () => i18n.t('validation:fields.reason'), min: 5 })`) so messages are evaluated lazily when validated.
+- In React Hook Form components, call `useRevalidateOnLanguageChange(errors, trigger)` from `@/i18n/zod` so visible client-side validation errors re-render in the newly selected language immediately on language switch (without touching pristine fields or clearing server errors).
+
+## Locale-Aware Dates, Times & Numbers (`src/lib/format.ts`)
+
+- Use `formatDate`, `formatTime`, `formatDateTime`, `formatMonthYear`, `formatMonthName`, `getMonthOptions`, `formatRelative`, and `formatNumber` from `@/lib/format`.
+- All date/time helpers pin `timeZone: 'Asia/Jakarta'` and pick `en-GB` (`en`) or `id-ID` (`id`) from the active i18next language.
+- English defaults to `en-GB`; screens that always rendered `Dec 6, 2026` (employees, master data, recruitment, payroll timestamps) pass `englishLocale: 'en-US'` plus `day: 'numeric'` to keep English output unchanged. Indonesian is always `id-ID`.
+- Never cache month labels at module level; call `getMonthOptions()` / `getPayrollMonthOptions()` at render and subscribe the component with `useTranslation()`.
+- Date-only strings (`YYYY-MM-DD`) are anchored at midnight WIB (`+07:00`) so western browser timezones never shift dates backward.
+- Keep using `formatIDR` / `formatCompactIDR` from `@/lib/money` for Rupiah amounts.
+
+## Verification
+
+- `npm run i18n:check`
+- `npm run lint`
+- `npm run typecheck`
+- `npm run build`

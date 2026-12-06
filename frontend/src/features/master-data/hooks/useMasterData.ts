@@ -41,7 +41,7 @@ import type {
   ShiftPayload,
   TenantRole,
 } from '@/features/master-data/types/master.types'
-import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api'
 
 export const MASTER_QUERY_KEYS = {
   all: ['master'] as const,
@@ -59,22 +59,9 @@ export const MASTER_QUERY_KEYS = {
 
 export function getMasterMutationErrorMessage(
   err: unknown,
-  entityLabel: string,
+  _entityLabel: string,
   fallback: string,
 ): string {
-  if (err instanceof ApiRequestError && err.status === 409) {
-    const code = isApiErrorDetail(err.error) ? err.error.code : undefined
-    if (code === 'RESOURCE_IN_USE') {
-      return `Cannot delete this ${entityLabel} because it is still referenced by active employees or related records.`
-    }
-    if (code === 'LAST_COMPANY_ADMIN') {
-      return 'At least one Company Admin must remain assigned to this organization.'
-    }
-    if (code === 'CONFLICT') {
-      return `A ${entityLabel} with the same unique details already exists.`
-    }
-    return err.message || `Conflict: this ${entityLabel} cannot be modified right now.`
-  }
   return getApiErrorMessage(err, fallback)
 }
 

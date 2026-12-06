@@ -16,7 +16,7 @@ import type {
   UpdateKpiActualPayload,
   UpdateKpiPayload,
 } from '@/features/kpi/types/kpi.types'
-import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api'
 
 export const KPI_QUERY_KEYS = {
   all: ['kpis'] as const,
@@ -28,30 +28,6 @@ export const KPI_QUERY_KEYS = {
 }
 
 export function getKpiErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiRequestError) {
-    const detail = isApiErrorDetail(err.error) ? err.error : undefined
-    const code = detail?.code
-
-    if (code === 'VALIDATION_ERROR' && detail?.fields) {
-      const fieldMessages = Object.entries(detail.fields)
-        .map(([field, message]) => `${field}: ${message}`)
-        .join('; ')
-      if (fieldMessages) {
-        return err.message && err.message !== 'Validation failed'
-          ? `${err.message} (${fieldMessages})`
-          : fieldMessages
-      }
-    }
-    if (code === 'FORBIDDEN_KPI_OWNER') {
-      return err.message || 'Only the KPI owner can submit realization updates.'
-    }
-    if (code === 'FORBIDDEN_ROLE') {
-      return err.message || 'Only HC or a Direct Manager can manage or review team KPIs.'
-    }
-    if (code === 'KPI_NOT_FOUND') {
-      return 'The selected KPI item could not be found.'
-    }
-  }
   return getApiErrorMessage(err, fallback)
 }
 

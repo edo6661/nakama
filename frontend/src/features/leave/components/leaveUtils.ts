@@ -1,7 +1,6 @@
 import type { BadgeProps } from '@/components/ui/badge'
 import type { LeaveRequest, LeaveStatus } from '@/features/leave/types/leave.types'
-
-const WIB_TIME_ZONE = 'Asia/Jakarta'
+import { formatDate, formatDateTime, toWibIsoDateString, WIB_TIME_ZONE } from '@/lib/format'
 
 export const MAX_LEAVE_ATTACHMENT_BYTES = 5 * 1024 * 1024
 
@@ -21,12 +20,7 @@ export function getCurrentWibYear(): number {
 }
 
 export function getTodayWibDateInput(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: WIB_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date())
+  return toWibIsoDateString(new Date())
 }
 
 export function getLeaveStatusBadgeVariant(
@@ -53,14 +47,7 @@ export function formatLeaveDate(dateStr: string | null | undefined): string {
   if (!match) {
     return dateStr
   }
-  const [, year, month, day] = match
-  const utcDate = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
-  return utcDate.toLocaleDateString('en-GB', {
-    timeZone: 'UTC',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
+  return formatDate(dateStr)
 }
 
 export function formatLeaveDateRange(startDate: string, endDate: string): string {
@@ -71,22 +58,7 @@ export function formatLeaveDateRange(startDate: string, endDate: string): string
 }
 
 export function formatLeaveWibDateTime(value: string | null | undefined): string {
-  if (!value) {
-    return '—'
-  }
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    return '—'
-  }
-  return `${date.toLocaleString('en-GB', {
-    timeZone: WIB_TIME_ZONE,
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })} WIB`
+  return formatDateTime(value, { includeZone: true })
 }
 
 export function getPendingDaysByLeaveType(

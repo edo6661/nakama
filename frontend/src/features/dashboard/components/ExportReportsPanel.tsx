@@ -1,5 +1,6 @@
 import { Download, FileSpreadsheet, FileText, Loader2 } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,12 +13,14 @@ import {
 import {
   formatPeriodLabel,
   getCurrentWibMonthYear,
+  getPayrollMonthOptions,
   getPayrollStatusLabel,
-  PAYROLL_MONTH_OPTIONS,
 } from '@/features/payroll/components/payrollUtils'
 import { usePayrollPeriodsQuery } from '@/features/payroll/hooks/usePayroll'
 
 export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
+  // subscribe so month names re-render on language change
+  useTranslation()
   const initialWib = getCurrentWibMonthYear()
   const [month, setMonth] = useState<number>(initialWib.month)
   const [year, setYear] = useState<number>(initialWib.year)
@@ -84,7 +87,7 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
                   value={month}
                   onChange={(e) => setMonth(Number(e.target.value))}
                 >
-                  {PAYROLL_MONTH_OPTIONS.map((opt) => (
+                  {getPayrollMonthOptions().map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>

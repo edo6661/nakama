@@ -15,6 +15,8 @@ import {
 } from '@/components/ui/dialog'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Label } from '@/components/ui/label'
+import i18n from '@/i18n'
+import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { cn } from '@/lib/utils'
 
 interface ReasonFormValues {
@@ -71,8 +73,20 @@ export function ReasonDialog({
         reason: z
           .string()
           .trim()
-          .min(minLength, `${label} must be at least ${minLength} characters`)
-          .max(maxLength, `${label} must be at most ${maxLength} characters`),
+          .min(
+            minLength,
+            zodMessage('fieldMinLength', {
+              field: () => (label === 'Reason' ? i18n.t('validation:fields.reason') : label),
+              min: minLength,
+            }),
+          )
+          .max(
+            maxLength,
+            zodMessage('fieldMaxLength', {
+              field: () => (label === 'Reason' ? i18n.t('validation:fields.reason') : label),
+              max: maxLength,
+            }),
+          ),
       }),
     [label, minLength, maxLength],
   )
@@ -81,6 +95,8 @@ export function ReasonDialog({
     resolver: zodResolver(schema),
     defaultValues: { reason: '' },
   })
+
+  useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   // no stale text between items: reset whenever the dialog closes or reopens
   useEffect(() => {

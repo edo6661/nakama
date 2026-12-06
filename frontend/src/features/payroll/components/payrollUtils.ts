@@ -1,39 +1,26 @@
 import type { BadgeProps } from '@/components/ui/badge'
 import type { PayrollStatus, PayslipDetail } from '@/features/payroll/types/payroll.types'
+import {
+  formatDateTime,
+  formatMonthYear,
+  getMonthOptions,
+  WIB_TIME_ZONE,
+} from '@/lib/format'
 import { formatIDR } from '@/lib/money'
 
 export { formatIDR }
 
-const MONTH_LABELS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const
-
-export const PAYROLL_MONTH_OPTIONS = MONTH_LABELS.map((label, index) => ({
-  value: index + 1,
-  label,
-}))
+export function getPayrollMonthOptions(): Array<{ value: number; label: string }> {
+  return getMonthOptions()
+}
 
 export function formatPeriodLabel(month: number | undefined, year: number | undefined): string {
-  if (!month || !year || month < 1 || month > 12) {
-    return 'Unknown Period'
-  }
-  return `${MONTH_LABELS[month - 1]} ${year}`
+  return formatMonthYear(month, year, { fallback: 'Unknown Period' })
 }
 
 export function getCurrentWibMonthYear(): { month: number; year: number } {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
+    timeZone: WIB_TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
   }).formatToParts(new Date())
@@ -48,23 +35,7 @@ export function getCurrentWibMonthYear(): { month: number; year: number } {
 }
 
 export function formatPayrollWibDateTime(isoDate: string | null | undefined): string {
-  if (!isoDate) {
-    return '—'
-  }
-  const date = new Date(isoDate)
-  if (Number.isNaN(date.getTime())) {
-    return '—'
-  }
-  const formatted = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date)
-  return `${formatted} WIB`
+  return formatDateTime(isoDate, { includeZone: true, day: 'numeric', englishLocale: 'en-US' })
 }
 
 export function getPayrollStatusLabel(status: PayrollStatus | string): string {

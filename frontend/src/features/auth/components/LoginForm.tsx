@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -10,15 +11,16 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { AuthUser } from '@/features/auth/types/auth.types'
-import { ApiRequestError } from '@/lib/api'
+import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
+import { getApiErrorMessage } from '@/lib/api'
 
 const loginSchema = z.object({
   email: z
     .string()
     .trim()
-    .min(1, 'Email is required')
-    .email('Please enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
+    .min(1, zodMessage('emailRequired'))
+    .email(zodMessage('email')),
+  password: z.string().min(1, zodMessage('passwordRequired')),
 })
 
 type LoginFormValues = z.infer<typeof loginSchema>
@@ -28,13 +30,15 @@ export interface LoginFormProps {
 }
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
+  const { t: tErrors } = useTranslation('errors')
   const { login, isLoggingIn } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
+  const [submitError, setSubmitError] = useState<unknown>(null)
 
   const {
     register,
     handleSubmit,
-    setError,
+    trigger,
     clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
@@ -46,9 +50,14 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     },
   })
 
+  useRevalidateOnLanguageChange(errors, trigger)
+
   const isPending = isSubmitting || isLoggingIn
+  const rootErrorMessage =
+    submitError !== null ? getApiErrorMessage(submitError, tErrors) : null
 
   const onSubmit = async (values: LoginFormValues) => {
+    setSubmitError(null)
     clearErrors('root')
     try {
       const response = await login(values)
@@ -57,26 +66,19 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       })
       onSuccess?.(response.user)
     } catch (err) {
-      const message =
-        err instanceof ApiRequestError
-          ? err.status === null
-            ? 'Unable to connect to the API server. Please ensure the backend is running.'
-            : err.message
-          : 'An error occurred while signing in. Please try again.'
-
-      setError('root', { message })
+      setSubmitError(err)
     }
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-      {errors.root?.message ? (
+      {rootErrorMessage ? (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{errors.root.message}</span>
+          <span>{rootErrorMessage}</span>
         </div>
       ) : null}
 
@@ -97,6 +99,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           aria-describedby={errors.email ? 'login-email-error' : undefined}
           {...register('email', {
             onChange: () => {
+              if (submitError !== null) setSubmitError(null)
               if (errors.root) clearErrors('root')
             },
           })}
@@ -125,6 +128,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             aria-describedby={errors.password ? 'login-password-error' : undefined}
             {...register('password', {
               onChange: () => {
+                if (submitError !== null) setSubmitError(null)
                 if (errors.root) clearErrors('root')
               },
             })}

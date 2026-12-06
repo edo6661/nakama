@@ -20,7 +20,8 @@ import type {
   ReviewLeavePayload,
   SubmitLeavePayload,
 } from '@/features/leave/types/leave.types'
-import { ApiRequestError, getApiErrorMessage, isApiErrorDetail } from '@/lib/api'
+import i18n from '@/i18n'
+import { ApiRequestError, getApiErrorCode, getApiErrorMessage } from '@/lib/api'
 
 export const LEAVE_QUERY_KEYS = {
   all: ['leave'] as const,
@@ -37,47 +38,14 @@ export const LEAVE_QUERY_KEYS = {
 
 export function getReportsToRequiredMessage(role?: UserRole): string {
   if (role === 'HC') {
-    return 'No direct manager is assigned to your profile. Set your own Reports To in Employees → your profile (choose someone other than yourself).'
+    return i18n.t('errors:code.REPORTS_TO_REQUIRED_HC')
   }
-  return 'No direct manager is assigned to your profile. Ask HC to assign your direct manager (Reports To).'
+  return i18n.t('errors:code.REPORTS_TO_REQUIRED')
 }
 
 export function getLeaveErrorMessage(err: unknown, fallback: string, role?: UserRole): string {
-  if (err instanceof ApiRequestError) {
-    const detail = isApiErrorDetail(err.error) ? err.error : undefined
-    const code = detail?.code
-    if (code === 'REPORTS_TO_REQUIRED') {
-      return getReportsToRequiredMessage(role)
-    }
-    if (code === 'VALIDATION_ERROR' && detail?.fields) {
-      const fieldMessages = Object.entries(detail.fields)
-        .map(([field, message]) => `${field}: ${message}`)
-        .join('; ')
-      if (fieldMessages) {
-        return fieldMessages
-      }
-    }
-    if (code === 'INSUFFICIENT_LEAVE_BALANCE') {
-      return 'Insufficient leave balance for the selected leave type and effective working days.'
-    }
-    if (code === 'LEAVE_DATE_OVERLAP') {
-      return 'The selected date range overlaps with an existing pending or approved leave request.'
-    }
-    if (code === 'SELF_REVIEW_FORBIDDEN') {
-      return 'You cannot approve or reject your own leave request.'
-    }
-    if (code === 'LEAVE_STATUS_CONFLICT') {
-      return err.message || 'This leave request is no longer in PENDING status.'
-    }
-    if (code === 'EMPLOYEE_INACTIVE') {
-      return 'Only active employees can submit leave requests.'
-    }
-    if (code === 'STORAGE_UNAVAILABLE') {
-      return 'Attachment storage service is currently unavailable.'
-    }
-    if (code === 'INVALID_FILE_UPLOAD') {
-      return err.message || 'Attachment must be a valid PDF, JPG, PNG, or WEBP file up to 5 MB.'
-    }
+  if (err instanceof ApiRequestError && getApiErrorCode(err) === 'REPORTS_TO_REQUIRED') {
+    return getReportsToRequiredMessage(role)
   }
   return getApiErrorMessage(err, fallback)
 }

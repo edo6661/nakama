@@ -5,7 +5,8 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 
-import type { ApiEnvelope, ApiErrorDetail } from '@/types/api'
+import { ApiRequestError, isApiErrorDetail, isRecord } from '@/lib/apiError'
+import type { ApiEnvelope } from '@/types/api'
 
 const DEFAULT_API_BASE_URL = 'http://localhost:8080/api/v1'
 const ACCESS_TOKEN_STORAGE_KEY = 'nakama_access_token'
@@ -104,30 +105,8 @@ function handleUnauthorizedSessionClear(): void {
   }
 }
 
-export class ApiRequestError extends Error {
-  readonly status: number | null
-  readonly error: unknown | null
-  readonly envelope: ApiEnvelope<null> | null
-
-  constructor(
-    message: string,
-    options?: {
-      status?: number | null
-      error?: unknown | null
-      envelope?: ApiEnvelope<null> | null
-    },
-  ) {
-    super(message)
-    this.name = 'ApiRequestError'
-    this.status = options?.status ?? null
-    this.error = options?.error ?? null
-    this.envelope = options?.envelope ?? null
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+export { ApiRequestError, isApiErrorDetail } from '@/lib/apiError'
+export { getApiErrorCode, getApiErrorMessage } from '@/i18n/errors'
 
 function isApiEnvelope(value: unknown): value is ApiEnvelope<unknown> {
   if (!isRecord(value)) {
@@ -153,10 +132,6 @@ function toErrorEnvelope(payload: unknown, fallbackMessage: string): ApiEnvelope
   }
 }
 
-export function isApiErrorDetail(value: unknown): value is ApiErrorDetail {
-  return isRecord(value)
-}
-
 // validation errors carry per-field messages; null when the field is not part of the error
 export function getApiFieldError(err: unknown, field: string): string | null {
   if (err instanceof ApiRequestError && isApiErrorDetail(err.error)) {
@@ -174,21 +149,6 @@ export function unwrapApiData<T>(
     throw new ApiRequestError(fallbackMessage)
   }
   return data
-}
-
-export function getApiErrorMessage(
-  err: unknown,
-  fallback = 'An unexpected error occurred. Please try again.',
-): string {
-  if (err instanceof ApiRequestError) {
-    return err.status === null
-      ? 'Unable to connect to the API server. Please ensure the backend is running.'
-      : err.message || fallback
-  }
-  if (err instanceof Error && err.message) {
-    return err.message
-  }
-  return fallback
 }
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL

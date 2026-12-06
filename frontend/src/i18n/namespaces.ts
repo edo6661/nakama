@@ -1,7 +1,7 @@
 export const DEFAULT_I18N_NAMESPACE = 'common' as const
 
 // active namespaces present under src/i18n/locales/{en,id}/
-export const ACTIVE_I18N_NAMESPACES = ['common'] as const
+export const ACTIVE_I18N_NAMESPACES = ['common', 'errors', 'validation'] as const
 
 // central registry of all namespaces planned across i18n scopes; each file is added in its own scope
 export const PLANNED_I18N_NAMESPACES = [

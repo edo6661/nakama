@@ -76,6 +76,22 @@
     "date": "Date",
     "period": "Period",
     "total": "Total",
-    "showingCount": "Showing {{count}} of {{total}}"
+    "showingCount": "Showing {{count}} of {{total}}",
+    "showMore": "Show more",
+    "showLess": "Show less"
+  },
+  "file": {
+    "document": "Document",
+    "unknownType": "Unknown file type",
+    "loadingPreview": "Loading file preview",
+    "generating": "Generating secure preview link...",
+    "noFile": "No file available to preview",
+    "imageLoadFailed": "Unable to load image preview. The secure link may have expired.",
+    "unsupportedTitle": "Preview isn't available for this file type",
+    "unsupportedHint": "Use Download or Open in new tab below to view this file.",
+    "fileName": "File name",
+    "type": "Type",
+    "size": "Size",
+    "openInNewTab": "Open in new tab"
   }
 }

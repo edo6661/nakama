@@ -7,6 +7,8 @@ import type dashboard from './locales/en/dashboard.json'
 import type employees from './locales/en/employees.json'
 import type errors from './locales/en/errors.json'
 import type face from './locales/en/face.json'
+import type kpi from './locales/en/kpi.json'
+import type leave from './locales/en/leave.json'
 import type notifications from './locales/en/notifications.json'
 import type shell from './locales/en/shell.json'
 import type validation from './locales/en/validation.json'
@@ -26,6 +28,8 @@ declare module 'i18next' {
       employees: typeof employees
       face: typeof face
       attendance: typeof attendance
+      leave: typeof leave
+      kpi: typeof kpi
     }
   }
 }

@@ -59,6 +59,7 @@ import { ExportReportsPanel } from '@/features/dashboard/components/ExportReport
 import { useDashboardSummaryQuery } from '@/features/dashboard/hooks/useDashboard'
 import { useDrilldownLink } from '@/features/dashboard/hooks/useDrilldownLink'
 import type { DashboardSummary } from '@/features/dashboard/types/dashboard.types'
+import { getKpiCategoryLabel } from '@/features/kpi/components/kpiUtils'
 import { formatDateTime, formatMonthYear, formatTime } from '@/lib/format'
 import { formatIDR } from '@/lib/money'
 import { getApiErrorMessage } from '@/lib/api'
@@ -175,6 +176,7 @@ function ManagerQueueRow({
 
 function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
   const { t } = useTranslation('dashboard')
+  const { t: tKpi } = useTranslation('kpi')
   const stats = summary.personal_stats
   const navigate = useNavigate()
   const linkIf = useDrilldownLink()
@@ -312,7 +314,7 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
               ? t('employee.kpi.period', {
                   quarter: stats.latest_kpi_quarter,
                   year: stats.latest_kpi_year,
-                  category: stats.latest_kpi_category ?? '',
+                  category: getKpiCategoryLabel(tKpi, stats.latest_kpi_category),
                 })
               : t('employee.kpi.empty')}
           </p>

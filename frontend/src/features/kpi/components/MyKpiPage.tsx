@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 
@@ -51,8 +52,9 @@ import { useMyProfileQuery } from '@/features/employees/hooks/useEmployees'
 import {
   formatWeightedScore,
   getCurrentWibPeriod,
+  getKpiCategoryLabel,
+  getKpiQuarterOptions,
   getPerformanceBadgeVariant,
-  KPI_QUARTERS,
 } from '@/features/kpi/components/kpiUtils'
 import {
   getKpiErrorMessage,
@@ -60,18 +62,22 @@ import {
   useUpdateKpiActualMutation,
 } from '@/features/kpi/hooks/useKpis'
 import type { KpiItem } from '@/features/kpi/types/kpi.types'
+import i18n from '@/i18n'
+import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { parseIntParam, useSearchParamState } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
 const parseQuarterParam = parseIntParam(1, 4)
 const parseYearParam = parseIntParam(2000, 2100)
 
+const actualFieldName = () => i18n.t('kpi:fields.actualRealization')
+
 const updateActualSchema = z.object({
   actual_metric: z
     .string()
     .trim()
-    .min(1, 'Actual realization is required')
-    .max(2000, 'Actual realization must be at most 2,000 characters'),
+    .min(1, zodMessage('fieldRequired', { field: actualFieldName }))
+    .max(2000, zodMessage('fieldMaxLength', { field: actualFieldName, max: 2000 })),
 })
 
 type UpdateActualValues = z.infer<typeof updateActualSchema>
@@ -85,6 +91,8 @@ function UpdateActualDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('kpi')
+  const { t: tCommon } = useTranslation('common')
   const updateActualMutation = useUpdateKpiActualMutation()
 
   const form = useForm<UpdateActualValues>({
@@ -93,6 +101,8 @@ function UpdateActualDialog({
       actual_metric: '',
     },
   })
+
+  useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   useEffect(() => {
     if (open && kpi) {
@@ -113,7 +123,7 @@ function UpdateActualDialog({
     } catch (err) {
       // toast alone is hidden behind the native dialog top layer
       form.setError('root', {
-        message: getKpiErrorMessage(err, 'Unable to update KPI realization.'),
+        message: getKpiErrorMessage(err, t('my.dialog.failed')),
       })
     }
   })
@@ -122,10 +132,12 @@ function UpdateActualDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Submit KPI Realization</DialogTitle>
+          <DialogTitle>{t('my.dialog.title')}</DialogTitle>
           <DialogDescription>
-            Record your measurable achievement against the assigned target for Q{kpi?.quarter}{' '}
-            {kpi?.year}.
+            {t('my.dialog.description', {
+              quarter: kpi?.quarter ?? '',
+              year: kpi?.year ?? '',
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -140,20 +152,22 @@ function UpdateActualDialog({
             <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-foreground">{kpi.title}</span>
-                <Badge variant="secondary">{kpi.weight_percentage}% Weight</Badge>
+                <Badge variant="secondary">
+                  {t('weightBadge', { percent: kpi.weight_percentage })}
+                </Badge>
               </div>
               <p className="mt-1.5 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">Target Metric:</span>{' '}
+                <span className="font-medium text-foreground">{t('my.dialog.targetMetric')}</span>{' '}
                 {kpi.target_metric}
               </p>
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label htmlFor="kpi-actual-metric">Actual Realization</Label>
+              <Label htmlFor="kpi-actual-metric">{t('common.actualRealization')}</Label>
               <textarea
                 id="kpi-actual-metric"
                 rows={4}
-                placeholder="Describe your actual output, metrics, and supporting evidence..."
+                placeholder={t('my.dialog.placeholder')}
                 aria-invalid={Boolean(form.formState.errors.actual_metric)}
                 className="flex min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive"
                 {...form.register('actual_metric')}
@@ -176,7 +190,7 @@ function UpdateActualDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={updateActualMutation.isPending}
               >
-                Cancel
+                {tCommon('actions.cancel')}
               </Button>
               <Button type="submit" disabled={updateActualMutation.isPending}>
                 {updateActualMutation.isPending ? (
@@ -184,7 +198,7 @@ function UpdateActualDialog({
                 ) : (
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 )}
-                Save Realization
+                {t('my.dialog.save')}
               </Button>
             </DialogFooter>
           </form>
@@ -195,6 +209,8 @@ function UpdateActualDialog({
 }
 
 export function MyKpiPage() {
+  const { t } = useTranslation('kpi')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const initialPeriod = useMemo(() => getCurrentWibPeriod(), [])
   const [quarter, setQuarter] = useSearchParamState(
@@ -223,6 +239,7 @@ export function MyKpiPage() {
   const remainingWeight = summary?.remaining_weight ?? 100
   const weightedScore = summary?.weighted_score ?? 0
   const performanceCategory = summary?.performance_category ?? 'No Targets'
+  const quarterOptions = getKpiQuarterOptions(t)
 
   const submittedCount = useMemo(
     () => items.filter((item) => Boolean(item.actual_metric?.trim())).length,
@@ -238,31 +255,27 @@ export function MyKpiPage() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">
               <Target className="h-3.5 w-3.5" aria-hidden="true" />
-              Quarterly KPI
+              {t('my.badge')}
             </Badge>
-            <Badge variant="outline">
-              Q{quarter} {year}
-            </Badge>
+            <Badge variant="outline">{t('period', { quarter, year })}</Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">My Quarterly KPIs</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Track your quarterly objectives, submit actual realizations, and review manager scores
-            and feedback.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('my.title')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('my.description')}</p>
           {profile ? (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
               <Info className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>
                 {reviewerName ? (
-                  <>
-                    Your KPI targets are set and reviewed by{' '}
-                    <span className="font-medium text-foreground">{reviewerName}</span> or{' '}
-                    {isHC ? 'another HC reviewer' : 'HC'}.
-                  </>
+                  <Trans
+                    t={t}
+                    i18nKey={isHC ? 'my.reviewer.namedHc' : 'my.reviewer.named'}
+                    values={{ name: reviewerName }}
+                    components={{ name: <span className="font-medium text-foreground" /> }}
+                  />
                 ) : isHC ? (
-                  'No direct manager assigned — another HC reviewer manages your KPIs (you cannot review your own).'
+                  t('my.reviewer.noManagerHc')
                 ) : (
-                  'No direct manager assigned — HC manages your KPIs.'
+                  t('my.reviewer.noManager')
                 )}
               </span>
             </p>
@@ -273,7 +286,7 @@ export function MyKpiPage() {
           {canManageTeamKpi ? (
             <Link to="/kpi/team" className={buttonVariants({ variant: 'default' })}>
               <Users className="h-4 w-4" aria-hidden="true" />
-              Team KPI Review
+              {t('my.teamReview')}
             </Link>
           ) : null}
           <Button
@@ -287,7 +300,7 @@ export function MyKpiPage() {
               className={cn('h-4 w-4', kpiQuery.isFetching && 'animate-spin')}
               aria-hidden="true"
             />
-            Refresh
+            {tCommon('actions.refresh')}
           </Button>
         </div>
       </div>
@@ -295,13 +308,13 @@ export function MyKpiPage() {
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-end">
           <div className="flex flex-col gap-1.5 sm:w-52">
-            <Label htmlFor="my-kpi-quarter">Quarter</Label>
+            <Label htmlFor="my-kpi-quarter">{t('fields.quarter')}</Label>
             <Select
               id="my-kpi-quarter"
               value={String(quarter)}
               onChange={(e) => setQuarter(Number(e.target.value))}
             >
-              {KPI_QUARTERS.map((q) => (
+              {quarterOptions.map((q) => (
                 <option key={q.value} value={q.value}>
                   {q.label}
                 </option>
@@ -310,7 +323,7 @@ export function MyKpiPage() {
           </div>
 
           <div className="flex flex-col gap-1.5 sm:w-36">
-            <Label htmlFor="my-kpi-year">Year</Label>
+            <Label htmlFor="my-kpi-year">{t('fields.year')}</Label>
             <Select
               id="my-kpi-year"
               value={String(year)}
@@ -346,14 +359,14 @@ export function MyKpiPage() {
             <div className="flex items-start gap-3">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
               <div>
-                <p className="text-sm font-semibold text-foreground">Unable to load KPIs</p>
+                <p className="text-sm font-semibold text-foreground">{t('my.loadFailedTitle')}</p>
                 <p className="text-xs text-muted-foreground">
-                  {getKpiErrorMessage(kpiQuery.error, 'Failed to fetch your quarterly KPIs.')}
+                  {getKpiErrorMessage(kpiQuery.error, t('my.loadFailed'))}
                 </p>
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={() => void kpiQuery.refetch()}>
-              Retry
+              {tCommon('actions.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -363,7 +376,7 @@ export function MyKpiPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Total Weight Allocation
+                  {t('my.cards.totalWeight')}
                 </CardTitle>
                 <Target className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
@@ -371,7 +384,9 @@ export function MyKpiPage() {
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-2xl font-bold text-foreground">{totalWeight}% / 100%</span>
                   <Badge variant={totalWeight === 100 ? 'success' : 'secondary'}>
-                    {remainingWeight === 0 ? 'Complete' : `${remainingWeight}% remaining`}
+                    {remainingWeight === 0
+                      ? t('my.cards.complete')
+                      : t('my.cards.remaining', { percent: remainingWeight })}
                   </Badge>
                 </div>
                 <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -389,7 +404,7 @@ export function MyKpiPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Weighted Final Score
+                  {t('my.cards.weightedScore')}
                 </CardTitle>
                 <Award className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
@@ -400,11 +415,11 @@ export function MyKpiPage() {
                     <span className="text-sm font-normal text-muted-foreground"> / 100</span>
                   </span>
                   <Badge variant={getPerformanceBadgeVariant(performanceCategory)}>
-                    {performanceCategory}
+                    {getKpiCategoryLabel(t, performanceCategory)}
                   </Badge>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Calculated as SUM(score &times; weight / 100) across Q{quarter} {year} targets.
+                  {t('my.cards.formula', { quarter, year })}
                 </p>
               </CardContent>
             </Card>
@@ -412,7 +427,7 @@ export function MyKpiPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Realization Progress
+                  {t('my.cards.progress')}
                 </CardTitle>
                 <ClipboardCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
@@ -421,12 +436,15 @@ export function MyKpiPage() {
                   <span className="text-2xl font-bold text-foreground">
                     {submittedCount} / {items.length}
                   </span>
-                  <Badge variant="outline">KPI Targets</Badge>
+                  <Badge variant="outline">{t('my.cards.progressBadge')}</Badge>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {items.length === 0
-                    ? 'No KPI targets have been assigned for this quarter.'
-                    : `${submittedCount} of ${items.length} KPI realizations submitted.`}
+                    ? t('my.cards.progressEmpty')
+                    : t('my.cards.progressSummary', {
+                        count: items.length,
+                        submitted: submittedCount,
+                      })}
                 </p>
               </CardContent>
             </Card>
@@ -434,25 +452,29 @@ export function MyKpiPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Assigned KPI Targets</CardTitle>
-              <CardDescription>
-                Submit or update your actual realization for each KPI assigned in Q{quarter}{' '}
-                {year}.
-              </CardDescription>
+              <CardTitle>{t('my.table.title')}</CardTitle>
+              <CardDescription>{t('my.table.description', { quarter, year })}</CardDescription>
             </CardHeader>
             <CardContent>
               {items.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-12 text-center">
                   <Inbox className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
                   <h2 className="mt-3 text-base font-semibold text-foreground">
-                    No KPI targets found
+                    {t('my.table.emptyTitle')}
                   </h2>
                   <p className="mt-1 max-w-md text-sm text-muted-foreground">
                     {reviewerName
-                      ? `${reviewerName} or ${isHC ? 'another HC reviewer' : 'HC'} has not assigned any KPIs for Q${quarter} ${year}.`
+                      ? t(isHC ? 'my.table.emptyNamedHc' : 'my.table.emptyNamed', {
+                          name: reviewerName,
+                          quarter,
+                          year,
+                        })
                       : profile
-                        ? `${isHC ? 'Another HC reviewer' : 'HC'} has not assigned any KPIs for Q${quarter} ${year}.`
-                        : `Your Direct Manager or HC has not assigned any KPIs for Q${quarter} ${year}.`}
+                        ? t(isHC ? 'my.table.emptyProfileHc' : 'my.table.emptyProfile', {
+                            quarter,
+                            year,
+                          })
+                        : t('my.table.emptyNoProfile', { quarter, year })}
                   </p>
                 </div>
               ) : (
@@ -460,13 +482,13 @@ export function MyKpiPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="min-w-48">KPI Title</TableHead>
-                        <TableHead className="w-24">Weight</TableHead>
-                        <TableHead className="min-w-52">Target Metric</TableHead>
-                        <TableHead className="min-w-52">Actual Realization</TableHead>
-                        <TableHead className="w-24">Score</TableHead>
-                        <TableHead className="min-w-48">Manager Feedback</TableHead>
-                        <TableHead className="w-40 text-right">Action</TableHead>
+                        <TableHead className="min-w-48">{t('common.kpiTitle')}</TableHead>
+                        <TableHead className="w-24">{t('common.weight')}</TableHead>
+                        <TableHead className="min-w-52">{t('common.targetMetric')}</TableHead>
+                        <TableHead className="min-w-52">{t('common.actualRealization')}</TableHead>
+                        <TableHead className="w-24">{t('common.score')}</TableHead>
+                        <TableHead className="min-w-48">{t('my.table.managerFeedback')}</TableHead>
+                        <TableHead className="w-40 text-right">{t('my.table.action')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -486,18 +508,18 @@ export function MyKpiPage() {
                               <span className="text-foreground">{item.actual_metric}</span>
                             ) : (
                               <span className="italic text-muted-foreground">
-                                Not submitted yet
+                                {t('common.notSubmitted')}
                               </span>
                             )}
                           </TableCell>
                           <TableCell className="align-top font-semibold text-foreground">
-                            {item.score.toFixed(2)}
+                            {formatWeightedScore(item.score)}
                           </TableCell>
                           <TableCell className="align-top whitespace-pre-wrap text-sm text-muted-foreground">
                             {item.feedback ? (
                               <span className="text-foreground">{item.feedback}</span>
                             ) : (
-                              <span className="italic">Pending review</span>
+                              <span className="italic">{t('my.table.pendingReview')}</span>
                             )}
                           </TableCell>
                           <TableCell className="align-top text-right">
@@ -507,7 +529,9 @@ export function MyKpiPage() {
                               onClick={() => setEditingKpi(item)}
                             >
                               <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
-                              {item.actual_metric ? 'Edit Realization' : 'Submit Realization'}
+                              {item.actual_metric
+                                ? t('my.table.editRealization')
+                                : t('my.table.submitRealization')}
                             </Button>
                           </TableCell>
                         </TableRow>

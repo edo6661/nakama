@@ -1,0 +1,232 @@
+{
+  "units": {
+    "workingDay_one": "hari kerja",
+    "workingDay_other": "hari kerja",
+    "workingDayCount_one": "{{count}} hari kerja",
+    "workingDayCount_other": "{{count}} hari kerja",
+    "effectiveWorkingDayCount_one": "{{count}} hari kerja efektif",
+    "effectiveWorkingDayCount_other": "{{count}} hari kerja efektif",
+    "dayRemaining_one": "hari tersisa",
+    "dayRemaining_other": "hari tersisa",
+    "dayCount_one": "{{count}} hari",
+    "dayCount_other": "{{count}} hari",
+    "dayAvailableCount_one": "{{count}} hari tersedia",
+    "dayAvailableCount_other": "{{count}} hari tersedia",
+    "requestCount_one": "{{count}} pengajuan",
+    "requestCount_other": "{{count}} pengajuan",
+    "quotaRecordCount_one": "{{count}} catatan kuota",
+    "quotaRecordCount_other": "{{count}} catatan kuota",
+    "activeEmployeeCount_one": "{{count}} karyawan aktif",
+    "activeEmployeeCount_other": "{{count}} karyawan aktif"
+  },
+  "fallback": {
+    "leaveType": "Cuti",
+    "leaveQuota": "Kuota Cuti",
+    "employee": "Karyawan"
+  },
+  "attachment": {
+    "view": "Lihat lampiran",
+    "preview": "Pratinjau Lampiran",
+    "titleWithName": "Lampiran — {{name}}",
+    "fileName": "Lampiran {{type}}",
+    "fileNameWithEmployee": "{{employee}} - Lampiran {{type}}",
+    "openFailed": "Tidak dapat membuka lampiran. Silakan coba lagi."
+  },
+  "page": {
+    "badge": "Cuti & Waktu Libur",
+    "yearBadge": "Tahun {{year}}",
+    "title": "Cuti & Saldo Saya",
+    "description": "Pantau buku kuota cuti tahunan, hitung hari kerja efektif, dan kelola pengajuan cuti Anda.",
+    "yearFilterLabel": "Filter tahun periode",
+    "approvalQueue": "Antrean Persetujuan",
+    "requestLeave": "Ajukan Cuti",
+    "missingManager": {
+      "title": "Pengajuan cuti memerlukan atasan langsung",
+      "openProfileHc": "Buka profil karyawan saya",
+      "viewProfile": "Lihat profil saya"
+    },
+    "ledger": {
+      "title": "Buku Kuota Cuti ({{year}})",
+      "loadFailed": "Gagal memuat saldo cuti."
+    },
+    "history": {
+      "title": "Riwayat Pengajuan Cuti",
+      "description": "Pengajuan cuti untuk {{year}}. Pengajuan yang masih menunggu dapat dibatalkan sebelum disetujui.",
+      "tableLabel": "Riwayat pengajuan cuti saya",
+      "loadFailedTitle": "Tidak dapat memuat riwayat cuti",
+      "loadFailed": "Gagal mengambil pengajuan cuti.",
+      "emptyTitle": "Belum ada pengajuan cuti di {{year}}",
+      "emptyDescription": "Anda belum mengajukan cuti apa pun untuk tahun ini.",
+      "submitted": "Diajukan {{date}}",
+      "approvedBy": "oleh {{name}}",
+      "cancelRequest": "Batalkan pengajuan",
+      "columns": {
+        "leaveType": "Jenis Cuti",
+        "dateRange": "Rentang Tanggal",
+        "duration": "Durasi",
+        "reason": "Alasan",
+        "attachment": "Lampiran",
+        "status": "Status",
+        "action": "Aksi"
+      }
+    },
+    "cancel": {
+      "title": "Batalkan Pengajuan Cuti",
+      "description": "Yakin ingin membatalkan pengajuan cuti yang masih menunggu ini? Setelah dibatalkan, pengajuan tidak dapat dibuka kembali.",
+      "summary": "{{type}} · {{duration}}",
+      "keep": "Pertahankan Pengajuan",
+      "confirm": "Konfirmasi Pembatalan",
+      "cancelling": "Membatalkan..."
+    }
+  },
+  "balances": {
+    "loadFailedTitle": "Tidak dapat memuat saldo cuti",
+    "loadFailedFallback": "Coba muat ulang buku kuota cuti Anda.",
+    "emptyTitle": "Kuota cuti belum dikonfigurasi",
+    "emptyDescription": "Tidak ditemukan jenis cuti atau alokasi saldo tahunan untuk periode ini. Hubungi HC atau admin perusahaan Anda untuk mengonfigurasi jenis cuti.",
+    "pendingBadge": "{{count}} menunggu",
+    "usageLabel": "Penggunaan {{type}}",
+    "usedOf": "Terpakai <b>{{used}}</b> dari <b>{{total}}</b> hari",
+    "usedPercent": "{{percent}}% terpakai"
+  },
+  "request": {
+    "title": "Ajukan Cuti",
+    "description": "Ajukan cuti atau izin tidak masuk. Akhir pekan dan hari libur perusahaan yang dikonfigurasi otomatis dikecualikan dari perhitungan saldo Anda.",
+    "fields": {
+      "leaveType": "Jenis Cuti",
+      "startDate": "Tanggal Mulai",
+      "endDate": "Tanggal Selesai",
+      "reason": "Alasan",
+      "reasonPlaceholder": "Jelaskan tujuan cuti Anda (mis. pemeriksaan medis, urusan keluarga, liburan tahunan)...",
+      "attachment": "Lampiran Pendukung (Opsional)",
+      "attachmentHint": "PDF, JPG, PNG · Maks. 5 MB",
+      "uploadPrompt": "Unggah surat dokter atau dokumen pendukung",
+      "previewFile": "Pratinjau file",
+      "removeFile": "Hapus lampiran",
+      "privacyNote": "File disimpan secara privat di Cloudflare R2 dan hanya dapat diakses oleh Anda, atasan langsung, dan HC."
+    },
+    "noLeaveTypes": "Tidak ada jenis cuti tersedia",
+    "typeOption": "{{name}} — {{available}}",
+    "typeOptionPending": "{{name}} — {{available}} ({{pending}})",
+    "calculating": "Menghitung hari kerja efektif...",
+    "noWorkingDays": "Rentang tanggal yang dipilih tidak memiliki hari kerja efektif.",
+    "calculated": "Durasi terhitung: <b>{{duration}}</b> — akhir pekan & hari libur perusahaan otomatis dikecualikan.",
+    "policy": "Kebijakan perusahaan: jadwal kerja {{days}} hari per minggu.",
+    "insufficient": {
+      "title": "Saldo cuti tidak mencukupi",
+      "message": "Pengajuan ini membutuhkan {{required}}, tetapi Anda hanya memiliki {{available}}.",
+      "messageWithPending": "Pengajuan ini membutuhkan {{required}}, tetapi Anda hanya memiliki {{available}} ({{remaining}} sisa dikurangi {{pending}} menunggu)."
+    },
+    "reviewer": {
+      "named": "Akan ditinjau oleh <name>{{name}}</name>. HC juga dapat meninjau.",
+      "namedHc": "Akan ditinjau oleh <name>{{name}}</name>. Peninjau HC lain juga dapat meninjau."
+    },
+    "attachmentErrors": {
+      "empty": "File yang dipilih kosong.",
+      "tooLarge": "Lampiran tidak boleh melebihi 5 MB.",
+      "unsupported": "Hanya file PDF, JPG, PNG, atau WEBP yang didukung."
+    },
+    "validation": {
+      "leaveTypeRequired": "Pilih jenis cuti",
+      "startDateInvalid": "Pilih tanggal mulai yang valid",
+      "endDateInvalid": "Pilih tanggal selesai yang valid",
+      "reasonRequired": "Berikan alasan untuk pengajuan cuti ini",
+      "endBeforeStart": "Tanggal selesai harus sama dengan atau setelah tanggal mulai"
+    },
+    "submitFailed": "Tidak dapat mengajukan cuti.",
+    "submit": "Kirim Pengajuan"
+  },
+  "approvals": {
+    "badge": "Persetujuan Tim",
+    "hcBadge": "HC",
+    "title": "Antrean Persetujuan Cuti",
+    "descriptionHc": "Tinjau pengajuan cuti yang menunggu di seluruh perusahaan, periksa lampiran pendukung, dan sinkronkan kuota cuti tahunan.",
+    "descriptionManager": "Tinjau pengajuan cuti yang diajukan oleh bawahan langsung Anda.",
+    "myLeave": "Cuti Saya",
+    "syncQuotas": "Sinkronkan Kuota {{year}}",
+    "cardTitle": "Pengajuan Cuti Menunggu",
+    "cardDescription": "Menyetujui pengajuan akan mengurangi hari kerja efektif dari saldo karyawan secara transaksional.",
+    "searchPlaceholder": "Cari karyawan atau jenis cuti...",
+    "searchLabel": "Cari persetujuan cuti",
+    "statusFilterLabel": "Filter status persetujuan",
+    "filter": {
+      "pending": "Hanya Menunggu",
+      "all": "Semua Antrean"
+    },
+    "refreshLabel": "Muat ulang antrean persetujuan",
+    "loadFailedTitle": "Tidak dapat memuat antrean persetujuan",
+    "loadFailed": "Gagal mengambil pengajuan cuti untuk persetujuan.",
+    "empty": {
+      "noMatchTitle": "Tidak ada pengajuan cuti yang cocok",
+      "noMatchDescription": "Coba hapus atau ubah kata kunci pencarian Anda.",
+      "caughtUpTitle": "Semua beres — tidak ada persetujuan cuti yang menunggu",
+      "caughtUpDescription": "Saat karyawan mengajukan cuti dalam cakupan Anda, pengajuan akan muncul di sini untuk ditinjau."
+    },
+    "tableLabel": "Antrean persetujuan cuti",
+    "columns": {
+      "employee": "Karyawan",
+      "leaveType": "Jenis Cuti",
+      "dateRangeDays": "Rentang Tanggal & Hari",
+      "reason": "Alasan",
+      "attachment": "Lampiran",
+      "status": "Status",
+      "decision": "Keputusan"
+    },
+    "nik": "NIK {{nik}}",
+    "reviewed": "Sudah ditinjau",
+    "ownRequest": "Pengajuan Sendiri",
+    "selfApprovalDisabled": "Persetujuan diri sendiri dinonaktifkan oleh kebijakan",
+    "approveFor": "Setujui pengajuan cuti dari {{name}}",
+    "rejectFor": "Tolak pengajuan cuti dari {{name}}",
+    "approve": {
+      "title": "Setujui Pengajuan Cuti",
+      "description": "Menyetujui pengajuan ini akan mengurangi hari kerja terhitung dari saldo cuti karyawan.",
+      "confirm": "Konfirmasi Persetujuan"
+    },
+    "reject": {
+      "title": "Tolak Pengajuan Cuti",
+      "description": "Menolak pengajuan ini akan menutupnya tanpa mengurangi hari apa pun dari saldo cuti karyawan. Karyawan akan melihat alasan Anda.",
+      "label": "Alasan penolakan",
+      "placeholder": "Jelaskan mengapa pengajuan cuti ini ditolak...",
+      "confirm": "Konfirmasi Penolakan"
+    },
+    "allocate": {
+      "title": "Sinkronkan Kuota Cuti Tahunan",
+      "description": "Inisialisasi baris buku saldo cuti yang belum ada untuk semua karyawan aktif berdasarkan jenis cuti yang dikonfigurasi. Saldo terpakai yang sudah ada tidak akan ditimpa.",
+      "periodYear": "Tahun Periode",
+      "confirm": "Alokasikan Kuota {{year}}",
+      "synchronizing": "Menyinkronkan...",
+      "failed": "Tidak dapat mengalokasikan saldo cuti tahunan."
+    },
+    "reviewFailed": "Tidak dapat meninjau pengajuan cuti."
+  },
+  "toast": {
+    "submitted": {
+      "title": "Pengajuan cuti terkirim",
+      "description_one": "{{count}} hari kerja efektif dijadwalkan dari {{start}} sampai {{end}}.",
+      "description_other": "{{count}} hari kerja efektif dijadwalkan dari {{start}} sampai {{end}}."
+    },
+    "submitFailed": {
+      "title": "Gagal mengajukan cuti"
+    },
+    "cancelled": {
+      "title": "Pengajuan cuti dibatalkan",
+      "description": "Pengajuan dari {{start}} sampai {{end}} telah dibatalkan.",
+      "failedTitle": "Gagal membatalkan pengajuan cuti",
+      "failedFallback": "Tidak dapat membatalkan pengajuan cuti."
+    },
+    "review": {
+      "approvedTitle": "Pengajuan cuti disetujui",
+      "approvedDescription_one": "Menyetujui {{count}} hari untuk {{name}}. Saldo cuti telah diperbarui.",
+      "approvedDescription_other": "Menyetujui {{count}} hari untuk {{name}}. Saldo cuti telah diperbarui.",
+      "rejectedTitle": "Pengajuan cuti ditolak",
+      "rejectedDescription": "Pengajuan cuti {{name}} ditolak.",
+      "failedTitle": "Gagal meninjau pengajuan cuti"
+    },
+    "allocate": {
+      "title": "Kuota cuti tahunan disinkronkan",
+      "description": "Periode {{year}}: {{records}} diinisialisasi untuk {{employees}}.",
+      "failedTitle": "Sinkronisasi kuota gagal"
+    }
+  }
+}

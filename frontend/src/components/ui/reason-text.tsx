@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 
@@ -12,7 +13,8 @@ export interface ReasonTextProps {
 const EXPAND_THRESHOLD = 90
 
 // null-safe: old and approved rows have no note, so nothing renders
-export function ReasonText({ text, label = 'Reason', className }: ReasonTextProps) {
+export function ReasonText({ text, label, className }: ReasonTextProps) {
+  const { t } = useTranslation('common')
   const [expanded, setExpanded] = useState(false)
   const value = text?.trim()
 
@@ -28,7 +30,7 @@ export function ReasonText({ text, label = 'Reason', className }: ReasonTextProp
         title={value}
         className={cn('wrap-break-word whitespace-normal', !expanded && 'line-clamp-2')}
       >
-        <span className="font-medium text-foreground">{label}:</span> {value}
+        <span className="font-medium text-foreground">{label ?? t('labels.reason')}:</span> {value}
       </p>
       {isLong ? (
         <button
@@ -37,7 +39,7 @@ export function ReasonText({ text, label = 'Reason', className }: ReasonTextProp
           onClick={() => setExpanded((prev) => !prev)}
           className="mt-0.5 cursor-pointer text-[11px] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {expanded ? 'Show less' : 'Show more'}
+          {expanded ? t('labels.showLess') : t('labels.showMore')}
         </button>
       ) : null}
     </div>

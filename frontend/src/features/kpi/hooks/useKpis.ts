@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import {
   createKpi,
@@ -16,7 +15,9 @@ import type {
   UpdateKpiActualPayload,
   UpdateKpiPayload,
 } from '@/features/kpi/types/kpi.types'
+import { formatWeightedScore } from '@/features/kpi/components/kpiUtils'
 import { getApiErrorMessage } from '@/lib/api'
+import { notify } from '@/lib/notify'
 
 export const KPI_QUERY_KEYS = {
   all: ['kpis'] as const,
@@ -58,13 +59,20 @@ export function useCreateKpiMutation() {
     mutationFn: (payload: CreateKpiPayload) => createKpi(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: KPI_QUERY_KEYS.all })
-      toast.success('KPI target created', {
-        description: `${created.title} (${created.weight_percentage}%) added for Q${created.quarter} ${created.year}.`,
+      notify.success('kpi:toast.created.title', {
+        description: 'kpi:toast.created.description',
+        descriptionValues: {
+          title: created.title,
+          percent: created.weight_percentage,
+          quarter: created.quarter,
+          year: created.year,
+        },
       })
     },
     onError: (err) => {
-      toast.error('Failed to create KPI target', {
-        description: getKpiErrorMessage(err, 'Unable to create KPI target.'),
+      notify.error('kpi:toast.created.failedTitle', {
+        description: 'kpi:toast.created.failedFallback',
+        error: err,
       })
     },
   })
@@ -77,13 +85,15 @@ export function useUpdateKpiMutation() {
       updateKpi(id, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: KPI_QUERY_KEYS.all })
-      toast.success('KPI target updated', {
-        description: `Updated "${updated.title}" (${updated.weight_percentage}%).`,
+      notify.success('kpi:toast.updated.title', {
+        description: 'kpi:toast.updated.description',
+        descriptionValues: { title: updated.title, percent: updated.weight_percentage },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update KPI target', {
-        description: getKpiErrorMessage(err, 'Unable to update KPI target.'),
+      notify.error('kpi:toast.updated.failedTitle', {
+        description: 'kpi:toast.updated.failedFallback',
+        error: err,
       })
     },
   })
@@ -96,13 +106,15 @@ export function useUpdateKpiActualMutation() {
       updateKpiActual(id, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: KPI_QUERY_KEYS.all })
-      toast.success('KPI realization saved', {
-        description: `Updated actual realization for "${updated.title}".`,
+      notify.success('kpi:toast.actual.title', {
+        description: 'kpi:toast.actual.description',
+        descriptionValues: { title: updated.title },
       })
     },
     onError: (err) => {
-      toast.error('Failed to save realization', {
-        description: getKpiErrorMessage(err, 'Unable to update KPI realization.'),
+      notify.error('kpi:toast.actual.failedTitle', {
+        description: 'kpi:toast.actual.failedFallback',
+        error: err,
       })
     },
   })
@@ -115,13 +127,15 @@ export function useReviewKpiMutation() {
       reviewKpi(id, payload),
     onSuccess: (reviewed) => {
       void queryClient.invalidateQueries({ queryKey: KPI_QUERY_KEYS.all })
-      toast.success('KPI review submitted', {
-        description: `Scored "${reviewed.title}" at ${reviewed.score.toFixed(2)} / 100.`,
+      notify.success('kpi:toast.review.title', {
+        description: 'kpi:toast.review.description',
+        descriptionValues: { title: reviewed.title, score: formatWeightedScore(reviewed.score) },
       })
     },
     onError: (err) => {
-      toast.error('Failed to submit review', {
-        description: getKpiErrorMessage(err, 'Unable to save KPI review.'),
+      notify.error('kpi:toast.review.failedTitle', {
+        description: 'kpi:toast.review.failedFallback',
+        error: err,
       })
     },
   })
@@ -133,13 +147,14 @@ export function useDeleteKpiMutation() {
     mutationFn: (id: string) => deleteKpi(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: KPI_QUERY_KEYS.all })
-      toast.success('KPI target deleted', {
-        description: 'The KPI item has been removed from this quarterly period.',
+      notify.success('kpi:toast.deleted.title', {
+        description: 'kpi:toast.deleted.description',
       })
     },
     onError: (err) => {
-      toast.error('Failed to delete KPI target', {
-        description: getKpiErrorMessage(err, 'Unable to delete KPI target.'),
+      notify.error('kpi:toast.deleted.failedTitle', {
+        description: 'kpi:toast.deleted.failedFallback',
+        error: err,
       })
     },
   })

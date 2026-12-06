@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
 import { useEffect, useId, useMemo, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button, type ButtonProps } from '@/components/ui/button'
@@ -51,10 +52,10 @@ export function ReasonDialog({
   onOpenChange,
   title,
   description,
-  label = 'Reason',
+  label,
   placeholder,
   confirmLabel,
-  pendingLabel = 'Saving...',
+  pendingLabel,
   confirmVariant = 'destructive',
   minLength = 5,
   maxLength = 500,
@@ -65,7 +66,9 @@ export function ReasonDialog({
   children,
   onConfirm,
 }: ReasonDialogProps) {
+  const { t } = useTranslation('common')
   const fieldId = useId()
+  const displayLabel = label ?? t('labels.reason')
 
   const schema = useMemo(
     () =>
@@ -76,14 +79,14 @@ export function ReasonDialog({
           .min(
             minLength,
             zodMessage('fieldMinLength', {
-              field: () => (label === 'Reason' ? i18n.t('validation:fields.reason') : label),
+              field: () => label ?? i18n.t('validation:fields.reason'),
               min: minLength,
             }),
           )
           .max(
             maxLength,
             zodMessage('fieldMaxLength', {
-              field: () => (label === 'Reason' ? i18n.t('validation:fields.reason') : label),
+              field: () => label ?? i18n.t('validation:fields.reason'),
               max: maxLength,
             }),
           ),
@@ -97,6 +100,15 @@ export function ReasonDialog({
   })
 
   useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
+
+  // the translated label prop arrives after languageChanged fires, so re-validate once it updates
+  const reasonErrorType = form.formState.errors.reason?.type
+  useEffect(() => {
+    if (reasonErrorType && reasonErrorType !== 'server') {
+      void form.trigger('reason')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [label])
 
   // no stale text between items: reset whenever the dialog closes or reopens
   useEffect(() => {
@@ -135,7 +147,7 @@ export function ReasonDialog({
           {children}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={fieldId}>{label} *</Label>
+            <Label htmlFor={fieldId}>{displayLabel} *</Label>
             <textarea
               id={fieldId}
               rows={4}
@@ -168,13 +180,13 @@ export function ReasonDialog({
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              Cancel
+              {t('actions.cancel')}
             </Button>
             <Button type="submit" variant={confirmVariant} disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  {pendingLabel}
+                  {pendingLabel ?? t('actions.saving')}
                 </>
               ) : (
                 confirmLabel

@@ -1,0 +1,232 @@
+{
+  "units": {
+    "workingDay_one": "working day",
+    "workingDay_other": "working days",
+    "workingDayCount_one": "{{count}} working day",
+    "workingDayCount_other": "{{count}} working days",
+    "effectiveWorkingDayCount_one": "{{count}} effective working day",
+    "effectiveWorkingDayCount_other": "{{count}} effective working days",
+    "dayRemaining_one": "day remaining",
+    "dayRemaining_other": "days remaining",
+    "dayCount_one": "{{count}} day",
+    "dayCount_other": "{{count}} days",
+    "dayAvailableCount_one": "{{count}} day available",
+    "dayAvailableCount_other": "{{count}} days available",
+    "requestCount_one": "{{count}} request",
+    "requestCount_other": "{{count}} requests",
+    "quotaRecordCount_one": "{{count}} quota record",
+    "quotaRecordCount_other": "{{count}} quota records",
+    "activeEmployeeCount_one": "{{count}} active employee",
+    "activeEmployeeCount_other": "{{count}} active employees"
+  },
+  "fallback": {
+    "leaveType": "Leave",
+    "leaveQuota": "Leave Quota",
+    "employee": "Employee"
+  },
+  "attachment": {
+    "view": "View attachment",
+    "preview": "Attachment Preview",
+    "titleWithName": "Attachment — {{name}}",
+    "fileName": "{{type}} Attachment",
+    "fileNameWithEmployee": "{{employee}} - {{type}} Attachment",
+    "openFailed": "Unable to open the attachment. Please try again."
+  },
+  "page": {
+    "badge": "Leave & Time Off",
+    "yearBadge": "Year {{year}}",
+    "title": "My Leave & Balances",
+    "description": "Track your annual leave ledger, calculate effective working days, and manage leave requests.",
+    "yearFilterLabel": "Filter period year",
+    "approvalQueue": "Approval Queue",
+    "requestLeave": "Request Leave",
+    "missingManager": {
+      "title": "Leave requests need a direct manager",
+      "openProfileHc": "Open my employee profile",
+      "viewProfile": "View my profile"
+    },
+    "ledger": {
+      "title": "Leave Quota Ledger ({{year}})",
+      "loadFailed": "Failed to load leave balances."
+    },
+    "history": {
+      "title": "Leave Request History",
+      "description": "Submitted leave requests for {{year}}. Pending requests can be cancelled before approval.",
+      "tableLabel": "My leave request history",
+      "loadFailedTitle": "Unable to load leave history",
+      "loadFailed": "Failed to fetch leave requests.",
+      "emptyTitle": "No leave requests in {{year}}",
+      "emptyDescription": "You have not submitted any leave requests for this year yet.",
+      "submitted": "Submitted {{date}}",
+      "approvedBy": "by {{name}}",
+      "cancelRequest": "Cancel request",
+      "columns": {
+        "leaveType": "Leave Type",
+        "dateRange": "Date Range",
+        "duration": "Duration",
+        "reason": "Reason",
+        "attachment": "Attachment",
+        "status": "Status",
+        "action": "Action"
+      }
+    },
+    "cancel": {
+      "title": "Cancel Leave Request",
+      "description": "Are you sure you want to cancel this pending leave request? Once cancelled, it cannot be reopened.",
+      "summary": "{{type}} · {{duration}}",
+      "keep": "Keep Request",
+      "confirm": "Confirm Cancel",
+      "cancelling": "Cancelling..."
+    }
+  },
+  "balances": {
+    "loadFailedTitle": "Unable to load leave balances",
+    "loadFailedFallback": "Please try refreshing your leave quota ledger.",
+    "emptyTitle": "No leave quotas configured",
+    "emptyDescription": "No leave types or annual balance allocations were found for this period. Contact HC or your company administrator to configure leave types.",
+    "pendingBadge": "{{count}} pending",
+    "usageLabel": "{{type}} usage",
+    "usedOf": "Used <b>{{used}}</b> of <b>{{total}}</b> days",
+    "usedPercent": "{{percent}}% used"
+  },
+  "request": {
+    "title": "Request Leave",
+    "description": "Submit a leave or time-off request. Weekends and configured company holidays are excluded automatically from your balance calculation.",
+    "fields": {
+      "leaveType": "Leave Type",
+      "startDate": "Start Date",
+      "endDate": "End Date",
+      "reason": "Reason",
+      "reasonPlaceholder": "Explain the purpose of your leave (e.g., medical checkup, family matter, annual vacation)...",
+      "attachment": "Supporting Attachment (Optional)",
+      "attachmentHint": "PDF, JPG, PNG · Max 5 MB",
+      "uploadPrompt": "Upload doctor's note or supporting document",
+      "previewFile": "Preview file",
+      "removeFile": "Remove attachment",
+      "privacyNote": "Files are stored privately in Cloudflare R2 and accessible only to you, your direct manager, and HC."
+    },
+    "noLeaveTypes": "No leave types available",
+    "typeOption": "{{name}} — {{available}}",
+    "typeOptionPending": "{{name}} — {{available}} ({{pending}})",
+    "calculating": "Calculating effective working days...",
+    "noWorkingDays": "Selected date range has no effective working days.",
+    "calculated": "Calculated duration: <b>{{duration}}</b> — weekends & company holidays are automatically excluded.",
+    "policy": "Company policy: {{days}}-day workweek schedule.",
+    "insufficient": {
+      "title": "Insufficient leave balance",
+      "message": "This request requires {{required}}, but you only have {{available}} available.",
+      "messageWithPending": "This request requires {{required}}, but you only have {{available}} available ({{remaining}} remaining minus {{pending}} pending)."
+    },
+    "reviewer": {
+      "named": "Will be reviewed by <name>{{name}}</name>. HC can also review.",
+      "namedHc": "Will be reviewed by <name>{{name}}</name>. Another HC reviewer can also review."
+    },
+    "attachmentErrors": {
+      "empty": "The selected file is empty.",
+      "tooLarge": "Attachment must not exceed 5 MB.",
+      "unsupported": "Only PDF, JPG, PNG, or WEBP files are supported."
+    },
+    "validation": {
+      "leaveTypeRequired": "Please select a leave type",
+      "startDateInvalid": "Select a valid start date",
+      "endDateInvalid": "Select a valid end date",
+      "reasonRequired": "Please provide a reason for this leave request",
+      "endBeforeStart": "End date must be on or after start date"
+    },
+    "submitFailed": "Unable to submit leave request.",
+    "submit": "Submit Request"
+  },
+  "approvals": {
+    "badge": "Team Approvals",
+    "hcBadge": "HC",
+    "title": "Leave Approval Queue",
+    "descriptionHc": "Review company-wide pending leave requests, inspect supporting attachments, and synchronize annual leave quotas.",
+    "descriptionManager": "Review pending leave requests submitted by your direct reports.",
+    "myLeave": "My Leave",
+    "syncQuotas": "Sync {{year}} Quotas",
+    "cardTitle": "Pending Leave Requests",
+    "cardDescription": "Approving a request deducts effective working days from the employee's balance transactionally.",
+    "searchPlaceholder": "Search employee or type...",
+    "searchLabel": "Search leave approvals",
+    "statusFilterLabel": "Filter approval status",
+    "filter": {
+      "pending": "Pending Only",
+      "all": "All Queued"
+    },
+    "refreshLabel": "Refresh approval queue",
+    "loadFailedTitle": "Unable to load approval queue",
+    "loadFailed": "Failed to fetch leave requests for approval.",
+    "empty": {
+      "noMatchTitle": "No matching leave requests found",
+      "noMatchDescription": "Try clearing or adjusting your search query.",
+      "caughtUpTitle": "All caught up — no pending leave approvals",
+      "caughtUpDescription": "When employees submit new leave requests within your scope, they will appear here for review."
+    },
+    "tableLabel": "Leave approval queue",
+    "columns": {
+      "employee": "Employee",
+      "leaveType": "Leave Type",
+      "dateRangeDays": "Date Range & Days",
+      "reason": "Reason",
+      "attachment": "Attachment",
+      "status": "Status",
+      "decision": "Decision"
+    },
+    "nik": "NIK {{nik}}",
+    "reviewed": "Reviewed",
+    "ownRequest": "Own Request",
+    "selfApprovalDisabled": "Self-approval is disabled by policy",
+    "approveFor": "Approve leave request from {{name}}",
+    "rejectFor": "Reject leave request from {{name}}",
+    "approve": {
+      "title": "Approve Leave Request",
+      "description": "Approving this request will deduct the calculated working days from the employee leave balance.",
+      "confirm": "Confirm Approval"
+    },
+    "reject": {
+      "title": "Reject Leave Request",
+      "description": "Rejecting this request will close it without deducting any days from the employee leave balance. The employee will see your reason.",
+      "label": "Rejection reason",
+      "placeholder": "Explain why this leave request is rejected...",
+      "confirm": "Confirm Rejection"
+    },
+    "allocate": {
+      "title": "Synchronize Annual Leave Quotas",
+      "description": "Initialize missing leave balance ledger rows for all active employees based on configured leave types. Existing used balances will not be overwritten.",
+      "periodYear": "Period Year",
+      "confirm": "Allocate {{year}} Quotas",
+      "synchronizing": "Synchronizing...",
+      "failed": "Unable to allocate annual leave balances."
+    },
+    "reviewFailed": "Unable to review leave request."
+  },
+  "toast": {
+    "submitted": {
+      "title": "Leave request submitted",
+      "description_one": "{{count}} effective working day scheduled from {{start}} to {{end}}.",
+      "description_other": "{{count}} effective working days scheduled from {{start}} to {{end}}."
+    },
+    "submitFailed": {
+      "title": "Failed to submit leave request"
+    },
+    "cancelled": {
+      "title": "Leave request cancelled",
+      "description": "Request from {{start}} to {{end}} has been cancelled.",
+      "failedTitle": "Failed to cancel leave request",
+      "failedFallback": "Unable to cancel leave request."
+    },
+    "review": {
+      "approvedTitle": "Leave request approved",
+      "approvedDescription_one": "Approved {{count}} day for {{name}}. Leave balance has been updated.",
+      "approvedDescription_other": "Approved {{count}} days for {{name}}. Leave balance has been updated.",
+      "rejectedTitle": "Leave request rejected",
+      "rejectedDescription": "Rejected leave request for {{name}}.",
+      "failedTitle": "Failed to review leave request"
+    },
+    "allocate": {
+      "title": "Annual leave quotas synchronized",
+      "description": "Period {{year}}: {{records}} initialized across {{employees}}.",
+      "failedTitle": "Quota synchronization failed"
+    }
+  }
+}

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 
@@ -60,9 +61,10 @@ import {
   formatWeightedScore,
   getAddTargetState,
   getCurrentWibPeriod,
+  getKpiCategoryLabel,
+  getKpiQuarterOptions,
   getPerformanceBadgeVariant,
   KPI_PERFORMANCE_CATEGORIES,
-  KPI_QUARTERS,
 } from '@/features/kpi/components/kpiUtils'
 import {
   getKpiErrorMessage,
@@ -73,28 +75,34 @@ import {
   useUpdateKpiMutation,
 } from '@/features/kpi/hooks/useKpis'
 import type { KpiItem } from '@/features/kpi/types/kpi.types'
+import i18n from '@/i18n'
+import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { cn } from '@/lib/utils'
 
+const titleFieldName = () => i18n.t('kpi:fields.title')
+const targetMetricFieldName = () => i18n.t('kpi:fields.targetMetric')
+const feedbackFieldName = () => i18n.t('kpi:fields.feedback')
+
+// messages are lazy so they follow the active language at validation time
 function createKpiTargetSchema(availableWeight: number) {
   return z.object({
     title: z
       .string()
       .trim()
-      .min(1, 'KPI title is required')
-      .max(200, 'KPI title must be at most 200 characters'),
+      .min(1, zodMessage('fieldRequired', { field: titleFieldName }))
+      .max(200, zodMessage('fieldMaxLength', { field: titleFieldName, max: 200 })),
     weight_percentage: z.coerce
       .number()
-      .int('Weight must be a whole number')
-      .min(1, 'Minimum weight is 1%')
-      .max(
-        availableWeight > 0 ? availableWeight : 100,
-        `Weight cannot exceed available budget of ${availableWeight}%`,
-      ),
+      .int(zodMessage('invalidInteger'))
+      .min(1, { error: () => i18n.t('kpi:validation.weightMin') })
+      .max(availableWeight > 0 ? availableWeight : 100, {
+        error: () => i18n.t('kpi:validation.weightMax', { max: availableWeight }),
+      }),
     target_metric: z
       .string()
       .trim()
-      .min(1, 'Target metric is required')
-      .max(2000, 'Target metric must be at most 2,000 characters'),
+      .min(1, zodMessage('fieldRequired', { field: targetMetricFieldName }))
+      .max(2000, zodMessage('fieldMaxLength', { field: targetMetricFieldName, max: 2000 })),
   })
 }
 
@@ -102,9 +110,12 @@ const reviewKpiSchema = z.object({
   score: z.coerce
     .number()
     .refine((val) => Number.isFinite(val) && val >= 0 && val <= 100, {
-      message: 'Score must be between 0 and 100',
+      error: () => i18n.t('validation:range', { min: 0, max: 100 }),
     }),
-  feedback: z.string().trim().max(2000, 'Feedback must be at most 2,000 characters'),
+  feedback: z
+    .string()
+    .trim()
+    .max(2000, zodMessage('fieldMaxLength', { field: feedbackFieldName, max: 2000 })),
 })
 
 type ReviewKpiValues = z.infer<typeof reviewKpiSchema>
@@ -125,6 +136,8 @@ function KpiTargetFormBody({
   availableWeight: number
   onClose: () => void
 }) {
+  const { t } = useTranslation('kpi')
+  const { t: tCommon } = useTranslation('common')
   const createMutation = useCreateKpiMutation()
   const updateMutation = useUpdateKpiMutation()
   const isEditing = Boolean(editingKpi)
@@ -144,6 +157,8 @@ function KpiTargetFormBody({
       target_metric: editingKpi?.target_metric ?? '',
     },
   })
+
+  useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   const handleSubmit = form.handleSubmit(async (values) => {
     try {
@@ -172,7 +187,7 @@ function KpiTargetFormBody({
       form.setError('root', {
         message: getKpiErrorMessage(
           err,
-          isEditing ? 'Unable to update KPI target.' : 'Unable to create KPI target.',
+          isEditing ? t('team.target.updateFailed') : t('team.target.createFailed'),
         ),
       })
     }
@@ -181,6 +196,7 @@ function KpiTargetFormBody({
   return (
     <form
       onSubmit={handleSubmit}
+      noValidate
       onChange={() => {
         if (form.formState.errors.root) form.clearErrors('root')
       }}
@@ -188,18 +204,18 @@ function KpiTargetFormBody({
     >
       <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
         <span className="text-muted-foreground">
-          {isEditing ? 'Maximum weight allowed for this KPI' : 'Available quarterly weight budget'}
+          {isEditing ? t('team.target.budgetEdit') : t('team.target.budgetAdd')}
         </span>
         <Badge variant={availableWeight > 0 ? 'secondary' : 'destructive'}>
-          {availableWeight}% available
+          {t('percentAvailable', { percent: availableWeight })}
         </Badge>
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="kpi-title">KPI Title</Label>
+        <Label htmlFor="kpi-title">{t('common.kpiTitle')}</Label>
         <Input
           id="kpi-title"
-          placeholder="e.g. Improve API p95 latency below 150ms"
+          placeholder={t('team.target.titlePlaceholder')}
           aria-invalid={Boolean(form.formState.errors.title)}
           {...form.register('title')}
         />
@@ -209,7 +225,7 @@ function KpiTargetFormBody({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="kpi-weight">Weight Percentage (%)</Label>
+        <Label htmlFor="kpi-weight">{t('team.target.weightLabel')}</Label>
         <Input
           id="kpi-weight"
           type="number"
@@ -226,11 +242,11 @@ function KpiTargetFormBody({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="kpi-target-metric">Target Metric</Label>
+        <Label htmlFor="kpi-target-metric">{t('common.targetMetric')}</Label>
         <textarea
           id="kpi-target-metric"
           rows={3}
-          placeholder="Define clear, measurable success criteria..."
+          placeholder={t('team.target.metricPlaceholder')}
           aria-invalid={Boolean(form.formState.errors.target_metric)}
           className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive"
           {...form.register('target_metric')}
@@ -248,7 +264,7 @@ function KpiTargetFormBody({
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-          Cancel
+          {tCommon('actions.cancel')}
         </Button>
         <Button type="submit" disabled={isPending || availableWeight <= 0}>
           {isPending ? (
@@ -258,7 +274,7 @@ function KpiTargetFormBody({
           ) : (
             <Plus className="h-4 w-4" aria-hidden="true" />
           )}
-          {isEditing ? 'Update KPI Target' : 'Save KPI Target'}
+          {isEditing ? t('team.target.update') : t('team.target.save')}
         </Button>
       </DialogFooter>
     </form>
@@ -284,16 +300,25 @@ function KpiTargetDialog({
   year: number
   remainingWeight: number
 }) {
+  const { t } = useTranslation('kpi')
   const availableWeight = remainingWeight + (editingKpi ? editingKpi.weight_percentage : 0)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editingKpi ? 'Edit KPI Target' : 'Add KPI Target'}</DialogTitle>
+          <DialogTitle>
+            {editingKpi ? t('team.target.editTitle') : t('team.target.addTitle')}
+          </DialogTitle>
           <DialogDescription>
-            {editingKpi ? 'Update' : 'Assign'} a quarterly KPI objective for{' '}
-            <span className="font-medium">{employeeName}</span> in Q{quarter} {year}.
+            <Trans
+              t={t}
+              i18nKey={
+                editingKpi ? 'team.target.editDescription' : 'team.target.addDescription'
+              }
+              values={{ name: employeeName, quarter, year }}
+              components={{ name: <span className="font-medium" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 
@@ -322,6 +347,8 @@ function ReviewKpiDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('kpi')
+  const { t: tCommon } = useTranslation('common')
   const reviewMutation = useReviewKpiMutation()
 
   const form = useForm<ReviewKpiFormInput, unknown, ReviewKpiValues>({
@@ -331,6 +358,8 @@ function ReviewKpiDialog({
       feedback: '',
     },
   })
+
+  useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   useEffect(() => {
     if (open && kpi) {
@@ -355,7 +384,7 @@ function ReviewKpiDialog({
       onOpenChange(false)
     } catch (err) {
       form.setError('root', {
-        message: getKpiErrorMessage(err, 'Unable to save KPI review.'),
+        message: getKpiErrorMessage(err, t('team.review.failed')),
       })
     }
   })
@@ -364,16 +393,14 @@ function ReviewKpiDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Review KPI Performance</DialogTitle>
-          <DialogDescription>
-            Evaluate actual realization and assign a score from 0 to 100 with constructive
-            feedback.
-          </DialogDescription>
+          <DialogTitle>{t('team.review.title')}</DialogTitle>
+          <DialogDescription>{t('team.review.description')}</DialogDescription>
         </DialogHeader>
 
         {kpi ? (
           <form
             onSubmit={handleSubmit}
+            noValidate
             onChange={() => {
               if (form.formState.errors.root) form.clearErrors('root')
             }}
@@ -382,19 +409,24 @@ function ReviewKpiDialog({
             <div className="rounded-md border border-border bg-muted/40 p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-foreground">{kpi.title}</span>
-                <Badge variant="secondary">{kpi.weight_percentage}% Weight</Badge>
+                <Badge variant="secondary">
+                  {t('weightBadge', { percent: kpi.weight_percentage })}
+                </Badge>
               </div>
               <p className="mt-2 text-muted-foreground">
-                <span className="font-medium text-foreground">Target:</span> {kpi.target_metric}
+                <span className="font-medium text-foreground">{t('team.review.target')}</span>{' '}
+                {kpi.target_metric}
               </p>
               <p className="mt-1.5 text-muted-foreground">
-                <span className="font-medium text-foreground">Employee Realization:</span>{' '}
-                {kpi.actual_metric || 'Not submitted yet'}
+                <span className="font-medium text-foreground">
+                  {t('team.review.employeeRealization')}
+                </span>{' '}
+                {kpi.actual_metric || t('common.notSubmitted')}
               </p>
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label htmlFor="review-kpi-score">Score (0 - 100)</Label>
+              <Label htmlFor="review-kpi-score">{t('team.review.scoreLabel')}</Label>
               <Input
                 id="review-kpi-score"
                 type="number"
@@ -410,11 +442,11 @@ function ReviewKpiDialog({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label htmlFor="review-kpi-feedback">Manager Feedback</Label>
+              <Label htmlFor="review-kpi-feedback">{t('team.review.feedbackLabel')}</Label>
               <textarea
                 id="review-kpi-feedback"
                 rows={4}
-                placeholder="Provide performance feedback, strengths, and coaching notes..."
+                placeholder={t('team.review.feedbackPlaceholder')}
                 aria-invalid={Boolean(form.formState.errors.feedback)}
                 className="flex min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive"
                 {...form.register('feedback')}
@@ -435,7 +467,7 @@ function ReviewKpiDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={reviewMutation.isPending}
               >
-                Cancel
+                {tCommon('actions.cancel')}
               </Button>
               <Button type="submit" disabled={reviewMutation.isPending}>
                 {reviewMutation.isPending ? (
@@ -443,7 +475,7 @@ function ReviewKpiDialog({
                 ) : (
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 )}
-                Submit Review
+                {t('team.review.submit')}
               </Button>
             </DialogFooter>
           </form>
@@ -454,6 +486,8 @@ function ReviewKpiDialog({
 }
 
 export function TeamKpiPage() {
+  const { t } = useTranslation('kpi')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const isHC = user?.active_role === 'HC'
   const initialPeriod = useMemo(() => getCurrentWibPeriod(), [])
@@ -513,13 +547,17 @@ export function TeamKpiPage() {
     selectedEmployee && myEmployeeId && selectedEmployee.id === myEmployeeId,
   )
   const isTargetButtonLoading = isLoadingEmployees || teamKpiQuery.isLoading
-  const addTargetState = getAddTargetState({
-    hasEmployee: Boolean(selectedEmployee),
-    isLoading: isTargetButtonLoading,
-    isSelf: isSelectedEmployeeSelf,
-    remainingWeight,
-    isError: teamKpiQuery.isError,
-  })
+  const addTargetState = getAddTargetState(
+    {
+      hasEmployee: Boolean(selectedEmployee),
+      isLoading: isTargetButtonLoading,
+      isSelf: isSelectedEmployeeSelf,
+      remainingWeight,
+      isError: teamKpiQuery.isError,
+    },
+    t,
+  )
+  const quarterOptions = getKpiQuarterOptions(t)
   const addTargetHelperId = useId()
   const emptyAddTargetHelperId = useId()
 
@@ -550,25 +588,21 @@ export function TeamKpiPage() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">
               <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              {isHC ? 'HC Performance Console' : 'Direct Manager Console'}
+              {isHC ? t('team.consoleHc') : t('team.consoleManager')}
             </Badge>
-            <Badge variant="outline">
-              Q{quarter} {year}
-            </Badge>
+            <Badge variant="outline">{t('period', { quarter, year })}</Badge>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Team KPI Management &amp; Review
+            {t('team.title')}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Set quarterly KPI targets within a 100% weight budget and evaluate team realizations.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('team.description')}</p>
         </div>
 
         <div className="flex flex-col items-start gap-1.5 sm:items-end">
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/kpi" className={buttonVariants({ variant: 'outline' })}>
               <Target className="h-4 w-4" aria-hidden="true" />
-              My KPIs
+              {t('common.myKpis')}
             </Link>
             <Button
               variant="outline"
@@ -581,7 +615,7 @@ export function TeamKpiPage() {
                 className={cn('h-4 w-4', teamKpiQuery.isFetching && 'animate-spin')}
                 aria-hidden="true"
               />
-              Refresh
+              {tCommon('actions.refresh')}
             </Button>
             <Button
               onClick={openCreateDialog}
@@ -593,7 +627,7 @@ export function TeamKpiPage() {
               ) : (
                 <Plus className="h-4 w-4" aria-hidden="true" />
               )}
-              Add KPI Target
+              {t('team.addTarget')}
             </Button>
           </div>
           {addTargetState.reason ? (
@@ -616,7 +650,7 @@ export function TeamKpiPage() {
         <CardContent className="grid gap-4 pt-6 sm:grid-cols-4">
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <Label htmlFor="team-kpi-employee">
-              {isHC ? 'Company Employee' : 'Direct Report'}
+              {isHC ? t('team.employeeHc') : t('team.employeeManager')}
             </Label>
             <Select
               id="team-kpi-employee"
@@ -626,7 +660,9 @@ export function TeamKpiPage() {
             >
               {employees.length === 0 ? (
                 <option value="">
-                  {isLoadingEmployees ? 'Loading employees...' : 'No eligible employees found'}
+                  {isLoadingEmployees
+                    ? t('team.loadingEmployees')
+                    : t('team.noEligibleEmployees')}
                 </option>
               ) : (
                 employees.map((emp) => (
@@ -639,13 +675,13 @@ export function TeamKpiPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="team-kpi-quarter">Quarter</Label>
+            <Label htmlFor="team-kpi-quarter">{t('fields.quarter')}</Label>
             <Select
               id="team-kpi-quarter"
               value={String(quarter)}
               onChange={(e) => setQuarter(Number(e.target.value))}
             >
-              {KPI_QUARTERS.map((q) => (
+              {quarterOptions.map((q) => (
                 <option key={q.value} value={q.value}>
                   {q.label}
                 </option>
@@ -654,7 +690,7 @@ export function TeamKpiPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="team-kpi-year">Year</Label>
+            <Label htmlFor="team-kpi-year">{t('fields.year')}</Label>
             <Select
               id="team-kpi-year"
               value={String(year)}
@@ -672,28 +708,30 @@ export function TeamKpiPage() {
 
       <div
         role="note"
-        aria-label="How KPIs work"
+        aria-label={t('team.note.title')}
         className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground"
       >
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
         <div className="space-y-1">
-          <p className="font-semibold text-foreground">How KPIs work</p>
+          <p className="font-semibold text-foreground">{t('team.note.title')}</p>
           <ul className="list-disc space-y-0.5 pl-4">
             <li>
-              HC or the employee&apos;s direct manager creates quarterly targets (weights add up to
-              100%); <span className="font-medium text-foreground">nobody sets targets for themselves</span>.
+              <Trans
+                t={t}
+                i18nKey="team.note.targets"
+                components={{ b: <span className="font-medium text-foreground" /> }}
+              />
             </li>
+            <li>{t('team.note.scoring')}</li>
             <li>
-              The employee submits actual realizations; the direct manager or HC reviews and scores
-              each KPI (0–100). Weighted score = &Sigma;(score &times; weight / 100).
-            </li>
-            <li>
-              Categories:{' '}
-              {KPI_PERFORMANCE_CATEGORIES.map((category, index) => (
-                <span key={category.label}>
+              {t('team.note.categories')}{' '}
+              {KPI_PERFORMANCE_CATEGORIES.map((item, index) => (
+                <span key={item.category}>
                   {index > 0 ? ', ' : null}
-                  <span className="font-medium text-foreground">{category.label}</span> (
-                  {category.threshold})
+                  <span className="font-medium text-foreground">
+                    {getKpiCategoryLabel(t, item.category)}
+                  </span>{' '}
+                  ({item.threshold})
                 </span>
               ))}
               .
@@ -707,9 +745,11 @@ export function TeamKpiPage() {
           <CardContent className="flex items-start gap-3 pt-6">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
             <div>
-              <p className="text-sm font-semibold text-foreground">Unable to load team members</p>
+              <p className="text-sm font-semibold text-foreground">
+                {t('team.membersLoadFailedTitle')}
+              </p>
               <p className="text-xs text-muted-foreground">
-                {getKpiErrorMessage(employeeError, 'Failed to load employee list.')}
+                {getKpiErrorMessage(employeeError, t('team.membersLoadFailed'))}
               </p>
             </div>
           </CardContent>
@@ -718,11 +758,11 @@ export function TeamKpiPage() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <Inbox className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <h2 className="mt-3 text-base font-semibold text-foreground">No employees to review</h2>
+            <h2 className="mt-3 text-base font-semibold text-foreground">
+              {t('team.noEmployeesTitle')}
+            </h2>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              {isHC
-                ? 'There are no active employees in this company yet.'
-                : 'You currently have no direct reports assigned under your management.'}
+              {isHC ? t('team.noEmployeesHc') : t('team.noEmployeesManager')}
             </p>
           </CardContent>
         </Card>
@@ -746,14 +786,16 @@ export function TeamKpiPage() {
             <div className="flex items-start gap-3">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
               <div>
-                <p className="text-sm font-semibold text-foreground">Unable to load team KPIs</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {t('team.loadFailedTitle')}
+                </p>
                 <p className="text-xs text-muted-foreground">
-                  {getKpiErrorMessage(teamKpiQuery.error, 'Failed to fetch employee KPIs.')}
+                  {getKpiErrorMessage(teamKpiQuery.error, t('team.loadFailed'))}
                 </p>
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={() => void teamKpiQuery.refetch()}>
-              Retry
+              {tCommon('actions.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -763,7 +805,7 @@ export function TeamKpiPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Weight Allocation
+                  {t('team.cards.weightAllocation')}
                 </CardTitle>
                 <Target className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
@@ -771,7 +813,9 @@ export function TeamKpiPage() {
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-2xl font-bold text-foreground">{totalWeight}% / 100%</span>
                   <Badge variant={remainingWeight === 0 ? 'success' : 'secondary'}>
-                    {remainingWeight === 0 ? '100% Allocated' : `${remainingWeight}% available`}
+                    {remainingWeight === 0
+                      ? t('team.cards.allocated')
+                      : t('percentAvailable', { percent: remainingWeight })}
                   </Badge>
                 </div>
                 <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -789,7 +833,7 @@ export function TeamKpiPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Weighted Score
+                  {t('team.cards.weightedScore')}
                 </CardTitle>
                 <Award className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
@@ -800,11 +844,11 @@ export function TeamKpiPage() {
                     <span className="text-sm font-normal text-muted-foreground"> / 100</span>
                   </span>
                   <Badge variant={getPerformanceBadgeVariant(performanceCategory)}>
-                    {performanceCategory}
+                    {getKpiCategoryLabel(t, performanceCategory)}
                   </Badge>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Weighted total across {items.length} KPI target{items.length === 1 ? '' : 's'}.
+                  {t('team.cards.weightedTotal', { count: items.length })}
                 </p>
               </CardContent>
             </Card>
@@ -812,7 +856,7 @@ export function TeamKpiPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Selected Employee
+                  {t('team.cards.selectedEmployee')}
                 </CardTitle>
                 <UserCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
@@ -832,22 +876,25 @@ export function TeamKpiPage() {
           <Card>
             <CardHeader>
               <CardTitle>
-                {selectedEmployee?.full_name}&apos;s KPIs — Q{quarter} {year}
+                {t('team.table.title', {
+                  name: selectedEmployee?.full_name ?? '',
+                  quarter,
+                  year,
+                })}
               </CardTitle>
-              <CardDescription>
-                Review submitted realizations, assign scores (0–100), or manage quarterly targets.
-              </CardDescription>
+              <CardDescription>{t('team.table.description')}</CardDescription>
             </CardHeader>
             <CardContent>
               {items.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-12 text-center">
                   <Inbox className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
                   <h2 className="mt-3 text-base font-semibold text-foreground">
-                    No KPI targets assigned yet
+                    {t('team.table.emptyTitle')}
                   </h2>
                   <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                    Add quarterly KPI targets for {selectedEmployee?.full_name} up to a total weight
-                    of 100%.
+                    {t('team.table.emptyDescription', {
+                      name: selectedEmployee?.full_name ?? '',
+                    })}
                   </p>
                   <Button
                     className="mt-4"
@@ -860,7 +907,7 @@ export function TeamKpiPage() {
                     ) : (
                       <Plus className="h-4 w-4" aria-hidden="true" />
                     )}
-                    Add First KPI Target
+                    {t('team.addFirstTarget')}
                   </Button>
                   {addTargetState.reason ? (
                     <p
@@ -881,13 +928,13 @@ export function TeamKpiPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="min-w-44">KPI Title</TableHead>
-                        <TableHead className="w-24">Weight</TableHead>
-                        <TableHead className="min-w-48">Target Metric</TableHead>
-                        <TableHead className="min-w-48">Actual Realization</TableHead>
-                        <TableHead className="w-24">Score</TableHead>
-                        <TableHead className="min-w-44">Feedback</TableHead>
-                        <TableHead className="w-56 text-right">Actions</TableHead>
+                        <TableHead className="min-w-44">{t('common.kpiTitle')}</TableHead>
+                        <TableHead className="w-24">{t('common.weight')}</TableHead>
+                        <TableHead className="min-w-48">{t('common.targetMetric')}</TableHead>
+                        <TableHead className="min-w-48">{t('common.actualRealization')}</TableHead>
+                        <TableHead className="w-24">{t('common.score')}</TableHead>
+                        <TableHead className="min-w-44">{t('team.table.feedback')}</TableHead>
+                        <TableHead className="w-56 text-right">{t('team.table.actions')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -907,37 +954,37 @@ export function TeamKpiPage() {
                               <span className="text-foreground">{item.actual_metric}</span>
                             ) : (
                               <span className="italic text-muted-foreground">
-                                Not submitted yet
+                                {t('common.notSubmitted')}
                               </span>
                             )}
                           </TableCell>
                           <TableCell className="align-top font-semibold text-foreground">
-                            {item.score.toFixed(2)}
+                            {formatWeightedScore(item.score)}
                           </TableCell>
                           <TableCell className="align-top whitespace-pre-wrap text-sm text-muted-foreground">
                             {item.feedback ? (
                               <span className="text-foreground">{item.feedback}</span>
                             ) : (
-                              <span className="italic">No feedback yet</span>
+                              <span className="italic">{t('team.table.noFeedback')}</span>
                             )}
                           </TableCell>
                           <TableCell className="align-top text-right">
                             <div className="flex justify-end gap-1">
                               <IconButton
-                                label="Edit"
-                                aria-label={`Edit KPI ${item.title}`}
+                                label={tCommon('actions.edit')}
+                                aria-label={t('team.table.editLabel', { title: item.title })}
                                 onClick={() => openEditDialog(item)}
                                 icon={<PencilLine aria-hidden="true" />}
                               />
                               <IconButton
-                                label="Review"
-                                aria-label={`Review KPI ${item.title}`}
+                                label={t('team.table.review')}
+                                aria-label={t('team.table.reviewLabel', { title: item.title })}
                                 onClick={() => setReviewTarget(item)}
                                 icon={<ClipboardCheck aria-hidden="true" />}
                               />
                               <IconButton
-                                label="Delete"
-                                aria-label={`Delete KPI ${item.title}`}
+                                label={tCommon('actions.delete')}
+                                aria-label={t('team.table.deleteLabel', { title: item.title })}
                                 destructive
                                 onClick={() => setDeleteTarget(item)}
                                 icon={<Trash2 aria-hidden="true" />}
@@ -993,10 +1040,12 @@ export function TeamKpiPage() {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete KPI Target</DialogTitle>
+            <DialogTitle>{t('team.delete.title')}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete &ldquo;{deleteTarget?.title}&rdquo; (
-              {deleteTarget?.weight_percentage}%)? This action cannot be undone.
+              {t('team.delete.description', {
+                title: deleteTarget?.title ?? '',
+                percent: deleteTarget?.weight_percentage ?? 0,
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -1005,7 +1054,7 @@ export function TeamKpiPage() {
               onClick={() => setDeleteTarget(null)}
               disabled={deleteMutation.isPending}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -1019,7 +1068,7 @@ export function TeamKpiPage() {
               ) : (
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               )}
-              Delete KPI
+              {t('team.delete.confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

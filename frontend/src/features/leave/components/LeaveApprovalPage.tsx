@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -53,6 +54,7 @@ import {
   formatLeaveWibDateTime,
   getCurrentWibYear,
   getLeaveStatusBadgeVariant,
+  getLeaveStatusLabel,
 } from '@/features/leave/components/leaveUtils'
 import {
   getLeaveErrorMessage,
@@ -77,16 +79,20 @@ interface ReviewDialogState {
 }
 
 function LeaveRequestSummary({ request }: { request: LeaveRequest }) {
+  const { t } = useTranslation('leave')
   return (
     <div className="space-y-2 rounded-md border border-border bg-muted/50 p-3 text-sm">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-foreground">{request.employee_name || 'Employee'}</span>
+        <span className="font-semibold text-foreground">
+          {request.employee_name || t('fallback.employee')}
+        </span>
         <Badge variant="secondary">
-          {request.total_days} working {request.total_days === 1 ? 'day' : 'days'}
+          {t('units.workingDayCount', { count: request.total_days })}
         </Badge>
       </div>
       <p className="text-xs text-muted-foreground">
-        {request.leave_type_name || 'Leave'} · {formatLeaveDateRange(request.start_date, request.end_date)}
+        {request.leave_type_name || t('fallback.leaveType')} ·{' '}
+        {formatLeaveDateRange(request.start_date, request.end_date)}
       </p>
       <p className="text-xs text-foreground">{request.reason}</p>
     </div>
@@ -94,6 +100,8 @@ function LeaveRequestSummary({ request }: { request: LeaveRequest }) {
 }
 
 export function LeaveApprovalPage() {
+  const { t } = useTranslation('leave')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const isHC = user?.active_role === 'HC'
   const currentYear = useMemo(() => getCurrentWibYear(), [])
@@ -126,8 +134,8 @@ export function LeaveApprovalPage() {
   )
 
   const formatPreviewError = useCallback(
-    (err: unknown) => getLeaveErrorMessage(err, 'Failed to generate presigned attachment link.'),
-    [],
+    (err: unknown) => getLeaveErrorMessage(err, t('attachment.openFailed')),
+    [t],
   )
 
   const filePreview = usePresignedFilePreview<LeaveRequest>({
@@ -141,8 +149,12 @@ export function LeaveApprovalPage() {
     }
     const ext =
       getFileExtension(filePreview.target.attachment_url) || getFileExtension(filePreview.url)
-    return `${filePreview.target.employee_name || 'Employee'} - ${filePreview.target.leave_type_name || 'Leave'} Attachment${ext}`
-  }, [filePreview.target, filePreview.url])
+    const name = t('attachment.fileNameWithEmployee', {
+      employee: filePreview.target.employee_name || t('fallback.employee'),
+      type: filePreview.target.leave_type_name || t('fallback.leaveType'),
+    })
+    return `${name}${ext}`
+  }, [filePreview.target, filePreview.url, t])
 
   const approvals = useMemo(() => approvalsQuery.data ?? [], [approvalsQuery.data])
 
@@ -188,7 +200,7 @@ export function LeaveApprovalPage() {
       // toast alone is hidden behind the native dialog top layer
       const fieldError = getApiFieldError(err, 'review_note')
       setReviewFieldError(fieldError)
-      setReviewError(fieldError ? null : getLeaveErrorMessage(err, 'Unable to review leave request.'))
+      setReviewError(fieldError ? null : getLeaveErrorMessage(err, t('approvals.reviewFailed')))
     }
   }
 
@@ -214,7 +226,7 @@ export function LeaveApprovalPage() {
       await allocateMutation.mutateAsync({ period_year: allocateYear })
       setIsAllocateDialogOpen(false)
     } catch (err) {
-      setAllocateError(getLeaveErrorMessage(err, 'Unable to allocate annual leave balances.'))
+      setAllocateError(getLeaveErrorMessage(err, t('approvals.allocate.failed')))
     }
   }
 
@@ -225,30 +237,32 @@ export function LeaveApprovalPage() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">
               <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
-              Team Approvals
+              {t('approvals.badge')}
             </Badge>
-            {isHC ? <Badge variant="success">HC</Badge> : <Badge variant="outline">Direct Manager</Badge>}
+            {isHC ? (
+              <Badge variant="success">{t('approvals.hcBadge')}</Badge>
+            ) : (
+              <Badge variant="outline">{tCommon('roles.manager')}</Badge>
+            )}
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Leave Approval Queue
+            {t('approvals.title')}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isHC
-              ? 'Review company-wide pending leave requests, inspect supporting attachments, and synchronize annual leave quotas.'
-              : 'Review pending leave requests submitted by your direct reports.'}
+            {isHC ? t('approvals.descriptionHc') : t('approvals.descriptionManager')}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link to="/leaves" className={cn(buttonVariants({ variant: 'outline' }))}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            My Leave
+            {t('approvals.myLeave')}
           </Link>
 
           {isHC ? (
             <Button onClick={() => setIsAllocateDialogOpen(true)}>
               <UsersRound className="h-4 w-4" aria-hidden="true" />
-              Sync {currentYear} Quotas
+              {t('approvals.syncQuotas', { year: currentYear })}
             </Button>
           ) : null}
         </div>
@@ -257,11 +271,8 @@ export function LeaveApprovalPage() {
       <Card>
         <CardHeader className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <CardTitle className="text-base">Pending Leave Requests</CardTitle>
-            <CardDescription>
-              Approving a request deducts effective working days from the employee&apos;s balance
-              transactionally.
-            </CardDescription>
+            <CardTitle className="text-base">{t('approvals.cardTitle')}</CardTitle>
+            <CardDescription>{t('approvals.cardDescription')}</CardDescription>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -274,27 +285,27 @@ export function LeaveApprovalPage() {
                 type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search employee or type..."
-                aria-label="Search leave approvals"
+                placeholder={t('approvals.searchPlaceholder')}
+                aria-label={t('approvals.searchLabel')}
                 className="pl-8"
               />
             </div>
 
             <div className="w-36">
               <Select
-                aria-label="Filter approval status"
+                aria-label={t('approvals.statusFilterLabel')}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as LeaveApprovalStatusFilter)}
               >
-                <option value="PENDING">Pending Only</option>
-                <option value="ALL">All Queued</option>
+                <option value="PENDING">{t('approvals.filter.pending')}</option>
+                <option value="ALL">{t('approvals.filter.all')}</option>
               </Select>
             </div>
 
             <Button
               variant="outline"
               size="icon"
-              aria-label="Refresh approval queue"
+              aria-label={t('approvals.refreshLabel')}
               onClick={() => {
                 void approvalsQuery.refetch()
               }}
@@ -336,13 +347,10 @@ export function LeaveApprovalPage() {
                 />
                 <div>
                   <p className="text-sm font-semibold text-foreground">
-                    Unable to load approval queue
+                    {t('approvals.loadFailedTitle')}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {getLeaveErrorMessage(
-                      approvalsQuery.error,
-                      'Failed to fetch leave requests for approval.',
-                    )}
+                    {getLeaveErrorMessage(approvalsQuery.error, t('approvals.loadFailed'))}
                   </p>
                 </div>
               </div>
@@ -354,7 +362,7 @@ export function LeaveApprovalPage() {
                 }}
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Retry
+                {tCommon('actions.retry')}
               </Button>
             </div>
           ) : filteredApprovals.length === 0 ? (
@@ -364,26 +372,26 @@ export function LeaveApprovalPage() {
               </div>
               <p className="text-sm font-semibold text-foreground">
                 {searchTerm.trim()
-                  ? 'No matching leave requests found'
-                  : 'All caught up — no pending leave approvals'}
+                  ? t('approvals.empty.noMatchTitle')
+                  : t('approvals.empty.caughtUpTitle')}
               </p>
               <p className="mt-1 max-w-md text-xs text-muted-foreground">
                 {searchTerm.trim()
-                  ? 'Try clearing or adjusting your search query.'
-                  : 'When employees submit new leave requests within your scope, they will appear here for review.'}
+                  ? t('approvals.empty.noMatchDescription')
+                  : t('approvals.empty.caughtUpDescription')}
               </p>
             </div>
           ) : (
-            <Table aria-label="Leave approval queue">
+            <Table aria-label={t('approvals.tableLabel')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Leave Type</TableHead>
-                  <TableHead>Date Range &amp; Days</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead>Attachment</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Decision</TableHead>
+                  <TableHead>{t('approvals.columns.employee')}</TableHead>
+                  <TableHead>{t('approvals.columns.leaveType')}</TableHead>
+                  <TableHead>{t('approvals.columns.dateRangeDays')}</TableHead>
+                  <TableHead>{t('approvals.columns.reason')}</TableHead>
+                  <TableHead>{t('approvals.columns.attachment')}</TableHead>
+                  <TableHead>{t('approvals.columns.status')}</TableHead>
+                  <TableHead className="text-right">{t('approvals.columns.decision')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -396,23 +404,24 @@ export function LeaveApprovalPage() {
                     <TableRow key={req.id}>
                       <TableCell>
                         <div className="font-medium text-foreground">
-                          {req.employee_name || 'Employee'}
+                          {req.employee_name || t('fallback.employee')}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {req.employee_nik ? `NIK ${req.employee_nik} · ` : ''}
+                          {req.employee_nik
+                            ? `${t('approvals.nik', { nik: req.employee_nik })} · `
+                            : ''}
                           {formatLeaveWibDateTime(req.created_at)}
                         </div>
                       </TableCell>
                       <TableCell className="font-medium">
-                        {req.leave_type_name || 'Leave'}
+                        {req.leave_type_name || t('fallback.leaveType')}
                       </TableCell>
                       <TableCell className="whitespace-nowrap">
                         <div className="text-sm text-foreground">
                           {formatLeaveDateRange(req.start_date, req.end_date)}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {req.total_days} effective working{' '}
-                          {req.total_days === 1 ? 'day' : 'days'}
+                          {t('units.effectiveWorkingDayCount', { count: req.total_days })}
                         </div>
                       </TableCell>
                       <TableCell className="max-w-xs">
@@ -423,7 +432,7 @@ export function LeaveApprovalPage() {
                       <TableCell>
                         {req.attachment_url ? (
                           <IconButton
-                            label="View attachment"
+                            label={t('attachment.view')}
                             disabled={isOpeningThis}
                             onClick={() => {
                               handleOpenAttachment(req)
@@ -443,7 +452,7 @@ export function LeaveApprovalPage() {
                       <TableCell>
                         <div className="flex flex-col items-start gap-1">
                           <Badge variant={getLeaveStatusBadgeVariant(req.status)}>
-                            {req.status}
+                            {getLeaveStatusLabel(tCommon, req.status)}
                           </Badge>
                           {req.status === 'REJECTED' ? (
                             <ReasonText text={req.review_note} />
@@ -452,16 +461,20 @@ export function LeaveApprovalPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         {!isPending ? (
-                          <span className="text-xs text-muted-foreground">Reviewed</span>
+                          <span className="text-xs text-muted-foreground">
+                            {t('approvals.reviewed')}
+                          </span>
                         ) : isOwnRequest ? (
-                          <Badge variant="outline" title="Self-approval is disabled by policy">
-                            Own Request
+                          <Badge variant="outline" title={t('approvals.selfApprovalDisabled')}>
+                            {t('approvals.ownRequest')}
                           </Badge>
                         ) : (
                           <div className="inline-flex items-center justify-end gap-1">
                             <IconButton
-                              label="Approve"
-                              aria-label={`Approve leave request from ${req.employee_name || 'employee'}`}
+                              label={tCommon('actions.approve')}
+                              aria-label={t('approvals.approveFor', {
+                                name: req.employee_name || t('fallback.employee'),
+                              })}
                               className="text-success hover:text-success"
                               onClick={() =>
                                 setReviewState({ request: req, decision: 'APPROVED' })
@@ -470,8 +483,10 @@ export function LeaveApprovalPage() {
                               icon={<Check aria-hidden="true" />}
                             />
                             <IconButton
-                              label="Reject"
-                              aria-label={`Reject leave request from ${req.employee_name || 'employee'}`}
+                              label={tCommon('actions.reject')}
+                              aria-label={t('approvals.rejectFor', {
+                                name: req.employee_name || t('fallback.employee'),
+                              })}
                               destructive
                               onClick={() =>
                                 setReviewState({ request: req, decision: 'REJECTED' })
@@ -501,11 +516,8 @@ export function LeaveApprovalPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Approve Leave Request</DialogTitle>
-            <DialogDescription>
-              Approving this request will deduct the calculated working days from the employee
-              leave balance.
-            </DialogDescription>
+            <DialogTitle>{t('approvals.approve.title')}</DialogTitle>
+            <DialogDescription>{t('approvals.approve.description')}</DialogDescription>
           </DialogHeader>
 
           {approveState ? <LeaveRequestSummary request={approveState.request} /> : null}
@@ -519,7 +531,7 @@ export function LeaveApprovalPage() {
               onClick={closeReviewDialog}
               disabled={reviewMutation.isPending}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button
               type="button"
@@ -531,10 +543,10 @@ export function LeaveApprovalPage() {
               {reviewMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving...
+                  {tCommon('actions.saving')}
                 </>
               ) : (
-                'Confirm Approval'
+                t('approvals.approve.confirm')
               )}
             </Button>
           </DialogFooter>
@@ -548,11 +560,11 @@ export function LeaveApprovalPage() {
             closeReviewDialog()
           }
         }}
-        title="Reject Leave Request"
-        description="Rejecting this request will close it without deducting any days from the employee leave balance. The employee will see your reason."
-        label="Rejection reason"
-        placeholder="Explain why this leave request is rejected..."
-        confirmLabel="Confirm Rejection"
+        title={t('approvals.reject.title')}
+        description={t('approvals.reject.description')}
+        label={t('approvals.reject.label')}
+        placeholder={t('approvals.reject.placeholder')}
+        confirmLabel={t('approvals.reject.confirm')}
         isPending={reviewMutation.isPending}
         error={reviewError}
         fieldError={reviewFieldError}
@@ -568,16 +580,13 @@ export function LeaveApprovalPage() {
       <Dialog open={isAllocateDialogOpen} onOpenChange={closeAllocateDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Synchronize Annual Leave Quotas</DialogTitle>
-            <DialogDescription>
-              Initialize missing leave balance ledger rows for all active employees based on
-              configured leave types. Existing used balances will not be overwritten.
-            </DialogDescription>
+            <DialogTitle>{t('approvals.allocate.title')}</DialogTitle>
+            <DialogDescription>{t('approvals.allocate.description')}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2">
             <label htmlFor="allocate-period-year" className="text-sm font-medium text-foreground">
-              Period Year
+              {t('approvals.allocate.periodYear')}
             </label>
             <Select
               id="allocate-period-year"
@@ -605,7 +614,7 @@ export function LeaveApprovalPage() {
               onClick={() => closeAllocateDialog(false)}
               disabled={allocateMutation.isPending}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button
               type="button"
@@ -617,10 +626,10 @@ export function LeaveApprovalPage() {
               {allocateMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Synchronizing...
+                  {t('approvals.allocate.synchronizing')}
                 </>
               ) : (
-                `Allocate ${allocateYear} Quotas`
+                t('approvals.allocate.confirm', { year: allocateYear })
               )}
             </Button>
           </DialogFooter>
@@ -632,12 +641,14 @@ export function LeaveApprovalPage() {
         onOpenChange={filePreview.onOpenChange}
         title={
           filePreview.target
-            ? `Attachment — ${filePreview.target.employee_name || 'Employee'}`
-            : 'Attachment Preview'
+            ? t('attachment.titleWithName', {
+                name: filePreview.target.employee_name || t('fallback.employee'),
+              })
+            : t('attachment.preview')
         }
         description={
           filePreview.target
-            ? `${filePreview.target.leave_type_name || 'Leave'} · ${formatLeaveDateRange(filePreview.target.start_date, filePreview.target.end_date)}`
+            ? `${filePreview.target.leave_type_name || t('fallback.leaveType')} · ${formatLeaveDateRange(filePreview.target.start_date, filePreview.target.end_date)}`
             : undefined
         }
         url={filePreview.url}

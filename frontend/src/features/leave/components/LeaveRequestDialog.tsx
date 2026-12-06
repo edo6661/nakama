@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -43,33 +44,51 @@ import {
   useWorkingDaysPreviewQuery,
 } from '@/features/leave/hooks/useLeave'
 import type { LeaveBalance } from '@/features/leave/types/leave.types'
+import i18n from '@/i18n'
+import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 
+// messages are lazy so they follow the active language at validation time
 const leaveRequestSchema = z
   .object({
-    leave_type_id: z.string().trim().min(1, 'Please select a leave type'),
+    leave_type_id: z
+      .string()
+      .trim()
+      .min(1, { error: () => i18n.t('leave:request.validation.leaveTypeRequired') }),
     start_date: z
       .string()
       .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Select a valid start date (YYYY-MM-DD)'),
+      .regex(/^\d{4}-\d{2}-\d{2}$/, {
+        error: () => i18n.t('leave:request.validation.startDateInvalid'),
+      }),
     end_date: z
       .string()
       .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Select a valid end date (YYYY-MM-DD)'),
+      .regex(/^\d{4}-\d{2}-\d{2}$/, {
+        error: () => i18n.t('leave:request.validation.endDateInvalid'),
+      }),
     reason: z
       .string()
       .trim()
-      .min(1, 'Please provide a reason for this leave request')
-      .max(1000, 'Reason must be at most 1,000 characters'),
+      .min(1, { error: () => i18n.t('leave:request.validation.reasonRequired') })
+      .max(
+        1000,
+        zodMessage('fieldMaxLength', {
+          field: () => i18n.t('validation:fields.reason'),
+          max: 1000,
+        }),
+      ),
   })
   .superRefine((values, ctx) => {
     if (values.start_date && values.end_date && values.end_date < values.start_date) {
       ctx.addIssue({
         code: 'custom',
         path: ['end_date'],
-        message: 'End date must be on or after start date',
+        message: i18n.t('leave:request.validation.endBeforeStart'),
       })
     }
   })
+
+type AttachmentErrorKey = 'empty' | 'tooLarge' | 'unsupported'
 
 type LeaveRequestFormValues = z.infer<typeof leaveRequestSchema>
 
@@ -86,6 +105,7 @@ export function LeaveRequestDialog({
   balances,
   pendingDaysByType = {},
 }: LeaveRequestDialogProps) {
+  const { t } = useTranslation('leave')
   const [previewFile, setPreviewFile] = useState<File | null>(null)
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -100,11 +120,8 @@ export function LeaveRequestDialog({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>Request Leave</DialogTitle>
-            <DialogDescription>
-              Submit a leave or time-off request. Weekends and configured company holidays are
-              excluded automatically from your balance calculation.
-            </DialogDescription>
+            <DialogTitle>{t('request.title')}</DialogTitle>
+            <DialogDescription>{t('request.description')}</DialogDescription>
           </DialogHeader>
 
           {open ? (
@@ -125,7 +142,7 @@ export function LeaveRequestDialog({
             setPreviewFile(null)
           }
         }}
-        title="Attachment Preview"
+        title={t('attachment.preview')}
         file={previewFile}
       />
     </>
@@ -143,12 +160,15 @@ function LeaveRequestFormBody({
   balances: LeaveBalance[]
   pendingDaysByType: Record<string, number>
 }) {
+  const { t } = useTranslation('leave')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const profileQuery = useMyProfileQuery()
   const submitMutation = useSubmitLeaveMutation()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
-  const [attachmentError, setAttachmentError] = useState<string | null>(null)
+  // store the key so the message follows a live language switch
+  const [attachmentError, setAttachmentError] = useState<AttachmentErrorKey | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const defaultLeaveTypeId = balances[0]?.leave_type_id ?? ''
@@ -158,6 +178,7 @@ function LeaveRequestFormBody({
     register,
     control,
     handleSubmit,
+    trigger,
     formState: { errors },
   } = useForm<LeaveRequestFormValues>({
     resolver: zodResolver(leaveRequestSchema),
@@ -168,6 +189,8 @@ function LeaveRequestFormBody({
       reason: '',
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   const selectedLeaveTypeId = useWatch({ control, name: 'leave_type_id' })
   const watchedStartDate = useWatch({ control, name: 'start_date' })
@@ -209,12 +232,12 @@ function LeaveRequestFormBody({
     }
     if (file.size === 0) {
       setAttachmentFile(null)
-      setAttachmentError('The selected file is empty.')
+      setAttachmentError('empty')
       return
     }
     if (file.size > MAX_LEAVE_ATTACHMENT_BYTES) {
       setAttachmentFile(null)
-      setAttachmentError('Attachment must not exceed 5 MB.')
+      setAttachmentError('tooLarge')
       return
     }
     const lowerName = file.name.toLowerCase()
@@ -224,7 +247,7 @@ function LeaveRequestFormBody({
     const hasAllowedMime = file.type ? ALLOWED_LEAVE_ATTACHMENT_TYPES.includes(file.type) : hasAllowedExt
     if (!hasAllowedMime) {
       setAttachmentFile(null)
-      setAttachmentError('Only PDF, JPG, PNG, or WEBP files are supported.')
+      setAttachmentError('unsupported')
       return
     }
     setAttachmentFile(file)
@@ -255,7 +278,7 @@ function LeaveRequestFormBody({
       onClose()
     } catch (err) {
       // toast alone is hidden behind the native dialog top layer, so surface it inline
-      setSubmitError(getLeaveErrorMessage(err, 'Unable to submit leave request.', user?.active_role))
+      setSubmitError(getLeaveErrorMessage(err, t('request.submitFailed'), user?.active_role))
     }
   }
 
@@ -275,7 +298,7 @@ function LeaveRequestFormBody({
       className="space-y-4"
     >
           <div className="space-y-2">
-            <Label htmlFor="leave-type-select">Leave Type</Label>
+            <Label htmlFor="leave-type-select">{t('request.fields.leaveType')}</Label>
             <Select
               id="leave-type-select"
               aria-invalid={Boolean(errors.leave_type_id)}
@@ -283,7 +306,7 @@ function LeaveRequestFormBody({
               {...register('leave_type_id')}
             >
               {activeBalances.length === 0 ? (
-                <option value="">No leave types available</option>
+                <option value="">{t('request.noLeaveTypes')}</option>
               ) : (
                 activeBalances.map((bal) => {
                   const pending =
@@ -291,10 +314,18 @@ function LeaveRequestFormBody({
                       ? (pendingDaysByType[bal.leave_type_id] ?? 0)
                       : 0
                   const avail = Math.max(0, bal.remaining - pending)
+                  const optionParams = {
+                    name: bal.leave_type_name || t('fallback.leaveQuota'),
+                    available: t('units.dayAvailableCount', { count: avail }),
+                  }
                   return (
                     <option key={bal.leave_type_id} value={bal.leave_type_id}>
-                      {bal.leave_type_name || 'Leave Quota'} — {avail} day(s) available
-                      {pending > 0 ? ` (${pending} pending)` : ''}
+                      {pending > 0
+                        ? t('request.typeOptionPending', {
+                            ...optionParams,
+                            pending: t('balances.pendingBadge', { count: pending }),
+                          })
+                        : t('request.typeOption', optionParams)}
                     </option>
                   )
                 })
@@ -307,7 +338,7 @@ function LeaveRequestFormBody({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="leave-start-date">Start Date</Label>
+              <Label htmlFor="leave-start-date">{t('request.fields.startDate')}</Label>
               <Input
                 id="leave-start-date"
                 type="date"
@@ -321,7 +352,7 @@ function LeaveRequestFormBody({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="leave-end-date">End Date</Label>
+              <Label htmlFor="leave-end-date">{t('request.fields.endDate')}</Label>
               <Input
                 id="leave-end-date"
                 type="date"
@@ -341,16 +372,13 @@ function LeaveRequestFormBody({
               {workingDaysQuery.isFetching ? (
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
-                  <span>Calculating effective working days...</span>
+                  <span>{t('request.calculating')}</span>
                 </div>
               ) : workingDaysQuery.isError ? (
                 <div className="flex items-start gap-2 text-destructive">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
-                    {getLeaveErrorMessage(
-                      workingDaysQuery.error,
-                      'Selected date range has no effective working days.',
-                    )}
+                    {getLeaveErrorMessage(workingDaysQuery.error, t('request.noWorkingDays'))}
                   </span>
                 </div>
               ) : workingDaysQuery.data ? (
@@ -361,16 +389,20 @@ function LeaveRequestFormBody({
                       aria-hidden="true"
                     />
                     <p className="text-sm leading-snug">
-                      Calculated duration:{' '}
-                      <span className="font-semibold">
-                        {workingDaysQuery.data.effective_working_days} effective working{' '}
-                        {workingDaysQuery.data.effective_working_days === 1 ? 'day' : 'days'}
-                      </span>{' '}
-                      — weekends &amp; company holidays are automatically excluded.
+                      <Trans
+                        t={t}
+                        i18nKey="request.calculated"
+                        values={{
+                          duration: t('units.effectiveWorkingDayCount', {
+                            count: workingDaysQuery.data.effective_working_days,
+                          }),
+                        }}
+                        components={{ b: <span className="font-semibold" /> }}
+                      />
                     </p>
                   </div>
                   <p className="pl-6 text-xs text-muted-foreground">
-                    Company policy: {workingDaysQuery.data.work_days_per_week}-day workweek schedule.
+                    {t('request.policy', { days: workingDaysQuery.data.work_days_per_week })}
                   </p>
                 </div>
               ) : null}
@@ -381,25 +413,30 @@ function LeaveRequestFormBody({
             <div className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div>
-                <p className="font-semibold">Insufficient leave balance</p>
+                <p className="font-semibold">{t('request.insufficient.title')}</p>
                 <p className="mt-0.5">
-                  This request requires {effectiveDays} working day(s), but you only have{' '}
-                  {availableAfterPending} day(s) available
-                  {pendingForSelected > 0
-                    ? ` (${selectedBalance.remaining} remaining minus ${pendingForSelected} pending)`
-                    : ''}
-                  .
+                  {t(
+                    pendingForSelected > 0
+                      ? 'request.insufficient.messageWithPending'
+                      : 'request.insufficient.message',
+                    {
+                      required: t('units.workingDayCount', { count: effectiveDays ?? 0 }),
+                      available: t('units.dayCount', { count: availableAfterPending }),
+                      remaining: selectedBalance.remaining,
+                      pending: pendingForSelected,
+                    },
+                  )}
                 </p>
               </div>
             </div>
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="leave-reason">Reason</Label>
+            <Label htmlFor="leave-reason">{t('request.fields.reason')}</Label>
             <textarea
               id="leave-reason"
               rows={3}
-              placeholder="Explain the purpose of your leave (e.g., medical checkup, family matter, annual vacation)..."
+              placeholder={t('request.fields.reasonPlaceholder')}
               aria-invalid={Boolean(errors.reason)}
               disabled={submitMutation.isPending}
               className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/30"
@@ -412,8 +449,10 @@ function LeaveRequestFormBody({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="leave-attachment">Supporting Attachment (Optional)</Label>
-              <span className="text-xs text-muted-foreground">PDF, JPG, PNG · Max 5 MB</span>
+              <Label htmlFor="leave-attachment">{t('request.fields.attachment')}</Label>
+              <span className="text-xs text-muted-foreground">
+                {t('request.fields.attachmentHint')}
+              </span>
             </div>
 
             {attachmentFile ? (
@@ -432,8 +471,8 @@ function LeaveRequestFormBody({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Preview file"
-                    title="Preview file"
+                    aria-label={t('request.fields.previewFile')}
+                    title={t('request.fields.previewFile')}
                     onClick={() => onPreviewAttachment(attachmentFile)}
                     disabled={submitMutation.isPending}
                   >
@@ -443,8 +482,8 @@ function LeaveRequestFormBody({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Remove attachment"
-                    title="Remove attachment"
+                    aria-label={t('request.fields.removeFile')}
+                    title={t('request.fields.removeFile')}
                     onClick={clearAttachment}
                     disabled={submitMutation.isPending}
                   >
@@ -458,7 +497,7 @@ function LeaveRequestFormBody({
                 className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-input bg-background px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-ring hover:bg-accent/40 hover:text-foreground"
               >
                 <FileUp className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Upload doctor&apos;s note or supporting document</span>
+                <span>{t('request.fields.uploadPrompt')}</span>
               </label>
             )}
 
@@ -473,12 +512,13 @@ function LeaveRequestFormBody({
             />
 
             {attachmentError ? (
-              <p className="text-xs text-destructive">{attachmentError}</p>
+              <p className="text-xs text-destructive">
+                {t(`request.attachmentErrors.${attachmentError}`)}
+              </p>
             ) : (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Files are stored privately in Cloudflare R2 and accessible only to you, your direct
-                manager, and HC.
+                {t('request.fields.privacyNote')}
               </p>
             )}
           </div>
@@ -487,9 +527,12 @@ function LeaveRequestFormBody({
             <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>
-                Will be reviewed by{' '}
-                <span className="font-medium text-foreground">{reviewerName}</span>.{' '}
-                {isHC ? 'Another HC reviewer can also review.' : 'HC can also review.'}
+                <Trans
+                  t={t}
+                  i18nKey={isHC ? 'request.reviewer.namedHc' : 'request.reviewer.named'}
+                  values={{ name: reviewerName }}
+                  components={{ name: <span className="font-medium text-foreground" /> }}
+                />
               </span>
             </div>
           ) : null}
@@ -503,7 +546,7 @@ function LeaveRequestFormBody({
               onClick={onClose}
               disabled={submitMutation.isPending}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button
               type="submit"
@@ -519,10 +562,10 @@ function LeaveRequestFormBody({
               {submitMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Submitting...
+                  {tCommon('actions.submitting')}
                 </>
               ) : (
-                'Submit Request'
+                t('request.submit')
               )}
             </Button>
           </DialogFooter>

@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { UserRole } from '@/features/auth/types/auth.types'
+import { formatLeaveDate } from '@/features/leave/components/leaveUtils'
 import {
   allocateLeaveBalances,
   cancelLeaveRequest,
@@ -22,6 +22,7 @@ import type {
 } from '@/features/leave/types/leave.types'
 import i18n from '@/i18n'
 import { ApiRequestError, getApiErrorCode, getApiErrorMessage } from '@/lib/api'
+import { notify } from '@/lib/notify'
 
 export const LEAVE_QUERY_KEYS = {
   all: ['leave'] as const,
@@ -99,13 +100,22 @@ export function useSubmitLeaveMutation() {
     mutationFn: (payload: SubmitLeavePayload) => submitLeaveRequest(payload),
     onSuccess: (created) => {
       invalidateLeaveData(queryClient)
-      toast.success('Leave request submitted', {
-        description: `${created.total_days} effective working day(s) scheduled from ${created.start_date} to ${created.end_date}.`,
+      notify.success('leave:toast.submitted.title', {
+        // plural keys are resolved here because notify only resolves exact keys
+        description: i18n.t('leave:toast.submitted.description', {
+          count: created.total_days,
+          start: formatLeaveDate(created.start_date),
+          end: formatLeaveDate(created.end_date),
+        }),
       })
     },
     onError: (err) => {
-      toast.error('Failed to submit leave request', {
-        description: getLeaveErrorMessage(err, 'Unable to submit leave request.', user?.active_role),
+      notify.error('leave:toast.submitFailed.title', {
+        description: getLeaveErrorMessage(
+          err,
+          i18n.t('leave:request.submitFailed'),
+          user?.active_role,
+        ),
       })
     },
   })
@@ -117,13 +127,18 @@ export function useCancelLeaveMutation() {
     mutationFn: (requestId: string) => cancelLeaveRequest(requestId),
     onSuccess: (cancelled) => {
       invalidateLeaveData(queryClient)
-      toast.success('Leave request cancelled', {
-        description: `Request from ${cancelled.start_date} to ${cancelled.end_date} has been cancelled.`,
+      notify.success('leave:toast.cancelled.title', {
+        description: 'leave:toast.cancelled.description',
+        descriptionValues: {
+          start: formatLeaveDate(cancelled.start_date),
+          end: formatLeaveDate(cancelled.end_date),
+        },
       })
     },
     onError: (err) => {
-      toast.error('Failed to cancel leave request', {
-        description: getLeaveErrorMessage(err, 'Unable to cancel leave request.'),
+      notify.error('leave:toast.cancelled.failedTitle', {
+        description: 'leave:toast.cancelled.failedFallback',
+        error: err,
       })
     },
   })
@@ -141,19 +156,25 @@ export function useReviewLeaveMutation() {
     }) => reviewLeaveRequest(requestId, payload),
     onSuccess: (reviewed) => {
       invalidateLeaveData(queryClient)
-      toast.success(
-        reviewed.status === 'APPROVED' ? 'Leave request approved' : 'Leave request rejected',
-        {
-          description:
-            reviewed.status === 'APPROVED'
-              ? `Approved ${reviewed.total_days} day(s) for ${reviewed.employee_name ?? 'employee'}. Leave balance has been updated.`
-              : `Rejected leave request for ${reviewed.employee_name ?? 'employee'}.`,
-        },
-      )
+      const name = reviewed.employee_name ?? i18n.t('leave:fallback.employee')
+      if (reviewed.status === 'APPROVED') {
+        notify.success('leave:toast.review.approvedTitle', {
+          description: i18n.t('leave:toast.review.approvedDescription', {
+            count: reviewed.total_days,
+            name,
+          }),
+        })
+        return
+      }
+      notify.success('leave:toast.review.rejectedTitle', {
+        description: 'leave:toast.review.rejectedDescription',
+        descriptionValues: { name },
+      })
     },
     onError: (err) => {
-      toast.error('Failed to review leave request', {
-        description: getLeaveErrorMessage(err, 'Unable to review leave request.'),
+      notify.error('leave:toast.review.failedTitle', {
+        description: 'leave:approvals.reviewFailed',
+        error: err,
       })
     },
   })
@@ -165,13 +186,20 @@ export function useAllocateBalancesMutation() {
     mutationFn: (payload: AllocateBalancesPayload = {}) => allocateLeaveBalances(payload),
     onSuccess: (result) => {
       invalidateLeaveData(queryClient)
-      toast.success('Annual leave quotas synchronized', {
-        description: `Period ${result.period_year}: ${result.rows_inserted} quota record(s) initialized across ${result.employees_covered} active employee(s).`,
+      notify.success('leave:toast.allocate.title', {
+        description: i18n.t('leave:toast.allocate.description', {
+          year: result.period_year,
+          records: i18n.t('leave:units.quotaRecordCount', { count: result.rows_inserted }),
+          employees: i18n.t('leave:units.activeEmployeeCount', {
+            count: result.employees_covered,
+          }),
+        }),
       })
     },
     onError: (err) => {
-      toast.error('Quota synchronization failed', {
-        description: getLeaveErrorMessage(err, 'Unable to allocate annual leave balances.'),
+      notify.error('leave:toast.allocate.failedTitle', {
+        description: 'leave:approvals.allocate.failed',
+        error: err,
       })
     },
   })

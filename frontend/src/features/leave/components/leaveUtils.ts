@@ -1,6 +1,23 @@
+import type { ParseKeys, TFunction } from 'i18next'
+
 import type { BadgeProps } from '@/components/ui/badge'
 import type { LeaveRequest, LeaveStatus } from '@/features/leave/types/leave.types'
 import { formatDate, formatDateTime, toWibIsoDateString, WIB_TIME_ZONE } from '@/lib/format'
+
+export type CommonTranslator = TFunction<'common'>
+
+const LEAVE_STATUS_KEYS = {
+  PENDING: 'status.pending',
+  APPROVED: 'status.approved',
+  REJECTED: 'status.rejected',
+  CANCELLED: 'status.cancelled',
+} as const satisfies Record<LeaveStatus, ParseKeys<'common'>>
+
+// unknown backend enums fall back to the raw value instead of crashing
+export function getLeaveStatusLabel(t: CommonTranslator, status: string): string {
+  const key = LEAVE_STATUS_KEYS[status.toUpperCase() as LeaveStatus]
+  return key ? t(key) : status
+}
 
 export const MAX_LEAVE_ATTACHMENT_BYTES = 5 * 1024 * 1024
 

@@ -1,4 +1,5 @@
 import { AlertCircle, CalendarCheck2, RefreshCw } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,6 +25,9 @@ export function LeaveBalanceCards({
   onRetry,
   pendingDaysByType = {},
 }: LeaveBalanceCardsProps) {
+  const { t } = useTranslation('leave')
+  const { t: tCommon } = useTranslation('common')
+
   if (isLoading) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -51,17 +55,17 @@ export function LeaveBalanceCards({
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
             <div>
               <p className="text-sm font-semibold text-foreground">
-                Unable to load leave balances
+                {t('balances.loadFailedTitle')}
               </p>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                {errorMessage || 'Please try refreshing your leave quota ledger.'}
+                {errorMessage || t('balances.loadFailedFallback')}
               </p>
             </div>
           </div>
           {onRetry ? (
             <Button variant="outline" size="sm" onClick={onRetry}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
+              {tCommon('actions.retry')}
             </Button>
           ) : null}
         </CardContent>
@@ -76,10 +80,9 @@ export function LeaveBalanceCards({
           <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <CalendarCheck2 className="h-5 w-5" aria-hidden="true" />
           </div>
-          <p className="text-sm font-semibold text-foreground">No leave quotas configured</p>
+          <p className="text-sm font-semibold text-foreground">{t('balances.emptyTitle')}</p>
           <p className="mt-1 max-w-md text-xs text-muted-foreground">
-            No leave types or annual balance allocations were found for this period. Contact HC or
-            your company administrator to configure leave types.
+            {t('balances.emptyDescription')}
           </p>
         </CardContent>
       </Card>
@@ -94,13 +97,15 @@ export function LeaveBalanceCards({
           item.balance > 0 ? Math.min(100, Math.round((item.used / item.balance) * 100)) : 0
         const isExhausted = item.remaining === 0
         const isLow = !isExhausted && item.balance > 0 && item.remaining / item.balance <= 0.25
+        // leave type names are master data and render as returned by the api
+        const typeName = item.leave_type_name || t('fallback.leaveQuota')
 
         return (
           <Card key={item.id} className="flex flex-col justify-between">
             <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
               <div className="min-w-0">
                 <CardTitle className="truncate text-sm font-medium text-muted-foreground">
-                  {item.leave_type_name || 'Leave Quota'}
+                  {typeName}
                 </CardTitle>
               </div>
               <Badge variant="outline" className="shrink-0">
@@ -120,19 +125,21 @@ export function LeaveBalanceCards({
                     {item.remaining}
                   </span>
                   <span className="text-xs font-medium text-muted-foreground">
-                    {item.remaining === 1 ? 'day remaining' : 'days remaining'}
+                    {t('units.dayRemaining', { count: item.remaining })}
                   </span>
                 </div>
                 {pendingDays > 0 ? (
                   <Badge variant="warning" className="shrink-0">
-                    {pendingDays} pending
+                    {t('balances.pendingBadge', { count: pendingDays })}
                   </Badge>
                 ) : null}
               </div>
 
               <div
                 role="progressbar"
-                aria-label={`${item.leave_type_name || 'Leave'} usage`}
+                aria-label={t('balances.usageLabel', {
+                  type: item.leave_type_name || t('fallback.leaveType'),
+                })}
                 aria-valuenow={item.used}
                 aria-valuemin={0}
                 aria-valuemax={item.balance}
@@ -149,10 +156,14 @@ export function LeaveBalanceCards({
 
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>
-                  Used <span className="font-medium text-foreground">{item.used}</span> of{' '}
-                  <span className="font-medium text-foreground">{item.balance}</span> days
+                  <Trans
+                    t={t}
+                    i18nKey="balances.usedOf"
+                    values={{ used: item.used, total: item.balance }}
+                    components={{ b: <span className="font-medium text-foreground" /> }}
+                  />
                 </span>
-                <span>{usedPercent}% used</span>
+                <span>{t('balances.usedPercent', { percent: usedPercent })}</span>
               </div>
             </CardContent>
           </Card>

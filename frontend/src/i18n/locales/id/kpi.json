@@ -1,0 +1,204 @@
+{
+  "categories": {
+    "exceeds": "Melampaui Ekspektasi",
+    "meets": "Memenuhi Ekspektasi",
+    "needsImprovement": "Perlu Peningkatan",
+    "below": "Di Bawah Ekspektasi",
+    "noTargets": "Belum Ada Target"
+  },
+  "quarters": {
+    "q1": "Q1 (Jan - Mar)",
+    "q2": "Q2 (Apr - Jun)",
+    "q3": "Q3 (Jul - Sep)",
+    "q4": "Q4 (Okt - Des)"
+  },
+  "period": "Q{{quarter}} {{year}}",
+  "fields": {
+    "quarter": "Kuartal",
+    "year": "Tahun",
+    "title": "Judul KPI",
+    "targetMetric": "Metrik target",
+    "actualRealization": "Realisasi aktual",
+    "feedback": "Umpan balik"
+  },
+  "weightBadge": "Bobot {{percent}}%",
+  "percentAvailable": "{{percent}}% tersedia",
+  "common": {
+    "kpiTitle": "Judul KPI",
+    "weight": "Bobot",
+    "targetMetric": "Metrik Target",
+    "actualRealization": "Realisasi Aktual",
+    "score": "Skor",
+    "notSubmitted": "Belum diisi",
+    "myKpis": "KPI Saya"
+  },
+  "addTarget": {
+    "selectEmployee": "Pilih karyawan terlebih dahulu.",
+    "self": "Anda tidak dapat mengelola target KPI sendiri. Atasan langsung atau HC yang menetapkannya.",
+    "fullyAllocated": "Anggaran bobot sudah teralokasi penuh (100%). Ubah atau hapus target yang ada untuk membebaskan bobot.",
+    "loadFailed": "Tidak dapat memuat data KPI. Coba lagi untuk melanjutkan.",
+    "available": "Bobot tersedia {{percent}}%."
+  },
+  "my": {
+    "badge": "KPI Kuartalan",
+    "title": "KPI Kuartalan Saya",
+    "description": "Pantau sasaran kuartalan Anda, isi realisasi aktual, dan tinjau skor serta umpan balik atasan.",
+    "reviewer": {
+      "named": "Target KPI Anda ditetapkan dan ditinjau oleh <name>{{name}}</name> atau HC.",
+      "namedHc": "Target KPI Anda ditetapkan dan ditinjau oleh <name>{{name}}</name> atau peninjau HC lain.",
+      "noManagerHc": "Belum ada atasan langsung — peninjau HC lain mengelola KPI Anda (Anda tidak dapat meninjau KPI sendiri).",
+      "noManager": "Belum ada atasan langsung — HC mengelola KPI Anda."
+    },
+    "teamReview": "Tinjauan KPI Tim",
+    "loadFailedTitle": "Tidak dapat memuat KPI",
+    "loadFailed": "Gagal mengambil KPI kuartalan Anda.",
+    "cards": {
+      "totalWeight": "Total Alokasi Bobot",
+      "complete": "Lengkap",
+      "remaining": "Sisa {{percent}}%",
+      "weightedScore": "Skor Akhir Tertimbang",
+      "formula": "Dihitung sebagai SUM(skor × bobot / 100) untuk seluruh target Q{{quarter}} {{year}}.",
+      "progress": "Progres Realisasi",
+      "progressBadge": "Target KPI",
+      "progressEmpty": "Belum ada target KPI yang ditetapkan untuk kuartal ini.",
+      "progressSummary_one": "{{submitted}} dari {{count}} realisasi KPI telah diisi.",
+      "progressSummary_other": "{{submitted}} dari {{count}} realisasi KPI telah diisi."
+    },
+    "table": {
+      "title": "Target KPI yang Ditetapkan",
+      "description": "Isi atau perbarui realisasi aktual untuk setiap KPI yang ditetapkan pada Q{{quarter}} {{year}}.",
+      "emptyTitle": "Target KPI tidak ditemukan",
+      "emptyNamed": "{{name}} atau HC belum menetapkan KPI apa pun untuk Q{{quarter}} {{year}}.",
+      "emptyNamedHc": "{{name}} atau peninjau HC lain belum menetapkan KPI apa pun untuk Q{{quarter}} {{year}}.",
+      "emptyProfile": "HC belum menetapkan KPI apa pun untuk Q{{quarter}} {{year}}.",
+      "emptyProfileHc": "Peninjau HC lain belum menetapkan KPI apa pun untuk Q{{quarter}} {{year}}.",
+      "emptyNoProfile": "Atasan Langsung atau HC Anda belum menetapkan KPI apa pun untuk Q{{quarter}} {{year}}.",
+      "managerFeedback": "Umpan Balik Atasan",
+      "action": "Aksi",
+      "pendingReview": "Menunggu ditinjau",
+      "editRealization": "Ubah Realisasi",
+      "submitRealization": "Isi Realisasi"
+    },
+    "dialog": {
+      "title": "Isi Realisasi KPI",
+      "description": "Catat capaian terukur Anda terhadap target yang ditetapkan untuk Q{{quarter}} {{year}}.",
+      "targetMetric": "Metrik Target:",
+      "placeholder": "Jelaskan output aktual, metrik, dan bukti pendukung Anda...",
+      "save": "Simpan Realisasi",
+      "failed": "Tidak dapat memperbarui realisasi KPI."
+    }
+  },
+  "team": {
+    "consoleHc": "Konsol Kinerja HC",
+    "consoleManager": "Konsol Atasan Langsung",
+    "title": "Manajemen & Tinjauan KPI Tim",
+    "description": "Tetapkan target KPI kuartalan dalam anggaran bobot 100% dan evaluasi realisasi tim.",
+    "addTarget": "Tambah Target KPI",
+    "addFirstTarget": "Tambah Target KPI Pertama",
+    "employeeHc": "Karyawan Perusahaan",
+    "employeeManager": "Bawahan Langsung",
+    "loadingEmployees": "Memuat karyawan...",
+    "noEligibleEmployees": "Tidak ada karyawan yang memenuhi syarat",
+    "note": {
+      "title": "Cara kerja KPI",
+      "targets": "HC atau atasan langsung karyawan membuat target kuartalan (total bobot 100%); <b>tidak ada yang menetapkan target untuk dirinya sendiri</b>.",
+      "scoring": "Karyawan mengisi realisasi aktual; atasan langsung atau HC meninjau dan menilai setiap KPI (0–100). Skor tertimbang = Σ(skor × bobot / 100).",
+      "categories": "Kategori:"
+    },
+    "membersLoadFailedTitle": "Tidak dapat memuat anggota tim",
+    "membersLoadFailed": "Gagal memuat daftar karyawan.",
+    "noEmployeesTitle": "Tidak ada karyawan untuk ditinjau",
+    "noEmployeesHc": "Belum ada karyawan aktif di perusahaan ini.",
+    "noEmployeesManager": "Saat ini Anda tidak memiliki bawahan langsung di bawah pengelolaan Anda.",
+    "loadFailedTitle": "Tidak dapat memuat KPI tim",
+    "loadFailed": "Gagal mengambil KPI karyawan.",
+    "cards": {
+      "weightAllocation": "Alokasi Bobot",
+      "allocated": "100% Teralokasi",
+      "weightedScore": "Skor Tertimbang",
+      "weightedTotal_one": "Total tertimbang dari {{count}} target KPI.",
+      "weightedTotal_other": "Total tertimbang dari {{count}} target KPI.",
+      "selectedEmployee": "Karyawan Terpilih"
+    },
+    "table": {
+      "title": "KPI {{name}} — Q{{quarter}} {{year}}",
+      "description": "Tinjau realisasi yang diisi, berikan skor (0–100), atau kelola target kuartalan.",
+      "emptyTitle": "Belum ada target KPI",
+      "emptyDescription": "Tambahkan target KPI kuartalan untuk {{name}} hingga total bobot 100%.",
+      "feedback": "Umpan Balik",
+      "actions": "Aksi",
+      "noFeedback": "Belum ada umpan balik",
+      "editLabel": "Ubah KPI {{title}}",
+      "reviewLabel": "Tinjau KPI {{title}}",
+      "deleteLabel": "Hapus KPI {{title}}",
+      "review": "Tinjau"
+    },
+    "target": {
+      "addTitle": "Tambah Target KPI",
+      "editTitle": "Ubah Target KPI",
+      "addDescription": "Tetapkan sasaran KPI kuartalan untuk <name>{{name}}</name> pada Q{{quarter}} {{year}}.",
+      "editDescription": "Perbarui sasaran KPI kuartalan untuk <name>{{name}}</name> pada Q{{quarter}} {{year}}.",
+      "budgetEdit": "Bobot maksimum yang diizinkan untuk KPI ini",
+      "budgetAdd": "Anggaran bobot kuartalan yang tersedia",
+      "titlePlaceholder": "mis. Turunkan latensi API p95 di bawah 150ms",
+      "weightLabel": "Persentase Bobot (%)",
+      "metricPlaceholder": "Tentukan kriteria keberhasilan yang jelas dan terukur...",
+      "save": "Simpan Target KPI",
+      "update": "Perbarui Target KPI",
+      "createFailed": "Tidak dapat membuat target KPI.",
+      "updateFailed": "Tidak dapat memperbarui target KPI."
+    },
+    "review": {
+      "title": "Tinjau Kinerja KPI",
+      "description": "Evaluasi realisasi aktual dan berikan skor 0 sampai 100 beserta umpan balik yang membangun.",
+      "target": "Target:",
+      "employeeRealization": "Realisasi Karyawan:",
+      "scoreLabel": "Skor (0 - 100)",
+      "feedbackLabel": "Umpan Balik Atasan",
+      "feedbackPlaceholder": "Berikan umpan balik kinerja, kekuatan, dan catatan pembinaan...",
+      "submit": "Kirim Tinjauan",
+      "failed": "Tidak dapat menyimpan tinjauan KPI."
+    },
+    "delete": {
+      "title": "Hapus Target KPI",
+      "description": "Yakin ingin menghapus “{{title}}” ({{percent}}%)? Tindakan ini tidak dapat dibatalkan.",
+      "confirm": "Hapus KPI"
+    }
+  },
+  "validation": {
+    "weightMax": "Bobot tidak boleh melebihi anggaran tersedia sebesar {{max}}%",
+    "weightMin": "Bobot minimum adalah 1%"
+  },
+  "toast": {
+    "created": {
+      "title": "Target KPI dibuat",
+      "description": "{{title}} ({{percent}}%) ditambahkan untuk Q{{quarter}} {{year}}.",
+      "failedTitle": "Gagal membuat target KPI",
+      "failedFallback": "Tidak dapat membuat target KPI."
+    },
+    "updated": {
+      "title": "Target KPI diperbarui",
+      "description": "\"{{title}}\" ({{percent}}%) diperbarui.",
+      "failedTitle": "Gagal memperbarui target KPI",
+      "failedFallback": "Tidak dapat memperbarui target KPI."
+    },
+    "actual": {
+      "title": "Realisasi KPI disimpan",
+      "description": "Realisasi aktual untuk \"{{title}}\" diperbarui.",
+      "failedTitle": "Gagal menyimpan realisasi",
+      "failedFallback": "Tidak dapat memperbarui realisasi KPI."
+    },
+    "review": {
+      "title": "Tinjauan KPI terkirim",
+      "description": "\"{{title}}\" dinilai {{score}} / 100.",
+      "failedTitle": "Gagal mengirim tinjauan",
+      "failedFallback": "Tidak dapat menyimpan tinjauan KPI."
+    },
+    "deleted": {
+      "title": "Target KPI dihapus",
+      "description": "Item KPI telah dihapus dari periode kuartalan ini.",
+      "failedTitle": "Gagal menghapus target KPI",
+      "failedFallback": "Tidak dapat menghapus target KPI."
+    }
+  }
+}

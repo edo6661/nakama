@@ -1,11 +1,28 @@
-import type { BadgeProps } from '@/components/ui/badge'
+import type { ParseKeys, TFunction } from 'i18next'
 
-export const KPI_QUARTERS: ReadonlyArray<{ value: number; label: string }> = [
-  { value: 1, label: 'Q1 (Jan - Mar)' },
-  { value: 2, label: 'Q2 (Apr - Jun)' },
-  { value: 3, label: 'Q3 (Jul - Sep)' },
-  { value: 4, label: 'Q4 (Oct - Dec)' },
-]
+import type { BadgeProps } from '@/components/ui/badge'
+import { formatNumber } from '@/lib/format'
+
+export type KpiTranslator = TFunction<'kpi'>
+
+type KpiKey = ParseKeys<'kpi'>
+
+const KPI_QUARTER_KEYS = [
+  { value: 1, key: 'quarters.q1' },
+  { value: 2, key: 'quarters.q2' },
+  { value: 3, key: 'quarters.q3' },
+  { value: 4, key: 'quarters.q4' },
+] as const satisfies ReadonlyArray<{ value: number; key: KpiKey }>
+
+// built at render so labels follow the active language
+export function getKpiQuarterOptions(t: KpiTranslator): Array<{ value: number; label: string }> {
+  return KPI_QUARTER_KEYS.map((q) => ({ value: q.value, label: t(q.key) }))
+}
+
+// keeps the "Q{n} {year}" format in both languages
+export function formatKpiPeriod(t: KpiTranslator, quarter: number, year: number): string {
+  return t('period', { quarter, year })
+}
 
 export function getCurrentWibPeriod(): { quarter: number; year: number } {
   const now = new Date()
@@ -24,20 +41,45 @@ export function getCurrentWibPeriod(): { quarter: number; year: number } {
   return { quarter, year }
 }
 
+// backend sends these english category strings; they stay the lookup keys
 export type KpiPerformanceCategory =
   | 'Exceeds Expectations'
   | 'Meets Expectations'
   | 'Needs Improvement'
   | 'Below Expectations'
+  | 'No Targets'
+
+const KPI_CATEGORY_KEYS = {
+  'Exceeds Expectations': 'categories.exceeds',
+  'Meets Expectations': 'categories.meets',
+  'Needs Improvement': 'categories.needsImprovement',
+  'Below Expectations': 'categories.below',
+  'No Targets': 'categories.noTargets',
+} as const satisfies Record<KpiPerformanceCategory, KpiKey>
+
+function isKpiPerformanceCategory(value: string): value is KpiPerformanceCategory {
+  return Object.prototype.hasOwnProperty.call(KPI_CATEGORY_KEYS, value)
+}
+
+// unknown categories fall back to the raw backend value instead of crashing
+export function getKpiCategoryLabel(
+  t: KpiTranslator,
+  category: string | null | undefined,
+): string {
+  if (!category) {
+    return ''
+  }
+  return isKpiPerformanceCategory(category) ? t(KPI_CATEGORY_KEYS[category]) : category
+}
 
 export const KPI_PERFORMANCE_CATEGORIES: ReadonlyArray<{
-  label: KpiPerformanceCategory
+  category: KpiPerformanceCategory
   threshold: string
 }> = [
-  { label: 'Exceeds Expectations', threshold: '≥ 90' },
-  { label: 'Meets Expectations', threshold: '≥ 75' },
-  { label: 'Needs Improvement', threshold: '≥ 60' },
-  { label: 'Below Expectations', threshold: '< 60' },
+  { category: 'Exceeds Expectations', threshold: '≥ 90' },
+  { category: 'Meets Expectations', threshold: '≥ 75' },
+  { category: 'Needs Improvement', threshold: '≥ 60' },
+  { category: 'Below Expectations', threshold: '< 60' },
 ]
 
 export interface AddTargetStateInput {
@@ -54,40 +96,28 @@ export interface AddTargetState {
 }
 
 // mirrors backend authorizeManagerOrHC and 100% quarterly weight cap for UI hints
-export function getAddTargetState({
-  hasEmployee,
-  isLoading,
-  isSelf,
-  remainingWeight,
-  isError,
-}: AddTargetStateInput): AddTargetState {
+export function getAddTargetState(
+  { hasEmployee, isLoading, isSelf, remainingWeight, isError }: AddTargetStateInput,
+  t: KpiTranslator,
+): AddTargetState {
   if (isLoading) {
     return { disabled: true, reason: null }
   }
   if (!hasEmployee) {
-    return { disabled: true, reason: 'Select an employee first.' }
+    return { disabled: true, reason: t('addTarget.selectEmployee') }
   }
   if (isSelf) {
-    return {
-      disabled: true,
-      reason: "You can't manage your own KPI targets. Your direct manager or HC sets them.",
-    }
+    return { disabled: true, reason: t('addTarget.self') }
   }
   if (remainingWeight <= 0) {
-    return {
-      disabled: true,
-      reason: 'Weight budget is fully allocated (100%). Edit or delete an existing target to free weight.',
-    }
+    return { disabled: true, reason: t('addTarget.fullyAllocated') }
   }
   if (isError) {
-    return {
-      disabled: true,
-      reason: "Couldn't load KPI data. Retry to continue.",
-    }
+    return { disabled: true, reason: t('addTarget.loadFailed') }
   }
   return {
     disabled: false,
-    reason: `${remainingWeight}% weight available.`,
+    reason: t('addTarget.available', { percent: remainingWeight }),
   }
 }
 
@@ -108,6 +138,7 @@ export function getPerformanceBadgeVariant(
   }
 }
 
+// locale decimal separator (85.50 / 85,50); formatNumber falls back to 0 on non-finite
 export function formatWeightedScore(score: number): string {
-  return Number.isFinite(score) ? score.toFixed(2) : '0.00'
+  return formatNumber(score, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }

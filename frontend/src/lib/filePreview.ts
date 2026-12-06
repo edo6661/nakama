@@ -88,7 +88,11 @@ export function formatPreviewFileSize(bytes?: number | null): string | null {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-export function getFileTypeLabel(nameOrUrl?: string | null, mimeType?: string | null): string {
+export function getFileTypeLabel(
+  nameOrUrl?: string | null,
+  mimeType?: string | null,
+  unknownLabel = 'Unknown file type',
+): string {
   const ext = getFileExtension(nameOrUrl)
   if (ext) {
     return ext.slice(1).toUpperCase()
@@ -97,5 +101,5 @@ export function getFileTypeLabel(nameOrUrl?: string | null, mimeType?: string | 
   if (trimmedMime) {
     return trimmedMime
   }
-  return 'Unknown file type'
+  return unknownLabel
 }

@@ -1,5 +1,6 @@
 import { Download, ExternalLink, FileText, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -47,6 +48,7 @@ export function FilePreviewDialog({
   errorMessage = null,
   onRetry,
 }: FilePreviewDialogProps) {
+  const { t } = useTranslation('common')
   const [objectUrlEntry, setObjectUrlEntry] = useState<{ file: File; url: string } | null>(null)
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
 
@@ -72,10 +74,14 @@ export function FilePreviewDialog({
   const objectUrl = open && file && objectUrlEntry?.file === file ? objectUrlEntry.url : null
   const isPreparingLocalUrl = Boolean(open && file && !objectUrl)
   const resolvedUrl = file ? objectUrl : (url ?? null)
-  const displayName = file?.name || fileName || getDisplayFileName(url, 'Document')
+  const displayName = file?.name || fileName || getDisplayFileName(url, t('file.document'))
   const resolvedMime = file?.type || mimeType || null
   const formattedSize = formatPreviewFileSize(file?.size)
-  const typeLabel = getFileTypeLabel(file ? file.name : (fileName ?? url), resolvedMime)
+  const typeLabel = getFileTypeLabel(
+    file ? file.name : (fileName ?? url),
+    resolvedMime,
+    t('file.unknownType'),
+  )
 
   const kindFromName = getFilePreviewKind(file ? file.name : fileName, resolvedMime)
   const kind =
@@ -110,11 +116,9 @@ export function FilePreviewDialog({
 
         <div className="min-w-0">
           {isLoading || isPreparingLocalUrl ? (
-            <div className="space-y-3" aria-busy="true" aria-label="Loading file preview">
+            <div className="space-y-3" aria-busy="true" aria-label={t('file.loadingPreview')}>
               <Skeleton className="h-[55vh] w-full rounded-md" />
-              <p className="text-center text-xs text-muted-foreground">
-                Generating secure preview link...
-              </p>
+              <p className="text-center text-xs text-muted-foreground">{t('file.generating')}</p>
             </div>
           ) : errorMessage ? (
             <div className="space-y-3 py-4">
@@ -123,7 +127,7 @@ export function FilePreviewDialog({
                 <div className="flex justify-end">
                   <Button type="button" variant="outline" size="sm" onClick={handleRetry}>
                     <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                    Try again
+                    {t('actions.tryAgain')}
                   </Button>
                 </div>
               ) : null}
@@ -131,19 +135,17 @@ export function FilePreviewDialog({
           ) : !resolvedUrl ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-4 py-12 text-center">
               <FileText className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm font-medium text-foreground">No file available to preview</p>
+              <p className="text-sm font-medium text-foreground">{t('file.noFile')}</p>
             </div>
           ) : kind === 'image' ? (
             hasImageLoadError ? (
               <div className="space-y-3 py-4">
-                <InlineAlert>
-                  Unable to load image preview. The secure link may have expired.
-                </InlineAlert>
+                <InlineAlert>{t('file.imageLoadFailed')}</InlineAlert>
                 {onRetry ? (
                   <div className="flex justify-end">
                     <Button type="button" variant="outline" size="sm" onClick={handleRetry}>
                       <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                      Try again
+                      {t('actions.tryAgain')}
                     </Button>
                   </div>
                 ) : null}
@@ -172,28 +174,26 @@ export function FilePreviewDialog({
               </div>
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-foreground">
-                  Preview isn&apos;t available for this file type
+                  {t('file.unsupportedTitle')}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  Use Download or Open in new tab below to view this file.
-                </p>
+                <p className="text-xs text-muted-foreground">{t('file.unsupportedHint')}</p>
               </div>
               <dl className="mt-1 grid w-full max-w-md grid-cols-1 gap-1.5 rounded-md border border-border bg-background px-4 py-3 text-left text-xs sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <dt className="text-muted-foreground">File name</dt>
+                  <dt className="text-muted-foreground">{t('file.fileName')}</dt>
                   <dd className="truncate font-medium text-foreground" title={displayName}>
                     {displayName}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Type</dt>
+                  <dt className="text-muted-foreground">{t('file.type')}</dt>
                   <dd className="truncate font-medium text-foreground" title={resolvedMime ?? typeLabel}>
                     {typeLabel}
                   </dd>
                 </div>
                 {formattedSize ? (
                   <div>
-                    <dt className="text-muted-foreground">Size</dt>
+                    <dt className="text-muted-foreground">{t('file.size')}</dt>
                     <dd className="font-medium text-foreground">{formattedSize}</dd>
                   </div>
                 ) : null}
@@ -215,7 +215,7 @@ export function FilePreviewDialog({
             }}
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            Open in new tab
+            {t('file.openInNewTab')}
           </Button>
 
           {canOpenOrDownload && resolvedUrl ? (
@@ -226,12 +226,12 @@ export function FilePreviewDialog({
               className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download
+              {t('actions.download')}
             </a>
           ) : (
             <Button type="button" variant="outline" size="sm" disabled>
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download
+              {t('actions.download')}
             </Button>
           )}
 
@@ -241,7 +241,7 @@ export function FilePreviewDialog({
             size="sm"
             onClick={() => handleDialogOpenChange(false)}
           >
-            Close
+            {t('actions.close')}
           </Button>
         </DialogFooter>
       </DialogContent>

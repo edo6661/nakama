@@ -11,6 +11,7 @@ import {
   UserX,
 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -52,6 +53,7 @@ import {
   formatLeaveWibDateTime,
   getCurrentWibYear,
   getLeaveStatusBadgeVariant,
+  getLeaveStatusLabel,
   getPendingDaysByLeaveType,
 } from '@/features/leave/components/leaveUtils'
 import {
@@ -68,6 +70,8 @@ import { usePresignedFilePreview } from '@/lib/usePresignedFilePreview'
 import { cn } from '@/lib/utils'
 
 export function LeavePage() {
+  const { t } = useTranslation('leave')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const currentYear = useMemo(() => getCurrentWibYear(), [])
   const [selectedYear, setSelectedYear] = useState<number>(currentYear)
@@ -91,8 +95,8 @@ export function LeavePage() {
   )
 
   const formatPreviewError = useCallback(
-    (err: unknown) => getLeaveErrorMessage(err, 'Failed to generate presigned attachment link.'),
-    [],
+    (err: unknown) => getLeaveErrorMessage(err, t('attachment.openFailed')),
+    [t],
   )
 
   const filePreview = usePresignedFilePreview<LeaveRequest>({
@@ -106,8 +110,9 @@ export function LeavePage() {
     }
     const ext =
       getFileExtension(filePreview.target.attachment_url) || getFileExtension(filePreview.url)
-    return `${filePreview.target.leave_type_name || 'Leave'} Attachment${ext}`
-  }, [filePreview.target, filePreview.url])
+    const typeName = filePreview.target.leave_type_name || t('fallback.leaveType')
+    return `${t('attachment.fileName', { type: typeName })}${ext}`
+  }, [filePreview.target, filePreview.url, t])
 
   const balances = balancesQuery.data ?? []
   const requests = useMemo(() => requestsQuery.data ?? [], [requestsQuery.data])
@@ -144,23 +149,20 @@ export function LeavePage() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">
               <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-              Leave &amp; Time Off
+              {t('page.badge')}
             </Badge>
-            <Badge variant="outline">Year {selectedYear}</Badge>
+            <Badge variant="outline">{t('page.yearBadge', { year: selectedYear })}</Badge>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            My Leave &amp; Balances
+            {t('page.title')}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Track your annual leave ledger, calculate effective working days, and manage leave
-            requests.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('page.description')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="w-28">
             <Select
-              aria-label="Filter period year"
+              aria-label={t('page.yearFilterLabel')}
               value={String(selectedYear)}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
             >
@@ -175,13 +177,13 @@ export function LeavePage() {
           {canAccessApprovals ? (
             <Link to="/leaves/approvals" className={cn(buttonVariants({ variant: 'outline' }))}>
               <CheckSquare className="h-4 w-4" aria-hidden="true" />
-              Approval Queue
+              {t('page.approvalQueue')}
             </Link>
           ) : null}
 
           <Button onClick={() => setIsRequestDialogOpen(true)} disabled={isMissingManager}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Request Leave
+            {t('page.requestLeave')}
           </Button>
         </div>
       </div>
@@ -195,7 +197,7 @@ export function LeavePage() {
             <UserX className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             <div>
               <p className="text-sm font-semibold text-foreground">
-                Leave requests need a direct manager
+                {t('page.missingManager.title')}
               </p>
               <p className="text-sm text-muted-foreground">
                 {getReportsToRequiredMessage(user?.active_role)}
@@ -206,7 +208,7 @@ export function LeavePage() {
             to={isHC ? `/employees/${profileQuery.data.id}` : '/profile'}
             className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0')}
           >
-            {isHC ? 'Open my employee profile' : 'View my profile'}
+            {isHC ? t('page.missingManager.openProfileHc') : t('page.missingManager.viewProfile')}
           </Link>
         </div>
       ) : null}
@@ -214,7 +216,7 @@ export function LeavePage() {
       <section aria-labelledby="leave-balances-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 id="leave-balances-heading" className="text-base font-semibold text-foreground">
-            Leave Quota Ledger ({selectedYear})
+            {t('page.ledger.title', { year: selectedYear })}
           </h2>
           <Button
             variant="ghost"
@@ -232,7 +234,7 @@ export function LeavePage() {
               )}
               aria-hidden="true"
             />
-            Refresh
+            {tCommon('actions.refresh')}
           </Button>
         </div>
 
@@ -242,7 +244,7 @@ export function LeavePage() {
           isError={balancesQuery.isError}
           errorMessage={
             balancesQuery.error
-              ? getLeaveErrorMessage(balancesQuery.error, 'Failed to load leave balances.')
+              ? getLeaveErrorMessage(balancesQuery.error, t('page.ledger.loadFailed'))
               : undefined
           }
           onRetry={() => {
@@ -255,15 +257,14 @@ export function LeavePage() {
       <Card>
         <CardHeader className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <CardTitle className="text-base">Leave Request History</CardTitle>
+            <CardTitle className="text-base">{t('page.history.title')}</CardTitle>
             <CardDescription>
-              Submitted leave requests for {selectedYear}. Pending requests can be cancelled before
-              approval.
+              {t('page.history.description', { year: selectedYear })}
             </CardDescription>
           </div>
           {!requestsQuery.isLoading ? (
             <Badge variant="secondary" className="w-fit">
-              {requests.length} {requests.length === 1 ? 'request' : 'requests'}
+              {t('units.requestCount', { count: requests.length })}
             </Badge>
           ) : null}
         </CardHeader>
@@ -293,10 +294,10 @@ export function LeavePage() {
                 />
                 <div>
                   <p className="text-sm font-semibold text-foreground">
-                    Unable to load leave history
+                    {t('page.history.loadFailedTitle')}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {getLeaveErrorMessage(requestsQuery.error, 'Failed to fetch leave requests.')}
+                    {getLeaveErrorMessage(requestsQuery.error, t('page.history.loadFailed'))}
                   </p>
                 </div>
               </div>
@@ -308,7 +309,7 @@ export function LeavePage() {
                 }}
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Retry
+                {tCommon('actions.retry')}
               </Button>
             </div>
           ) : requests.length === 0 ? (
@@ -317,10 +318,10 @@ export function LeavePage() {
                 <Inbox className="h-5 w-5" aria-hidden="true" />
               </div>
               <p className="text-sm font-semibold text-foreground">
-                No leave requests in {selectedYear}
+                {t('page.history.emptyTitle', { year: selectedYear })}
               </p>
               <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                You have not submitted any leave requests for this year yet.
+                {t('page.history.emptyDescription')}
               </p>
               <Button
                 variant="outline"
@@ -330,20 +331,20 @@ export function LeavePage() {
                 disabled={isMissingManager}
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Request Leave
+                {t('page.requestLeave')}
               </Button>
             </div>
           ) : (
-            <Table aria-label="My leave request history">
+            <Table aria-label={t('page.history.tableLabel')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Leave Type</TableHead>
-                  <TableHead>Date Range</TableHead>
-                  <TableHead>Duration</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead>Attachment</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead>{t('page.history.columns.leaveType')}</TableHead>
+                  <TableHead>{t('page.history.columns.dateRange')}</TableHead>
+                  <TableHead>{t('page.history.columns.duration')}</TableHead>
+                  <TableHead>{t('page.history.columns.reason')}</TableHead>
+                  <TableHead>{t('page.history.columns.attachment')}</TableHead>
+                  <TableHead>{t('page.history.columns.status')}</TableHead>
+                  <TableHead className="text-right">{t('page.history.columns.action')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -352,9 +353,11 @@ export function LeavePage() {
                   return (
                     <TableRow key={req.id}>
                       <TableCell className="font-medium">
-                        <div>{req.leave_type_name || 'Leave'}</div>
+                        <div>{req.leave_type_name || t('fallback.leaveType')}</div>
                         <div className="text-xs font-normal text-muted-foreground">
-                          Submitted {formatLeaveWibDateTime(req.created_at)}
+                          {t('page.history.submitted', {
+                            date: formatLeaveWibDateTime(req.created_at),
+                          })}
                         </div>
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm">
@@ -363,7 +366,7 @@ export function LeavePage() {
                       <TableCell className="whitespace-nowrap">
                         <span className="font-semibold text-foreground">{req.total_days}</span>{' '}
                         <span className="text-xs text-muted-foreground">
-                          {req.total_days === 1 ? 'working day' : 'working days'}
+                          {t('units.workingDay', { count: req.total_days })}
                         </span>
                       </TableCell>
                       <TableCell className="max-w-xs">
@@ -374,7 +377,7 @@ export function LeavePage() {
                       <TableCell>
                         {req.attachment_url ? (
                           <IconButton
-                            label="View attachment"
+                            label={t('attachment.view')}
                             disabled={isOpeningThis}
                             onClick={() => {
                               handleOpenAttachment(req)
@@ -394,11 +397,11 @@ export function LeavePage() {
                       <TableCell>
                         <div className="flex flex-col items-start gap-1">
                           <Badge variant={getLeaveStatusBadgeVariant(req.status)}>
-                            {req.status}
+                            {getLeaveStatusLabel(tCommon, req.status)}
                           </Badge>
                           {req.approved_by_name ? (
                             <span className="text-[11px] text-muted-foreground">
-                              by {req.approved_by_name}
+                              {t('page.history.approvedBy', { name: req.approved_by_name })}
                             </span>
                           ) : null}
                           {req.status === 'REJECTED' ? (
@@ -409,7 +412,7 @@ export function LeavePage() {
                       <TableCell className="text-right">
                         {req.status === 'PENDING' ? (
                           <IconButton
-                            label="Cancel request"
+                            label={t('page.history.cancelRequest')}
                             destructive
                             onClick={() => setCancelTarget(req)}
                             disabled={cancelMutation.isPending}
@@ -445,18 +448,17 @@ export function LeavePage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cancel Leave Request</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to cancel this pending leave request? Once cancelled, it cannot
-              be reopened.
-            </DialogDescription>
+            <DialogTitle>{t('page.cancel.title')}</DialogTitle>
+            <DialogDescription>{t('page.cancel.description')}</DialogDescription>
           </DialogHeader>
 
           {cancelTarget ? (
             <div className="rounded-md border border-border bg-muted/50 p-3 text-sm">
               <p className="font-medium text-foreground">
-                {cancelTarget.leave_type_name || 'Leave'} · {cancelTarget.total_days} working{' '}
-                {cancelTarget.total_days === 1 ? 'day' : 'days'}
+                {t('page.cancel.summary', {
+                  type: cancelTarget.leave_type_name || t('fallback.leaveType'),
+                  duration: t('units.workingDayCount', { count: cancelTarget.total_days }),
+                })}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {formatLeaveDateRange(cancelTarget.start_date, cancelTarget.end_date)}
@@ -471,7 +473,7 @@ export function LeavePage() {
               onClick={() => setCancelTarget(null)}
               disabled={cancelMutation.isPending}
             >
-              Keep Request
+              {t('page.cancel.keep')}
             </Button>
             <Button
               type="button"
@@ -484,10 +486,10 @@ export function LeavePage() {
               {cancelMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Cancelling...
+                  {t('page.cancel.cancelling')}
                 </>
               ) : (
-                'Confirm Cancel'
+                t('page.cancel.confirm')
               )}
             </Button>
           </DialogFooter>
@@ -499,8 +501,10 @@ export function LeavePage() {
         onOpenChange={filePreview.onOpenChange}
         title={
           filePreview.target
-            ? `Attachment — ${filePreview.target.leave_type_name || 'Leave Request'}`
-            : 'Attachment Preview'
+            ? t('attachment.titleWithName', {
+                name: filePreview.target.leave_type_name || t('fallback.leaveType'),
+              })
+            : t('attachment.preview')
         }
         description={
           filePreview.target

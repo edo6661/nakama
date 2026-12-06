@@ -27,6 +27,8 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ReasonDialog } from '@/components/ui/reason-dialog'
+import { ReasonText } from '@/components/ui/reason-text'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -55,10 +57,14 @@ import {
   useRunAutoAlphaMutation,
   useUpsertSchedulesMutation,
 } from '@/features/attendance/hooks/useAttendance'
-import type { AttendanceRecord } from '@/features/attendance/types/attendance.types'
+import type {
+  AttendanceCorrection,
+  AttendanceRecord,
+} from '@/features/attendance/types/attendance.types'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { useEmployeesQuery } from '@/features/employees/hooks/useEmployees'
 import { useShiftsQuery } from '@/features/master-data/hooks/useMasterData'
+import { getApiFieldError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 type ManageTab = 'recap' | 'corrections' | 'schedules'
@@ -333,8 +339,47 @@ function CorrectionsTab() {
     offset: 0,
   })
   const reviewMutation = useReviewCorrectionMutation()
+  const [rejectTarget, setRejectTarget] = useState<AttendanceCorrection | null>(null)
+  const [rejectError, setRejectError] = useState<string | null>(null)
+  const [rejectFieldError, setRejectFieldError] = useState<string | null>(null)
 
   const items = correctionsQuery.data?.items ?? []
+
+  const clearRejectErrors = () => {
+    setRejectError(null)
+    setRejectFieldError(null)
+  }
+
+  const openRejectDialog = (item: AttendanceCorrection) => {
+    clearRejectErrors()
+    setRejectTarget(item)
+  }
+
+  const closeRejectDialog = () => {
+    setRejectTarget(null)
+    clearRejectErrors()
+  }
+
+  const handleConfirmReject = async (reason: string) => {
+    if (!rejectTarget) {
+      return
+    }
+    clearRejectErrors()
+    try {
+      await reviewMutation.mutateAsync({
+        id: rejectTarget.id,
+        payload: { status: 'REJECTED', review_note: reason },
+      })
+      closeRejectDialog()
+    } catch (err) {
+      // toast alone is hidden behind the native dialog top layer
+      const fieldError = getApiFieldError(err, 'review_note')
+      setRejectFieldError(fieldError)
+      setRejectError(
+        fieldError ? null : getAttendanceErrorMessage(err, 'Unable to review attendance correction.'),
+      )
+    }
+  }
 
   // load attendance rows for the same date span so "current vs proposed" times stay accurate
   const attendanceRange = useMemo(() => {
@@ -471,9 +516,14 @@ function CorrectionsTab() {
                         {item.reason}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={getCorrectionStatusBadgeVariant(item.status)}>
-                          {item.status}
-                        </Badge>
+                        <div className="flex flex-col items-start gap-1">
+                          <Badge variant={getCorrectionStatusBadgeVariant(item.status)}>
+                            {item.status}
+                          </Badge>
+                          {item.status === 'REJECTED' ? (
+                            <ReasonText text={item.review_note} />
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
                         {isPending ? (
@@ -501,12 +551,7 @@ function CorrectionsTab() {
                               size="sm"
                               variant="destructive"
                               disabled={reviewMutation.isPending}
-                              onClick={() => {
-                                void reviewMutation.mutateAsync({
-                                  id: item.id,
-                                  payload: { status: 'REJECTED' },
-                                })
-                              }}
+                              onClick={() => openRejectDialog(item)}
                             >
                               <X className="h-3.5 w-3.5" aria-hidden="true" />
                               Reject
@@ -528,6 +573,34 @@ function CorrectionsTab() {
           </div>
         )}
       </CardContent>
+
+      <ReasonDialog
+        open={rejectTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeRejectDialog()
+          }
+        }}
+        title="Reject Correction Request"
+        description="The employee will see your reason in their correction history."
+        label="Rejection reason"
+        placeholder="Explain why this correction is rejected..."
+        confirmLabel="Confirm Rejection"
+        isPending={reviewMutation.isPending}
+        error={rejectError}
+        fieldError={rejectFieldError}
+        onReasonChange={clearRejectErrors}
+        onConfirm={handleConfirmReject}
+      >
+        {rejectTarget ? (
+          <div className="space-y-1 rounded-md border border-border bg-muted/50 p-3 text-sm">
+            <p className="font-semibold text-foreground">
+              {rejectTarget.employee_name ?? 'Unknown'} · {rejectTarget.attendance_date ?? '—'}
+            </p>
+            <p className="text-xs text-muted-foreground">{rejectTarget.reason}</p>
+          </div>
+        ) : null}
+      </ReasonDialog>
     </Card>
   )
 }

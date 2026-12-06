@@ -157,6 +157,15 @@ export function isApiErrorDetail(value: unknown): value is ApiErrorDetail {
   return isRecord(value)
 }
 
+// validation errors carry per-field messages; null when the field is not part of the error
+export function getApiFieldError(err: unknown, field: string): string | null {
+  if (err instanceof ApiRequestError && isApiErrorDetail(err.error)) {
+    const message = err.error.fields?.[field]
+    return typeof message === 'string' && message.trim() ? message : null
+  }
+  return null
+}
+
 export function unwrapApiData<T>(
   data: T | null,
   fallbackMessage = 'Empty response from server',

@@ -40,6 +40,8 @@ import {
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ReasonDialog } from '@/components/ui/reason-dialog'
+import { ReasonText } from '@/components/ui/reason-text'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -69,7 +71,7 @@ import type {
   ManpowerRequest,
   ManpowerRequestStatus,
 } from '@/features/recruitment/types/recruitment.types'
-import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
+import { ApiRequestError, getApiFieldError, isApiErrorDetail } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const createManpowerSchema = z.object({
@@ -445,6 +447,9 @@ export function ManpowerRequestsPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [publishTarget, setPublishTarget] = useState<ManpowerRequest | null>(null)
   const [actionId, setActionId] = useState<string | null>(null)
+  const [rejectTarget, setRejectTarget] = useState<ManpowerRequest | null>(null)
+  const [rejectError, setRejectError] = useState<string | null>(null)
+  const [rejectFieldError, setRejectFieldError] = useState<string | null>(null)
 
   const myProfileQuery = useMyProfileQuery(Boolean(user))
   const myEmployeeId = myProfileQuery.data?.id ?? null
@@ -471,12 +476,50 @@ export function ManpowerRequestsPage() {
     return { total: requests.length, pending, approved, published }
   }, [requests])
 
-  const handleReview = async (id: string, decision: 'APPROVED' | 'REJECTED') => {
+  const handleApprove = async (id: string) => {
     setActionId(id)
     try {
-      await reviewMutation.mutateAsync({ id, payload: { decision } })
+      await reviewMutation.mutateAsync({ id, payload: { decision: 'APPROVED' } })
+    } catch {
+      // toast handled by mutation
     } finally {
       setActionId(null)
+    }
+  }
+
+  const clearRejectErrors = () => {
+    setRejectError(null)
+    setRejectFieldError(null)
+  }
+
+  const openRejectDialog = (item: ManpowerRequest) => {
+    clearRejectErrors()
+    setRejectTarget(item)
+  }
+
+  const closeRejectDialog = () => {
+    setRejectTarget(null)
+    clearRejectErrors()
+  }
+
+  const handleConfirmReject = async (reason: string) => {
+    if (!rejectTarget) {
+      return
+    }
+    clearRejectErrors()
+    try {
+      await reviewMutation.mutateAsync({
+        id: rejectTarget.id,
+        payload: { decision: 'REJECTED', review_note: reason },
+      })
+      closeRejectDialog()
+    } catch (err) {
+      // toast alone is hidden behind the native dialog top layer
+      const fieldError = getApiFieldError(err, 'review_note')
+      setRejectFieldError(fieldError)
+      setRejectError(
+        fieldError ? null : getRecruitmentErrorMessage(err, 'Unable to review manpower request.'),
+      )
     }
   }
 
@@ -736,6 +779,9 @@ export function ManpowerRequestsPage() {
                               by {item.approved_by_name}
                             </span>
                           ) : null}
+                          {item.status === 'REJECTED' ? (
+                            <ReasonText text={item.review_note} />
+                          ) : null}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -761,7 +807,7 @@ export function ManpowerRequestsPage() {
                                 size="sm"
                                 variant="default"
                                 disabled={isBusy}
-                                onClick={() => void handleReview(item.id, 'APPROVED')}
+                                onClick={() => void handleApprove(item.id)}
                               >
                                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
                                 Approve
@@ -770,7 +816,7 @@ export function ManpowerRequestsPage() {
                                 size="sm"
                                 variant="outline"
                                 disabled={isBusy}
-                                onClick={() => void handleReview(item.id, 'REJECTED')}
+                                onClick={() => openRejectDialog(item)}
                               >
                                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                                 Reject
@@ -823,6 +869,35 @@ export function ManpowerRequestsPage() {
           )}
         </CardContent>
       </Card>
+
+      <ReasonDialog
+        open={rejectTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeRejectDialog()
+          }
+        }}
+        title="Reject Manpower Request"
+        description="The requester will see your reason in the request history."
+        label="Rejection reason"
+        placeholder="Explain why this manpower request is rejected..."
+        confirmLabel="Confirm Rejection"
+        isPending={reviewMutation.isPending}
+        error={rejectError}
+        fieldError={rejectFieldError}
+        onReasonChange={clearRejectErrors}
+        onConfirm={handleConfirmReject}
+      >
+        {rejectTarget ? (
+          <div className="space-y-1 rounded-md border border-border bg-muted/50 p-3 text-sm">
+            <p className="font-semibold text-foreground">
+              {rejectTarget.job_title || rejectTarget.position_name || 'Untitled Position'} ·{' '}
+              {rejectTarget.headcount} headcount
+            </p>
+            <p className="text-xs text-muted-foreground">{rejectTarget.reason}</p>
+          </div>
+        ) : null}
+      </ReasonDialog>
 
       <CreateManpowerDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
       <PublishVacancyDialog

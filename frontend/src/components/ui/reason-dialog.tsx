@@ -1,0 +1,172 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Loader2 } from 'lucide-react'
+import { useEffect, useId, useMemo, type ReactNode } from 'react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+
+import { Button, type ButtonProps } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
+
+interface ReasonFormValues {
+  reason: string
+}
+
+export interface ReasonDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: ReactNode
+  description?: ReactNode
+  label?: string
+  placeholder?: string
+  confirmLabel: string
+  pendingLabel?: string
+  confirmVariant?: ButtonProps['variant']
+  minLength?: number
+  maxLength?: number
+  isPending?: boolean
+  // generic submit failure shown inline (native dialog hides toasts)
+  error?: string | null
+  // server validation message bound to the reason field
+  fieldError?: string | null
+  onReasonChange?: () => void
+  // context slot, e.g. request summary above the field
+  children?: ReactNode
+  onConfirm: (reason: string) => void | Promise<void>
+}
+
+export function ReasonDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  label = 'Reason',
+  placeholder,
+  confirmLabel,
+  pendingLabel = 'Saving...',
+  confirmVariant = 'destructive',
+  minLength = 5,
+  maxLength = 500,
+  isPending = false,
+  error,
+  fieldError,
+  onReasonChange,
+  children,
+  onConfirm,
+}: ReasonDialogProps) {
+  const fieldId = useId()
+
+  const schema = useMemo(
+    () =>
+      z.object({
+        reason: z
+          .string()
+          .trim()
+          .min(minLength, `${label} must be at least ${minLength} characters`)
+          .max(maxLength, `${label} must be at most ${maxLength} characters`),
+      }),
+    [label, minLength, maxLength],
+  )
+
+  const form = useForm<ReasonFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { reason: '' },
+  })
+
+  // no stale text between items: reset whenever the dialog closes or reopens
+  useEffect(() => {
+    form.reset({ reason: '' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  useEffect(() => {
+    if (fieldError) {
+      form.setError('reason', { type: 'server', message: fieldError })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fieldError])
+
+  const currentLength = (form.watch('reason') ?? '').trim().length
+  const fieldMessage = form.formState.errors.reason?.message
+  const isOverLimit = currentLength > maxLength
+
+  const handleSubmit = form.handleSubmit(async (values) => {
+    await onConfirm(values.reason)
+  })
+
+  const registration = form.register('reason', {
+    onChange: () => onReasonChange?.(),
+  })
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description ? <DialogDescription>{description}</DialogDescription> : null}
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          {children}
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={fieldId}>{label} *</Label>
+            <textarea
+              id={fieldId}
+              rows={4}
+              placeholder={placeholder}
+              disabled={isPending}
+              aria-invalid={Boolean(fieldMessage)}
+              aria-describedby={`${fieldId}-meta`}
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive"
+              {...registration}
+            />
+            <div id={`${fieldId}-meta`} className="flex items-start justify-between gap-3">
+              <p className="text-xs text-destructive">{fieldMessage ?? ''}</p>
+              <span
+                className={cn(
+                  'shrink-0 text-xs tabular-nums text-muted-foreground',
+                  isOverLimit && 'text-destructive',
+                )}
+              >
+                {currentLength}/{maxLength}
+              </span>
+            </div>
+          </div>
+
+          {error ? <InlineAlert>{error}</InlineAlert> : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant={confirmVariant} disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  {pendingLabel}
+                </>
+              ) : (
+                confirmLabel
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

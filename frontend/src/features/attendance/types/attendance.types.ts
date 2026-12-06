@@ -93,6 +93,8 @@ export interface AttendanceCorrection {
   approved_by: string | null
   approved_by_name?: string | null
   action_at: string | null
+  // reviewer's reject reason; null on pending/approved/old rows
+  review_note?: string | null
   created_at: string
 }
 
@@ -120,6 +122,8 @@ export interface CreateCorrectionPayload {
 
 export interface ReviewCorrectionPayload {
   status: 'APPROVED' | 'REJECTED'
+  // required (5-500 chars) by the backend when rejecting
+  review_note?: string
 }
 
 export interface EmployeeSchedule {

@@ -45,6 +45,8 @@ export interface ManpowerRequest {
   action_at: string | null
   applicant_count: number
   hired_count: number
+  // reviewer's reject reason; null on pending/approved/old rows
+  review_note?: string | null
   created_at: string
 }
 
@@ -62,6 +64,8 @@ export interface CreateManpowerRequestPayload {
 
 export interface ReviewManpowerRequestPayload {
   decision: 'APPROVED' | 'REJECTED'
+  // required (5-500 chars) by the backend when rejecting
+  review_note?: string
 }
 
 export interface PublishManpowerRequestPayload {

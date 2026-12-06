@@ -34,6 +34,8 @@ export interface LeaveRequest {
   approved_by: string | null
   approved_by_name?: string | null
   action_at: string | null
+  // reviewer's reject reason; null on pending/approved/old rows
+  review_note?: string | null
   created_at: string
 }
 
@@ -65,6 +67,8 @@ export interface SubmitLeavePayload {
 
 export interface ReviewLeavePayload {
   decision: LeaveReviewDecision
+  // required (5-500 chars) by the backend when rejecting
+  review_note?: string
 }
 
 export interface AllocateBalancesPayload {

@@ -18,6 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { ReasonText } from '@/components/ui/reason-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -335,9 +336,14 @@ export function AttendancePage() {
                         {item.reason}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={getCorrectionStatusBadgeVariant(item.status)}>
-                          {item.status}
-                        </Badge>
+                        <div className="flex flex-col items-start gap-1">
+                          <Badge variant={getCorrectionStatusBadgeVariant(item.status)}>
+                            {item.status}
+                          </Badge>
+                          {item.status === 'REJECTED' ? (
+                            <ReasonText text={item.review_note} />
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {formatWibDateTime(item.created_at)}

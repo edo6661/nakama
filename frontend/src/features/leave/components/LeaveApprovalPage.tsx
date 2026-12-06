@@ -33,6 +33,8 @@ import {
 } from '@/components/ui/dialog'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
+import { ReasonDialog } from '@/components/ui/reason-dialog'
+import { ReasonText } from '@/components/ui/reason-text'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -62,11 +64,29 @@ import type {
   LeaveRequest,
   LeaveReviewDecision,
 } from '@/features/leave/types/leave.types'
+import { getApiFieldError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 interface ReviewDialogState {
   request: LeaveRequest
   decision: LeaveReviewDecision
+}
+
+function LeaveRequestSummary({ request }: { request: LeaveRequest }) {
+  return (
+    <div className="space-y-2 rounded-md border border-border bg-muted/50 p-3 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold text-foreground">{request.employee_name || 'Employee'}</span>
+        <Badge variant="secondary">
+          {request.total_days} working {request.total_days === 1 ? 'day' : 'days'}
+        </Badge>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {request.leave_type_name || 'Leave'} · {formatLeaveDateRange(request.start_date, request.end_date)}
+      </p>
+      <p className="text-xs text-foreground">{request.reason}</p>
+    </div>
+  )
 }
 
 export function LeaveApprovalPage() {
@@ -79,6 +99,7 @@ export function LeaveApprovalPage() {
   const [reviewState, setReviewState] = useState<ReviewDialogState | null>(null)
   const [isAllocateDialogOpen, setIsAllocateDialogOpen] = useState(false)
   const [reviewError, setReviewError] = useState<string | null>(null)
+  const [reviewFieldError, setReviewFieldError] = useState<string | null>(null)
   const [allocateError, setAllocateError] = useState<string | null>(null)
   const [allocateYear, setAllocateYear] = useState<number>(currentYear)
   const [openingAttachmentId, setOpeningAttachmentId] = useState<string | null>(null)
@@ -125,27 +146,37 @@ export function LeaveApprovalPage() {
     }
   }
 
-  const handleConfirmReview = async () => {
+  const handleConfirmReview = async (reviewNote?: string) => {
     if (!reviewState) {
       return
     }
     setReviewError(null)
+    setReviewFieldError(null)
     try {
       await reviewMutation.mutateAsync({
         requestId: reviewState.request.id,
-        payload: { decision: reviewState.decision },
+        payload:
+          reviewState.decision === 'REJECTED'
+            ? { decision: 'REJECTED', review_note: reviewNote }
+            : { decision: reviewState.decision },
       })
       setReviewState(null)
     } catch (err) {
       // toast alone is hidden behind the native dialog top layer
-      setReviewError(getLeaveErrorMessage(err, 'Unable to review leave request.'))
+      const fieldError = getApiFieldError(err, 'review_note')
+      setReviewFieldError(fieldError)
+      setReviewError(fieldError ? null : getLeaveErrorMessage(err, 'Unable to review leave request.'))
     }
   }
 
   const closeReviewDialog = () => {
     setReviewState(null)
     setReviewError(null)
+    setReviewFieldError(null)
   }
+
+  const approveState = reviewState?.decision === 'APPROVED' ? reviewState : null
+  const rejectState = reviewState?.decision === 'REJECTED' ? reviewState : null
 
   const closeAllocateDialog = (open: boolean) => {
     setIsAllocateDialogOpen(open)
@@ -388,7 +419,14 @@ export function LeaveApprovalPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={getLeaveStatusBadgeVariant(req.status)}>{req.status}</Badge>
+                        <div className="flex flex-col items-start gap-1">
+                          <Badge variant={getLeaveStatusBadgeVariant(req.status)}>
+                            {req.status}
+                          </Badge>
+                          {req.status === 'REJECTED' ? (
+                            <ReasonText text={req.review_note} />
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
                         {!isPending ? (
@@ -434,7 +472,7 @@ export function LeaveApprovalPage() {
       </Card>
 
       <Dialog
-        open={reviewState !== null}
+        open={approveState !== null}
         onOpenChange={(open) => {
           if (!open) {
             closeReviewDialog()
@@ -443,36 +481,14 @@ export function LeaveApprovalPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {reviewState?.decision === 'APPROVED'
-                ? 'Approve Leave Request'
-                : 'Reject Leave Request'}
-            </DialogTitle>
+            <DialogTitle>Approve Leave Request</DialogTitle>
             <DialogDescription>
-              {reviewState?.decision === 'APPROVED'
-                ? 'Approving this request will deduct the calculated working days from the employee leave balance.'
-                : 'Rejecting this request will close it without deducting any days from the employee leave balance.'}
+              Approving this request will deduct the calculated working days from the employee
+              leave balance.
             </DialogDescription>
           </DialogHeader>
 
-          {reviewState ? (
-            <div className="space-y-2 rounded-md border border-border bg-muted/50 p-3 text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-foreground">
-                  {reviewState.request.employee_name || 'Employee'}
-                </span>
-                <Badge variant="secondary">
-                  {reviewState.request.total_days} working{' '}
-                  {reviewState.request.total_days === 1 ? 'day' : 'days'}
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {reviewState.request.leave_type_name || 'Leave'} ·{' '}
-                {formatLeaveDateRange(reviewState.request.start_date, reviewState.request.end_date)}
-              </p>
-              <p className="text-xs text-foreground">{reviewState.request.reason}</p>
-            </div>
-          ) : null}
+          {approveState ? <LeaveRequestSummary request={approveState.request} /> : null}
 
           {reviewError ? <InlineAlert>{reviewError}</InlineAlert> : null}
 
@@ -487,7 +503,6 @@ export function LeaveApprovalPage() {
             </Button>
             <Button
               type="button"
-              variant={reviewState?.decision === 'REJECTED' ? 'destructive' : 'default'}
               onClick={() => {
                 void handleConfirmReview()
               }}
@@ -498,15 +513,37 @@ export function LeaveApprovalPage() {
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   Saving...
                 </>
-              ) : reviewState?.decision === 'APPROVED' ? (
-                'Confirm Approval'
               ) : (
-                'Confirm Rejection'
+                'Confirm Approval'
               )}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ReasonDialog
+        open={rejectState !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeReviewDialog()
+          }
+        }}
+        title="Reject Leave Request"
+        description="Rejecting this request will close it without deducting any days from the employee leave balance. The employee will see your reason."
+        label="Rejection reason"
+        placeholder="Explain why this leave request is rejected..."
+        confirmLabel="Confirm Rejection"
+        isPending={reviewMutation.isPending}
+        error={reviewError}
+        fieldError={reviewFieldError}
+        onReasonChange={() => {
+          setReviewError(null)
+          setReviewFieldError(null)
+        }}
+        onConfirm={handleConfirmReview}
+      >
+        {rejectState ? <LeaveRequestSummary request={rejectState.request} /> : null}
+      </ReasonDialog>
 
       <Dialog open={isAllocateDialogOpen} onOpenChange={closeAllocateDialog}>
         <DialogContent>

@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ReasonText } from '@/components/ui/reason-text'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -377,6 +378,9 @@ export function LeavePage() {
                             <span className="text-[11px] text-muted-foreground">
                               by {req.approved_by_name}
                             </span>
+                          ) : null}
+                          {req.status === 'REJECTED' ? (
+                            <ReasonText text={req.review_note} />
                           ) : null}
                         </div>
                       </TableCell>

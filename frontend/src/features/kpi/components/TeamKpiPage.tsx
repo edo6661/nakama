@@ -35,6 +35,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -827,31 +828,26 @@ export function TeamKpiPage() {
                             )}
                           </TableCell>
                           <TableCell className="align-top text-right">
-                            <div className="flex justify-end gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
+                            <div className="flex justify-end gap-1">
+                              <IconButton
+                                label="Edit"
                                 aria-label={`Edit KPI ${item.title}`}
                                 onClick={() => openEditDialog(item)}
-                              >
-                                <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
+                                icon={<PencilLine aria-hidden="true" />}
+                              />
+                              <IconButton
+                                label="Review"
+                                aria-label={`Review KPI ${item.title}`}
                                 onClick={() => setReviewTarget(item)}
-                              >
-                                <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                                Review
-                              </Button>
-                              <Button
-                                variant="destructive"
-                                size="sm"
+                                icon={<ClipboardCheck aria-hidden="true" />}
+                              />
+                              <IconButton
+                                label="Delete"
                                 aria-label={`Delete KPI ${item.title}`}
+                                destructive
                                 onClick={() => setDeleteTarget(item)}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              </Button>
+                                icon={<Trash2 aria-hidden="true" />}
+                              />
                             </div>
                           </TableCell>
                         </TableRow>

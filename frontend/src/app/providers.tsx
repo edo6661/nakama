@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 
 import { ThemeProvider } from '@/components/layout/ThemeProvider'
 import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/features/auth/hooks/useAuth'
 
 const queryClient = new QueryClient({
@@ -22,7 +23,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <ThemeProvider defaultTheme="system">
         <BrowserRouter>
           <AuthProvider>
-            {children}
+            <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
             <Toaster position="bottom-right" />
           </AuthProvider>
         </BrowserRouter>

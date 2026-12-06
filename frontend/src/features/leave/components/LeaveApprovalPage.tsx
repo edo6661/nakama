@@ -31,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { ReasonDialog } from '@/components/ui/reason-dialog'
@@ -399,21 +400,20 @@ export function LeaveApprovalPage() {
                       </TableCell>
                       <TableCell>
                         {req.attachment_url ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
+                          <IconButton
+                            label="View attachment"
                             disabled={isOpeningThis}
                             onClick={() => {
                               void handleOpenAttachment(req.id)
                             }}
-                          >
-                            {isOpeningThis ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
-                            View Attachment
-                          </Button>
+                            icon={
+                              isOpeningThis ? (
+                                <Loader2 className="animate-spin" aria-hidden="true" />
+                              ) : (
+                                <ExternalLink aria-hidden="true" />
+                              )
+                            }
+                          />
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}
@@ -436,29 +436,27 @@ export function LeaveApprovalPage() {
                             Own Request
                           </Badge>
                         ) : (
-                          <div className="inline-flex items-center justify-end gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
+                          <div className="inline-flex items-center justify-end gap-1">
+                            <IconButton
+                              label="Approve"
+                              aria-label={`Approve leave request from ${req.employee_name || 'employee'}`}
+                              className="text-success hover:text-success"
                               onClick={() =>
                                 setReviewState({ request: req, decision: 'APPROVED' })
                               }
                               disabled={reviewMutation.isPending}
-                            >
-                              <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
-                              Approve
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
+                              icon={<Check aria-hidden="true" />}
+                            />
+                            <IconButton
+                              label="Reject"
+                              aria-label={`Reject leave request from ${req.employee_name || 'employee'}`}
+                              destructive
                               onClick={() =>
                                 setReviewState({ request: req, decision: 'REJECTED' })
                               }
                               disabled={reviewMutation.isPending}
-                            >
-                              <X className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
-                              Reject
-                            </Button>
+                              icon={<X aria-hidden="true" />}
+                            />
                           </div>
                         )}
                       </TableCell>

@@ -37,6 +37,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -742,39 +743,29 @@ export function PayrollConsolePage() {
                                   {formatIDR(ps.take_home_pay)}
                                 </TableCell>
                                 <TableCell className="whitespace-nowrap text-right">
-                                  <div className="inline-flex items-center justify-end gap-1.5">
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      size="sm"
+                                  <div className="inline-flex items-center justify-end gap-1">
+                                    <IconButton
+                                      label="View details"
+                                      aria-label={`View payslip details for ${ps.employee_name}`}
                                       onClick={() => setInspectedPayslip(ps)}
-                                    >
-                                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                      Details
-                                    </Button>
+                                      icon={<Eye aria-hidden="true" />}
+                                    />
                                     {activePeriod.status === 'FINALIZED' ? (
-                                      <Button
-                                        type="button"
-                                        variant="secondary"
-                                        size="sm"
+                                      <IconButton
+                                        label="Download PDF"
+                                        aria-label={`Download payslip PDF for ${ps.employee_name}`}
                                         disabled={isDownloadingThis}
                                         onClick={() => {
                                           void handleDownloadPdf(ps)
                                         }}
-                                      >
-                                        {isDownloadingThis ? (
-                                          <Loader2
-                                            className="h-3.5 w-3.5 animate-spin"
-                                            aria-hidden="true"
-                                          />
-                                        ) : (
-                                          <Download
-                                            className="h-3.5 w-3.5"
-                                            aria-hidden="true"
-                                          />
-                                        )}
-                                        PDF
-                                      </Button>
+                                        icon={
+                                          isDownloadingThis ? (
+                                            <Loader2 className="animate-spin" aria-hidden="true" />
+                                          ) : (
+                                            <Download aria-hidden="true" />
+                                          )
+                                        }
+                                      />
                                     ) : null}
                                   </div>
                                 </TableCell>

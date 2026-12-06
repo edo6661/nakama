@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { ReasonText } from '@/components/ui/reason-text'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -350,21 +351,20 @@ export function LeavePage() {
                       </TableCell>
                       <TableCell>
                         {req.attachment_url ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
+                          <IconButton
+                            label="View attachment"
                             disabled={isOpeningThis}
                             onClick={() => {
                               void handleOpenAttachment(req.id)
                             }}
-                          >
-                            {isOpeningThis ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
-                            View
-                          </Button>
+                            icon={
+                              isOpeningThis ? (
+                                <Loader2 className="animate-spin" aria-hidden="true" />
+                              ) : (
+                                <ExternalLink aria-hidden="true" />
+                              )
+                            }
+                          />
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}
@@ -386,15 +386,13 @@ export function LeavePage() {
                       </TableCell>
                       <TableCell className="text-right">
                         {req.status === 'PENDING' ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
+                          <IconButton
+                            label="Cancel request"
+                            destructive
                             onClick={() => setCancelTarget(req)}
                             disabled={cancelMutation.isPending}
-                          >
-                            <Ban className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
-                            Cancel
-                          </Button>
+                            icon={<Ban aria-hidden="true" />}
+                          />
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}

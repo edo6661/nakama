@@ -18,6 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
 import { ReasonText } from '@/components/ui/reason-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -241,15 +242,11 @@ export function AttendancePage() {
                           : '—'}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
+                        <IconButton
+                          label="Request correction"
                           onClick={() => setCorrectionTarget(record)}
-                        >
-                          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
-                          Request Correction
-                        </Button>
+                          icon={<PencilLine aria-hidden="true" />}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}

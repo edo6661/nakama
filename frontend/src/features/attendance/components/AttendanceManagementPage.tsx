@@ -25,6 +25,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ReasonDialog } from '@/components/ui/reason-dialog'
@@ -527,10 +528,11 @@ function CorrectionsTab() {
                       </TableCell>
                       <TableCell className="text-right">
                         {isPending ? (
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              type="button"
-                              size="sm"
+                          <div className="flex justify-end gap-1">
+                            <IconButton
+                              label="Approve"
+                              aria-label={`Approve correction for ${item.employee_name ?? 'employee'}`}
+                              className="text-primary hover:text-primary"
                               disabled={reviewMutation.isPending}
                               onClick={() => {
                                 void reviewMutation.mutateAsync({
@@ -538,24 +540,22 @@ function CorrectionsTab() {
                                   payload: { status: 'APPROVED' },
                                 })
                               }}
-                            >
-                              {reviewingThis ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                              ) : (
-                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              )}
-                              Approve
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="destructive"
+                              icon={
+                                reviewingThis ? (
+                                  <Loader2 className="animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Check aria-hidden="true" />
+                                )
+                              }
+                            />
+                            <IconButton
+                              label="Reject"
+                              aria-label={`Reject correction for ${item.employee_name ?? 'employee'}`}
+                              destructive
                               disabled={reviewMutation.isPending}
                               onClick={() => openRejectDialog(item)}
-                            >
-                              <X className="h-3.5 w-3.5" aria-hidden="true" />
-                              Reject
-                            </Button>
+                              icon={<X aria-hidden="true" />}
+                            />
                           </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">

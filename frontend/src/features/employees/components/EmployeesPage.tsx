@@ -26,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import {
@@ -358,28 +359,21 @@ export function EmployeesPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="inline-flex items-center justify-end gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => navigate(`/employees/${emp.id}`)}
+                          <IconButton
+                            label="View details"
                             aria-label={`View profile for ${emp.full_name}`}
-                          >
-                            <Eye className="h-4 w-4" aria-hidden="true" />
-                            Details
-                          </Button>
+                            onClick={() => navigate(`/employees/${emp.id}`)}
+                            icon={<Eye aria-hidden="true" />}
+                          />
 
                           {isHC ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setDeleteTarget(emp)}
+                            <IconButton
+                              label="Delete"
                               aria-label={`Delete ${emp.full_name}`}
-                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </Button>
+                              destructive
+                              onClick={() => setDeleteTarget(emp)}
+                              icon={<Trash2 aria-hidden="true" />}
+                            />
                           ) : null}
                         </div>
                       </TableCell>

@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import { EMPLOYEE_QUERY_KEYS } from '@/features/employees/hooks/useEmployees'
 import {
@@ -16,9 +15,9 @@ import {
   reviewManpowerRequest,
   updateApplicantStage,
 } from '@/features/recruitment/api/recruitment.api'
+import { getApplicantStageLabel } from '@/features/recruitment/components/recruitmentUtils'
 import type {
   ApplicantListParams,
-  ApplicantStage,
   ApplyPublicJobPayload,
   ConvertToEmployeePayload,
   CreateManpowerRequestPayload,
@@ -28,7 +27,9 @@ import type {
   ReviewManpowerRequestPayload,
   UpdateApplicantStagePayload,
 } from '@/features/recruitment/types/recruitment.types'
+import i18n from '@/i18n'
 import { ApiRequestError, getApiErrorMessage } from '@/lib/api'
+import { notify } from '@/lib/notify'
 
 export const RECRUITMENT_QUERY_KEYS = {
   all: ['recruitment'] as const,
@@ -68,16 +69,15 @@ export function useApplyPublicJobMutation(companyCode: string) {
       void queryClient.invalidateQueries({
         queryKey: RECRUITMENT_QUERY_KEYS.publicCareers(companyCode),
       })
-      toast.success('Application submitted', {
-        description: `Thank you, ${created.full_name}. Your application has been received.`,
+      notify.success('careers:toast.submitted.title', {
+        description: 'careers:toast.submitted.description',
+        descriptionValues: { name: created.full_name },
       })
     },
     onError: (err) => {
-      toast.error('Application submission failed', {
-        description: getRecruitmentErrorMessage(
-          err,
-          'Unable to submit your application right now.',
-        ),
+      notify.error('careers:toast.failed', {
+        description: 'careers:error.submitToast',
+        error: err,
       })
     },
   })
@@ -102,13 +102,19 @@ export function useCreateManpowerRequestMutation() {
       void queryClient.invalidateQueries({
         queryKey: RECRUITMENT_QUERY_KEYS.manpowerRequestsAll(),
       })
-      toast.success('Manpower request submitted', {
-        description: `Requested ${created.headcount} headcount for ${created.job_title ?? created.position_name ?? 'position'}.`,
+      notify.success('recruitment:toast.manpowerSubmitted.title', {
+        description: 'recruitment:toast.manpowerSubmitted.description',
+        descriptionValues: {
+          headcount: created.headcount,
+          title:
+            created.job_title ?? created.position_name ?? i18n.t('recruitment:fallback.position'),
+        },
       })
     },
     onError: (err) => {
-      toast.error('Failed to submit manpower request', {
-        description: getRecruitmentErrorMessage(err, 'Unable to submit manpower request.'),
+      notify.error('recruitment:toast.manpowerSubmitFailed', {
+        description: 'recruitment:error.submitManpower',
+        error: err,
       })
     },
   })
@@ -123,18 +129,28 @@ export function useReviewManpowerRequestMutation() {
       void queryClient.invalidateQueries({
         queryKey: RECRUITMENT_QUERY_KEYS.manpowerRequestsAll(),
       })
-      toast.success(
-        reviewed.status === 'APPROVED'
-          ? 'Manpower request approved'
-          : 'Manpower request rejected',
+      const approved = reviewed.status === 'APPROVED'
+      notify.success(
+        approved
+          ? 'recruitment:toast.reviewApproved.title'
+          : 'recruitment:toast.reviewRejected.title',
         {
-          description: `${reviewed.job_title ?? reviewed.position_name ?? 'Request'} has been ${reviewed.status.toLowerCase()}.`,
+          description: approved
+            ? 'recruitment:toast.reviewApproved.description'
+            : 'recruitment:toast.reviewRejected.description',
+          descriptionValues: {
+            title:
+              reviewed.job_title ??
+              reviewed.position_name ??
+              i18n.t('recruitment:fallback.request'),
+          },
         },
       )
     },
     onError: (err) => {
-      toast.error('Manpower review failed', {
-        description: getRecruitmentErrorMessage(err, 'Unable to review manpower request.'),
+      notify.error('recruitment:toast.reviewFailed', {
+        description: 'recruitment:error.reviewManpower',
+        error: err,
       })
     },
   })
@@ -149,15 +165,20 @@ export function usePublishManpowerRequestMutation() {
       void queryClient.invalidateQueries({
         queryKey: RECRUITMENT_QUERY_KEYS.manpowerRequestsAll(),
       })
-      toast.success(updated.is_published ? 'Vacancy published' : 'Vacancy moved to draft', {
-        description: updated.is_published
-          ? 'This position is now visible on the Public Careers portal.'
-          : 'This position has been hidden from the Public Careers portal.',
+      if (updated.is_published) {
+        notify.success('recruitment:toast.published.title', {
+          description: 'recruitment:toast.published.description',
+        })
+        return
+      }
+      notify.success('recruitment:toast.unpublished.title', {
+        description: 'recruitment:toast.unpublished.description',
       })
     },
     onError: (err) => {
-      toast.error('Failed to update publication status', {
-        description: getRecruitmentErrorMessage(err, 'Unable to update vacancy publication.'),
+      notify.error('recruitment:toast.publishFailed', {
+        description: 'recruitment:error.publishVacancy',
+        error: err,
       })
     },
   })
@@ -198,21 +219,18 @@ export function useUpdateApplicantStageMutation() {
       void queryClient.invalidateQueries({
         queryKey: RECRUITMENT_QUERY_KEYS.manpowerRequestsAll(),
       })
-      const stageLabels: Record<ApplicantStage, string> = {
-        APPLIED: 'Applied',
-        SCREENING: 'Screening',
-        INTERVIEW: 'Interview',
-        OFFERING: 'Offering',
-        HIRED: 'Hired',
-        REJECTED: 'Rejected',
-      }
-      toast.success('Candidate stage updated', {
-        description: `${updated.full_name} moved to ${stageLabels[updated.stage]}.`,
+      notify.success('recruitment:toast.stageUpdated.title', {
+        description: 'recruitment:toast.stageUpdated.description',
+        descriptionValues: {
+          name: updated.full_name,
+          stage: getApplicantStageLabel(i18n.getFixedT(null, 'recruitment'), updated.stage),
+        },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update stage', {
-        description: getRecruitmentErrorMessage(err, 'Unable to update candidate stage.'),
+      notify.error('recruitment:toast.stageFailed', {
+        description: 'recruitment:error.updateStage',
+        error: err,
       })
     },
   })
@@ -230,16 +248,15 @@ export function useGenerateOfferingLetterMutation() {
     }) => generateOfferingLetter(applicantId, payload),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: RECRUITMENT_QUERY_KEYS.applicantsAll() })
-      toast.success('Offering letter generated', {
-        description: `PDF offering letter for ${result.applicant.full_name} is ready.`,
+      notify.success('recruitment:toast.offerGenerated.title', {
+        description: 'recruitment:toast.offerGenerated.description',
+        descriptionValues: { name: result.applicant.full_name },
       })
     },
     onError: (err) => {
-      toast.error('Failed to generate offering letter', {
-        description: getRecruitmentErrorMessage(
-          err,
-          'Unable to generate offering letter PDF.',
-        ),
+      notify.error('recruitment:toast.offerFailed', {
+        description: 'recruitment:error.generateOffer',
+        error: err,
       })
     },
   })
@@ -261,16 +278,15 @@ export function useConvertApplicantToEmployeeMutation() {
         queryKey: RECRUITMENT_QUERY_KEYS.manpowerRequestsAll(),
       })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
-      toast.success('Candidate onboarded as employee', {
-        description: `${result.employee.full_name} (${result.employee.nik}) is now an active employee.`,
+      notify.success('recruitment:toast.converted.title', {
+        description: 'recruitment:toast.converted.description',
+        descriptionValues: { name: result.employee.full_name, nik: result.employee.nik },
       })
     },
     onError: (err) => {
-      toast.error('Failed to convert candidate to employee', {
-        description: getRecruitmentErrorMessage(
-          err,
-          'Unable to complete employee onboarding.',
-        ),
+      notify.error('recruitment:toast.convertFailed', {
+        description: 'recruitment:error.convert',
+        error: err,
       })
     },
   })

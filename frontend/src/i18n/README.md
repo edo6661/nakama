@@ -58,6 +58,11 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 - Guide/next-step copy lives in `payroll.json`; `constants/payrollGuide.ts` holds only typed key lists. Formula-detail lines are interpolated keys with pre-formatted amounts (`formatIDR`), never concatenated fragments; statutory terms (`PPh 21 TER`, `BPJS`, `PTKP`, `NPWP`, `PP 58/2023`…) stay literal in both languages.
 - Payroll PDFs stay English (note shown in the breakdown dialog).
 
+## Recruitment & Public Careers (`recruitment` + `careers` Namespaces)
+
+- Stage/status labels: `getApplicantStageLabel(t, stage)` and `getManpowerStatusLabel(t, status)` from `features/recruitment/components/recruitmentUtils.ts` (unknown enums fall back to the raw value). Schema messages use `recruitmentZodMessage('validation.*')`; the public apply form uses its own lazy `careersMessage` helper (`careers:validation.*`).
+- Hook toasts go through `notify` with `recruitment:`/`careers:` keys. The public careers page (`/careers/:companyCode`) renders `LanguageSwitcher` in its header; company/job content is data and never translated. The offering letter PDF stays English.
+
 ## Locale-Aware Dates, Times & Numbers (`src/lib/format.ts`)
 
 - Use `formatDate`, `formatTime`, `formatDateTime`, `formatMonthYear`, `formatMonthName`, `getMonthOptions`, `getWeekdayLabels` (Monday-first), `formatRelative`, and `formatNumber` from `@/lib/format`.

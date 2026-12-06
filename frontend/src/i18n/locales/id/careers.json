@@ -1,0 +1,91 @@
+{
+  "header": {
+    "fallbackName": "Nakama Careers",
+    "subtitle": "Portal Karier Publik",
+    "employeeSignIn": "Masuk Karyawan"
+  },
+  "notFound": {
+    "title": "Halaman Karier Perusahaan Tidak Ditemukan",
+    "description": "Tidak ada perusahaan dengan kode karier <code>{{code}}</code>. Mohon periksa tautan karier ke tim rekrutmen.",
+    "login": "Ke Halaman Masuk"
+  },
+  "loadFailed": {
+    "title": "Tidak Dapat Memuat Lowongan",
+    "fallback": "Tidak dapat terhubung ke layanan karier.",
+    "retry": "Coba Lagi"
+  },
+  "hero": {
+    "badge": "Kami Sedang Merekrut",
+    "title": "Bergabung dengan {{company}}",
+    "description": "Jelajahi posisi terbuka di berbagai tim kami. Kirim lamaran langsung dengan resume PDF atau DOCX—tanpa perlu mendaftar akun.",
+    "openPositions_one": "Posisi Terbuka",
+    "openPositions_other": "Posisi Terbuka"
+  },
+  "empty": {
+    "title": "Belum Ada Posisi Terbuka",
+    "description": "{{company}} belum memiliki lowongan yang dipublikasikan saat ini. Silakan kembali lagi nanti untuk peluang berikutnya."
+  },
+  "card": {
+    "roleAndPosted": "Jabatan: {{position}} · Diposting {{date}}",
+    "slotsLeft_one": "Sisa {{count}} kuota",
+    "slotsLeft_other": "Sisa {{count}} kuota",
+    "quotaFilled": "Kuota penuh",
+    "defaultDescription": "Kami mencari {{position}} yang berdedikasi untuk bergabung dengan tim {{department}}.",
+    "quota": "Kuota: {{count}}",
+    "applicants_one": "{{count}} pelamar",
+    "applicants_other": "{{count}} pelamar",
+    "apply": "Lamar Posisi Ini",
+    "filled": "Posisi Terisi"
+  },
+  "apply": {
+    "title": "Lamar sebagai {{title}}",
+    "description": "{{department}} · {{company}}. Lengkapi data Anda dan unggah CV dalam format PDF atau DOCX (maks. 5 MB).",
+    "fullName": "Nama Lengkap *",
+    "fullNamePlaceholder": "mis. Nadia Kusuma",
+    "email": "Alamat Email *",
+    "phone": "Telepon / WhatsApp *",
+    "resume": "Resume / CV (PDF atau DOCX, maks. 5 MB) *",
+    "resumeSelect": "Klik untuk memilih resume PDF atau DOCX",
+    "resumeHint": "Dokumen PDF atau DOCX hingga 5 MB",
+    "previewFile": "Pratinjau berkas",
+    "removeFile": "Hapus berkas",
+    "notes": "Catatan Pengantar / Tautan Portofolio (Opsional)",
+    "notesPlaceholder": "Ringkas pengalaman Anda, URL LinkedIn/portofolio, atau masa pemberitahuan...",
+    "submit": "Kirim Lamaran",
+    "submitting": "Mengirim...",
+    "cvPreview": "Pratinjau CV"
+  },
+  "success": {
+    "title": "Lamaran Diterima",
+    "description": "Terima kasih, <strong>{{name}}</strong>. Lamaran Anda untuk <strong>{{job}}</strong> di <strong>{{company}}</strong> telah dikirim.",
+    "email": "Email Pelamar",
+    "stage": "Tahap Saat Ini",
+    "reference": "ID Referensi",
+    "back": "Kembali ke Posisi Terbuka"
+  },
+  "validation": {
+    "fullNameRequired": "Nama lengkap wajib diisi",
+    "fullNameMax": "Nama lengkap maksimal {{max}} karakter",
+    "emailRequired": "Alamat email wajib diisi",
+    "emailInvalid": "Masukkan alamat email yang valid",
+    "emailMax": "Email maksimal {{max}} karakter",
+    "phoneRequired": "Nomor telepon wajib diisi",
+    "phoneMax": "Nomor telepon maksimal {{max}} karakter",
+    "notesMax": "Catatan pengantar maksimal {{max}} karakter",
+    "resumeRequired": "Lampirkan CV Anda dalam format PDF atau DOCX (maks. 5 MB)",
+    "resumeType": "Hanya berkas PDF atau DOCX yang diterima",
+    "resumeEmpty": "Berkas resume yang dipilih kosong",
+    "resumeTooLarge": "Ukuran berkas resume tidak boleh melebihi 5 MB"
+  },
+  "toast": {
+    "submitted": {
+      "title": "Lamaran terkirim",
+      "description": "Terima kasih, {{name}}. Lamaran Anda telah kami terima."
+    },
+    "failed": "Pengiriman lamaran gagal"
+  },
+  "error": {
+    "submit": "Tidak dapat mengirim lamaran Anda.",
+    "submitToast": "Tidak dapat mengirim lamaran Anda saat ini."
+  }
+}

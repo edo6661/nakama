@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 
@@ -49,6 +50,7 @@ import {
   formatRecruitmentDate,
   getApplicantStageBadgeVariant,
   getApplicantStageLabel,
+  recruitmentZodMessage,
 } from '@/features/recruitment/components/recruitmentUtils'
 import {
   getRecruitmentErrorMessage,
@@ -64,6 +66,7 @@ import {
   type Applicant,
   type ApplicantStage,
 } from '@/features/recruitment/types/recruitment.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { getFileExtension } from '@/lib/filePreview'
 import { formatIDR } from '@/lib/money'
 import { parseEnumParam, useSearchParamState } from '@/lib/searchParams'
@@ -77,7 +80,10 @@ type PipelineFilePreviewTarget =
 const parseFocusedStage = parseEnumParam<ApplicantStage | ''>(APPLICANT_STAGES)
 
 const notesSchema = z.object({
-  notes: z.string().trim().max(2000, 'Notes must be at most 2000 characters'),
+  notes: z
+    .string()
+    .trim()
+    .max(2000, recruitmentZodMessage('validation.notesMax', { max: 2000 })),
 })
 
 type NotesFormValues = z.infer<typeof notesSchema>
@@ -91,11 +97,14 @@ function ApplicantNotesDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('recruitment')
+  const { t: tCommon } = useTranslation('common')
   const updateStageMutation = useUpdateApplicantStageMutation()
   const form = useForm<NotesFormValues>({
     resolver: zodResolver(notesSchema),
     defaultValues: { notes: '' },
   })
+  useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   useEffect(() => {
     if (open && applicant) {
@@ -120,7 +129,7 @@ function ApplicantNotesDialog({
     } catch (err) {
       // toast alone is hidden behind the native dialog top layer
       form.setError('root', {
-        message: getRecruitmentErrorMessage(err, 'Unable to update candidate stage.'),
+        message: getRecruitmentErrorMessage(err, t('error.updateStage')),
       })
     }
   })
@@ -129,10 +138,14 @@ function ApplicantNotesDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Recruitment Notes</DialogTitle>
+          <DialogTitle>{t('pipeline.notes.title')}</DialogTitle>
           <DialogDescription>
-            Record screening or interview feedback for{' '}
-            <span className="font-medium text-foreground">{applicant?.full_name}</span>.
+            <Trans
+              t={t}
+              i18nKey="pipeline.notes.description"
+              values={{ name: applicant?.full_name ?? '' }}
+              components={{ name: <span className="font-medium text-foreground" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
         <form
@@ -144,11 +157,11 @@ function ApplicantNotesDialog({
           noValidate
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="candidate-notes">HC / Interview Notes</Label>
+            <Label htmlFor="candidate-notes">{t('pipeline.notes.label')}</Label>
             <textarea
               id="candidate-notes"
               rows={4}
-              placeholder="Summarize screening call, technical interview feedback, or salary expectations..."
+              placeholder={t('pipeline.notes.placeholder')}
               className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               {...form.register('notes')}
             />
@@ -166,16 +179,16 @@ function ApplicantNotesDialog({
               onClick={() => onOpenChange(false)}
               disabled={updateStageMutation.isPending}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={updateStageMutation.isPending}>
               {updateStageMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving...
+                  {t('pipeline.notes.saving')}
                 </>
               ) : (
-                'Save Notes'
+                t('pipeline.notes.save')
               )}
             </Button>
           </DialogFooter>
@@ -186,6 +199,8 @@ function ApplicantNotesDialog({
 }
 
 export function RecruitmentPipelinePage() {
+  const { t } = useTranslation('recruitment')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const [selectedVacancyId, setSelectedVacancyId] = useState<string>('')
   const [searchTerm, setSearchTerm] = useState<string>('')
@@ -237,11 +252,9 @@ export function RecruitmentPipelinePage() {
     (err: unknown, target: PipelineFilePreviewTarget) =>
       getRecruitmentErrorMessage(
         err,
-        target.kind === 'resume'
-          ? 'Failed to generate resume preview link.'
-          : 'Failed to generate offering letter preview link.',
+        target.kind === 'resume' ? t('error.resumePreview') : t('error.offerPreview'),
       ),
-    [],
+    [t],
   )
 
   const filePreview = usePresignedFilePreview<PipelineFilePreviewTarget>({
@@ -254,13 +267,16 @@ export function RecruitmentPipelinePage() {
       return null
     }
     if (filePreview.target.kind === 'offer') {
-      return `${filePreview.target.applicant.full_name} - Offering Letter.pdf`
+      return t('pipeline.preview.offerFileName', { name: filePreview.target.applicant.full_name })
     }
     const ext =
       getFileExtension(filePreview.target.applicant.resume_url) ||
       getFileExtension(filePreview.url)
-    return `${filePreview.target.applicant.full_name} - CV${ext}`
-  }, [filePreview.target, filePreview.url])
+    return t('pipeline.preview.cvFileName', {
+      name: filePreview.target.applicant.full_name,
+      ext,
+    })
+  }, [filePreview.target, filePreview.url, t])
 
   const activeCompany = useMemo(
     () => user?.companies.find((c) => c.company_id === user.active_company_id) ?? null,
@@ -313,12 +329,9 @@ export function RecruitmentPipelinePage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Recruitment Pipeline
+            {t('pipeline.page.title')}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Track candidates across hiring stages, issue PDF offering letters, and onboard hired
-            talent into active employees.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('pipeline.page.description')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -330,7 +343,7 @@ export function RecruitmentPipelinePage() {
               className={buttonVariants({ variant: 'outline', size: 'sm' })}
             >
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              Open Public Careers
+              {t('pipeline.page.openCareers')}
             </a>
           ) : null}
 
@@ -339,7 +352,7 @@ export function RecruitmentPipelinePage() {
             className={buttonVariants({ variant: 'secondary', size: 'sm' })}
           >
             <ClipboardList className="h-4 w-4" aria-hidden="true" />
-            Manpower Requests
+            {t('pipeline.page.manpower')}
           </Link>
         </div>
       </div>
@@ -350,11 +363,11 @@ export function RecruitmentPipelinePage() {
             <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
               <div className="w-full sm:w-72">
                 <Select
-                  aria-label="Filter by vacancy"
+                  aria-label={t('pipeline.filters.vacancyLabel')}
                   value={selectedVacancyId}
                   onChange={(e) => setSelectedVacancyId(e.target.value)}
                 >
-                  <option value="">All Job Vacancies</option>
+                  <option value="">{t('pipeline.filters.allVacancies')}</option>
                   {manpowerRequests.map((mr) => (
                     <option key={mr.id} value={mr.id}>
                       {mr.job_title || mr.position_name} ({mr.applicant_count})
@@ -372,7 +385,7 @@ export function RecruitmentPipelinePage() {
                   type="search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search candidate name, email, phone..."
+                  placeholder={t('pipeline.filters.searchPlaceholder')}
                   className="pl-9"
                 />
               </div>
@@ -384,21 +397,25 @@ export function RecruitmentPipelinePage() {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  aria-label={`Clear ${getApplicantStageLabel(focusedStage)} stage highlight`}
+                  aria-label={t('pipeline.filters.clearStage', {
+                    stage: getApplicantStageLabel(t, focusedStage),
+                  })}
                   onClick={() => setFocusedStage('')}
                 >
-                  Stage: {getApplicantStageLabel(focusedStage)}
+                  {t('pipeline.filters.stageHighlight', {
+                    stage: getApplicantStageLabel(t, focusedStage),
+                  })}
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
               ) : null}
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                {applicants.length} candidate{applicants.length === 1 ? '' : 's'}
+                {t('pipeline.filters.candidateCount', { count: applicants.length })}
               </span>
               <Button
                 variant="outline"
                 size="icon"
-                aria-label="Refresh applicants pipeline"
+                aria-label={t('pipeline.filters.refresh')}
                 onClick={() => void applicantsQuery.refetch()}
                 disabled={applicantsQuery.isFetching}
               >
@@ -420,13 +437,13 @@ export function RecruitmentPipelinePage() {
               />
               <span>
                 {showAllOnboarded
-                  ? 'Show all onboarded'
-                  : `Show all onboarded (${hiddenOnboardedCount} hidden)`}
+                  ? t('pipeline.filters.showAllOnboarded')
+                  : t('pipeline.filters.showAllOnboardedHidden', { count: hiddenOnboardedCount })}
               </span>
             </label>
             <p className="text-xs text-muted-foreground">
-              Onboarded candidates are hidden after {ONBOARDED_GRACE_DAYS} days.
-              {trimmedSearch ? ' Search includes all onboarded candidates.' : ''}
+              {t('pipeline.filters.graceHint', { days: ONBOARDED_GRACE_DAYS })}
+              {trimmedSearch ? ` ${t('pipeline.filters.searchHint')}` : ''}
             </p>
           </div>
         </CardContent>
@@ -450,15 +467,15 @@ export function RecruitmentPipelinePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-destructive">
               <AlertCircle className="h-5 w-5" aria-hidden="true" />
-              Failed to Load Applicant Pipeline
+              {t('pipeline.error.title')}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex items-center justify-between gap-4">
             <p className="text-sm text-muted-foreground">
-              {getRecruitmentErrorMessage(applicantsQuery.error, 'Could not fetch applicants.')}
+              {getRecruitmentErrorMessage(applicantsQuery.error, t('error.loadApplicants'))}
             </p>
             <Button variant="outline" size="sm" onClick={() => void applicantsQuery.refetch()}>
-              Retry
+              {tCommon('actions.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -473,7 +490,9 @@ export function RecruitmentPipelinePage() {
                 ref={(node) => {
                   stageColumnRefs.current[stage] = node
                 }}
-                aria-label={`${getApplicantStageLabel(stage)} stage`}
+                aria-label={t('pipeline.column.ariaLabel', {
+                  stage: getApplicantStageLabel(t, stage),
+                })}
                 aria-current={isFocused ? 'true' : undefined}
                 className={cn(
                   'flex w-76 shrink-0 flex-col rounded-xl border bg-muted/35 transition-[border-color,box-shadow]',
@@ -484,13 +503,13 @@ export function RecruitmentPipelinePage() {
                 <div className="flex items-center justify-between border-b border-border px-3.5 py-3">
                   <div className="flex items-center gap-2">
                     <Badge variant={getApplicantStageBadgeVariant(stage)}>
-                      {getApplicantStageLabel(stage)}
+                      {getApplicantStageLabel(t, stage)}
                     </Badge>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {stage === 'HIRED' && hiddenOnboardedCount > 0 ? (
                       <span className="text-[11px] font-medium text-muted-foreground">
-                        {hiddenOnboardedCount} hidden
+                        {t('pipeline.column.hiddenCount', { count: hiddenOnboardedCount })}
                       </span>
                     ) : null}
                     <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-foreground border border-border">
@@ -502,7 +521,7 @@ export function RecruitmentPipelinePage() {
                 <div className="flex flex-1 flex-col gap-3 p-3">
                   {stageItems.length === 0 ? (
                     <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border/80 px-3 py-8 text-center text-xs text-muted-foreground">
-                      No candidates in {getApplicantStageLabel(stage)}
+                      {t('pipeline.column.empty', { stage: getApplicantStageLabel(t, stage) })}
                     </div>
                   ) : (
                     stageItems.map((candidate) => {
@@ -531,21 +550,25 @@ export function RecruitmentPipelinePage() {
                                   {candidate.full_name}
                                 </h3>
                                 <p className="truncate text-xs text-muted-foreground">
-                                  {candidate.job_title || candidate.position_name || 'Open Vacancy'}
+                                  {candidate.job_title ||
+                                    candidate.position_name ||
+                                    t('fallback.openVacancy')}
                                 </p>
                               </div>
                               {isConverted ? (
                                 <div className="flex shrink-0 flex-col items-end gap-0.5">
                                   <Badge variant="success" className="gap-1">
                                     <UserCheck className="h-3 w-3" aria-hidden="true" />
-                                    Onboarded
+                                    {t('pipeline.card.onboarded')}
                                   </Badge>
                                   {candidate.converted_at ? (
                                     <span
                                       className="text-[11px] text-muted-foreground"
                                       title={formatRecruitmentDate(candidate.converted_at)}
                                     >
-                                      Onboarded {formatOnboardedRelativeDate(candidate.converted_at)}
+                                      {t('pipeline.card.onboardedWhen', {
+                                        when: formatOnboardedRelativeDate(candidate.converted_at),
+                                      })}
                                     </span>
                                   ) : null}
                                 </div>
@@ -562,15 +585,22 @@ export function RecruitmentPipelinePage() {
                                 <span>{candidate.phone}</span>
                               </p>
                               <p className="text-[11px] text-muted-foreground">
-                                Applied {formatRecruitmentDate(candidate.created_at)}
+                                {t('pipeline.card.applied', {
+                                  date: formatRecruitmentDate(candidate.created_at),
+                                })}
                               </p>
                               {candidate.offer ? (
                                 <p className="truncate text-[11px] font-medium text-foreground">
-                                  Offer: {formatIDR(candidate.offer.basic_salary)}
                                   {candidate.offer.fixed_allowance > 0
-                                    ? ` + ${formatIDR(candidate.offer.fixed_allowance)}`
-                                    : ''}{' '}
-                                  · Start {formatRecruitmentDate(candidate.offer.start_date)}
+                                    ? t('pipeline.card.offerWithAllowance', {
+                                        salary: formatIDR(candidate.offer.basic_salary),
+                                        allowance: formatIDR(candidate.offer.fixed_allowance),
+                                        start: formatRecruitmentDate(candidate.offer.start_date),
+                                      })
+                                    : t('pipeline.card.offerNoAllowance', {
+                                        salary: formatIDR(candidate.offer.basic_salary),
+                                        start: formatRecruitmentDate(candidate.offer.start_date),
+                                      })}
                                 </p>
                               ) : null}
                             </div>
@@ -584,7 +614,7 @@ export function RecruitmentPipelinePage() {
                             <div className="flex flex-wrap gap-1">
                               <IconButton
                                 type="button"
-                                label="Open CV"
+                                label={t('pipeline.card.openCv')}
                                 variant="outline"
                                 icon={
                                   isOpeningResume ? (
@@ -600,7 +630,7 @@ export function RecruitmentPipelinePage() {
                               {candidate.offering_letter_url ? (
                                 <IconButton
                                   type="button"
-                                  label="View offer"
+                                  label={t('pipeline.card.viewOffer')}
                                   variant="outline"
                                   icon={
                                     isOpeningOffer ? (
@@ -617,7 +647,11 @@ export function RecruitmentPipelinePage() {
                               {!isConverted ? (
                                 <IconButton
                                   type="button"
-                                  label={candidate.notes ? 'Edit notes' : 'Add notes'}
+                                  label={
+                                    candidate.notes
+                                      ? t('pipeline.card.editNotes')
+                                      : t('pipeline.card.addNotes')
+                                  }
                                   icon={<MessageSquareText className="h-4 w-4" aria-hidden="true" />}
                                   onClick={() => setNotesTarget(candidate)}
                                 />
@@ -630,7 +664,7 @@ export function RecruitmentPipelinePage() {
                                   htmlFor={`stage-${candidate.id}`}
                                   className="text-[11px] font-medium text-muted-foreground"
                                 >
-                                  Move Stage
+                                  {t('pipeline.card.moveStage')}
                                 </label>
                                 <Select
                                   id={`stage-${candidate.id}`}
@@ -654,7 +688,7 @@ export function RecruitmentPipelinePage() {
                                           option === 'HIRED'))
                                     return (
                                       <option key={option} value={option} disabled={isOptionDisabled}>
-                                        {getApplicantStageLabel(option)}
+                                        {getApplicantStageLabel(t, option)}
                                       </option>
                                     )
                                   })}
@@ -670,7 +704,7 @@ export function RecruitmentPipelinePage() {
                                   onClick={() => setOfferingTarget(candidate)}
                                 >
                                   <FileSignature className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Offering Letter
+                                  {t('pipeline.card.offeringLetter')}
                                 </Button>
                               ) : null}
 
@@ -683,7 +717,7 @@ export function RecruitmentPipelinePage() {
                                   onClick={() => setConvertTarget(candidate)}
                                 >
                                   <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Convert to Employee
+                                  {t('pipeline.card.convert')}
                                 </Button>
                               ) : null}
 
@@ -695,7 +729,7 @@ export function RecruitmentPipelinePage() {
                                     'w-full justify-between',
                                   )}
                                 >
-                                  <span>View Employee Profile</span>
+                                  <span>{t('pipeline.card.viewEmployee')}</span>
                                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                                 </Link>
                               ) : null}
@@ -710,15 +744,20 @@ export function RecruitmentPipelinePage() {
                   <div className="flex items-center justify-between gap-2 border-t border-border px-3.5 py-2 text-[11px] text-muted-foreground">
                     <span>
                       {showAllOnboarded
-                        ? 'Showing all onboarded'
-                        : `${hiddenOnboardedCount} onboarded >${ONBOARDED_GRACE_DAYS}d hidden`}
+                        ? t('pipeline.column.showingAllOnboarded')
+                        : t('pipeline.column.hiddenAfterDays', {
+                            count: hiddenOnboardedCount,
+                            days: ONBOARDED_GRACE_DAYS,
+                          })}
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowAllOnboarded((prev) => !prev)}
                       className="font-medium text-primary hover:underline"
                     >
-                      {showAllOnboarded ? `Hide after ${ONBOARDED_GRACE_DAYS}d` : 'Show all'}
+                      {showAllOnboarded
+                        ? t('pipeline.column.hideAfterDays', { days: ONBOARDED_GRACE_DAYS })
+                        : t('pipeline.column.showAll')}
                     </button>
                   </div>
                 ) : null}
@@ -765,9 +804,11 @@ export function RecruitmentPipelinePage() {
         title={
           filePreview.target
             ? filePreview.target.kind === 'resume'
-              ? `Candidate CV — ${filePreview.target.applicant.full_name}`
-              : `Offering Letter — ${filePreview.target.applicant.full_name}`
-            : 'File Preview'
+              ? t('pipeline.preview.candidateCv', { name: filePreview.target.applicant.full_name })
+              : t('pipeline.preview.offeringLetter', {
+                  name: filePreview.target.applicant.full_name,
+                })
+            : t('pipeline.preview.fallbackTitle')
         }
         url={filePreview.url}
         fileName={previewFileName}

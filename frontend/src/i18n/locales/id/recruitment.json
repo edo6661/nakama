@@ -1,0 +1,312 @@
+{
+  "stage": {
+    "applied": "Melamar",
+    "screening": "Penyaringan",
+    "interview": "Wawancara",
+    "offering": "Penawaran",
+    "hired": "Diterima",
+    "rejected": "Ditolak"
+  },
+  "status": {
+    "pending": "Menunggu",
+    "approved": "Disetujui",
+    "rejected": "Ditolak"
+  },
+  "visibility": {
+    "published": "Dipublikasikan",
+    "draft": "Draf"
+  },
+  "reviewer": {
+    "hcTeam": "Menunggu tinjauan tim HC",
+    "managerOrHc": "Menunggu tinjauan {{name}} atau HC",
+    "hc": "Menunggu tinjauan HC"
+  },
+  "fallback": {
+    "untitledPosition": "Jabatan Tanpa Judul",
+    "openVacancy": "Lowongan Terbuka",
+    "position": "jabatan",
+    "request": "Permintaan"
+  },
+  "validation": {
+    "positionRequired": "Jabatan wajib dipilih",
+    "headcountInteger": "Jumlah kebutuhan harus bilangan bulat",
+    "headcountMin": "Jumlah kebutuhan minimal 1",
+    "headcountMax": "Jumlah kebutuhan maksimal 100",
+    "jobTitleMax": "Judul lowongan maksimal {{max}} karakter",
+    "jobDescriptionMax": "Deskripsi maksimal {{max}} karakter",
+    "reasonRequired": "Alasan justifikasi wajib diisi",
+    "reasonMax": "Alasan maksimal {{max}} karakter",
+    "publicTitleRequired": "Judul lowongan publik wajib diisi",
+    "notesMax": "Catatan maksimal {{max}} karakter",
+    "positionTitleRequired": "Judul jabatan wajib diisi",
+    "positionTitleMax": "Judul jabatan maksimal {{max}} karakter",
+    "dateFormat": "Gunakan format YYYY-MM-DD",
+    "basicSalaryPositive": "Gaji pokok harus lebih dari 0",
+    "allowanceNonNegative": "Tunjangan tetap harus 0 atau lebih",
+    "nikRequired": "NIK wajib diisi",
+    "nikMax": "NIK maksimal {{max}} karakter",
+    "branchRequired": "Cabang wajib dipilih",
+    "departmentRequired": "Departemen wajib dipilih",
+    "shiftRequired": "Shift wajib dipilih",
+    "passwordMin": "Kata sandi awal minimal {{min}} karakter",
+    "passwordMax": "Kata sandi awal maksimal {{max}} karakter"
+  },
+  "toast": {
+    "careersLinkCopied": "Tautan karier publik disalin",
+    "careersLinkCopyFailed": "Gagal menyalin tautan",
+    "manpowerSubmitted": {
+      "title": "Permintaan tenaga kerja diajukan",
+      "description": "Mengajukan {{headcount}} kebutuhan untuk {{title}}."
+    },
+    "manpowerSubmitFailed": "Gagal mengajukan permintaan tenaga kerja",
+    "reviewApproved": {
+      "title": "Permintaan tenaga kerja disetujui",
+      "description": "{{title}} telah disetujui."
+    },
+    "reviewRejected": {
+      "title": "Permintaan tenaga kerja ditolak",
+      "description": "{{title}} telah ditolak."
+    },
+    "reviewFailed": "Peninjauan permintaan tenaga kerja gagal",
+    "published": {
+      "title": "Lowongan dipublikasikan",
+      "description": "Posisi ini sekarang tampil di portal Karier Publik."
+    },
+    "unpublished": {
+      "title": "Lowongan dikembalikan ke draf",
+      "description": "Posisi ini disembunyikan dari portal Karier Publik."
+    },
+    "publishFailed": "Gagal memperbarui status publikasi",
+    "stageUpdated": {
+      "title": "Tahap kandidat diperbarui",
+      "description": "{{name}} dipindahkan ke tahap {{stage}}."
+    },
+    "stageFailed": "Gagal memperbarui tahap",
+    "offerGenerated": {
+      "title": "Surat penawaran dibuat",
+      "description": "PDF surat penawaran untuk {{name}} siap digunakan."
+    },
+    "offerFailed": "Gagal membuat surat penawaran",
+    "converted": {
+      "title": "Kandidat resmi menjadi karyawan",
+      "description": "{{name}} ({{nik}}) kini menjadi karyawan aktif."
+    },
+    "convertFailed": "Gagal mengonversi kandidat menjadi karyawan"
+  },
+  "error": {
+    "submitManpower": "Tidak dapat mengajukan permintaan tenaga kerja.",
+    "reviewManpower": "Tidak dapat meninjau permintaan tenaga kerja.",
+    "loadManpower": "Gagal memuat permintaan tenaga kerja.",
+    "publishVacancy": "Tidak dapat memperbarui publikasi lowongan.",
+    "updateStage": "Tidak dapat memperbarui tahap kandidat.",
+    "loadApplicants": "Tidak dapat memuat data kandidat.",
+    "resumePreview": "Gagal membuat tautan pratinjau CV.",
+    "offerPreview": "Gagal membuat tautan pratinjau surat penawaran.",
+    "generateOffer": "Tidak dapat membuat surat penawaran.",
+    "convert": "Tidak dapat mengonversi kandidat menjadi karyawan."
+  },
+  "manpower": {
+    "page": {
+      "title": "Permintaan Tenaga Kerja",
+      "description": "Ajukan permintaan kebutuhan karyawan, setujui permintaan staf, dan publikasikan lowongan ke portal karier publik Anda.",
+      "copyLink": "Salin Tautan Karier",
+      "openCareers": "Buka Halaman Karier Publik",
+      "pipeline": "Alur Kandidat",
+      "newRequest": "Permintaan Baru"
+    },
+    "summary": {
+      "total": "Total Permintaan",
+      "pending": "Menunggu Persetujuan",
+      "approved": "Permintaan Disetujui",
+      "published": "Lowongan Dipublikasikan"
+    },
+    "queue": {
+      "title": "Antrean Permintaan",
+      "description": "Tinjau permintaan yang menunggu dan atur visibilitas di papan lowongan publik.",
+      "filterLabel": "Filter berdasarkan status permintaan",
+      "allStatuses": "Semua Status",
+      "refresh": "Muat ulang permintaan tenaga kerja",
+      "emptyTitle": "Permintaan tenaga kerja tidak ditemukan",
+      "emptyDescription": "Ajukan permintaan tenaga kerja baru untuk mulai merekrut posisi yang terbuka."
+    },
+    "table": {
+      "position": "Jabatan & Lowongan",
+      "requester": "Pemohon",
+      "quota": "Kuota",
+      "status": "Status",
+      "visibility": "Visibilitas",
+      "actions": "Aksi"
+    },
+    "row": {
+      "hiredOfQuota": "{{hired}} / {{total}} diterima",
+      "applicants_one": "{{count}} kandidat",
+      "applicants_other": "{{count}} kandidat",
+      "approvedBy": "oleh {{name}}"
+    },
+    "actions": {
+      "approve": "Setujui",
+      "reject": "Tolak",
+      "editListing": "Ubah lowongan",
+      "unpublish": "Tarik dari halaman karier",
+      "publish": "Publikasikan ke halaman karier"
+    },
+    "reject": {
+      "title": "Tolak Permintaan Tenaga Kerja",
+      "description": "Pemohon akan melihat alasan Anda di riwayat permintaan.",
+      "label": "Alasan penolakan",
+      "placeholder": "Jelaskan alasan permintaan tenaga kerja ini ditolak...",
+      "confirm": "Konfirmasi Penolakan",
+      "summary": "{{title}} · {{headcount}} kebutuhan"
+    },
+    "create": {
+      "title": "Permintaan Tenaga Kerja Baru",
+      "description": "Ajukan tambahan karyawan untuk tim Anda. Permintaan yang disetujui dapat dipublikasikan HC ke portal Karier Publik.",
+      "position": "Jabatan *",
+      "positionLoading": "Memuat jabatan...",
+      "positionPlaceholder": "Pilih jabatan",
+      "headcount": "Jumlah Kebutuhan *",
+      "jobTitle": "Judul Lowongan Publik (Opsional)",
+      "jobTitlePlaceholder": "mis. Senior Backend Engineer (Go & PostgreSQL)",
+      "jobDescription": "Deskripsi Pekerjaan (Opsional)",
+      "jobDescriptionPlaceholder": "Uraikan tanggung jawab utama, teknologi yang dibutuhkan, dan kualifikasi...",
+      "reason": "Justifikasi Bisnis / Alasan *",
+      "reasonPlaceholder": "Jelaskan mengapa kebutuhan ini diperlukan (mis. perluasan roadmap produk Q3)...",
+      "submit": "Ajukan Permintaan",
+      "submitting": "Mengajukan..."
+    },
+    "publish": {
+      "title": "Publikasikan Lowongan ke Karier Publik",
+      "description": "Konfirmasi judul dan deskripsi lowongan publik yang ditampilkan kepada kandidat eksternal untuk {{position}}.",
+      "jobTitle": "Judul Lowongan Publik *",
+      "jobDescription": "Deskripsi Pekerjaan",
+      "jobDescriptionPlaceholder": "Tanggung jawab, persyaratan, dan benefit...",
+      "submit": "Publikasikan Lowongan",
+      "submitting": "Memublikasikan..."
+    }
+  },
+  "pipeline": {
+    "page": {
+      "title": "Alur Rekrutmen",
+      "description": "Pantau kandidat di setiap tahap rekrutmen, terbitkan surat penawaran PDF, dan jadikan kandidat yang diterima sebagai karyawan aktif.",
+      "openCareers": "Buka Karier Publik",
+      "manpower": "Permintaan Tenaga Kerja"
+    },
+    "filters": {
+      "vacancyLabel": "Filter berdasarkan lowongan",
+      "allVacancies": "Semua Lowongan",
+      "searchPlaceholder": "Cari nama, email, atau telepon kandidat...",
+      "stageHighlight": "Tahap: {{stage}}",
+      "clearStage": "Hapus sorotan tahap {{stage}}",
+      "candidateCount_one": "{{count}} kandidat",
+      "candidateCount_other": "{{count}} kandidat",
+      "refresh": "Muat ulang alur kandidat",
+      "showAllOnboarded": "Tampilkan semua yang sudah bergabung",
+      "showAllOnboardedHidden": "Tampilkan semua yang sudah bergabung ({{count}} disembunyikan)",
+      "graceHint": "Kandidat yang sudah bergabung disembunyikan setelah {{days}} hari.",
+      "searchHint": "Pencarian mencakup semua kandidat yang sudah bergabung."
+    },
+    "error": {
+      "title": "Gagal Memuat Alur Kandidat"
+    },
+    "column": {
+      "ariaLabel": "Tahap {{stage}}",
+      "empty": "Tidak ada kandidat di tahap {{stage}}",
+      "hiddenCount": "{{count}} disembunyikan",
+      "showingAllOnboarded": "Menampilkan semua yang sudah bergabung",
+      "hiddenAfterDays": "{{count}} bergabung >{{days}} hari disembunyikan",
+      "hideAfterDays": "Sembunyikan setelah {{days}} hari",
+      "showAll": "Tampilkan semua"
+    },
+    "card": {
+      "onboarded": "Sudah Bergabung",
+      "onboardedWhen": "Bergabung {{when}}",
+      "applied": "Melamar {{date}}",
+      "offerWithAllowance": "Penawaran: {{salary}} + {{allowance}} · Mulai {{start}}",
+      "offerNoAllowance": "Penawaran: {{salary}} · Mulai {{start}}",
+      "openCv": "Buka CV",
+      "viewOffer": "Lihat penawaran",
+      "editNotes": "Ubah catatan",
+      "addNotes": "Tambah catatan",
+      "moveStage": "Pindahkan Tahap",
+      "offeringLetter": "Surat Penawaran",
+      "convert": "Jadikan Karyawan",
+      "viewEmployee": "Lihat Profil Karyawan"
+    },
+    "preview": {
+      "candidateCv": "CV Kandidat — {{name}}",
+      "offeringLetter": "Surat Penawaran — {{name}}",
+      "fallbackTitle": "Pratinjau Berkas",
+      "offerFileName": "{{name}} - Offering Letter.pdf",
+      "cvFileName": "{{name}} - CV{{ext}}"
+    },
+    "notes": {
+      "title": "Catatan Rekrutmen",
+      "description": "Catat masukan penyaringan atau wawancara untuk <name>{{name}}</name>.",
+      "label": "Catatan HC / Wawancara",
+      "placeholder": "Ringkas telepon penyaringan, masukan wawancara teknis, atau ekspektasi gaji...",
+      "save": "Simpan Catatan",
+      "saving": "Menyimpan..."
+    }
+  },
+  "offering": {
+    "title": "Buat PDF Surat Penawaran",
+    "description": "Siapkan penawaran kompensasi resmi untuk <name>{{name}}</name>. PDF akan disimpan di Cloudflare R2 dan dibuka otomatis.",
+    "position": "Judul Jabatan yang Ditawarkan *",
+    "basicSalary": "Gaji Pokok (IDR / bulan) *",
+    "allowance": "Tunjangan Tetap (IDR / bulan)",
+    "startDate": "Usulan Tanggal Mulai *",
+    "deadline": "Batas Waktu Konfirmasi *",
+    "notes": "Catatan Penawaran Tambahan (Opsional)",
+    "notesPlaceholder": "Ketentuan masa percobaan, pengaturan kerja hibrida, atau benefit onboarding...",
+    "generating": "Membuat PDF...",
+    "submit": "Buat & Buka PDF"
+  },
+  "convert": {
+    "success": {
+      "title": "Karyawan Berhasil Bergabung",
+      "description": "<name>{{name}}</name> kini menjadi karyawan aktif dengan gaji, PTKP, dan saldo cuti tahunan yang sudah diinisialisasi.",
+      "nik": "NIK Karyawan",
+      "email": "Email Login",
+      "accountStatus": "Status Akun",
+      "accountCreated": "Akun Pengguna Baru Dibuat",
+      "accountLinked": "Pengguna yang Sudah Ada Ditautkan",
+      "openProfile": "Buka Profil Karyawan & Daftarkan Wajah"
+    },
+    "title": "Jadikan Kandidat Karyawan Aktif",
+    "description": "Lengkapi detail onboarding untuk menyiapkan akses pengguna, gaji, PTKP, dan saldo cuti dalam satu transaksi atomik.",
+    "summary": {
+      "candidate": "Kandidat",
+      "email": "Email",
+      "phoneRole": "Telepon / Jabatan"
+    },
+    "prefill": {
+      "fromOffer": "Terisi otomatis dari surat penawaran yang dibuat pada <date>{{date}}</date>. Sesuaikan jika ketentuan akhir berubah.",
+      "noOffer": "Surat penawaran tidak ditemukan — isi gaji secara manual."
+    },
+    "fields": {
+      "nik": "NIK Karyawan *",
+      "nikPlaceholder": "mis. NKM-2026-042",
+      "joinDate": "Tanggal Bergabung *",
+      "branch": "Cabang *",
+      "branchPlaceholder": "Pilih cabang",
+      "shift": "Shift Kerja *",
+      "shiftPlaceholder": "Pilih shift",
+      "department": "Departemen *",
+      "departmentPlaceholder": "Pilih departemen",
+      "position": "Jabatan *",
+      "positionPlaceholder": "Pilih jabatan",
+      "manager": "Atasan Langsung",
+      "noManager": "Tanpa atasan langsung",
+      "employmentStatus": "Status Kepegawaian *",
+      "basicSalary": "Gaji Pokok (IDR) *",
+      "allowance": "Tunjangan Tetap (IDR)",
+      "ptkp": "Status Pajak PTKP *",
+      "password": "Kata Sandi Awal Akun *",
+      "passwordPlaceholder": "Minimal 8 karakter",
+      "showPassword": "Tampilkan kata sandi",
+      "hidePassword": "Sembunyikan kata sandi"
+    },
+    "converting": "Memproses...",
+    "submit": "Konfirmasi & Jadikan Karyawan"
+  }
+}

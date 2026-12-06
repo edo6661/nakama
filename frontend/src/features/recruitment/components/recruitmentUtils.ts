@@ -1,9 +1,12 @@
+import type { ParseKeys, TFunction } from 'i18next'
+
 import type { BadgeProps } from '@/components/ui/badge'
 import type {
   ApplicantStage,
   ManpowerRequest,
   ManpowerRequestStatus,
 } from '@/features/recruitment/types/recruitment.types'
+import i18n from '@/i18n'
 import {
   formatDate,
   formatRelativeDays,
@@ -12,30 +15,50 @@ import {
   toWibIsoDateString,
 } from '@/lib/format'
 
+type RecruitmentKey = ParseKeys<'recruitment'>
+export type RecruitmentTranslator = TFunction<'recruitment'>
+
+const MANPOWER_STATUS_KEYS = {
+  PENDING: 'status.pending',
+  APPROVED: 'status.approved',
+  REJECTED: 'status.rejected',
+} as const satisfies Record<ManpowerRequestStatus, RecruitmentKey>
+
+const APPLICANT_STAGE_KEYS = {
+  APPLIED: 'stage.applied',
+  SCREENING: 'stage.screening',
+  INTERVIEW: 'stage.interview',
+  OFFERING: 'stage.offering',
+  HIRED: 'stage.hired',
+  REJECTED: 'stage.rejected',
+} as const satisfies Record<ApplicantStage, RecruitmentKey>
+
+// lazy zod message so schema-level rules follow the active language at validation time
+export function recruitmentZodMessage(
+  key: Extract<RecruitmentKey, `validation.${string}`>,
+  params?: Record<string, string | number>,
+): { error: () => string } {
+  return { error: () => i18n.t(key, { ns: 'recruitment', ...params }) }
+}
+
 // who can review a pending request, derived from the company policy and requester's manager
 export function getManpowerPendingReviewerLabel(
+  t: RecruitmentTranslator,
   item: Pick<ManpowerRequest, 'approval_policy' | 'requester_manager_name'>,
 ): string {
   if (item.approval_policy === 'HC_DEPARTMENT') {
-    return 'Awaiting review by HC team'
+    return t('reviewer.hcTeam')
   }
   if (item.requester_manager_name) {
-    return `Awaiting review by ${item.requester_manager_name} or HC`
+    return t('reviewer.managerOrHc', { name: item.requester_manager_name })
   }
-  return 'Awaiting review by HC'
+  return t('reviewer.hc')
 }
 
-export function getManpowerStatusLabel(status: ManpowerRequestStatus): string {
-  switch (status) {
-    case 'PENDING':
-      return 'Pending'
-    case 'APPROVED':
-      return 'Approved'
-    case 'REJECTED':
-      return 'Rejected'
-    default:
-      return status
-  }
+// unknown backend enums fall back to the raw value instead of crashing
+export function getManpowerStatusLabel(t: RecruitmentTranslator, status: string): string {
+  const key = MANPOWER_STATUS_KEYS[status as ManpowerRequestStatus]
+  return key ? t(key) : status
 }
 
 export function getManpowerStatusBadgeVariant(
@@ -53,23 +76,9 @@ export function getManpowerStatusBadgeVariant(
   }
 }
 
-export function getApplicantStageLabel(stage: ApplicantStage): string {
-  switch (stage) {
-    case 'APPLIED':
-      return 'Applied'
-    case 'SCREENING':
-      return 'Screening'
-    case 'INTERVIEW':
-      return 'Interview'
-    case 'OFFERING':
-      return 'Offering'
-    case 'HIRED':
-      return 'Hired'
-    case 'REJECTED':
-      return 'Rejected'
-    default:
-      return stage
-  }
+export function getApplicantStageLabel(t: RecruitmentTranslator, stage: string): string {
+  const key = APPLICANT_STAGE_KEYS[stage as ApplicantStage]
+  return key ? t(key) : stage
 }
 
 export function getApplicantStageBadgeVariant(

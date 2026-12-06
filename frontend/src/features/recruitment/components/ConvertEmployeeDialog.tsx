@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 
@@ -29,6 +30,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
 import { Select } from '@/components/ui/select'
+import { getEmploymentTypeLabel } from '@/features/employees/components/employeeUtils'
 import { useEmployeesQuery } from '@/features/employees/hooks/useEmployees'
 import {
   EMPLOYMENT_STATUSES,
@@ -43,6 +45,7 @@ import {
 import {
   formatRecruitmentDate,
   getTodayIsoDateWib,
+  recruitmentZodMessage,
 } from '@/features/recruitment/components/recruitmentUtils'
 import {
   getRecruitmentErrorMessage,
@@ -53,35 +56,42 @@ import type {
   ConvertToEmployeeResult,
   ManpowerRequest,
 } from '@/features/recruitment/types/recruitment.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
 
 const convertEmployeeSchema = z.object({
   nik: z
     .string()
     .trim()
-    .min(1, 'NIK is required')
-    .max(50, 'NIK must be at most 50 characters'),
-  branch_id: z.string().min(1, 'Branch is required'),
-  department_id: z.string().min(1, 'Department is required'),
-  position_id: z.string().min(1, 'Position is required'),
-  shift_id: z.string().min(1, 'Shift is required'),
+    .min(1, recruitmentZodMessage('validation.nikRequired'))
+    .max(50, recruitmentZodMessage('validation.nikMax', { max: 50 })),
+  branch_id: z.string().min(1, recruitmentZodMessage('validation.branchRequired')),
+  department_id: z.string().min(1, recruitmentZodMessage('validation.departmentRequired')),
+  position_id: z.string().min(1, recruitmentZodMessage('validation.positionRequired')),
+  shift_id: z.string().min(1, recruitmentZodMessage('validation.shiftRequired')),
   reports_to_id: z.string(),
   join_date: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format'),
+    .regex(/^\d{4}-\d{2}-\d{2}$/, recruitmentZodMessage('validation.dateFormat')),
   employment_status: z.enum(['PERMANENT', 'CONTRACT', 'PROBATION', 'INTERN']),
   basic_salary: z.coerce
     .number()
-    .refine((val) => Number.isFinite(val) && val > 0, 'Basic salary must be greater than 0'),
+    .refine(
+      (val) => Number.isFinite(val) && val > 0,
+      recruitmentZodMessage('validation.basicSalaryPositive'),
+    ),
   fixed_allowance: z.coerce
     .number()
-    .refine((val) => Number.isFinite(val) && val >= 0, 'Fixed allowance must be 0 or greater'),
+    .refine(
+      (val) => Number.isFinite(val) && val >= 0,
+      recruitmentZodMessage('validation.allowanceNonNegative'),
+    ),
   ptkp_status: z.enum(['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3']),
   initial_password: z
     .string()
-    .min(8, 'Initial password must be at least 8 characters')
-    .max(72, 'Initial password must be at most 72 characters'),
+    .min(8, recruitmentZodMessage('validation.passwordMin', { min: 8 }))
+    .max(72, recruitmentZodMessage('validation.passwordMax', { max: 72 })),
 })
 
 type ConvertEmployeeValues = z.infer<typeof convertEmployeeSchema>
@@ -100,6 +110,9 @@ export function ConvertEmployeeDialog({
   open,
   onOpenChange,
 }: ConvertEmployeeDialogProps) {
+  const { t } = useTranslation('recruitment')
+  const { t: tCommon } = useTranslation('common')
+  const { t: tEmployees } = useTranslation('employees')
   const [showPassword, setShowPassword] = useState(false)
   const [convertedResult, setConvertedResult] = useState<ConvertToEmployeeResult | null>(null)
 
@@ -140,6 +153,7 @@ export function ConvertEmployeeDialog({
       initial_password: '',
     },
   })
+  useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   const handleDialogOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
@@ -273,12 +287,12 @@ export function ConvertEmployeeDialog({
             field === 'ptkp_status' ||
             field === 'initial_password'
           ) {
-            form.setError(field, { message })
+            form.setError(field, { type: 'server', message })
           }
         }
       }
       form.setError('root', {
-        message: getRecruitmentErrorMessage(err, 'Unable to convert candidate to employee.'),
+        message: getRecruitmentErrorMessage(err, t('error.convert')),
       })
     }
   })
@@ -293,43 +307,47 @@ export function ConvertEmployeeDialog({
             </div>
 
             <div className="space-y-1.5">
-              <DialogTitle className="text-xl">Employee Onboarded</DialogTitle>
+              <DialogTitle className="text-xl">{t('convert.success.title')}</DialogTitle>
               <DialogDescription>
-                <span className="font-medium text-foreground">
-                  {convertedResult.employee.full_name}
-                </span>{' '}
-                is now an active employee with initialized salary, PTKP, and annual leave balances.
+                <Trans
+                  t={t}
+                  i18nKey="convert.success.description"
+                  values={{ name: convertedResult.employee.full_name }}
+                  components={{ name: <span className="font-medium text-foreground" /> }}
+                />
               </DialogDescription>
             </div>
 
             <div className="w-full rounded-lg border border-border bg-muted/40 p-4 text-left text-xs">
               <div className="flex items-center justify-between py-1">
-                <span className="text-muted-foreground">Employee NIK</span>
+                <span className="text-muted-foreground">{t('convert.success.nik')}</span>
                 <span className="font-semibold text-foreground">{convertedResult.employee.nik}</span>
               </div>
               <div className="flex items-center justify-between py-1">
-                <span className="text-muted-foreground">Login Email</span>
+                <span className="text-muted-foreground">{t('convert.success.email')}</span>
                 <span className="font-medium text-foreground">
                   {convertedResult.employee.email}
                 </span>
               </div>
               <div className="flex items-center justify-between py-1">
-                <span className="text-muted-foreground">Account Status</span>
+                <span className="text-muted-foreground">{t('convert.success.accountStatus')}</span>
                 <Badge variant="success">
-                  {convertedResult.account_created ? 'New User Account Created' : 'Existing User Linked'}
+                  {convertedResult.account_created
+                    ? t('convert.success.accountCreated')
+                    : t('convert.success.accountLinked')}
                 </Badge>
               </div>
             </div>
 
             <DialogFooter className="w-full sm:justify-between">
               <Button type="button" variant="outline" onClick={() => handleDialogOpenChange(false)}>
-                Close
+                {tCommon('actions.close')}
               </Button>
               <Link
                 to={`/employees/${convertedResult.employee.id}`}
                 className={buttonVariants({ variant: 'default' })}
               >
-                Open Employee Profile &amp; Enroll Face
+                {t('convert.success.openProfile')}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </DialogFooter>
@@ -337,25 +355,22 @@ export function ConvertEmployeeDialog({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Convert Candidate to Active Employee</DialogTitle>
-              <DialogDescription>
-                Complete onboarding details to provision user access, salary, PTKP, and leave
-                balances in a single atomic transaction.
-              </DialogDescription>
+              <DialogTitle>{t('convert.title')}</DialogTitle>
+              <DialogDescription>{t('convert.description')}</DialogDescription>
             </DialogHeader>
 
             {applicant ? (
               <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3 text-xs sm:grid-cols-3">
                 <div>
-                  <span className="text-muted-foreground">Candidate</span>
+                  <span className="text-muted-foreground">{t('convert.summary.candidate')}</span>
                   <p className="truncate font-semibold text-foreground">{applicant.full_name}</p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Email</span>
+                  <span className="text-muted-foreground">{t('convert.summary.email')}</span>
                   <p className="truncate font-medium text-foreground">{applicant.email}</p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Phone / Role</span>
+                  <span className="text-muted-foreground">{t('convert.summary.phoneRole')}</span>
                   <p className="truncate font-medium text-foreground">
                     {applicant.phone}
                     {applicant.position_name ? ` · ${applicant.position_name}` : ''}
@@ -369,11 +384,12 @@ export function ConvertEmployeeDialog({
                 <div className="flex items-start gap-2 rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <p>
-                    Prefilled from the offering letter generated on{' '}
-                    <span className="font-medium">
-                      {formatRecruitmentDate(applicant.offer.generated_at)}
-                    </span>
-                    . Adjust if the final terms changed.
+                    <Trans
+                      t={t}
+                      i18nKey="convert.prefill.fromOffer"
+                      values={{ date: formatRecruitmentDate(applicant.offer.generated_at) }}
+                      components={{ date: <span className="font-medium" /> }}
+                    />
                   </p>
                 </div>
               ) : (
@@ -382,7 +398,7 @@ export function ConvertEmployeeDialog({
                     className="mt-0.5 h-4 w-4 shrink-0 text-warning"
                     aria-hidden="true"
                   />
-                  <p>No offering letter found — enter salary manually.</p>
+                  <p>{t('convert.prefill.noOffer')}</p>
                 </div>
               )
             ) : null}
@@ -401,10 +417,10 @@ export function ConvertEmployeeDialog({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-nik">Employee NIK *</Label>
+                  <Label htmlFor="conv-nik">{t('convert.fields.nik')}</Label>
                   <Input
                     id="conv-nik"
-                    placeholder="e.g. NKM-2026-042"
+                    placeholder={t('convert.fields.nikPlaceholder')}
                     aria-invalid={Boolean(form.formState.errors.nik)}
                     {...form.register('nik')}
                   />
@@ -414,7 +430,7 @@ export function ConvertEmployeeDialog({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-join-date">Join Date *</Label>
+                  <Label htmlFor="conv-join-date">{t('convert.fields.joinDate')}</Label>
                   <Input
                     id="conv-join-date"
                     type="date"
@@ -431,13 +447,13 @@ export function ConvertEmployeeDialog({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-branch">Branch *</Label>
+                  <Label htmlFor="conv-branch">{t('convert.fields.branch')}</Label>
                   <Select
                     id="conv-branch"
                     aria-invalid={Boolean(form.formState.errors.branch_id)}
                     {...form.register('branch_id')}
                   >
-                    <option value="">Select branch</option>
+                    <option value="">{t('convert.fields.branchPlaceholder')}</option>
                     {branches.map((branch) => (
                       <option key={branch.id} value={branch.id}>
                         {branch.name}
@@ -452,13 +468,13 @@ export function ConvertEmployeeDialog({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-shift">Work Shift *</Label>
+                  <Label htmlFor="conv-shift">{t('convert.fields.shift')}</Label>
                   <Select
                     id="conv-shift"
                     aria-invalid={Boolean(form.formState.errors.shift_id)}
                     {...form.register('shift_id')}
                   >
-                    <option value="">Select shift</option>
+                    <option value="">{t('convert.fields.shiftPlaceholder')}</option>
                     {shifts.map((shift) => (
                       <option key={shift.id} value={shift.id}>
                         {shift.name} ({shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)})
@@ -475,13 +491,13 @@ export function ConvertEmployeeDialog({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-dept">Department *</Label>
+                  <Label htmlFor="conv-dept">{t('convert.fields.department')}</Label>
                   <Select
                     id="conv-dept"
                     aria-invalid={Boolean(form.formState.errors.department_id)}
                     {...form.register('department_id')}
                   >
-                    <option value="">Select department</option>
+                    <option value="">{t('convert.fields.departmentPlaceholder')}</option>
                     {departments.map((dept) => (
                       <option key={dept.id} value={dept.id}>
                         {dept.name}
@@ -496,13 +512,13 @@ export function ConvertEmployeeDialog({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-pos">Position *</Label>
+                  <Label htmlFor="conv-pos">{t('convert.fields.position')}</Label>
                   <Select
                     id="conv-pos"
                     aria-invalid={Boolean(form.formState.errors.position_id)}
                     {...form.register('position_id')}
                   >
-                    <option value="">Select position</option>
+                    <option value="">{t('convert.fields.positionPlaceholder')}</option>
                     {filteredPositions.map((pos) => (
                       <option key={pos.id} value={pos.id}>
                         {pos.name}
@@ -519,9 +535,9 @@ export function ConvertEmployeeDialog({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-supervisor">Direct Manager (reports_to_id)</Label>
+                  <Label htmlFor="conv-supervisor">{t('convert.fields.manager')}</Label>
                   <Select id="conv-supervisor" {...form.register('reports_to_id')}>
-                    <option value="">No direct manager</option>
+                    <option value="">{t('convert.fields.noManager')}</option>
                     {employees.map((emp) => (
                       <option key={emp.id} value={emp.id}>
                         {emp.full_name} ({emp.nik})
@@ -531,11 +547,11 @@ export function ConvertEmployeeDialog({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-emp-status">Employment Status *</Label>
+                  <Label htmlFor="conv-emp-status">{t('convert.fields.employmentStatus')}</Label>
                   <Select id="conv-emp-status" {...form.register('employment_status')}>
                     {EMPLOYMENT_STATUSES.map((status) => (
                       <option key={status} value={status}>
-                        {status}
+                        {getEmploymentTypeLabel(tEmployees, status)}
                       </option>
                     ))}
                   </Select>
@@ -544,7 +560,7 @@ export function ConvertEmployeeDialog({
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-basic-salary">Basic Salary (IDR) *</Label>
+                  <Label htmlFor="conv-basic-salary">{t('convert.fields.basicSalary')}</Label>
                   <Controller
                     control={form.control}
                     name="basic_salary"
@@ -568,7 +584,7 @@ export function ConvertEmployeeDialog({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-allowance">Fixed Allowance (IDR)</Label>
+                  <Label htmlFor="conv-allowance">{t('convert.fields.allowance')}</Label>
                   <Controller
                     control={form.control}
                     name="fixed_allowance"
@@ -592,7 +608,7 @@ export function ConvertEmployeeDialog({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="conv-ptkp">PTKP Tax Status *</Label>
+                  <Label htmlFor="conv-ptkp">{t('convert.fields.ptkp')}</Label>
                   <Select id="conv-ptkp" {...form.register('ptkp_status')}>
                     {PTKP_STATUSES.map((ptkp) => (
                       <option key={ptkp} value={ptkp}>
@@ -604,19 +620,23 @@ export function ConvertEmployeeDialog({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="conv-password">Initial Account Password *</Label>
+                <Label htmlFor="conv-password">{t('convert.fields.password')}</Label>
                 <div className="relative">
                   <Input
                     id="conv-password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="Minimum 8 characters"
+                    placeholder={t('convert.fields.passwordPlaceholder')}
                     className="pr-10"
                     aria-invalid={Boolean(form.formState.errors.initial_password)}
                     {...form.register('initial_password')}
                   />
                   <button
                     type="button"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={
+                      showPassword
+                        ? t('convert.fields.hidePassword')
+                        : t('convert.fields.showPassword')
+                    }
                     onClick={() => setShowPassword((prev) => !prev)}
                     className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
@@ -641,18 +661,18 @@ export function ConvertEmployeeDialog({
                   onClick={() => handleDialogOpenChange(false)}
                   disabled={convertMutation.isPending}
                 >
-                  Cancel
+                  {tCommon('actions.cancel')}
                 </Button>
                 <Button type="submit" disabled={convertMutation.isPending}>
                   {convertMutation.isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Converting...
+                      {t('convert.converting')}
                     </>
                   ) : (
                     <>
                       <UserPlus className="h-4 w-4" aria-hidden="true" />
-                      Confirm &amp; Onboard Employee
+                      {t('convert.submit')}
                     </>
                   )}
                 </Button>

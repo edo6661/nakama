@@ -2,6 +2,7 @@ import 'i18next'
 
 import type attendance from './locales/en/attendance.json'
 import type auth from './locales/en/auth.json'
+import type careers from './locales/en/careers.json'
 import type common from './locales/en/common.json'
 import type dashboard from './locales/en/dashboard.json'
 import type employees from './locales/en/employees.json'
@@ -11,6 +12,7 @@ import type kpi from './locales/en/kpi.json'
 import type leave from './locales/en/leave.json'
 import type notifications from './locales/en/notifications.json'
 import type payroll from './locales/en/payroll.json'
+import type recruitment from './locales/en/recruitment.json'
 import type shell from './locales/en/shell.json'
 import type validation from './locales/en/validation.json'
 
@@ -32,6 +34,8 @@ declare module 'i18next' {
       leave: typeof leave
       kpi: typeof kpi
       payroll: typeof payroll
+      recruitment: typeof recruitment
+      careers: typeof careers
     }
   }
 }

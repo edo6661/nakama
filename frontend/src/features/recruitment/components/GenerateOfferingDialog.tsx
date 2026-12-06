@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { FileSignature, Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -17,35 +18,48 @@ import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
-import { getPlusDaysIsoDateWib } from '@/features/recruitment/components/recruitmentUtils'
+import {
+  getPlusDaysIsoDateWib,
+  recruitmentZodMessage,
+} from '@/features/recruitment/components/recruitmentUtils'
 import {
   getRecruitmentErrorMessage,
   useGenerateOfferingLetterMutation,
 } from '@/features/recruitment/hooks/useRecruitment'
 import type { Applicant, GenerateOfferingResult } from '@/features/recruitment/types/recruitment.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
 
 const offeringSchema = z.object({
   position_title: z
     .string()
     .trim()
-    .min(1, 'Position title is required')
-    .max(150, 'Position title must be at most 150 characters'),
+    .min(1, recruitmentZodMessage('validation.positionTitleRequired'))
+    .max(150, recruitmentZodMessage('validation.positionTitleMax', { max: 150 })),
   start_date: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format'),
+    .regex(/^\d{4}-\d{2}-\d{2}$/, recruitmentZodMessage('validation.dateFormat')),
   confirmation_deadline: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format'),
+    .regex(/^\d{4}-\d{2}-\d{2}$/, recruitmentZodMessage('validation.dateFormat')),
   basic_salary: z.coerce
     .number()
-    .refine((val) => Number.isFinite(val) && val > 0, 'Basic salary must be greater than 0'),
+    .refine(
+      (val) => Number.isFinite(val) && val > 0,
+      recruitmentZodMessage('validation.basicSalaryPositive'),
+    ),
   fixed_allowance: z.coerce
     .number()
-    .refine((val) => Number.isFinite(val) && val >= 0, 'Fixed allowance must be 0 or greater'),
-  notes: z.string().trim().max(2000, 'Notes must be at most 2000 characters'),
+    .refine(
+      (val) => Number.isFinite(val) && val >= 0,
+      recruitmentZodMessage('validation.allowanceNonNegative'),
+    ),
+  notes: z
+    .string()
+    .trim()
+    .max(2000, recruitmentZodMessage('validation.notesMax', { max: 2000 })),
 })
 
 type OfferingValues = z.infer<typeof offeringSchema>
@@ -64,6 +78,8 @@ export function GenerateOfferingDialog({
   onOpenChange,
   onGenerated,
 }: GenerateOfferingDialogProps) {
+  const { t } = useTranslation('recruitment')
+  const { t: tCommon } = useTranslation('common')
   const generateMutation = useGenerateOfferingLetterMutation()
 
   const form = useForm<OfferingFormInput, unknown, OfferingValues>({
@@ -77,6 +93,7 @@ export function GenerateOfferingDialog({
       notes: '',
     },
   })
+  useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   useEffect(() => {
     if (open && applicant) {
@@ -123,12 +140,12 @@ export function GenerateOfferingDialog({
             field === 'fixed_allowance' ||
             field === 'notes'
           ) {
-            form.setError(field, { message })
+            form.setError(field, { type: 'server', message })
           }
         }
       }
       form.setError('root', {
-        message: getRecruitmentErrorMessage(err, 'Unable to generate offering letter.'),
+        message: getRecruitmentErrorMessage(err, t('error.generateOffer')),
       })
     }
   })
@@ -137,11 +154,14 @@ export function GenerateOfferingDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Generate Offering Letter PDF</DialogTitle>
+          <DialogTitle>{t('offering.title')}</DialogTitle>
           <DialogDescription>
-            Prepare the official compensation offer for{' '}
-            <span className="font-medium text-foreground">{applicant?.full_name}</span>. The PDF
-            will be stored in Cloudflare R2 and opened automatically.
+            <Trans
+              t={t}
+              i18nKey="offering.description"
+              values={{ name: applicant?.full_name ?? '' }}
+              components={{ name: <span className="font-medium text-foreground" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 
@@ -158,7 +178,7 @@ export function GenerateOfferingDialog({
           ) : null}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="offer-position">Offered Position Title *</Label>
+            <Label htmlFor="offer-position">{t('offering.position')}</Label>
             <Input
               id="offer-position"
               aria-invalid={Boolean(form.formState.errors.position_title)}
@@ -173,7 +193,7 @@ export function GenerateOfferingDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="offer-basic-salary">Basic Salary (IDR / month) *</Label>
+              <Label htmlFor="offer-basic-salary">{t('offering.basicSalary')}</Label>
               <Controller
                 control={form.control}
                 name="basic_salary"
@@ -197,7 +217,7 @@ export function GenerateOfferingDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="offer-allowance">Fixed Allowance (IDR / month)</Label>
+              <Label htmlFor="offer-allowance">{t('offering.allowance')}</Label>
               <Controller
                 control={form.control}
                 name="fixed_allowance"
@@ -223,7 +243,7 @@ export function GenerateOfferingDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="offer-start-date">Proposed Start Date *</Label>
+              <Label htmlFor="offer-start-date">{t('offering.startDate')}</Label>
               <Input
                 id="offer-start-date"
                 type="date"
@@ -238,7 +258,7 @@ export function GenerateOfferingDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="offer-deadline">Confirmation Deadline *</Label>
+              <Label htmlFor="offer-deadline">{t('offering.deadline')}</Label>
               <Input
                 id="offer-deadline"
                 type="date"
@@ -254,11 +274,11 @@ export function GenerateOfferingDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="offer-notes">Additional Offer Notes (Optional)</Label>
+            <Label htmlFor="offer-notes">{t('offering.notes')}</Label>
             <textarea
               id="offer-notes"
               rows={3}
-              placeholder="Probation terms, hybrid work arrangement, or onboarding benefits..."
+              placeholder={t('offering.notesPlaceholder')}
               className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               {...form.register('notes')}
             />
@@ -274,18 +294,18 @@ export function GenerateOfferingDialog({
               onClick={() => onOpenChange(false)}
               disabled={generateMutation.isPending}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={generateMutation.isPending}>
               {generateMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Generating PDF...
+                  {t('offering.generating')}
                 </>
               ) : (
                 <>
                   <FileSignature className="h-4 w-4" aria-hidden="true" />
-                  Generate &amp; Open PDF
+                  {t('offering.submit')}
                 </>
               )}
             </Button>

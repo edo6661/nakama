@@ -1,0 +1,312 @@
+{
+  "stage": {
+    "applied": "Applied",
+    "screening": "Screening",
+    "interview": "Interview",
+    "offering": "Offering",
+    "hired": "Hired",
+    "rejected": "Rejected"
+  },
+  "status": {
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected"
+  },
+  "visibility": {
+    "published": "Published",
+    "draft": "Draft"
+  },
+  "reviewer": {
+    "hcTeam": "Awaiting review by HC team",
+    "managerOrHc": "Awaiting review by {{name}} or HC",
+    "hc": "Awaiting review by HC"
+  },
+  "fallback": {
+    "untitledPosition": "Untitled Position",
+    "openVacancy": "Open Vacancy",
+    "position": "position",
+    "request": "Request"
+  },
+  "validation": {
+    "positionRequired": "Position is required",
+    "headcountInteger": "Headcount must be a whole number",
+    "headcountMin": "Minimum headcount is 1",
+    "headcountMax": "Maximum headcount is 100",
+    "jobTitleMax": "Job title must be at most {{max}} characters",
+    "jobDescriptionMax": "Description must be at most {{max}} characters",
+    "reasonRequired": "Justification reason is required",
+    "reasonMax": "Reason must be at most {{max}} characters",
+    "publicTitleRequired": "Public job title is required",
+    "notesMax": "Notes must be at most {{max}} characters",
+    "positionTitleRequired": "Position title is required",
+    "positionTitleMax": "Position title must be at most {{max}} characters",
+    "dateFormat": "Use YYYY-MM-DD format",
+    "basicSalaryPositive": "Basic salary must be greater than 0",
+    "allowanceNonNegative": "Fixed allowance must be 0 or greater",
+    "nikRequired": "NIK is required",
+    "nikMax": "NIK must be at most {{max}} characters",
+    "branchRequired": "Branch is required",
+    "departmentRequired": "Department is required",
+    "shiftRequired": "Shift is required",
+    "passwordMin": "Initial password must be at least {{min}} characters",
+    "passwordMax": "Initial password must be at most {{max}} characters"
+  },
+  "toast": {
+    "careersLinkCopied": "Public careers link copied",
+    "careersLinkCopyFailed": "Failed to copy link",
+    "manpowerSubmitted": {
+      "title": "Manpower request submitted",
+      "description": "Requested {{headcount}} headcount for {{title}}."
+    },
+    "manpowerSubmitFailed": "Failed to submit manpower request",
+    "reviewApproved": {
+      "title": "Manpower request approved",
+      "description": "{{title}} has been approved."
+    },
+    "reviewRejected": {
+      "title": "Manpower request rejected",
+      "description": "{{title}} has been rejected."
+    },
+    "reviewFailed": "Manpower review failed",
+    "published": {
+      "title": "Vacancy published",
+      "description": "This position is now visible on the Public Careers portal."
+    },
+    "unpublished": {
+      "title": "Vacancy moved to draft",
+      "description": "This position has been hidden from the Public Careers portal."
+    },
+    "publishFailed": "Failed to update publication status",
+    "stageUpdated": {
+      "title": "Candidate stage updated",
+      "description": "{{name}} moved to {{stage}}."
+    },
+    "stageFailed": "Failed to update stage",
+    "offerGenerated": {
+      "title": "Offering letter generated",
+      "description": "PDF offering letter for {{name}} is ready."
+    },
+    "offerFailed": "Failed to generate offering letter",
+    "converted": {
+      "title": "Candidate onboarded as employee",
+      "description": "{{name}} ({{nik}}) is now an active employee."
+    },
+    "convertFailed": "Failed to convert candidate to employee"
+  },
+  "error": {
+    "submitManpower": "Unable to submit manpower request.",
+    "reviewManpower": "Unable to review manpower request.",
+    "loadManpower": "Failed to load manpower requests.",
+    "publishVacancy": "Unable to update vacancy publication.",
+    "updateStage": "Unable to update candidate stage.",
+    "loadApplicants": "Could not fetch applicants.",
+    "resumePreview": "Failed to generate resume preview link.",
+    "offerPreview": "Failed to generate offering letter preview link.",
+    "generateOffer": "Unable to generate offering letter.",
+    "convert": "Unable to convert candidate to employee."
+  },
+  "manpower": {
+    "page": {
+      "title": "Manpower Requests",
+      "description": "Submit headcount requisitions, approve staffing requests, and publish open vacancies to your public career portal.",
+      "copyLink": "Copy Careers Link",
+      "openCareers": "Open Public Careers Page",
+      "pipeline": "Applicant Pipeline",
+      "newRequest": "New Request"
+    },
+    "summary": {
+      "total": "Total Requests",
+      "pending": "Pending Approval",
+      "approved": "Approved Requisitions",
+      "published": "Published Vacancies"
+    },
+    "queue": {
+      "title": "Requisition Queue",
+      "description": "Review pending requests and control public job board visibility.",
+      "filterLabel": "Filter by request status",
+      "allStatuses": "All Statuses",
+      "refresh": "Refresh manpower requests",
+      "emptyTitle": "No manpower requests found",
+      "emptyDescription": "Submit a new manpower request to begin hiring for an open position."
+    },
+    "table": {
+      "position": "Position & Vacancy",
+      "requester": "Requester",
+      "quota": "Quota",
+      "status": "Status",
+      "visibility": "Visibility",
+      "actions": "Actions"
+    },
+    "row": {
+      "hiredOfQuota": "{{hired}} / {{total}} hired",
+      "applicants_one": "{{count}} applicant",
+      "applicants_other": "{{count}} applicants",
+      "approvedBy": "by {{name}}"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "editListing": "Edit listing",
+      "unpublish": "Unpublish from careers page",
+      "publish": "Publish to careers page"
+    },
+    "reject": {
+      "title": "Reject Manpower Request",
+      "description": "The requester will see your reason in the request history.",
+      "label": "Rejection reason",
+      "placeholder": "Explain why this manpower request is rejected...",
+      "confirm": "Confirm Rejection",
+      "summary": "{{title}} · {{headcount}} headcount"
+    },
+    "create": {
+      "title": "New Manpower Request",
+      "description": "Request additional headcount for your team. Approved requests can be published by HC to the Public Careers portal.",
+      "position": "Position *",
+      "positionLoading": "Loading positions...",
+      "positionPlaceholder": "Select a position",
+      "headcount": "Headcount *",
+      "jobTitle": "Public Vacancy Title (Optional)",
+      "jobTitlePlaceholder": "e.g. Senior Backend Engineer (Go & PostgreSQL)",
+      "jobDescription": "Job Description (Optional)",
+      "jobDescriptionPlaceholder": "Outline key responsibilities, required stack, and qualifications...",
+      "reason": "Business Justification / Reason *",
+      "reasonPlaceholder": "Explain why this headcount is needed (e.g. Q3 product roadmap expansion)...",
+      "submit": "Submit Request",
+      "submitting": "Submitting..."
+    },
+    "publish": {
+      "title": "Publish Vacancy to Public Careers",
+      "description": "Confirm the public job title and description shown to external candidates for {{position}}.",
+      "jobTitle": "Public Job Title *",
+      "jobDescription": "Job Description",
+      "jobDescriptionPlaceholder": "Responsibilities, requirements, and perks...",
+      "submit": "Publish Vacancy",
+      "submitting": "Publishing..."
+    }
+  },
+  "pipeline": {
+    "page": {
+      "title": "Recruitment Pipeline",
+      "description": "Track candidates across hiring stages, issue PDF offering letters, and onboard hired talent into active employees.",
+      "openCareers": "Open Public Careers",
+      "manpower": "Manpower Requests"
+    },
+    "filters": {
+      "vacancyLabel": "Filter by vacancy",
+      "allVacancies": "All Job Vacancies",
+      "searchPlaceholder": "Search candidate name, email, phone...",
+      "stageHighlight": "Stage: {{stage}}",
+      "clearStage": "Clear {{stage}} stage highlight",
+      "candidateCount_one": "{{count}} candidate",
+      "candidateCount_other": "{{count}} candidates",
+      "refresh": "Refresh applicants pipeline",
+      "showAllOnboarded": "Show all onboarded",
+      "showAllOnboardedHidden": "Show all onboarded ({{count}} hidden)",
+      "graceHint": "Onboarded candidates are hidden after {{days}} days.",
+      "searchHint": "Search includes all onboarded candidates."
+    },
+    "error": {
+      "title": "Failed to Load Applicant Pipeline"
+    },
+    "column": {
+      "ariaLabel": "{{stage}} stage",
+      "empty": "No candidates in {{stage}}",
+      "hiddenCount": "{{count}} hidden",
+      "showingAllOnboarded": "Showing all onboarded",
+      "hiddenAfterDays": "{{count}} onboarded >{{days}}d hidden",
+      "hideAfterDays": "Hide after {{days}}d",
+      "showAll": "Show all"
+    },
+    "card": {
+      "onboarded": "Onboarded",
+      "onboardedWhen": "Onboarded {{when}}",
+      "applied": "Applied {{date}}",
+      "offerWithAllowance": "Offer: {{salary}} + {{allowance}} · Start {{start}}",
+      "offerNoAllowance": "Offer: {{salary}} · Start {{start}}",
+      "openCv": "Open CV",
+      "viewOffer": "View offer",
+      "editNotes": "Edit notes",
+      "addNotes": "Add notes",
+      "moveStage": "Move Stage",
+      "offeringLetter": "Offering Letter",
+      "convert": "Convert to Employee",
+      "viewEmployee": "View Employee Profile"
+    },
+    "preview": {
+      "candidateCv": "Candidate CV — {{name}}",
+      "offeringLetter": "Offering Letter — {{name}}",
+      "fallbackTitle": "File Preview",
+      "offerFileName": "{{name}} - Offering Letter.pdf",
+      "cvFileName": "{{name}} - CV{{ext}}"
+    },
+    "notes": {
+      "title": "Recruitment Notes",
+      "description": "Record screening or interview feedback for <name>{{name}}</name>.",
+      "label": "HC / Interview Notes",
+      "placeholder": "Summarize screening call, technical interview feedback, or salary expectations...",
+      "save": "Save Notes",
+      "saving": "Saving..."
+    }
+  },
+  "offering": {
+    "title": "Generate Offering Letter PDF",
+    "description": "Prepare the official compensation offer for <name>{{name}}</name>. The PDF will be stored in Cloudflare R2 and opened automatically.",
+    "position": "Offered Position Title *",
+    "basicSalary": "Basic Salary (IDR / month) *",
+    "allowance": "Fixed Allowance (IDR / month)",
+    "startDate": "Proposed Start Date *",
+    "deadline": "Confirmation Deadline *",
+    "notes": "Additional Offer Notes (Optional)",
+    "notesPlaceholder": "Probation terms, hybrid work arrangement, or onboarding benefits...",
+    "generating": "Generating PDF...",
+    "submit": "Generate & Open PDF"
+  },
+  "convert": {
+    "success": {
+      "title": "Employee Onboarded",
+      "description": "<name>{{name}}</name> is now an active employee with initialized salary, PTKP, and annual leave balances.",
+      "nik": "Employee NIK",
+      "email": "Login Email",
+      "accountStatus": "Account Status",
+      "accountCreated": "New User Account Created",
+      "accountLinked": "Existing User Linked",
+      "openProfile": "Open Employee Profile & Enroll Face"
+    },
+    "title": "Convert Candidate to Active Employee",
+    "description": "Complete onboarding details to provision user access, salary, PTKP, and leave balances in a single atomic transaction.",
+    "summary": {
+      "candidate": "Candidate",
+      "email": "Email",
+      "phoneRole": "Phone / Role"
+    },
+    "prefill": {
+      "fromOffer": "Prefilled from the offering letter generated on <date>{{date}}</date>. Adjust if the final terms changed.",
+      "noOffer": "No offering letter found — enter salary manually."
+    },
+    "fields": {
+      "nik": "Employee NIK *",
+      "nikPlaceholder": "e.g. NKM-2026-042",
+      "joinDate": "Join Date *",
+      "branch": "Branch *",
+      "branchPlaceholder": "Select branch",
+      "shift": "Work Shift *",
+      "shiftPlaceholder": "Select shift",
+      "department": "Department *",
+      "departmentPlaceholder": "Select department",
+      "position": "Position *",
+      "positionPlaceholder": "Select position",
+      "manager": "Direct Manager",
+      "noManager": "No direct manager",
+      "employmentStatus": "Employment Status *",
+      "basicSalary": "Basic Salary (IDR) *",
+      "allowance": "Fixed Allowance (IDR)",
+      "ptkp": "PTKP Tax Status *",
+      "password": "Initial Account Password *",
+      "passwordPlaceholder": "Minimum 8 characters",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    },
+    "converting": "Converting...",
+    "submit": "Confirm & Onboard Employee"
+  }
+}

@@ -17,8 +17,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
@@ -61,6 +61,7 @@ import {
   getManpowerPendingReviewerLabel,
   getManpowerStatusBadgeVariant,
   getManpowerStatusLabel,
+  recruitmentZodMessage,
 } from '@/features/recruitment/components/recruitmentUtils'
 import {
   getRecruitmentErrorMessage,
@@ -73,7 +74,9 @@ import type {
   ManpowerRequest,
   ManpowerRequestStatus,
 } from '@/features/recruitment/types/recruitment.types'
+import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { ApiRequestError, getApiFieldError, isApiErrorDetail } from '@/lib/api'
+import { notify } from '@/lib/notify'
 import { parseEnumParam, useSearchParamState } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
@@ -82,19 +85,25 @@ const MANPOWER_STATUSES: ReadonlyArray<ManpowerRequestStatus> = ['PENDING', 'APP
 const parseManpowerStatus = parseEnumParam<ManpowerRequestStatus | ''>(MANPOWER_STATUSES)
 
 const createManpowerSchema = z.object({
-  position_id: z.string().min(1, 'Position is required'),
+  position_id: z.string().min(1, recruitmentZodMessage('validation.positionRequired')),
   headcount: z.coerce
     .number()
-    .int('Headcount must be a whole number')
-    .min(1, 'Minimum headcount is 1')
-    .max(100, 'Maximum headcount is 100'),
-  job_title: z.string().trim().max(150, 'Job title must be at most 150 characters'),
-  job_description: z.string().trim().max(5000, 'Description must be at most 5000 characters'),
+    .int(recruitmentZodMessage('validation.headcountInteger'))
+    .min(1, recruitmentZodMessage('validation.headcountMin'))
+    .max(100, recruitmentZodMessage('validation.headcountMax')),
+  job_title: z
+    .string()
+    .trim()
+    .max(150, recruitmentZodMessage('validation.jobTitleMax', { max: 150 })),
+  job_description: z
+    .string()
+    .trim()
+    .max(5000, recruitmentZodMessage('validation.jobDescriptionMax', { max: 5000 })),
   reason: z
     .string()
     .trim()
-    .min(1, 'Justification reason is required')
-    .max(1000, 'Reason must be at most 1000 characters'),
+    .min(1, recruitmentZodMessage('validation.reasonRequired'))
+    .max(1000, recruitmentZodMessage('validation.reasonMax', { max: 1000 })),
 })
 
 type CreateManpowerValues = z.infer<typeof createManpowerSchema>
@@ -104,12 +113,12 @@ const publishVacancySchema = z.object({
   job_title: z
     .string()
     .trim()
-    .min(1, 'Public job title is required')
-    .max(150, 'Job title must be at most 150 characters'),
+    .min(1, recruitmentZodMessage('validation.publicTitleRequired'))
+    .max(150, recruitmentZodMessage('validation.jobTitleMax', { max: 150 })),
   job_description: z
     .string()
     .trim()
-    .max(5000, 'Description must be at most 5000 characters'),
+    .max(5000, recruitmentZodMessage('validation.jobDescriptionMax', { max: 5000 })),
 })
 
 type PublishVacancyValues = z.infer<typeof publishVacancySchema>
@@ -121,6 +130,8 @@ function CreateManpowerDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('recruitment')
+  const { t: tCommon } = useTranslation('common')
   const positionsQuery = usePositionsQuery()
   const createMutation = useCreateManpowerRequestMutation()
   const positions = useMemo(() => positionsQuery.data ?? [], [positionsQuery.data])
@@ -135,6 +146,7 @@ function CreateManpowerDialog({
       reason: '',
     },
   })
+  useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   useEffect(() => {
     if (open) {
@@ -169,12 +181,12 @@ function CreateManpowerDialog({
             field === 'job_description' ||
             field === 'reason'
           ) {
-            form.setError(field, { message })
+            form.setError(field, { type: 'server', message })
           }
         }
       }
       form.setError('root', {
-        message: getRecruitmentErrorMessage(err, 'Unable to submit manpower request.'),
+        message: getRecruitmentErrorMessage(err, t('error.submitManpower')),
       })
     }
   })
@@ -183,11 +195,8 @@ function CreateManpowerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>New Manpower Request</DialogTitle>
-          <DialogDescription>
-            Request additional headcount for your team. Approved requests can be published by HC to
-            the Public Careers portal.
-          </DialogDescription>
+          <DialogTitle>{t('manpower.create.title')}</DialogTitle>
+          <DialogDescription>{t('manpower.create.description')}</DialogDescription>
         </DialogHeader>
 
         <form
@@ -204,7 +213,7 @@ function CreateManpowerDialog({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <Label htmlFor="mr-position">Position *</Label>
+              <Label htmlFor="mr-position">{t('manpower.create.position')}</Label>
               <Select
                 id="mr-position"
                 aria-invalid={Boolean(form.formState.errors.position_id)}
@@ -212,7 +221,9 @@ function CreateManpowerDialog({
                 {...form.register('position_id')}
               >
                 <option value="">
-                  {positionsQuery.isLoading ? 'Loading positions...' : 'Select a position'}
+                  {positionsQuery.isLoading
+                    ? t('manpower.create.positionLoading')
+                    : t('manpower.create.positionPlaceholder')}
                 </option>
                 {positions.map((pos) => (
                   <option key={pos.id} value={pos.id}>
@@ -229,7 +240,7 @@ function CreateManpowerDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="mr-headcount">Headcount *</Label>
+              <Label htmlFor="mr-headcount">{t('manpower.create.headcount')}</Label>
               <Input
                 id="mr-headcount"
                 type="number"
@@ -247,10 +258,10 @@ function CreateManpowerDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="mr-job-title">Public Vacancy Title (Optional)</Label>
+            <Label htmlFor="mr-job-title">{t('manpower.create.jobTitle')}</Label>
             <Input
               id="mr-job-title"
-              placeholder="e.g. Senior Backend Engineer (Go & PostgreSQL)"
+              placeholder={t('manpower.create.jobTitlePlaceholder')}
               aria-invalid={Boolean(form.formState.errors.job_title)}
               {...form.register('job_title')}
             />
@@ -260,11 +271,11 @@ function CreateManpowerDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="mr-job-desc">Job Description (Optional)</Label>
+            <Label htmlFor="mr-job-desc">{t('manpower.create.jobDescription')}</Label>
             <textarea
               id="mr-job-desc"
               rows={3}
-              placeholder="Outline key responsibilities, required stack, and qualifications..."
+              placeholder={t('manpower.create.jobDescriptionPlaceholder')}
               className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               {...form.register('job_description')}
             />
@@ -276,11 +287,11 @@ function CreateManpowerDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="mr-reason">Business Justification / Reason *</Label>
+            <Label htmlFor="mr-reason">{t('manpower.create.reason')}</Label>
             <textarea
               id="mr-reason"
               rows={2}
-              placeholder="Explain why this headcount is needed (e.g. Q3 product roadmap expansion)..."
+              placeholder={t('manpower.create.reasonPlaceholder')}
               aria-invalid={Boolean(form.formState.errors.reason)}
               className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               {...form.register('reason')}
@@ -297,16 +308,16 @@ function CreateManpowerDialog({
               onClick={() => onOpenChange(false)}
               disabled={createMutation.isPending}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={createMutation.isPending}>
               {createMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Submitting...
+                  {t('manpower.create.submitting')}
                 </>
               ) : (
-                'Submit Request'
+                t('manpower.create.submit')
               )}
             </Button>
           </DialogFooter>
@@ -325,6 +336,8 @@ function PublishVacancyDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation('recruitment')
+  const { t: tCommon } = useTranslation('common')
   const publishMutation = usePublishManpowerRequestMutation()
 
   const form = useForm<PublishVacancyValues>({
@@ -334,6 +347,7 @@ function PublishVacancyDialog({
       job_description: '',
     },
   })
+  useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   useEffect(() => {
     if (open && request) {
@@ -362,7 +376,7 @@ function PublishVacancyDialog({
     } catch (err) {
       // toast alone is hidden behind the native dialog top layer
       form.setError('root', {
-        message: getRecruitmentErrorMessage(err, 'Unable to update vacancy publication.'),
+        message: getRecruitmentErrorMessage(err, t('error.publishVacancy')),
       })
     }
   })
@@ -371,10 +385,9 @@ function PublishVacancyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Publish Vacancy to Public Careers</DialogTitle>
+          <DialogTitle>{t('manpower.publish.title')}</DialogTitle>
           <DialogDescription>
-            Confirm the public job title and description shown to external candidates for{' '}
-            {request?.position_name}.
+            {t('manpower.publish.description', { position: request?.position_name ?? '' })}
           </DialogDescription>
         </DialogHeader>
 
@@ -387,7 +400,7 @@ function PublishVacancyDialog({
           noValidate
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pub-job-title">Public Job Title *</Label>
+            <Label htmlFor="pub-job-title">{t('manpower.publish.jobTitle')}</Label>
             <Input
               id="pub-job-title"
               aria-invalid={Boolean(form.formState.errors.job_title)}
@@ -399,11 +412,11 @@ function PublishVacancyDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pub-job-desc">Job Description</Label>
+            <Label htmlFor="pub-job-desc">{t('manpower.publish.jobDescription')}</Label>
             <textarea
               id="pub-job-desc"
               rows={4}
-              placeholder="Responsibilities, requirements, and perks..."
+              placeholder={t('manpower.publish.jobDescriptionPlaceholder')}
               className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               {...form.register('job_description')}
             />
@@ -425,18 +438,18 @@ function PublishVacancyDialog({
               onClick={() => onOpenChange(false)}
               disabled={publishMutation.isPending}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={publishMutation.isPending}>
               {publishMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Publishing...
+                  {t('manpower.publish.submitting')}
                 </>
               ) : (
                 <>
                   <Globe className="h-4 w-4" aria-hidden="true" />
-                  Publish Vacancy
+                  {t('manpower.publish.submit')}
                 </>
               )}
             </Button>
@@ -448,6 +461,8 @@ function PublishVacancyDialog({
 }
 
 export function ManpowerRequestsPage() {
+  const { t } = useTranslation('recruitment')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const isHC = user?.active_role === 'HC'
   const [statusFilter, setStatusFilter] = useSearchParamState(
@@ -527,7 +542,7 @@ export function ManpowerRequestsPage() {
       const fieldError = getApiFieldError(err, 'review_note')
       setRejectFieldError(fieldError)
       setRejectError(
-        fieldError ? null : getRecruitmentErrorMessage(err, 'Unable to review manpower request.'),
+        fieldError ? null : getRecruitmentErrorMessage(err, t('error.reviewManpower')),
       )
     }
   }
@@ -555,9 +570,9 @@ export function ManpowerRequestsPage() {
     const url = `${window.location.origin}/careers/${companyCode}`
     try {
       await navigator.clipboard.writeText(url)
-      toast.success('Public careers link copied', { description: url })
+      notify.success('recruitment:toast.careersLinkCopied', { description: url })
     } catch {
-      toast.error('Failed to copy link', { description: url })
+      notify.error('recruitment:toast.careersLinkCopyFailed', { description: url })
     }
   }
 
@@ -565,11 +580,10 @@ export function ManpowerRequestsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Manpower Requests</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Submit headcount requisitions, approve staffing requests, and publish open vacancies to
-            your public career portal.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            {t('manpower.page.title')}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('manpower.page.description')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -577,7 +591,7 @@ export function ManpowerRequestsPage() {
             <>
               <Button variant="outline" size="sm" onClick={() => void handleCopyCareersLink()}>
                 <Copy className="h-4 w-4" aria-hidden="true" />
-                Copy Careers Link
+                {t('manpower.page.copyLink')}
               </Button>
               <a
                 href={`/careers/${encodeURIComponent(companyCode)}`}
@@ -586,7 +600,7 @@ export function ManpowerRequestsPage() {
                 className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                Open Public Careers Page
+                {t('manpower.page.openCareers')}
               </a>
             </>
           ) : null}
@@ -597,13 +611,13 @@ export function ManpowerRequestsPage() {
               className={buttonVariants({ variant: 'secondary', size: 'sm' })}
             >
               <Kanban className="h-4 w-4" aria-hidden="true" />
-              Applicant Pipeline
+              {t('manpower.page.pipeline')}
             </Link>
           ) : null}
 
           <Button size="sm" onClick={() => setIsCreateOpen(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            New Request
+            {t('manpower.page.newRequest')}
           </Button>
         </div>
       </div>
@@ -612,7 +626,7 @@ export function ManpowerRequestsPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Total Requests
+              {t('manpower.summary.total')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -622,7 +636,7 @@ export function ManpowerRequestsPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Pending Approval
+              {t('manpower.summary.pending')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -632,7 +646,7 @@ export function ManpowerRequestsPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Approved Requisitions
+              {t('manpower.summary.approved')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -642,7 +656,7 @@ export function ManpowerRequestsPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Published Vacancies
+              {t('manpower.summary.published')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -654,29 +668,29 @@ export function ManpowerRequestsPage() {
       <Card>
         <CardHeader className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <CardTitle>Requisition Queue</CardTitle>
-            <CardDescription>
-              Review pending requests and control public job board visibility.
-            </CardDescription>
+            <CardTitle>{t('manpower.queue.title')}</CardTitle>
+            <CardDescription>{t('manpower.queue.description')}</CardDescription>
           </div>
 
           <div className="flex items-center gap-2">
             <div className="w-44">
               <Select
-                aria-label="Filter by request status"
+                aria-label={t('manpower.queue.filterLabel')}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(parseManpowerStatus(e.target.value) ?? '')}
               >
-                <option value="">All Statuses</option>
-                <option value="PENDING">Pending</option>
-                <option value="APPROVED">Approved</option>
-                <option value="REJECTED">Rejected</option>
+                <option value="">{t('manpower.queue.allStatuses')}</option>
+                {MANPOWER_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {getManpowerStatusLabel(t, status)}
+                  </option>
+                ))}
               </Select>
             </div>
             <Button
               variant="outline"
               size="icon"
-              aria-label="Refresh manpower requests"
+              aria-label={t('manpower.queue.refresh')}
               onClick={() => void requestsQuery.refetch()}
               disabled={requestsQuery.isFetching}
             >
@@ -699,13 +713,10 @@ export function ManpowerRequestsPage() {
             <div className="flex flex-col items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-6 text-center">
               <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
               <p className="text-sm text-destructive">
-                {getRecruitmentErrorMessage(
-                  requestsQuery.error,
-                  'Failed to load manpower requests.',
-                )}
+                {getRecruitmentErrorMessage(requestsQuery.error, t('error.loadManpower'))}
               </p>
               <Button variant="outline" size="sm" onClick={() => void requestsQuery.refetch()}>
-                Retry
+                {tCommon('actions.retry')}
               </Button>
             </div>
           ) : requests.length === 0 ? (
@@ -714,9 +725,11 @@ export function ManpowerRequestsPage() {
                 <BriefcaseBusiness className="h-6 w-6" aria-hidden="true" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-medium text-foreground">No manpower requests found</p>
+                <p className="text-sm font-medium text-foreground">
+                  {t('manpower.queue.emptyTitle')}
+                </p>
                 <p className="text-xs text-muted-foreground">
-                  Submit a new manpower request to begin hiring for an open position.
+                  {t('manpower.queue.emptyDescription')}
                 </p>
               </div>
             </div>
@@ -724,12 +737,12 @@ export function ManpowerRequestsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Position &amp; Vacancy</TableHead>
-                  <TableHead>Requester</TableHead>
-                  <TableHead>Quota</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Visibility</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t('manpower.table.position')}</TableHead>
+                  <TableHead>{t('manpower.table.requester')}</TableHead>
+                  <TableHead>{t('manpower.table.quota')}</TableHead>
+                  <TableHead>{t('manpower.table.status')}</TableHead>
+                  <TableHead>{t('manpower.table.visibility')}</TableHead>
+                  <TableHead className="text-right">{t('manpower.table.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -743,7 +756,9 @@ export function ManpowerRequestsPage() {
                       <TableCell>
                         <div className="flex flex-col gap-0.5">
                           <span className="font-medium text-foreground">
-                            {item.job_title || item.position_name || 'Untitled Position'}
+                            {item.job_title ||
+                              item.position_name ||
+                              t('fallback.untitledPosition')}
                           </span>
                           <span className="text-xs text-muted-foreground">
                             {item.position_name}
@@ -771,26 +786,29 @@ export function ManpowerRequestsPage() {
                         <div className="flex flex-col text-xs">
                           <span className="inline-flex items-center gap-1 font-medium text-foreground">
                             <Users className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                            {item.hired_count} / {item.headcount} hired
+                            {t('manpower.row.hiredOfQuota', {
+                              hired: item.hired_count,
+                              total: item.headcount,
+                            })}
                           </span>
                           <span className="text-muted-foreground">
-                            {item.applicant_count} applicant{item.applicant_count === 1 ? '' : 's'}
+                            {t('manpower.row.applicants', { count: item.applicant_count })}
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col items-start gap-1">
                           <Badge variant={getManpowerStatusBadgeVariant(item.status)}>
-                            {getManpowerStatusLabel(item.status)}
+                            {getManpowerStatusLabel(t, item.status)}
                           </Badge>
                           {item.status === 'PENDING' ? (
                             <span className="text-[11px] text-muted-foreground">
-                              {getManpowerPendingReviewerLabel(item)}
+                              {getManpowerPendingReviewerLabel(t, item)}
                             </span>
                           ) : null}
                           {item.approved_by_name ? (
                             <span className="text-[11px] text-muted-foreground">
-                              by {item.approved_by_name}
+                              {t('manpower.row.approvedBy', { name: item.approved_by_name })}
                             </span>
                           ) : null}
                           {item.status === 'REJECTED' ? (
@@ -803,12 +821,12 @@ export function ManpowerRequestsPage() {
                           {item.is_published ? (
                             <>
                               <Globe className="h-3 w-3" aria-hidden="true" />
-                              Published
+                              {t('visibility.published')}
                             </>
                           ) : (
                             <>
                               <GlobeLock className="h-3 w-3" aria-hidden="true" />
-                              Draft
+                              {t('visibility.draft')}
                             </>
                           )}
                         </Badge>
@@ -818,13 +836,13 @@ export function ManpowerRequestsPage() {
                           {item.status === 'PENDING' && item.can_review ? (
                             <>
                               <IconButton
-                                label="Approve"
+                                label={t('manpower.actions.approve')}
                                 icon={<Check className="h-4 w-4" aria-hidden="true" />}
                                 disabled={isBusy}
                                 onClick={() => void handleApprove(item.id)}
                               />
                               <IconButton
-                                label="Reject"
+                                label={t('manpower.actions.reject')}
                                 destructive
                                 icon={<X className="h-4 w-4" aria-hidden="true" />}
                                 disabled={isBusy}
@@ -837,13 +855,13 @@ export function ManpowerRequestsPage() {
                             item.is_published ? (
                               <>
                                 <IconButton
-                                  label="Edit listing"
+                                  label={t('manpower.actions.editListing')}
                                   icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                                   disabled={isBusy}
                                   onClick={() => setPublishTarget(item)}
                                 />
                                 <IconButton
-                                  label="Unpublish from careers page"
+                                  label={t('manpower.actions.unpublish')}
                                   icon={<GlobeLock className="h-4 w-4" aria-hidden="true" />}
                                   disabled={isBusy}
                                   onClick={() => void handleUnpublish(item)}
@@ -851,7 +869,7 @@ export function ManpowerRequestsPage() {
                               </>
                             ) : (
                               <IconButton
-                                label="Publish to careers page"
+                                label={t('manpower.actions.publish')}
                                 icon={<Globe className="h-4 w-4" aria-hidden="true" />}
                                 disabled={isBusy}
                                 onClick={() => setPublishTarget(item)}
@@ -876,11 +894,11 @@ export function ManpowerRequestsPage() {
             closeRejectDialog()
           }
         }}
-        title="Reject Manpower Request"
-        description="The requester will see your reason in the request history."
-        label="Rejection reason"
-        placeholder="Explain why this manpower request is rejected..."
-        confirmLabel="Confirm Rejection"
+        title={t('manpower.reject.title')}
+        description={t('manpower.reject.description')}
+        label={t('manpower.reject.label')}
+        placeholder={t('manpower.reject.placeholder')}
+        confirmLabel={t('manpower.reject.confirm')}
         isPending={reviewMutation.isPending}
         error={rejectError}
         fieldError={rejectFieldError}
@@ -890,8 +908,13 @@ export function ManpowerRequestsPage() {
         {rejectTarget ? (
           <div className="space-y-1 rounded-md border border-border bg-muted/50 p-3 text-sm">
             <p className="font-semibold text-foreground">
-              {rejectTarget.job_title || rejectTarget.position_name || 'Untitled Position'} ·{' '}
-              {rejectTarget.headcount} headcount
+              {t('manpower.reject.summary', {
+                title:
+                  rejectTarget.job_title ||
+                  rejectTarget.position_name ||
+                  t('fallback.untitledPosition'),
+                headcount: rejectTarget.headcount,
+              })}
             </p>
             <p className="text-xs text-muted-foreground">{rejectTarget.reason}</p>
           </div>

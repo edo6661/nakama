@@ -1,0 +1,91 @@
+{
+  "header": {
+    "fallbackName": "Nakama Careers",
+    "subtitle": "Public Careers Portal",
+    "employeeSignIn": "Employee Sign In"
+  },
+  "notFound": {
+    "title": "Company Careers Not Found",
+    "description": "No organization matches the career code <code>{{code}}</code>. Please verify the career link with the hiring team.",
+    "login": "Go to Workspace Login"
+  },
+  "loadFailed": {
+    "title": "Unable to Load Open Positions",
+    "fallback": "Could not reach the careers service.",
+    "retry": "Try Again"
+  },
+  "hero": {
+    "badge": "We're Hiring",
+    "title": "Join {{company}}",
+    "description": "Explore open roles across our teams. Submit your application directly with your PDF or DOCX resume—no account registration required.",
+    "openPositions_one": "Open Position",
+    "openPositions_other": "Open Positions"
+  },
+  "empty": {
+    "title": "No Open Positions Right Now",
+    "description": "{{company}} does not have any published vacancies at the moment. Please check back soon for upcoming opportunities."
+  },
+  "card": {
+    "roleAndPosted": "Role: {{position}} · Posted {{date}}",
+    "slotsLeft_one": "{{count}} slot left",
+    "slotsLeft_other": "{{count}} slots left",
+    "quotaFilled": "Quota filled",
+    "defaultDescription": "We are looking for a dedicated {{position}} to join our {{department}} team.",
+    "quota": "Quota: {{count}}",
+    "applicants_one": "{{count}} applicant",
+    "applicants_other": "{{count}} applicants",
+    "apply": "Apply for This Role",
+    "filled": "Position Filled"
+  },
+  "apply": {
+    "title": "Apply for {{title}}",
+    "description": "{{department}} · {{company}}. Complete your details and upload your CV in PDF or DOCX format (max 5 MB).",
+    "fullName": "Full Name *",
+    "fullNamePlaceholder": "e.g. Nadia Kusuma",
+    "email": "Email Address *",
+    "phone": "Phone / WhatsApp *",
+    "resume": "Resume / CV (PDF or DOCX, max 5 MB) *",
+    "resumeSelect": "Click to select PDF or DOCX resume",
+    "resumeHint": "PDF or DOCX document up to 5 MB",
+    "previewFile": "Preview file",
+    "removeFile": "Remove file",
+    "notes": "Cover Note / Portfolio Link (Optional)",
+    "notesPlaceholder": "Share a brief summary of your experience, LinkedIn/portfolio URL, or notice period...",
+    "submit": "Submit Application",
+    "submitting": "Submitting...",
+    "cvPreview": "CV Preview"
+  },
+  "success": {
+    "title": "Application Received",
+    "description": "Thank you, <strong>{{name}}</strong>. Your application for <strong>{{job}}</strong> at <strong>{{company}}</strong> has been submitted.",
+    "email": "Applicant Email",
+    "stage": "Current Stage",
+    "reference": "Reference ID",
+    "back": "Back to Open Positions"
+  },
+  "validation": {
+    "fullNameRequired": "Full name is required",
+    "fullNameMax": "Full name must be at most {{max}} characters",
+    "emailRequired": "Email address is required",
+    "emailInvalid": "Enter a valid email address",
+    "emailMax": "Email must be at most {{max}} characters",
+    "phoneRequired": "Phone number is required",
+    "phoneMax": "Phone number must be at most {{max}} characters",
+    "notesMax": "Cover note must be at most {{max}} characters",
+    "resumeRequired": "Please attach your CV in PDF or DOCX format (max 5 MB)",
+    "resumeType": "Only PDF or DOCX files are accepted",
+    "resumeEmpty": "Selected resume file is empty",
+    "resumeTooLarge": "Resume file size must not exceed 5 MB"
+  },
+  "toast": {
+    "submitted": {
+      "title": "Application submitted",
+      "description": "Thank you, {{name}}. Your application has been received."
+    },
+    "failed": "Application submission failed"
+  },
+  "error": {
+    "submit": "Unable to submit your application.",
+    "submitToast": "Unable to submit your application right now."
+  }
+}

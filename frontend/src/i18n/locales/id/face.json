@@ -1,0 +1,81 @@
+{
+  "widget": {
+    "title": "Pendaftaran Biometrik Wajah",
+    "description": "Ambil foto webcam yang jelas dan menghadap depan. Tepat satu wajah harus terlihat agar vektor biometrik dapat diekstraksi.",
+    "badge": {
+      "enrolled": "Wajah Terdaftar",
+      "notEnrolled": "Belum Terdaftar"
+    },
+    "subjectFallback": "Karyawan ini"
+  },
+  "masterPhoto": {
+    "title": "Foto Master Saat Ini",
+    "enlarge": "Perbesar foto master",
+    "altNamed": "Foto biometrik master {{name}}",
+    "altGeneric": "Foto wajah terdaftar",
+    "vectorStoredNoPreview": "Vektor wajah tersimpan, tetapi URL pratinjau foto tidak tersedia.",
+    "notEnrolledTitle": "Belum terdaftar",
+    "notEnrolledDescription": "Belum ada foto master biometrik yang didaftarkan.",
+    "replace": "Ganti Foto",
+    "delete": "Hapus Foto",
+    "privacyNote": "Deskriptor wajah diekstraksi secara lokal di browser Anda dengan TensorFlow.js sebelum templat JPEG terkompresi diunggah."
+  },
+  "capture": {
+    "registerHeading": "Daftarkan Biometrik Baru",
+    "replaceHeading": "Ganti Foto Master",
+    "replaceHint": "Ambil foto baru untuk menggantikan wajah master saat ini."
+  },
+  "status": {
+    "ready": "1 wajah terdeteksi — Siap diambil",
+    "multiple": "Beberapa wajah terdeteksi ({{count}}) — Hanya 1 orang yang diizinkan",
+    "none": "Wajah tidak terdeteksi"
+  },
+  "readOnly": {
+    "title": "Tampilan Biometrik (Hanya Baca)",
+    "defaultMessage": "Hanya HC atau karyawan yang bersangkutan di halaman profilnya sendiri yang dapat mendaftarkan atau mengganti templat wajah biometrik."
+  },
+  "camera": {
+    "loadingModels": "Memuat model deteksi wajah...",
+    "ready": "Webcam siap untuk pendaftaran",
+    "hint": "Posisikan wajah Anda dengan pencahayaan merata, tanpa penghalang atau orang lain di dalam bingkai.",
+    "open": "Buka Kamera",
+    "stop": "Hentikan Kamera",
+    "loadingModelsShort": "Memuat Model...",
+    "starting": "Menyalakan Kamera...",
+    "debug": "Debug detektor: {{info}}"
+  },
+  "actions": {
+    "register": "Daftarkan Wajah",
+    "replace": "Ganti Wajah",
+    "registering": "Mendaftarkan Wajah...",
+    "replacing": "Mengganti Wajah..."
+  },
+  "preview": {
+    "title": "Foto Master Saat Ini",
+    "descriptionNamed": "Foto referensi biometrik untuk {{name}}.",
+    "descriptionGeneric": "Foto referensi biometrik yang digunakan untuk pencocokan wajah absensi."
+  },
+  "delete": {
+    "title": "Hapus Foto Wajah Master",
+    "description": "Tindakan ini menghapus foto wajah master dan templat biometrik. <subject>{{name}}</subject> tidak dapat melakukan absen masuk sampai wajah baru didaftarkan.",
+    "failedTitle": "Gagal menghapus",
+    "cancel": "Batal",
+    "deleting": "Menghapus...",
+    "confirm": "Hapus Foto"
+  },
+  "errors": {
+    "unsupported": "Pengambilan webcam tidak didukung oleh browser ini atau memerlukan HTTPS.",
+    "cameraOrModels": "Tidak dapat mengakses webcam atau memuat model pengenalan wajah.",
+    "permissionDenied": "Akses kamera diblokir. Izinkan akses kamera di browser Anda lalu coba lagi.",
+    "noCamera": "Tidak ada kamera yang ditemukan pada perangkat ini.",
+    "cameraBusy": "Kamera sedang digunakan oleh aplikasi lain atau tidak dapat dinyalakan.",
+    "detectionFailed": "Deteksi wajah gagal secara tak terduga.",
+    "multipleAtCapture": "Beberapa wajah terdeteksi saat pengambilan. Pastikan hanya satu orang di dalam bingkai.",
+    "noFaceAtCapture": "Wajah tidak terdeteksi saat pengambilan. Diamlah dan hadap langsung ke kamera.",
+    "deleteFailed": "Tidak dapat menghapus foto wajah master.",
+    "modelsNotReady": "Model pengenalan wajah selesai dimuat, tetapi satu atau lebih belum siap.",
+    "videoNotReady": "Aliran video webcam belum siap.",
+    "canvasUnavailable": "Tidak dapat menginisialisasi konteks kanvas untuk pengambilan bingkai.",
+    "encodeFailed": "Gagal mengenkode bingkai yang diambil sebagai JPEG."
+  }
+}

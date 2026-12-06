@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Avatar, type AvatarProps } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -10,8 +11,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
-
-const UNAVAILABLE_MESSAGE = 'Photo unavailable — refresh'
 
 export interface EmployeeAvatarProps {
   name: string
@@ -29,6 +28,8 @@ export function EmployeeAvatar({
   previewable = true,
   className,
 }: EmployeeAvatarProps) {
+  const { t } = useTranslation('employees')
+  const { t: tCommon } = useTranslation('common')
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewFailed, setPreviewFailed] = useState(false)
   // failed url is tracked (not a flag) so a refetched presigned url retries
@@ -57,7 +58,7 @@ export function EmployeeAvatar({
           setPreviewFailed(false)
           setPreviewOpen(true)
         }}
-        aria-label={`Preview photo of ${name}`}
+        aria-label={t('avatar.preview', { name })}
         className={cn(
           'shrink-0 cursor-pointer rounded-full transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         )}
@@ -70,12 +71,12 @@ export function EmployeeAvatar({
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>{name}</DialogTitle>
-              <DialogDescription>Enrolled face photo</DialogDescription>
+              <DialogDescription>{t('avatar.enrolledPhoto')}</DialogDescription>
             </DialogHeader>
             <div className="overflow-hidden rounded-md border border-border bg-muted">
               {previewFailed ? (
                 <p className="px-3 py-10 text-center text-sm text-muted-foreground">
-                  {UNAVAILABLE_MESSAGE}
+                  {t('avatar.unavailable')}
                 </p>
               ) : (
                 <img
@@ -93,7 +94,7 @@ export function EmployeeAvatar({
                 size="sm"
                 onClick={() => setPreviewOpen(false)}
               >
-                Close
+                {tCommon('actions.close')}
               </Button>
             </div>
           </DialogContent>

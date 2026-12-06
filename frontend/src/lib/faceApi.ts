@@ -9,6 +9,24 @@ export interface FaceBoundingBox {
   height: number
 }
 
+// typed code lets the ui translate at render time; message stays english for logs
+export type FaceApiErrorCode =
+  | 'MODELS_NOT_READY'
+  | 'WEBCAM_UNSUPPORTED'
+  | 'VIDEO_NOT_READY'
+  | 'CANVAS_UNAVAILABLE'
+  | 'ENCODE_FAILED'
+
+export class FaceApiError extends Error {
+  readonly code: FaceApiErrorCode
+
+  constructor(code: FaceApiErrorCode, message: string) {
+    super(message)
+    this.name = 'FaceApiError'
+    this.code = code
+  }
+}
+
 export type FaceDetectionStatus = 'NO_FACE' | 'MULTIPLE_FACES' | 'OK'
 
 export interface FaceExtractionResult {
@@ -76,7 +94,10 @@ export async function loadFaceModels(): Promise<void> {
         !faceapi.nets.faceLandmark68TinyNet.isLoaded ||
         !faceapi.nets.faceRecognitionNet.isLoaded
       ) {
-        throw new Error('Face models finished loading but one or more nets are not ready.')
+        throw new FaceApiError(
+          'MODELS_NOT_READY',
+          'Face models finished loading but one or more nets are not ready.',
+        )
       }
 
       modelsLoaded = true
@@ -351,7 +372,7 @@ export async function captureCompressedJpeg(
   const sourceHeight = videoElement.videoHeight
 
   if (!sourceWidth || !sourceHeight) {
-    throw new Error('Webcam video stream is not ready yet.')
+    throw new FaceApiError('VIDEO_NOT_READY', 'Webcam video stream is not ready yet.')
   }
 
   const scale = sourceWidth > maxWidth ? maxWidth / sourceWidth : 1
@@ -364,7 +385,10 @@ export async function captureCompressedJpeg(
 
   const ctx = canvas.getContext('2d')
   if (!ctx) {
-    throw new Error('Unable to initialize canvas context for frame capture.')
+    throw new FaceApiError(
+      'CANVAS_UNAVAILABLE',
+      'Unable to initialize canvas context for frame capture.',
+    )
   }
 
   ctx.drawImage(videoElement, 0, 0, targetWidth, targetHeight)
@@ -375,7 +399,7 @@ export async function captureCompressedJpeg(
     canvas.toBlob(
       (blob) => {
         if (!blob) {
-          reject(new Error('Failed to encode captured frame as JPEG.'))
+          reject(new FaceApiError('ENCODE_FAILED', 'Failed to encode captured frame as JPEG.'))
           return
         }
         resolve(blob)

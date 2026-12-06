@@ -1,0 +1,261 @@
+{
+  "status": {
+    "present": "Hadir",
+    "late": "Terlambat",
+    "alpha": "Alpha",
+    "leave": "Cuti",
+    "sick": "Sakit"
+  },
+  "common": {
+    "corrected": "Dikoreksi",
+    "unchanged": "tidak diubah",
+    "unknownEmployee": "Tidak diketahui",
+    "clockIn": "Absen Masuk",
+    "clockOut": "Absen Pulang",
+    "date": "Tanggal",
+    "employee": "Karyawan",
+    "proposedTimes": "Waktu Usulan",
+    "currentTimes": "Waktu Saat Ini"
+  },
+  "page": {
+    "badge": "Absensi",
+    "title": "Absensi Saya",
+    "description": "Absen masuk dan pulang dengan verifikasi wajah di perangkat, tinjau riwayat bulan ini, dan ajukan koreksi bila diperlukan.",
+    "monitorLink": "Monitor Absensi",
+    "summary": {
+      "presentDescription": "Kehadiran tepat waktu bulan ini",
+      "lateDescription": "Absen masuk melewati toleransi shift",
+      "alphaDescription": "Tidak hadir tanpa cuti yang disetujui"
+    },
+    "history": {
+      "title": "Riwayat Pribadi",
+      "range_one": "{{start}} → {{end}} ({{count}} catatan)",
+      "range_other": "{{start}} → {{end}} ({{count}} catatan)",
+      "loadFailed": "Tidak dapat memuat riwayat absensi.",
+      "emptyTitle": "Belum ada catatan absensi",
+      "emptyDescription": "Lakukan absen masuk hari ini untuk mulai membangun riwayat bulan ini.",
+      "photos": "Foto",
+      "similarity": "Kemiripan",
+      "action": "Aksi",
+      "requestCorrection": "Ajukan koreksi"
+    },
+    "corrections": {
+      "title": "Pengajuan Koreksi Saya",
+      "description": "Pantau pengajuan koreksi absensi yang menunggu, disetujui, dan ditolak ({{count}} total).",
+      "loadFailed": "Tidak dapat memuat pengajuan koreksi.",
+      "emptyTitle": "Belum ada pengajuan koreksi",
+      "emptyDescription": "Ajukan koreksi dari Riwayat Pribadi untuk melihat statusnya di sini.",
+      "submitted": "Diajukan"
+    }
+  },
+  "clock": {
+    "title": "Absen Masuk / Pulang Biometrik",
+    "description": "Verifikasi geofence GPS dan kecocokan satu wajah sebelum mengirim absensi.",
+    "dateWithZone": "{{date}} · WIB",
+    "loadErrorTitle": "Jam Absensi",
+    "loadErrorDescription": "Tidak dapat memuat konteks absensi hari ini.",
+    "loadFailed": "Gagal memuat konteks absensi untuk hari ini.",
+    "today": {
+      "heading": "Status Hari Ini",
+      "dayOff": "Hari Libur",
+      "notClockedIn": "Belum Absen Masuk",
+      "inAt": "Masuk {{time}}",
+      "outAt": "Pulang {{time}}",
+      "branch": "Cabang",
+      "shift": "Shift",
+      "lateTolerance": "Toleransi terlambat",
+      "minutes": "{{count}} menit",
+      "faceThreshold": "Ambang wajah"
+    },
+    "geo": {
+      "heading": "Pratinjau Geofence",
+      "retryLocation": "Coba Lokasi Lagi",
+      "requesting": "Meminta koordinat GPS...",
+      "distance": "Jarak ke kantor",
+      "radius": "Radius yang diizinkan",
+      "accuracy": "Akurasi GPS",
+      "inside": "Di dalam geofence",
+      "outside": "Di luar geofence",
+      "bypassOn": "Bypass demo aktif",
+      "outsideNotice": "Anda berada di luar radius kantor. Untuk demo portofolio, Anda dapat menyimulasikan berada di <branch>{{branch}}</branch> tanpa mengubah pembacaan GPS sebenarnya.",
+      "enableBypass": "Izinkan di luar geofence (demo)",
+      "disableBypass": "Nonaktifkan bypass geofence demo",
+      "moveCloser": "Mendekatlah ke kantor cabang, atau aktifkan <option>{{option}}</option> di panel Pratinjau Geofence.",
+      "bypassActive": "Bypass demo aktif: absensi akan mengirim koordinat {{branch}}, sementara pencocokan wajah tetap memakai webcam langsung Anda.",
+      "errors": {
+        "unsupported": "Geolokasi tidak didukung oleh browser ini.",
+        "permissionDenied": "Izin lokasi ditolak. Aktifkan akses GPS lalu coba lagi.",
+        "timeout": "Permintaan lokasi melebihi batas waktu. Pindah ke luar ruangan atau coba lagi.",
+        "unavailable": "Tidak dapat menentukan lokasi Anda saat ini."
+      }
+    },
+    "enrollment": {
+      "title": "Biometrik wajah belum terdaftar",
+      "description": "Daftarkan template wajah utama Anda sebelum absen masuk atau pulang.",
+      "link": "Ke Pendaftaran Profil"
+    },
+    "dayOffNotice": "Hari ini ditandai sebagai hari libur. Absen masuk dinonaktifkan untuk jadwal ini.",
+    "webcam": {
+      "heading": "Verifikasi Webcam Langsung",
+      "startPrompt": "Nyalakan webcam untuk memverifikasi wajah Anda",
+      "hint": "Harus terlihat tepat satu wajah. Ekstraksi berjalan di perangkat melalui TensorFlow.js.",
+      "ready": "1 wajah terdeteksi — Siap",
+      "multiple": "Beberapa wajah ({{count}})"
+    },
+    "feedback": {
+      "clockIn": "Absen masuk tercatat pukul {{time}} WIB.",
+      "clockOut": "Absen pulang tercatat pukul {{time}} WIB.",
+      "score": "Skor kemiripan {{score}} (ambang {{threshold}}).",
+      "saved": "Absensi tersimpan.",
+      "bypassUsed": "Bypass geofence demo digunakan (koordinat kantor yang dikirim)."
+    },
+    "actionFailed": "Tidak dapat menyelesaikan absensi."
+  },
+  "calendar": {
+    "title": "Ringkasan Bulan",
+    "description": "Absensi, cuti, dan hari libur (WIB).",
+    "previousMonth": "Bulan sebelumnya",
+    "nextMonth": "Bulan berikutnya",
+    "gridLabel": "Kalender absensi {{month}}",
+    "legendLabel": "Keterangan kalender",
+    "loadFailed": "Tidak dapat memuat kalender absensi.",
+    "today": "hari ini",
+    "correctedLower": "dikoreksi",
+    "kind": {
+      "present": "Hadir",
+      "late": "Terlambat",
+      "alpha": "Alpha",
+      "leave": "Cuti",
+      "holiday": "Hari Libur",
+      "weekend": "Akhir Pekan",
+      "empty": "Kosong"
+    },
+    "detail": {
+      "selectPrompt": "Pilih tanggal untuk melihat detail absensi dan cuti.",
+      "clockIn": "Absen masuk",
+      "clockOut": "Absen pulang",
+      "leave": "Cuti",
+      "approvedLeave": "Cuti disetujui",
+      "holiday": "Hari Libur",
+      "national": "(nasional)",
+      "note": "Catatan",
+      "noRecord": "Tidak ada absensi tercatat untuk hari ini.",
+      "selfieEvidence": "Bukti swafoto",
+      "noPhotos": "Tidak ada foto absensi"
+    }
+  },
+  "photos": {
+    "unavailable": "Foto tidak tersedia — muat ulang",
+    "clockInLabel": "Absen masuk",
+    "clockOutLabel": "Absen pulang",
+    "clockInAlt": "Swafoto absen masuk untuk {{date}}",
+    "clockOutAlt": "Swafoto absen pulang untuk {{date}}",
+    "clockInMissing": "Tidak ada swafoto absen masuk untuk {{date}}",
+    "clockOutMissing": "Tidak ada swafoto absen pulang untuk {{date}}",
+    "previewAria": "Pratinjau {{alt}}",
+    "clockInTitle": "Swafoto absen masuk",
+    "clockOutTitle": "Swafoto absen pulang"
+  },
+  "correction": {
+    "title": "Ajukan Koreksi Absensi",
+    "description": "Usulkan koreksi absen masuk, absen pulang, atau keduanya untuk <date>{{date}}</date>. Hapus centang salah satu sisi agar tidak diubah.",
+    "thisRecord": "catatan ini",
+    "currentTimes": "Waktu saat ini: <time>{{clockIn}}</time> → <time>{{clockOut}}</time>",
+    "reviewer": {
+      "named": "Akan ditinjau oleh <name>{{name}}</name>.",
+      "hcAlsoAnother": "Peninjau HC lain juga dapat meninjau.",
+      "hcAlso": "HC juga dapat meninjau.",
+      "noManagerHc": "Belum ada atasan langsung — peninjau HC lain dapat meninjau pengajuan ini (Anda tidak dapat meninjau pengajuan sendiri).",
+      "noManager": "Belum ada atasan langsung — HC akan meninjau pengajuan ini."
+    },
+    "correctClockIn": "Koreksi Absen Masuk",
+    "correctClockOut": "Koreksi Absen Pulang",
+    "proposedClockIn": "Usulan Absen Masuk (WIB)",
+    "proposedClockOut": "Usulan Absen Pulang (WIB)",
+    "reasonPlaceholder": "Jelaskan mengapa catatan absensi ini perlu dikoreksi...",
+    "submit": "Kirim Koreksi",
+    "submitFailed": "Tidak dapat mengirim koreksi absensi.",
+    "validation": {
+      "sideRequired": "Pilih minimal satu sisi absen untuk dikoreksi",
+      "clockInRequired": "Waktu usulan absen masuk wajib diisi",
+      "clockOutRequired": "Waktu usulan absen pulang wajib diisi",
+      "outAfterIn": "Usulan absen pulang harus setelah usulan absen masuk"
+    }
+  },
+  "monitor": {
+    "badge": "Monitor Absensi",
+    "manager": "Atasan",
+    "title": "Manajemen Absensi",
+    "description": "Pantau absensi tim dan tinjau pengajuan koreksi.",
+    "back": "Kembali ke Absensi Saya",
+    "tablistLabel": "Bagian manajemen absensi",
+    "tabs": {
+      "recap": "Rekap Harian / Bulanan",
+      "corrections": "Persetujuan Koreksi",
+      "withCount": "{{label}} ({{count}})"
+    },
+    "recap": {
+      "title": "Rekap Absensi",
+      "description": "Saring berdasarkan rentang tanggal dan status. Pencarian nama diterapkan di sisi klien pada halaman yang dimuat.",
+      "startDate": "Tanggal Mulai",
+      "endDate": "Tanggal Selesai",
+      "allStatuses": "Semua status",
+      "search": "Cari Karyawan",
+      "searchPlaceholder": "Nama atau NIK",
+      "showing_one": "Menampilkan {{shown}} dari {{count}} catatan",
+      "showing_other": "Menampilkan {{shown}} dari {{count}} catatan",
+      "loadFailed": "Tidak dapat memuat data absensi.",
+      "empty": "Tidak ada catatan absensi yang sesuai dengan filter saat ini.",
+      "selfies": "Swafoto",
+      "score": "Skor"
+    },
+    "corrections": {
+      "title": "Persetujuan Koreksi",
+      "description": "Bandingkan waktu usulan dengan catatan absensi saat ini, lalu setujui atau tolak.",
+      "statusFilter": "Filter Status",
+      "loadFailed": "Tidak dapat memuat pengajuan koreksi.",
+      "empty": "Tidak ada pengajuan koreksi untuk status yang dipilih.",
+      "currentUnavailable": "Waktu saat ini tidak tersedia",
+      "approveAria": "Setujui koreksi untuk {{name}}",
+      "rejectAria": "Tolak koreksi untuk {{name}}",
+      "employeeFallback": "karyawan",
+      "reviewedBy": "Oleh {{name}}",
+      "reviewFailed": "Tidak dapat meninjau koreksi absensi."
+    },
+    "reject": {
+      "title": "Tolak Pengajuan Koreksi",
+      "description": "Karyawan akan melihat alasan Anda di riwayat koreksinya.",
+      "label": "Alasan penolakan",
+      "placeholder": "Jelaskan mengapa koreksi ini ditolak...",
+      "confirm": "Konfirmasi Penolakan"
+    }
+  },
+  "toast": {
+    "clockIn": {
+      "title": "Absen masuk tercatat",
+      "description": "Status {{status}}.",
+      "descriptionWithScore": "Status {{status}}. Skor kemiripan: {{score}}.",
+      "failedTitle": "Absen masuk gagal",
+      "failedFallback": "Tidak dapat menyelesaikan absen masuk."
+    },
+    "clockOut": {
+      "title": "Absen pulang tercatat",
+      "description": "Waktu absen pulang tersimpan pukul {{time}} WIB.",
+      "descriptionNoTime": "Absen pulang berhasil diselesaikan.",
+      "failedTitle": "Absen pulang gagal",
+      "failedFallback": "Tidak dapat menyelesaikan absen pulang."
+    },
+    "correction": {
+      "submittedTitle": "Koreksi terkirim",
+      "submittedDescription": "Pengajuan koreksi absensi Anda menunggu peninjauan.",
+      "submitFailedTitle": "Gagal mengirim koreksi",
+      "submitFailedFallback": "Tidak dapat mengirim koreksi absensi.",
+      "approvedTitle": "Koreksi disetujui",
+      "approvedDescription": "Waktu absensi diperbarui dari usulan yang disetujui.",
+      "rejectedTitle": "Koreksi ditolak",
+      "rejectedDescription": "Pengajuan koreksi telah ditolak.",
+      "reviewFailedTitle": "Gagal meninjau koreksi",
+      "reviewFailedFallback": "Tidak dapat meninjau koreksi absensi."
+    }
+  }
+}

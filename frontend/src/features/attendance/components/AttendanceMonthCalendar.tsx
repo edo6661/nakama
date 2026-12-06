@@ -1,5 +1,7 @@
 import { AlertCircle, CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react'
+import type { ParseKeys } from 'i18next'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,6 +17,7 @@ import { AttendancePhotoThumbs } from '@/features/attendance/components/Attendan
 import {
   formatWibTime,
   getAttendanceStatusBadgeVariant,
+  getAttendanceStatusLabel,
   startAndEndOfWibMonth,
   toWibDateInputValue,
 } from '@/features/attendance/components/attendanceUtils'
@@ -27,11 +30,12 @@ import { useMyLeaveRequestsQuery } from '@/features/leave/hooks/useLeave'
 import type { LeaveRequest } from '@/features/leave/types/leave.types'
 import { useHolidaysQuery } from '@/features/master-data/hooks/useMasterData'
 import type { Holiday } from '@/features/master-data/types/master.types'
+import { formatDate, formatMonthYear, getWeekdayLabels } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
-
 type DayKind = 'present' | 'late' | 'alpha' | 'leave' | 'holiday' | 'weekend' | 'empty'
+
+type DayKindKey = Extract<ParseKeys<'attendance'>, `calendar.kind.${DayKind}`>
 
 interface CalendarDay {
   date: string
@@ -58,15 +62,6 @@ function parseYearMonth(dateStr: string): MonthCursor {
 function shiftMonth(cursor: MonthCursor, delta: number): MonthCursor {
   const idx = cursor.year * 12 + (cursor.month - 1) + delta
   return { year: Math.floor(idx / 12), month: (idx % 12) + 1 }
-}
-
-function monthLabel(cursor: MonthCursor): string {
-  const anchor = new Date(Date.UTC(cursor.year, cursor.month - 1, 1))
-  return anchor.toLocaleDateString('en-GB', {
-    timeZone: 'UTC',
-    month: 'long',
-    year: 'numeric',
-  })
 }
 
 // auto-select today (or the 1st) so the detail panel never collapses between months
@@ -143,17 +138,29 @@ const LAYOUT_CLASS = 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg
 // stable panel height so switching days/months does not shift the page
 const PANEL_MIN_HEIGHT = 'min-h-72 w-full'
 
-const LEGEND: { kind: DayKind; label: string; swatch: string }[] = [
-  { kind: 'weekend', label: 'Weekend', swatch: 'bg-muted/60 border-border' },
-  { kind: 'holiday', label: 'Holiday', swatch: 'bg-muted border-muted-foreground/30' },
-  { kind: 'present', label: 'Present', swatch: 'bg-success/20 border-success/40' },
-  { kind: 'late', label: 'Late', swatch: 'bg-warning/20 border-warning/40' },
-  { kind: 'alpha', label: 'Alpha', swatch: 'bg-destructive/20 border-destructive/40' },
-  { kind: 'leave', label: 'Leave', swatch: 'bg-secondary border-secondary-foreground/20' },
-  { kind: 'empty', label: 'Empty', swatch: 'bg-card border-border' },
+const KIND_LABEL_KEYS = {
+  present: 'calendar.kind.present',
+  late: 'calendar.kind.late',
+  alpha: 'calendar.kind.alpha',
+  leave: 'calendar.kind.leave',
+  holiday: 'calendar.kind.holiday',
+  weekend: 'calendar.kind.weekend',
+  empty: 'calendar.kind.empty',
+} as const satisfies Record<DayKind, DayKindKey>
+
+const LEGEND: { kind: DayKind; swatch: string }[] = [
+  { kind: 'weekend', swatch: 'bg-muted/60 border-border' },
+  { kind: 'holiday', swatch: 'bg-muted border-muted-foreground/30' },
+  { kind: 'present', swatch: 'bg-success/20 border-success/40' },
+  { kind: 'late', swatch: 'bg-warning/20 border-warning/40' },
+  { kind: 'alpha', swatch: 'bg-destructive/20 border-destructive/40' },
+  { kind: 'leave', swatch: 'bg-secondary border-secondary-foreground/20' },
+  { kind: 'empty', swatch: 'bg-card border-border' },
 ]
 
 export function AttendanceMonthCalendar() {
+  const { t } = useTranslation('attendance')
+  const { t: tCommon } = useTranslation('common')
   const todayKey = toWibDateInputValue()
   const initial = parseYearMonth(todayKey)
   const [cursor, setCursor] = useState<MonthCursor>(initial)
@@ -271,6 +278,9 @@ export function AttendanceMonthCalendar() {
   const loading = historyQuery.isLoading || leaveQuery.isLoading || holidaysQuery.isLoading
   // only advertise holiday in legend when master data returned rows
   const holidayAvailable = (holidaysQuery.data?.length ?? 0) > 0
+  // computed at render so labels follow a language switch; grid stays monday-first
+  const weekdayLabels = getWeekdayLabels('short')
+  const monthLabel = formatMonthYear(cursor.month, cursor.year)
 
   return (
     <Card>
@@ -279,30 +289,28 @@ export function AttendanceMonthCalendar() {
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
               <CalendarRange className="h-5 w-5 text-primary" aria-hidden="true" />
-              Month Overview
+              {t('calendar.title')}
             </CardTitle>
-            <CardDescription className="mt-1">
-              Attendance, leave, and holidays (WIB).
-            </CardDescription>
+            <CardDescription className="mt-1">{t('calendar.description')}</CardDescription>
           </div>
           <div className="flex items-center gap-1">
             <Button
               type="button"
               size="icon"
               variant="outline"
-              aria-label="Previous month"
+              aria-label={t('calendar.previousMonth')}
               onClick={() => changeMonth(-1)}
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <p className="min-w-36 text-center text-sm font-medium text-foreground">
-              {monthLabel(cursor)}
+              {monthLabel}
             </p>
             <Button
               type="button"
               size="icon"
               variant="outline"
-              aria-label="Next month"
+              aria-label={t('calendar.nextMonth')}
               onClick={() => changeMonth(1)}
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -325,10 +333,7 @@ export function AttendanceMonthCalendar() {
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="flex flex-col gap-2">
               <span>
-                {getAttendanceErrorMessage(
-                  historyQuery.error,
-                  'Unable to load attendance calendar.',
-                )}
+                {getAttendanceErrorMessage(historyQuery.error, t('calendar.loadFailed'))}
               </span>
               <Button
                 type="button"
@@ -339,7 +344,7 @@ export function AttendanceMonthCalendar() {
                   void historyQuery.refetch()
                 }}
               >
-                Retry
+                {tCommon('actions.retry')}
               </Button>
             </div>
           </div>
@@ -349,11 +354,11 @@ export function AttendanceMonthCalendar() {
               <div
                 className="grid grid-cols-7 gap-1"
                 role="grid"
-                aria-label={`Attendance calendar for ${monthLabel(cursor)}`}
+                aria-label={t('calendar.gridLabel', { month: monthLabel })}
               >
-                {WEEKDAY_LABELS.map((label) => (
+                {weekdayLabels.map((label, index) => (
                   <div
-                    key={label}
+                    key={index}
                     className="pb-0.5 text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
                     role="columnheader"
                   >
@@ -371,7 +376,14 @@ export function AttendanceMonthCalendar() {
                       key={day.date}
                       type="button"
                       role="gridcell"
-                      aria-label={`${day.date}, ${day.kind}${day.attendance?.corrected_at ? ', corrected' : ''}${day.isToday ? ', today' : ''}`}
+                      aria-label={[
+                        day.date,
+                        t(KIND_LABEL_KEYS[day.kind]),
+                        day.attendance?.corrected_at ? t('calendar.correctedLower') : null,
+                        day.isToday ? t('calendar.today') : null,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
                       aria-pressed={selectedDate === day.date}
                       onClick={() => setSelectedDate(day.date)}
                       onFocus={() => setSelectedDate(day.date)}
@@ -401,19 +413,19 @@ export function AttendanceMonthCalendar() {
                 })}
               </div>
 
-              <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Calendar legend">
+              <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label={t('calendar.legendLabel')}>
                 {LEGEND.filter((item) => item.kind !== 'holiday' || holidayAvailable).map((item) => (
                   <li key={item.kind} className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span
                       className={cn('inline-block h-2.5 w-2.5 rounded-sm border', item.swatch)}
                       aria-hidden="true"
                     />
-                    {item.label}
+                    {t(KIND_LABEL_KEYS[item.kind])}
                   </li>
                 ))}
                 <li className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
-                  Corrected
+                  {t('common.corrected')}
                 </li>
               </ul>
             </div>
@@ -438,6 +450,8 @@ function DayDetailPanel({
   day: CalendarDay | null
   onRefreshPhotos: () => void
 }) {
+  const { t } = useTranslation('attendance')
+
   if (!day) {
     return (
       <div
@@ -446,14 +460,12 @@ function DayDetailPanel({
           'rounded-lg border border-dashed border-border bg-muted/20 px-3 py-4 text-sm text-muted-foreground',
         )}
       >
-        Select a day to view attendance and leave details.
+        {t('calendar.detail.selectPrompt')}
       </div>
     )
   }
 
-  const statusLabel = day.attendance?.status ?? (day.leave ? 'LEAVE' : day.holiday ? 'HOLIDAY' : day.isWeekend ? 'WEEKEND' : 'EMPTY')
-  const formattedDate = new Date(`${day.date}T00:00:00+07:00`).toLocaleDateString('en-GB', {
-    timeZone: 'Asia/Jakarta',
+  const formattedDate = formatDate(day.date, {
     weekday: 'long',
     year: 'numeric',
     month: 'short',
@@ -468,42 +480,44 @@ function DayDetailPanel({
         <p className="text-sm font-medium text-foreground">{formattedDate}</p>
         {day.attendance ? (
           <Badge variant={getAttendanceStatusBadgeVariant(day.attendance.status)}>
-            {day.attendance.status}
+            {getAttendanceStatusLabel(t, day.attendance.status)}
           </Badge>
         ) : day.leave ? (
-          <Badge variant="secondary">Leave</Badge>
+          <Badge variant="secondary">{t('calendar.kind.leave')}</Badge>
         ) : day.holiday ? (
-          <Badge variant="outline">Holiday</Badge>
+          <Badge variant="outline">{t('calendar.kind.holiday')}</Badge>
         ) : day.isWeekend ? (
-          <Badge variant="outline">Weekend</Badge>
+          <Badge variant="outline">{t('calendar.kind.weekend')}</Badge>
         ) : (
-          <Badge variant="outline">{statusLabel}</Badge>
+          <Badge variant="outline">{t('calendar.kind.empty')}</Badge>
         )}
         {day.attendance?.corrected_at ? (
           <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-            Corrected
+            {t('common.corrected')}
           </Badge>
         ) : null}
       </div>
 
       <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
         <div>
-          <dt className="text-xs text-muted-foreground">Clock in</dt>
+          <dt className="text-xs text-muted-foreground">{t('calendar.detail.clockIn')}</dt>
           <dd className="font-medium text-foreground">
             {formatWibTime(day.attendance?.clock_in)}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">Clock out</dt>
+          <dt className="text-xs text-muted-foreground">{t('calendar.detail.clockOut')}</dt>
           <dd className="font-medium text-foreground">
             {formatWibTime(day.attendance?.clock_out)}
           </dd>
         </div>
         {day.leave ? (
           <div className="col-span-2">
-            <dt className="text-xs text-muted-foreground">Leave</dt>
+            <dt className="text-xs text-muted-foreground">{t('calendar.detail.leave')}</dt>
             <dd className="text-foreground">
-              <span className="font-medium">{day.leave.leave_type_name ?? 'Approved leave'}</span>
+              <span className="font-medium">
+                {day.leave.leave_type_name ?? t('calendar.detail.approvedLeave')}
+              </span>
               {day.leave.reason ? (
                 <span className="mt-0.5 block text-xs text-muted-foreground">{day.leave.reason}</span>
               ) : null}
@@ -512,26 +526,30 @@ function DayDetailPanel({
         ) : null}
         {day.holiday ? (
           <div className="col-span-2">
-            <dt className="text-xs text-muted-foreground">Holiday</dt>
+            <dt className="text-xs text-muted-foreground">{t('calendar.detail.holiday')}</dt>
             <dd className="font-medium text-foreground">
               {day.holiday.name}
               {day.holiday.is_national ? (
-                <span className="ml-1.5 text-xs font-normal text-muted-foreground">(national)</span>
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                  {t('calendar.detail.national')}
+                </span>
               ) : null}
             </dd>
           </div>
         ) : null}
         {!day.attendance && !day.leave && !day.holiday && !day.isWeekend ? (
           <div className="col-span-2">
-            <dt className="sr-only">Note</dt>
-            <dd className="text-xs text-muted-foreground">No attendance recorded for this day.</dd>
+            <dt className="sr-only">{t('calendar.detail.note')}</dt>
+            <dd className="text-xs text-muted-foreground">{t('calendar.detail.noRecord')}</dd>
           </div>
         ) : null}
       </dl>
 
       {day.attendance ? (
         <div className="mt-4 border-t border-border pt-3">
-          <p className="mb-2 text-xs font-medium text-muted-foreground">Selfie evidence</p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
+            {t('calendar.detail.selfieEvidence')}
+          </p>
           {day.attendance.clock_in_photo_url || day.attendance.clock_out_photo_url ? (
             <AttendancePhotoThumbs
               attendanceDate={day.date}
@@ -542,7 +560,7 @@ function DayDetailPanel({
               onRefresh={onRefreshPhotos}
             />
           ) : (
-            <p className="text-xs text-muted-foreground">No attendance photos</p>
+            <p className="text-xs text-muted-foreground">{t('calendar.detail.noPhotos')}</p>
           )}
         </div>
       ) : null}

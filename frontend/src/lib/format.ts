@@ -225,6 +225,20 @@ export function formatMonthName(
   }).format(new Date(Date.UTC(2026, month - 1, 15)))
 }
 
+// monday-first to match the attendance calendar grid; 2026-01-05 is a monday
+export function getWeekdayLabels(
+  width: 'long' | 'short' | 'narrow' = 'short',
+  language?: AppLanguage,
+): string[] {
+  const formatter = new Intl.DateTimeFormat(getIntlLocale(language), {
+    timeZone: WIB_TIME_ZONE,
+    weekday: width,
+  })
+  return Array.from({ length: 7 }, (_, index) =>
+    formatter.format(new Date(Date.UTC(2026, 0, 5 + index, 12))),
+  )
+}
+
 export function getMonthOptions(language?: AppLanguage): Array<{ value: number; label: string }> {
   return Array.from({ length: 12 }, (_, index) => {
     const month = index + 1

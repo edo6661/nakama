@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,9 +38,11 @@ import { getApiErrorMessage } from '@/lib/api'
 import {
   captureCompressedJpeg,
   detectSingleFaceAndExtract,
+  FaceApiError,
   loadFaceModels,
   type FaceExtractionResult,
 } from '@/lib/faceApi'
+import { toFaceErrorState, translateFaceError, type FaceErrorState } from '@/lib/faceMessages'
 import { cn } from '@/lib/utils'
 
 export interface FaceEnrollmentWidgetProps {
@@ -68,9 +71,10 @@ export function FaceEnrollmentWidget({
   isDeleting = false,
   readOnly = false,
   readOnlyMessage,
-  title = 'Face Biometric Enrollment',
-  description = 'Capture a clear, front-facing webcam photo. Exactly one face must be visible to extract your biometric vector.',
+  title,
+  description,
 }: FaceEnrollmentWidgetProps) {
+  const { t } = useTranslation('face')
   const captureSectionRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null)
@@ -82,10 +86,11 @@ export function FaceEnrollmentWidget({
   const [isLoadingModels, setIsLoadingModels] = useState(false)
   const [isStartingCamera, setIsStartingCamera] = useState(false)
   const [isCapturing, setIsCapturing] = useState(false)
-  const [cameraError, setCameraError] = useState<string | null>(null)
+  // keys/causes (not strings) so the visible message follows the active language
+  const [cameraError, setCameraError] = useState<FaceErrorState | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<{ cause: unknown } | null>(null)
   const [detection, setDetection] = useState<FaceExtractionResult>({
     status: 'NO_FACE',
     faceCount: 0,
@@ -200,9 +205,7 @@ export function FaceEnrollmentWidget({
         } catch (err) {
           // surface detection/runtime failures so dim-light or model issues are visible
           if (!cancelled && isMountedRef.current) {
-            const message =
-              err instanceof Error ? err.message : 'Face detection failed unexpectedly.'
-            setCameraError(message)
+            setCameraError(toFaceErrorState(err, 'errors.detectionFailed'))
           }
         }
       }
@@ -237,7 +240,10 @@ export function FaceEnrollmentWidget({
 
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Webcam capture is not supported by this browser or requires HTTPS.')
+        throw new FaceApiError(
+          'WEBCAM_UNSUPPORTED',
+          'Webcam capture is not supported by this browser or requires HTTPS.',
+        )
       }
 
       const [stream] = await Promise.all([
@@ -271,11 +277,7 @@ export function FaceEnrollmentWidget({
       setIsCameraActive(true)
     } catch (err) {
       stopCamera()
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Unable to access webcam or load face recognition models.'
-      setCameraError(message)
+      setCameraError(toFaceErrorState(err, 'errors.cameraOrModels'))
     } finally {
       if (isMountedRef.current) {
         setIsLoadingModels(false)
@@ -299,11 +301,12 @@ export function FaceEnrollmentWidget({
       drawBoundingBox(latest)
 
       if (latest.status !== 'OK' || !latest.descriptor) {
-        setCameraError(
-          latest.status === 'MULTIPLE_FACES'
-            ? 'Multiple faces detected at capture time. Ensure only one person is in frame.'
-            : 'No face detected at capture time. Hold still and face the camera directly.',
-        )
+        setCameraError({
+          key:
+            latest.status === 'MULTIPLE_FACES'
+              ? 'errors.multipleAtCapture'
+              : 'errors.noFaceAtCapture',
+        })
         return
       }
 
@@ -316,7 +319,7 @@ export function FaceEnrollmentWidget({
       stopCamera()
     } catch (err) {
       if (err instanceof Error && err.message && !cameraError) {
-        setCameraError(err.message)
+        setCameraError(toFaceErrorState(err, 'errors.detectionFailed'))
       }
     } finally {
       if (isMountedRef.current) {
@@ -349,7 +352,7 @@ export function FaceEnrollmentWidget({
       await onDelete()
       setDeleteDialogOpen(false)
     } catch (err) {
-      setDeleteError(getApiErrorMessage(err, 'Unable to delete the master face photo.'))
+      setDeleteError({ cause: err })
     }
   }
 
@@ -357,24 +360,27 @@ export function FaceEnrollmentWidget({
   const canEnroll = isCameraActive && detection.status === 'OK' && Boolean(detection.descriptor) && !busy
   const canReplacePhoto = !readOnly && isEnrolled
   const canDeletePhoto = canReplacePhoto && Boolean(onDelete)
-  const subjectName = employeeName ?? 'This employee'
+  const subjectName = employeeName ?? t('widget.subjectFallback')
+  const photoAlt = employeeName
+    ? t('masterPhoto.altNamed', { name: employeeName })
+    : t('masterPhoto.altGeneric')
 
   const statusMeta =
     detection.status === 'OK'
       ? {
           variant: 'success' as const,
-          label: '1 face detected — Ready to capture',
+          label: t('status.ready'),
           icon: CheckCircle2,
         }
       : detection.status === 'MULTIPLE_FACES'
         ? {
             variant: 'destructive' as const,
-            label: `Multiple faces detected (${detection.faceCount}) — Only 1 person allowed`,
+            label: t('status.multiple', { count: detection.faceCount }),
             icon: Users,
           }
         : {
             variant: 'secondary' as const,
-            label: 'No face detected',
+            label: t('status.none'),
             icon: ScanFace,
           }
 
@@ -387,18 +393,20 @@ export function FaceEnrollmentWidget({
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
               <ScanFace className="h-5 w-5 text-primary" aria-hidden="true" />
-              {title}
+              {title ?? t('widget.title')}
             </CardTitle>
-            <CardDescription className="mt-1">{description}</CardDescription>
+            <CardDescription className="mt-1">
+              {description ?? t('widget.description')}
+            </CardDescription>
           </div>
           <Badge variant={isEnrolled ? 'success' : 'secondary'}>
             {isEnrolled ? (
               <>
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Face Enrolled
+                {t('widget.badge.enrolled')}
               </>
             ) : (
-              'Not Enrolled'
+              t('widget.badge.notEnrolled')
             )}
           </Badge>
         </div>
@@ -408,21 +416,17 @@ export function FaceEnrollmentWidget({
         {/* current master photo panel */}
         <div className="flex flex-col gap-3 lg:col-span-4">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Current Master Photo
+            {t('masterPhoto.title')}
           </p>
           <div className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
             {currentPhotoUrl ? (
               <button
                 type="button"
                 onClick={() => setPreviewOpen(true)}
-                aria-label="Enlarge master photo"
+                aria-label={t('masterPhoto.enlarge')}
                 className="group relative h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               >
-                <img
-                  src={currentPhotoUrl}
-                  alt={employeeName ? `${employeeName} master biometric photo` : 'Enrolled face photo'}
-                  className="h-full w-full object-cover"
-                />
+                <img src={currentPhotoUrl} alt={photoAlt} className="h-full w-full object-cover" />
                 <span className="absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-md bg-background/80 text-foreground opacity-0 shadow-xs backdrop-blur-xs transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
@@ -431,13 +435,13 @@ export function FaceEnrollmentWidget({
               <div className="flex flex-col items-center gap-2 px-4 text-center text-muted-foreground">
                 <ScanFace className="h-10 w-10 opacity-50" aria-hidden="true" />
                 {isEnrolled ? (
-                  <p className="text-xs">
-                    Face vector is stored, but photo preview URL is unavailable.
-                  </p>
+                  <p className="text-xs">{t('masterPhoto.vectorStoredNoPreview')}</p>
                 ) : (
                   <>
-                    <p className="text-sm font-medium text-foreground">Not enrolled yet</p>
-                    <p className="text-xs">No biometric master photo registered yet.</p>
+                    <p className="text-sm font-medium text-foreground">
+                      {t('masterPhoto.notEnrolledTitle')}
+                    </p>
+                    <p className="text-xs">{t('masterPhoto.notEnrolledDescription')}</p>
                   </>
                 )}
               </div>
@@ -453,7 +457,7 @@ export function FaceEnrollmentWidget({
                 disabled={busy || isStartingCamera}
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Replace Photo
+                {t('masterPhoto.replace')}
               </Button>
               {canDeletePhoto ? (
                 <Button
@@ -465,14 +469,13 @@ export function FaceEnrollmentWidget({
                   className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Delete Photo
+                  {t('masterPhoto.delete')}
                 </Button>
               ) : null}
             </div>
           ) : null}
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Face descriptors are extracted locally in your browser with TensorFlow.js before
-            uploading a compressed JPEG template.
+            {t('masterPhoto.privacyNote')}
           </p>
         </div>
 
@@ -481,12 +484,10 @@ export function FaceEnrollmentWidget({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-col gap-1">
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                {isEnrolled ? 'Replace Master Photo' : 'Register New Biometric'}
+                {isEnrolled ? t('capture.replaceHeading') : t('capture.registerHeading')}
               </p>
               {canReplacePhoto ? (
-                <p className="text-xs text-muted-foreground">
-                  Capture a new photo to replace the current master face.
-                </p>
+                <p className="text-xs text-muted-foreground">{t('capture.replaceHint')}</p>
               ) : null}
             </div>
             {isCameraActive ? (
@@ -500,10 +501,9 @@ export function FaceEnrollmentWidget({
           {readOnly ? (
             <div className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/25 p-6 text-center">
               <ShieldCheck className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm font-medium text-foreground">Read-Only Biometric View</p>
+              <p className="text-sm font-medium text-foreground">{t('readOnly.title')}</p>
               <p className="max-w-md text-xs text-muted-foreground">
-                {readOnlyMessage ??
-                  'Only HC or the employee on their personal profile page can enroll or replace biometric face templates.'}
+                {readOnlyMessage ?? t('readOnly.defaultMessage')}
               </p>
             </div>
           ) : (
@@ -535,14 +535,9 @@ export function FaceEnrollmentWidget({
                     </div>
                     <div className="max-w-sm space-y-1">
                       <p className="text-sm font-semibold text-foreground">
-                        {isLoadingModels
-                          ? 'Loading face detection models...'
-                          : 'Webcam ready for enrollment'}
+                        {isLoadingModels ? t('camera.loadingModels') : t('camera.ready')}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        Position your face in even lighting with no obstructions or other people in
-                        frame.
-                      </p>
+                      <p className="text-xs text-muted-foreground">{t('camera.hint')}</p>
                     </div>
                   </div>
                 ) : null}
@@ -554,13 +549,13 @@ export function FaceEnrollmentWidget({
                   className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{cameraError}</span>
+                  <span>{translateFaceError(t, cameraError)}</span>
                 </div>
               ) : null}
 
               {isCameraActive && detection.status === 'NO_FACE' && detection.debug ? (
                 <p className="rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-[11px] leading-relaxed text-muted-foreground">
-                  Detector debug: {detection.debug}
+                  {t('camera.debug', { info: detection.debug })}
                 </p>
               ) : null}
 
@@ -578,12 +573,12 @@ export function FaceEnrollmentWidget({
                       {isStartingCamera ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          {isLoadingModels ? 'Loading Models...' : 'Starting Camera...'}
+                          {isLoadingModels ? t('camera.loadingModelsShort') : t('camera.starting')}
                         </>
                       ) : (
                         <>
                           <Camera className="h-4 w-4" aria-hidden="true" />
-                          Open Camera
+                          {t('camera.open')}
                         </>
                       )}
                     </Button>
@@ -595,7 +590,7 @@ export function FaceEnrollmentWidget({
                       disabled={busy}
                     >
                       <CameraOff className="h-4 w-4" aria-hidden="true" />
-                      Stop Camera
+                      {t('camera.stop')}
                     </Button>
                   )}
                 </div>
@@ -610,12 +605,12 @@ export function FaceEnrollmentWidget({
                   {isSubmitting || isCapturing ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      {isEnrolled ? 'Replacing Face...' : 'Registering Face...'}
+                      {isEnrolled ? t('actions.replacing') : t('actions.registering')}
                     </>
                   ) : (
                     <>
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      {isEnrolled ? 'Replace Face' : 'Register Face'}
+                      {isEnrolled ? t('actions.replace') : t('actions.register')}
                     </>
                   )}
                 </Button>
@@ -629,17 +624,17 @@ export function FaceEnrollmentWidget({
         <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Current Master Photo</DialogTitle>
+              <DialogTitle>{t('preview.title')}</DialogTitle>
               <DialogDescription>
                 {employeeName
-                  ? `Biometric reference photo for ${employeeName}.`
-                  : 'Biometric reference photo used for attendance face matching.'}
+                  ? t('preview.descriptionNamed', { name: employeeName })
+                  : t('preview.descriptionGeneric')}
               </DialogDescription>
             </DialogHeader>
             <div className="overflow-hidden rounded-lg border border-border bg-muted/40">
               <img
                 src={currentPhotoUrl}
-                alt={employeeName ? `${employeeName} master biometric photo` : 'Enrolled face photo'}
+                alt={photoAlt}
                 className="max-h-[70vh] w-full object-contain"
               />
             </div>
@@ -662,17 +657,22 @@ export function FaceEnrollmentWidget({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-destructive">
                 <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
-                Delete Master Face Photo
+                {t('delete.title')}
               </DialogTitle>
               <DialogDescription>
-                This removes the master face photo and biometric template.{' '}
-                <span className="font-semibold text-foreground">{subjectName}</span> will not be
-                able to clock in until a new face is registered.
+                <Trans
+                  t={t}
+                  i18nKey="delete.description"
+                  values={{ name: subjectName }}
+                  components={{ subject: <span className="font-semibold text-foreground" /> }}
+                />
               </DialogDescription>
             </DialogHeader>
 
             {deleteError ? (
-              <InlineAlert title="Delete failed">{deleteError}</InlineAlert>
+              <InlineAlert title={t('delete.failedTitle')}>
+                {getApiErrorMessage(deleteError.cause, t('errors.deleteFailed'))}
+              </InlineAlert>
             ) : null}
 
             <DialogFooter>
@@ -682,7 +682,7 @@ export function FaceEnrollmentWidget({
                 disabled={isDeleting}
                 onClick={() => handleDeleteDialogChange(false)}
               >
-                Cancel
+                {t('delete.cancel')}
               </Button>
               <Button
                 type="button"
@@ -695,12 +695,12 @@ export function FaceEnrollmentWidget({
                 {isDeleting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Deleting...
+                    {t('delete.deleting')}
                   </>
                 ) : (
                   <>
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    Delete Photo
+                    {t('delete.confirm')}
                   </>
                 )}
               </Button>

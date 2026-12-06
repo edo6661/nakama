@@ -7,6 +7,7 @@ import {
   ScrollText,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -37,9 +38,12 @@ import {
   formatWibDateTime,
   formatWibTime,
   getAttendanceStatusBadgeVariant,
+  getAttendanceStatusLabel,
   getCorrectionStatusBadgeVariant,
+  getCorrectionStatusLabel,
   startAndEndOfCurrentWibMonth,
   summarizeMonthAttendance,
+  type AttendanceTranslator,
 } from '@/features/attendance/components/attendanceUtils'
 import {
   getAttendanceErrorMessage,
@@ -51,15 +55,18 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { cn } from '@/lib/utils'
 
 function formatProposedClocks(
+  t: AttendanceTranslator,
   clockIn: string | null | undefined,
   clockOut: string | null | undefined,
 ): string {
-  const inLabel = clockIn ? formatWibDateTime(clockIn) : 'unchanged'
-  const outLabel = clockOut ? formatWibDateTime(clockOut) : 'unchanged'
+  const inLabel = clockIn ? formatWibDateTime(clockIn) : t('common.unchanged')
+  const outLabel = clockOut ? formatWibDateTime(clockOut) : t('common.unchanged')
   return `${inLabel} → ${outLabel}`
 }
 
 export function AttendancePage() {
+  const { t } = useTranslation('attendance')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const monthRange = useMemo(() => startAndEndOfCurrentWibMonth(), [])
   const historyQuery = useMyAttendanceHistoryQuery({
@@ -93,15 +100,12 @@ export function AttendancePage() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">
               <Fingerprint className="h-3.5 w-3.5" aria-hidden="true" />
-              Attendance
+              {t('page.badge')}
             </Badge>
             <Badge variant="outline">WIB · Asia/Jakarta</Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">My Attendance</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Clock in and out with on-device face verification, review this month&apos;s history, and
-            request corrections when needed.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('page.title')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('page.description')}</p>
         </div>
 
         {canManage ? (
@@ -110,7 +114,7 @@ export function AttendancePage() {
             className={cn(buttonVariants({ variant: 'outline' }), 'w-fit')}
           >
             <ClipboardList className="h-4 w-4" aria-hidden="true" />
-            Attendance Monitor
+            {t('page.monitorLink')}
           </Link>
         ) : null}
       </div>
@@ -119,21 +123,21 @@ export function AttendancePage() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <SummaryCard
-          title="Present"
+          title={t('status.present')}
           value={summary.present}
-          description="On-time attendance this month"
+          description={t('page.summary.presentDescription')}
           loading={historyQuery.isLoading}
         />
         <SummaryCard
-          title="Late"
+          title={t('status.late')}
           value={summary.late}
-          description="Clock-ins after shift tolerance"
+          description={t('page.summary.lateDescription')}
           loading={historyQuery.isLoading}
         />
         <SummaryCard
-          title="Alpha"
+          title={t('status.alpha')}
           value={summary.alpha}
-          description="Absent without approved leave"
+          description={t('page.summary.alphaDescription')}
           loading={historyQuery.isLoading}
         />
       </div>
@@ -146,11 +150,14 @@ export function AttendancePage() {
             <div>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <CalendarDays className="h-5 w-5 text-primary" aria-hidden="true" />
-                Personal History
+                {t('page.history.title')}
               </CardTitle>
               <CardDescription className="mt-1">
-                {monthRange.start_date} → {monthRange.end_date} ({historyQuery.data?.total ?? 0}{' '}
-                records)
+                {t('page.history.range', {
+                  start: monthRange.start_date,
+                  end: monthRange.end_date,
+                  count: historyQuery.data?.total ?? 0,
+                })}
               </CardDescription>
             </div>
           </div>
@@ -170,10 +177,7 @@ export function AttendancePage() {
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="flex flex-col gap-2">
                 <span>
-                  {getAttendanceErrorMessage(
-                    historyQuery.error,
-                    'Unable to load attendance history.',
-                  )}
+                  {getAttendanceErrorMessage(historyQuery.error, t('page.history.loadFailed'))}
                 </span>
                 <Button
                   type="button"
@@ -184,15 +188,15 @@ export function AttendancePage() {
                     void historyQuery.refetch()
                   }}
                 >
-                  Retry
+                  {tCommon('actions.retry')}
                 </Button>
               </div>
             </div>
           ) : records.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-10 text-center">
-              <p className="text-sm font-medium text-foreground">No attendance records yet</p>
+              <p className="text-sm font-medium text-foreground">{t('page.history.emptyTitle')}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Clock-in today to start building this month&apos;s history.
+                {t('page.history.emptyDescription')}
               </p>
             </div>
           ) : (
@@ -200,13 +204,13 @@ export function AttendancePage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Clock In</TableHead>
-                    <TableHead>Clock Out</TableHead>
-                    <TableHead>Photos</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Similarity</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                    <TableHead>{t('common.date')}</TableHead>
+                    <TableHead>{t('common.clockIn')}</TableHead>
+                    <TableHead>{t('common.clockOut')}</TableHead>
+                    <TableHead>{t('page.history.photos')}</TableHead>
+                    <TableHead>{tCommon('labels.status')}</TableHead>
+                    <TableHead>{t('page.history.similarity')}</TableHead>
+                    <TableHead className="text-right">{t('page.history.action')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -227,11 +231,11 @@ export function AttendancePage() {
                       <TableCell>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Badge variant={getAttendanceStatusBadgeVariant(record.status)}>
-                            {record.status}
+                            {getAttendanceStatusLabel(t, record.status)}
                           </Badge>
                           {record.corrected_at ? (
                             <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                              Corrected
+                              {t('common.corrected')}
                             </Badge>
                           ) : null}
                         </div>
@@ -243,7 +247,7 @@ export function AttendancePage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <IconButton
-                          label="Request correction"
+                          label={t('page.history.requestCorrection')}
                           onClick={() => setCorrectionTarget(record)}
                           icon={<PencilLine aria-hidden="true" />}
                         />
@@ -261,11 +265,10 @@ export function AttendancePage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <ScrollText className="h-5 w-5 text-primary" aria-hidden="true" />
-            My Correction Requests
+            {t('page.corrections.title')}
           </CardTitle>
           <CardDescription className="mt-1">
-            Track PENDING, APPROVED, and REJECTED attendance correction requests (
-            {correctionsQuery.data?.total ?? 0} total).
+            {t('page.corrections.description', { count: correctionsQuery.data?.total ?? 0 })}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -283,10 +286,7 @@ export function AttendancePage() {
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="flex flex-col gap-2">
                 <span>
-                  {getAttendanceErrorMessage(
-                    correctionsQuery.error,
-                    'Unable to load correction requests.',
-                  )}
+                  {getAttendanceErrorMessage(correctionsQuery.error, t('page.corrections.loadFailed'))}
                 </span>
                 <Button
                   type="button"
@@ -297,15 +297,17 @@ export function AttendancePage() {
                     void correctionsQuery.refetch()
                   }}
                 >
-                  Retry
+                  {tCommon('actions.retry')}
                 </Button>
               </div>
             </div>
           ) : correctionItems.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-10 text-center">
-              <p className="text-sm font-medium text-foreground">No correction requests yet</p>
+              <p className="text-sm font-medium text-foreground">
+                {t('page.corrections.emptyTitle')}
+              </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Submit a correction from Personal History to see its status here.
+                {t('page.corrections.emptyDescription')}
               </p>
             </div>
           ) : (
@@ -313,11 +315,11 @@ export function AttendancePage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Proposed Times</TableHead>
-                    <TableHead>Reason</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Submitted</TableHead>
+                    <TableHead>{t('common.date')}</TableHead>
+                    <TableHead>{t('common.proposedTimes')}</TableHead>
+                    <TableHead>{tCommon('labels.reason')}</TableHead>
+                    <TableHead>{tCommon('labels.status')}</TableHead>
+                    <TableHead>{t('page.corrections.submitted')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -327,7 +329,7 @@ export function AttendancePage() {
                         {item.attendance_date ?? '—'}
                       </TableCell>
                       <TableCell className="text-xs text-foreground">
-                        {formatProposedClocks(item.proposed_clock_in, item.proposed_clock_out)}
+                        {formatProposedClocks(t, item.proposed_clock_in, item.proposed_clock_out)}
                       </TableCell>
                       <TableCell className="max-w-56 truncate text-xs text-muted-foreground">
                         {item.reason}
@@ -335,7 +337,7 @@ export function AttendancePage() {
                       <TableCell>
                         <div className="flex flex-col items-start gap-1">
                           <Badge variant={getCorrectionStatusBadgeVariant(item.status)}>
-                            {item.status}
+                            {getCorrectionStatusLabel(tCommon, item.status)}
                           </Badge>
                           {item.status === 'REJECTED' ? (
                             <ReasonText text={item.review_note} />

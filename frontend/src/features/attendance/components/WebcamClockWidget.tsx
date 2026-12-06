@@ -12,7 +12,9 @@ import {
   ShieldAlert,
   Users,
 } from 'lucide-react'
+import type { ParseKeys } from 'i18next'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -30,6 +32,7 @@ import {
   formatWibDateLabel,
   formatWibTime,
   getAttendanceStatusBadgeVariant,
+  getAttendanceStatusLabel,
   haversineDistanceMeters,
 } from '@/features/attendance/components/attendanceUtils'
 import {
@@ -41,9 +44,11 @@ import {
 import {
   captureCompressedJpeg,
   detectSingleFaceAndExtract,
+  FaceApiError,
   loadFaceModels,
   type FaceExtractionResult,
 } from '@/lib/faceApi'
+import { toFaceErrorState, translateFaceError, type FaceErrorState } from '@/lib/faceMessages'
 import { cn } from '@/lib/utils'
 
 const DETECTION_INTERVAL_MS = 350
@@ -53,13 +58,29 @@ const GEO_OPTIONS: PositionOptions = {
   maximumAge: 10_000,
 }
 
+type GeoErrorKey = Extract<ParseKeys<'attendance'>, `clock.geo.errors.${string}`>
+
 type GeoState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'ready'; latitude: number; longitude: number; accuracy: number | null }
-  | { status: 'error'; message: string }
+  | { status: 'error'; errorKey: GeoErrorKey }
+
+// causes (not translated strings) live in state so a language switch re-renders the message
+type CameraErrorState = { face: FaceErrorState } | { clock: unknown }
+
+interface ClockFeedback {
+  mode: 'in' | 'out'
+  clockTime: string | null
+  score: number | null
+  threshold: number
+  bypassUsed: boolean
+}
 
 export function WebcamClockWidget() {
+  const { t } = useTranslation('attendance')
+  const { t: tFace } = useTranslation('face')
+  const { t: tCommon } = useTranslation('common')
   const todayQuery = useTodayAttendanceQuery()
   const clockInMutation = useClockInMutation()
   const clockOutMutation = useClockOutMutation()
@@ -76,8 +97,8 @@ export function WebcamClockWidget() {
   const [isLoadingModels, setIsLoadingModels] = useState(false)
   const [isStartingCamera, setIsStartingCamera] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [cameraError, setCameraError] = useState<string | null>(null)
-  const [lastFeedback, setLastFeedback] = useState<string | null>(null)
+  const [cameraError, setCameraError] = useState<CameraErrorState | null>(null)
+  const [lastFeedback, setLastFeedback] = useState<ClockFeedback | null>(null)
   // portfolio convenience: simulate being at the assigned branch when tester is remote
   const [demoBypassGeofence, setDemoBypassGeofence] = useState(false)
   const [detection, setDetection] = useState<FaceExtractionResult>({
@@ -92,10 +113,7 @@ export function WebcamClockWidget() {
 
   const requestLocation = useCallback(() => {
     if (!navigator.geolocation) {
-      setGeo({
-        status: 'error',
-        message: 'Geolocation is not supported by this browser.',
-      })
+      setGeo({ status: 'error', errorKey: 'clock.geo.errors.unsupported' })
       return
     }
 
@@ -113,13 +131,13 @@ export function WebcamClockWidget() {
       },
       (error) => {
         if (!isMountedRef.current) return
-        const message =
+        const errorKey: GeoErrorKey =
           error.code === error.PERMISSION_DENIED
-            ? 'Location permission denied. Enable GPS access and retry.'
+            ? 'clock.geo.errors.permissionDenied'
             : error.code === error.TIMEOUT
-              ? 'Location request timed out. Move outdoors or retry.'
-              : 'Unable to determine your current location.'
-        setGeo({ status: 'error', message })
+              ? 'clock.geo.errors.timeout'
+              : 'clock.geo.errors.unavailable'
+        setGeo({ status: 'error', errorKey })
       },
       GEO_OPTIONS,
     )
@@ -226,9 +244,7 @@ export function WebcamClockWidget() {
         } catch (err) {
           // surface detection/runtime failures so dim-light or model issues are visible
           if (!cancelled && isMountedRef.current) {
-            const message =
-              err instanceof Error ? err.message : 'Face detection failed unexpectedly.'
-            setCameraError(message)
+            setCameraError({ face: toFaceErrorState(err, 'errors.detectionFailed') })
           }
         }
       }
@@ -260,7 +276,10 @@ export function WebcamClockWidget() {
 
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Webcam capture is not supported by this browser or requires HTTPS.')
+        throw new FaceApiError(
+          'WEBCAM_UNSUPPORTED',
+          'Webcam capture is not supported by this browser or requires HTTPS.',
+        )
       }
 
       const [stream] = await Promise.all([
@@ -290,11 +309,7 @@ export function WebcamClockWidget() {
       setIsCameraActive(true)
     } catch (err) {
       stopCamera()
-      setCameraError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to access webcam or load face recognition models.',
-      )
+      setCameraError({ face: toFaceErrorState(err, 'errors.cameraOrModels') })
     } finally {
       if (isMountedRef.current) {
         setIsLoadingModels(false)
@@ -347,11 +362,14 @@ export function WebcamClockWidget() {
       drawBoundingBox(latest)
 
       if (latest.status !== 'OK' || !latest.descriptor) {
-        setCameraError(
-          latest.status === 'MULTIPLE_FACES'
-            ? 'Multiple faces detected. Ensure only one person is in frame.'
-            : 'No face detected. Hold still and face the camera directly.',
-        )
+        setCameraError({
+          face: {
+            key:
+              latest.status === 'MULTIPLE_FACES'
+                ? 'errors.multipleAtCapture'
+                : 'errors.noFaceAtCapture',
+          },
+        })
         return
       }
 
@@ -374,25 +392,17 @@ export function WebcamClockWidget() {
           ? await clockInMutation.mutateAsync(payload)
           : await clockOutMutation.mutateAsync(payload)
 
-      const scoreText =
-        typeof record.similarity_score === 'number'
-          ? `Similarity score ${record.similarity_score.toFixed(4)} (threshold ${today.similarity_threshold.toFixed(2)}).`
-          : 'Clock action saved.'
-
-      const bypassNote =
-        demoBypassGeofence && !withinGeofence
-          ? ' Demo geofence bypass used (submitted office coordinates).'
-          : ''
-
-      setLastFeedback(
-        mode === 'in'
-          ? `Clock-in recorded at ${formatWibTime(record.clock_in, true)} WIB. ${scoreText}${bypassNote}`
-          : `Clock-out recorded at ${formatWibTime(record.clock_out, true)} WIB. ${scoreText}${bypassNote}`,
-      )
+      setLastFeedback({
+        mode,
+        clockTime: mode === 'in' ? record.clock_in : record.clock_out,
+        score: typeof record.similarity_score === 'number' ? record.similarity_score : null,
+        threshold: today.similarity_threshold,
+        bypassUsed: demoBypassGeofence && !withinGeofence,
+      })
       stopCamera()
     } catch (err) {
       // mutation hook already toasts; keep inline alert for camera panel context
-      setCameraError(getAttendanceErrorMessage(err, 'Unable to complete attendance action.'))
+      setCameraError({ clock: err })
     } finally {
       if (isMountedRef.current) setIsSubmitting(false)
     }
@@ -402,22 +412,45 @@ export function WebcamClockWidget() {
     detection.status === 'OK'
       ? {
           variant: 'success' as const,
-          label: '1 face detected — Ready',
+          label: t('clock.webcam.ready'),
           icon: CheckCircle2,
         }
       : detection.status === 'MULTIPLE_FACES'
         ? {
             variant: 'destructive' as const,
-            label: `Multiple faces (${detection.faceCount})`,
+            label: t('clock.webcam.multiple', { count: detection.faceCount }),
             icon: Users,
           }
         : {
             variant: 'secondary' as const,
-            label: 'No face detected',
+            label: tFace('status.none'),
             icon: ScanFace,
           }
 
   const StatusIcon = statusMeta.icon
+
+  const cameraErrorText = cameraError
+    ? 'clock' in cameraError
+      ? getAttendanceErrorMessage(cameraError.clock, t('clock.actionFailed'))
+      : translateFaceError(tFace, cameraError.face)
+    : null
+
+  const feedbackText = lastFeedback
+    ? [
+        t(lastFeedback.mode === 'in' ? 'clock.feedback.clockIn' : 'clock.feedback.clockOut', {
+          time: formatWibTime(lastFeedback.clockTime, true),
+        }),
+        lastFeedback.score !== null
+          ? t('clock.feedback.score', {
+              score: lastFeedback.score.toFixed(4),
+              threshold: lastFeedback.threshold.toFixed(2),
+            })
+          : t('clock.feedback.saved'),
+        lastFeedback.bypassUsed ? t('clock.feedback.bypassUsed') : null,
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : null
 
   if (todayQuery.isLoading) {
     return (
@@ -442,8 +475,8 @@ export function WebcamClockWidget() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Attendance Clock</CardTitle>
-          <CardDescription>Unable to load today&apos;s attendance context.</CardDescription>
+          <CardTitle>{t('clock.loadErrorTitle')}</CardTitle>
+          <CardDescription>{t('clock.loadErrorDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
           <div
@@ -453,10 +486,7 @@ export function WebcamClockWidget() {
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="flex flex-col gap-2">
               <span>
-                {getAttendanceErrorMessage(
-                  todayQuery.error,
-                  'Failed to load attendance context for today.',
-                )}
+                {getAttendanceErrorMessage(todayQuery.error, t('clock.loadFailed'))}
               </span>
               <Button
                 type="button"
@@ -468,7 +498,7 @@ export function WebcamClockWidget() {
                 }}
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Retry
+                {tCommon('actions.retry')}
               </Button>
             </div>
           </div>
@@ -484,17 +514,17 @@ export function WebcamClockWidget() {
           <div>
             <CardTitle className="flex items-center gap-2 text-xl">
               <Clock3 className="h-5 w-5 text-primary" aria-hidden="true" />
-              Biometric Clock-In / Clock-Out
+              {t('clock.title')}
             </CardTitle>
-            <CardDescription className="mt-1">
-              Verify GPS geofence and a single face match before submitting attendance.
-            </CardDescription>
+            <CardDescription className="mt-1">{t('clock.description')}</CardDescription>
           </div>
           <div className="text-right">
             <p className="font-mono text-2xl font-semibold tabular-nums text-foreground">
               {formatWibClockLabel(now)}
             </p>
-            <p className="text-xs text-muted-foreground">{formatWibDateLabel(now)} · WIB</p>
+            <p className="text-xs text-muted-foreground">
+              {t('clock.dateWithZone', { date: formatWibDateLabel(now) })}
+            </p>
           </div>
         </div>
       </CardHeader>
@@ -503,49 +533,49 @@ export function WebcamClockWidget() {
         <div className="flex flex-col gap-4 lg:col-span-5">
           <div className="rounded-lg border border-border bg-muted/30 p-4">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Today&apos;s Status
+              {t('clock.today.heading')}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {attendance ? (
                 <Badge variant={getAttendanceStatusBadgeVariant(attendance.status)}>
-                  {attendance.status}
+                  {getAttendanceStatusLabel(t, attendance.status)}
                 </Badge>
               ) : today.is_day_off ? (
-                <Badge variant="secondary">Day Off</Badge>
+                <Badge variant="secondary">{t('clock.today.dayOff')}</Badge>
               ) : (
-                <Badge variant="outline">Not Clocked In</Badge>
+                <Badge variant="outline">{t('clock.today.notClockedIn')}</Badge>
               )}
               {hasClockIn ? (
                 <Badge variant="success">
-                  In {formatWibTime(attendance?.clock_in)}
+                  {t('clock.today.inAt', { time: formatWibTime(attendance?.clock_in) })}
                 </Badge>
               ) : null}
               {hasClockOut ? (
                 <Badge variant="secondary">
-                  Out {formatWibTime(attendance?.clock_out)}
+                  {t('clock.today.outAt', { time: formatWibTime(attendance?.clock_out) })}
                 </Badge>
               ) : null}
             </div>
             <dl className="mt-4 grid gap-2 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Branch</dt>
+                <dt className="text-muted-foreground">{t('clock.today.branch')}</dt>
                 <dd className="font-medium text-foreground">{today.branch.name}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Shift</dt>
+                <dt className="text-muted-foreground">{t('clock.today.shift')}</dt>
                 <dd className="font-medium text-foreground">
                   {today.shift.name} ({today.shift.start_time.slice(0, 5)}–
                   {today.shift.end_time.slice(0, 5)})
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Late tolerance</dt>
+                <dt className="text-muted-foreground">{t('clock.today.lateTolerance')}</dt>
                 <dd className="font-medium text-foreground">
-                  {today.shift.late_tolerance_minutes} min
+                  {t('clock.today.minutes', { count: today.shift.late_tolerance_minutes })}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Face threshold</dt>
+                <dt className="text-muted-foreground">{t('clock.today.faceThreshold')}</dt>
                 <dd className="font-medium text-foreground">
                   {today.similarity_threshold.toFixed(2)}
                 </dd>
@@ -557,7 +587,7 @@ export function WebcamClockWidget() {
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                Geofence Preview
+                {t('clock.geo.heading')}
               </p>
               <Button
                 type="button"
@@ -571,55 +601,58 @@ export function WebcamClockWidget() {
                 ) : (
                   <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                {geo.status === 'error' ? 'Retry Location' : 'Refresh'}
+                {geo.status === 'error' ? t('clock.geo.retryLocation') : tCommon('actions.refresh')}
               </Button>
             </div>
 
             {geo.status === 'loading' || geo.status === 'idle' ? (
-              <p className="mt-3 text-sm text-muted-foreground">Requesting GPS coordinates...</p>
+              <p className="mt-3 text-sm text-muted-foreground">{t('clock.geo.requesting')}</p>
             ) : geo.status === 'error' ? (
               <div
                 role="alert"
                 className="mt-3 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{geo.message}</span>
+                <span>{t(geo.errorKey)}</span>
               </div>
             ) : (
               <div className="mt-3 space-y-2 text-sm">
                 <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Distance to office</span>
+                  <span className="text-muted-foreground">{t('clock.geo.distance')}</span>
                   <span className="font-medium text-foreground">
                     {distanceMeters !== null ? `${Math.round(distanceMeters)} m` : '—'}
                   </span>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Allowed radius</span>
+                  <span className="text-muted-foreground">{t('clock.geo.radius')}</span>
                   <span className="font-medium text-foreground">
                     {today.branch.radius_meters} m
                   </span>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">GPS accuracy</span>
+                  <span className="text-muted-foreground">{t('clock.geo.accuracy')}</span>
                   <span className="font-medium text-foreground">
                     {geo.accuracy !== null ? `±${Math.round(geo.accuracy)} m` : '—'}
                   </span>
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <Badge variant={withinGeofence ? 'success' : 'destructive'}>
-                    {withinGeofence ? 'Inside geofence' : 'Outside geofence'}
+                    {withinGeofence ? t('clock.geo.inside') : t('clock.geo.outside')}
                   </Badge>
                   {demoBypassGeofence && !withinGeofence ? (
-                    <Badge variant="warning">Demo bypass on</Badge>
+                    <Badge variant="warning">{t('clock.geo.bypassOn')}</Badge>
                   ) : null}
                 </div>
 
                 {!withinGeofence ? (
                   <div className="mt-3 rounded-md border border-border bg-background/60 p-3">
                     <p className="text-xs text-muted-foreground">
-                      You are outside the office radius. For portfolio demos, you can simulate
-                      being at <span className="font-medium text-foreground">{today.branch.name}</span>{' '}
-                      without changing the real GPS reading.
+                      <Trans
+                        t={t}
+                        i18nKey="clock.geo.outsideNotice"
+                        values={{ branch: today.branch.name }}
+                        components={{ branch: <span className="font-medium text-foreground" /> }}
+                      />
                     </p>
                     <Button
                       type="button"
@@ -630,8 +663,8 @@ export function WebcamClockWidget() {
                     >
                       <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                       {demoBypassGeofence
-                        ? 'Disable demo geofence bypass'
-                        : 'Allow outside geofence (demo)'}
+                        ? t('clock.geo.disableBypass')
+                        : t('clock.geo.enableBypass')}
                     </Button>
                   </div>
                 ) : null}
@@ -648,10 +681,10 @@ export function WebcamClockWidget() {
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning-foreground" aria-hidden="true" />
                 <div>
                   <p className="text-sm font-semibold text-foreground">
-                    Face biometric not enrolled
+                    {t('clock.enrollment.title')}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Register your master face template before clocking in or out.
+                    {t('clock.enrollment.description')}
                   </p>
                 </div>
               </div>
@@ -660,20 +693,20 @@ export function WebcamClockWidget() {
                 className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'w-fit')}
               >
                 <ScanFace className="h-4 w-4" aria-hidden="true" />
-                Go to Profile Enrollment
+                {t('clock.enrollment.link')}
               </Link>
             </div>
           ) : null}
 
           {today.is_day_off ? (
             <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-              Today is marked as a day off. Clock-in is disabled for this schedule.
+              {t('clock.dayOffNotice')}
             </div>
           ) : null}
 
-          {lastFeedback ? (
+          {feedbackText ? (
             <div className="rounded-lg border border-border bg-accent/40 px-4 py-3 text-sm text-foreground">
-              {lastFeedback}
+              {feedbackText}
             </div>
           ) : null}
         </div>
@@ -681,7 +714,7 @@ export function WebcamClockWidget() {
         <div className="flex flex-col gap-4 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Live Webcam Verification
+              {t('clock.webcam.heading')}
             </p>
             {isCameraActive ? (
               <Badge variant={statusMeta.variant} aria-live="polite">
@@ -715,24 +748,22 @@ export function WebcamClockWidget() {
                 <div className="max-w-sm space-y-1">
                   <p className="text-sm font-semibold text-foreground">
                     {isLoadingModels
-                      ? 'Loading face detection models...'
-                      : 'Start webcam to verify your face'}
+                      ? tFace('camera.loadingModels')
+                      : t('clock.webcam.startPrompt')}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    Exactly one face must be visible. Extraction runs on-device via TensorFlow.js.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t('clock.webcam.hint')}</p>
                 </div>
               </div>
             ) : null}
           </div>
 
-          {cameraError ? (
+          {cameraErrorText ? (
             <div
               role="alert"
               className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{cameraError}</span>
+              <span>{cameraErrorText}</span>
             </div>
           ) : null}
 
@@ -750,19 +781,21 @@ export function WebcamClockWidget() {
                   {isStartingCamera ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      {isLoadingModels ? 'Loading Models...' : 'Starting Camera...'}
+                      {isLoadingModels
+                        ? tFace('camera.loadingModelsShort')
+                        : tFace('camera.starting')}
                     </>
                   ) : (
                     <>
                       <Camera className="h-4 w-4" aria-hidden="true" />
-                      Open Camera
+                      {tFace('camera.open')}
                     </>
                   )}
                 </Button>
               ) : (
                 <Button type="button" variant="outline" onClick={stopCamera} disabled={busy}>
                   <CameraOff className="h-4 w-4" aria-hidden="true" />
-                  Stop Camera
+                  {tFace('camera.stop')}
                 </Button>
               )}
             </div>
@@ -782,7 +815,7 @@ export function WebcamClockWidget() {
                 ) : (
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 )}
-                Clock In
+                {t('common.clockIn')}
               </Button>
               <Button
                 type="button"
@@ -799,22 +832,24 @@ export function WebcamClockWidget() {
                 ) : (
                   <Clock3 className="h-4 w-4" aria-hidden="true" />
                 )}
-                Clock Out
+                {t('common.clockOut')}
               </Button>
             </div>
           </div>
 
           {!locationReady && geo.status === 'ready' ? (
             <p className="text-xs text-muted-foreground">
-              Move closer to the office branch, or enable{' '}
-              <span className="font-medium text-foreground">Allow outside geofence (demo)</span>{' '}
-              in the Geofence Preview panel.
+              <Trans
+                t={t}
+                i18nKey="clock.geo.moveCloser"
+                values={{ option: t('clock.geo.enableBypass') }}
+                components={{ option: <span className="font-medium text-foreground" /> }}
+              />
             </p>
           ) : null}
           {locationReady && demoBypassGeofence && !withinGeofence ? (
             <p className="text-xs text-muted-foreground">
-              Demo bypass active: clock actions will submit {today.branch.name} coordinates while
-              face matching still uses your live webcam.
+              {t('clock.geo.bypassActive', { branch: today.branch.name })}
             </p>
           ) : null}
         </div>

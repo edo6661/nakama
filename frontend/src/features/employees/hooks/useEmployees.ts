@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import { ATTENDANCE_QUERY_KEYS } from '@/features/attendance/hooks/useAttendance'
 import {
@@ -27,6 +26,7 @@ import type {
   UpsertSalaryPayload,
 } from '@/features/employees/types/employee.types'
 import { ApiRequestError, getApiErrorMessage } from '@/lib/api'
+import { notify } from '@/lib/notify'
 
 export const EMPLOYEE_QUERY_KEYS = {
   all: ['employees'] as const,
@@ -98,13 +98,15 @@ export function useCreateEmployeeMutation() {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.details() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.directReports() })
-      toast.success('Employee onboarded', {
-        description: `${created.full_name} (${created.nik}) has been added to the directory.`,
+      notify.success('employees:toast.created.title', {
+        description: 'employees:toast.created.description',
+        descriptionValues: { name: created.full_name, nik: created.nik },
       })
     },
     onError: (err) => {
-      toast.error('Failed to create employee', {
-        description: getEmployeeErrorMessage(err, 'Unable to create employee profile.'),
+      notify.error('employees:toast.created.failedTitle', {
+        description: 'employees:toast.created.failedFallback',
+        error: err,
       })
     },
   })
@@ -119,13 +121,15 @@ export function useUpdateEmployeeMutation(employeeId: string) {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.details() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.directReports() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.me() })
-      toast.success('Employee updated', {
-        description: `Saved profile changes for ${updated.full_name}.`,
+      notify.success('employees:toast.updated.title', {
+        description: 'employees:toast.updated.description',
+        descriptionValues: { name: updated.full_name },
       })
     },
     onError: (err) => {
-      toast.error('Failed to update employee', {
-        description: getEmployeeErrorMessage(err, 'Unable to update employee profile.'),
+      notify.error('employees:toast.updated.failedTitle', {
+        description: 'employees:toast.updated.failedFallback',
+        error: err,
       })
     },
   })
@@ -141,13 +145,14 @@ export function useDeleteEmployeeMutation() {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.directReports() })
       queryClient.removeQueries({ queryKey: EMPLOYEE_QUERY_KEYS.detail(employeeId) })
       queryClient.removeQueries({ queryKey: EMPLOYEE_QUERY_KEYS.salary(employeeId) })
-      toast.success('Employee deleted', {
-        description: 'Employee profile and associated records were permanently removed.',
+      notify.success('employees:toast.deleted.title', {
+        description: 'employees:toast.deleted.description',
       })
     },
     onError: (err) => {
-      toast.error('Failed to delete employee', {
-        description: getEmployeeErrorMessage(err, 'Unable to delete employee.'),
+      notify.error('employees:toast.deleted.failedTitle', {
+        description: 'employees:toast.deleted.failedFallback',
+        error: err,
       })
     },
   })
@@ -160,13 +165,14 @@ export function useUpsertBankTaxMutation(employeeId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.detail(employeeId) })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.me() })
-      toast.success('Bank & tax settings saved', {
-        description: 'Bank account, NPWP, PTKP, and BPJS details have been updated.',
+      notify.success('employees:toast.bankTax.title', {
+        description: 'employees:toast.bankTax.description',
       })
     },
     onError: (err) => {
-      toast.error('Failed to update bank & tax', {
-        description: getEmployeeErrorMessage(err, 'Unable to save bank and tax details.'),
+      notify.error('employees:toast.bankTax.failedTitle', {
+        description: 'employees:toast.bankTax.failedFallback',
+        error: err,
       })
     },
   })
@@ -179,13 +185,14 @@ export function useUpsertSalaryMutation(employeeId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.salary(employeeId) })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.detail(employeeId) })
-      toast.success('Salary configuration saved', {
-        description: 'Basic salary and fixed allowance have been updated.',
+      notify.success('employees:toast.salary.title', {
+        description: 'employees:toast.salary.description',
       })
     },
     onError: (err) => {
-      toast.error('Failed to update salary', {
-        description: getEmployeeErrorMessage(err, 'Unable to save salary configuration.'),
+      notify.error('employees:toast.salary.failedTitle', {
+        description: 'employees:toast.salary.failedFallback',
+        error: err,
       })
     },
   })
@@ -207,13 +214,15 @@ export function useEnrollEmployeeFaceMutation(employeeId: string) {
     mutationFn: (payload: FaceEnrollmentPayload) => enrollEmployeeFace(employeeId, payload),
     onSuccess: (result) => {
       invalidateFaceQueries(queryClient, employeeId)
-      toast.success('Face biometric enrolled', {
-        description: `Registered ${result.embedding_dim}-dimension face template and master photo.`,
+      notify.success('employees:toast.face.enrolledTitle', {
+        description: 'employees:toast.face.enrolledDescription',
+        descriptionValues: { dim: result.embedding_dim },
       })
     },
     onError: (err) => {
-      toast.error('Face enrollment failed', {
-        description: getEmployeeErrorMessage(err, 'Unable to enroll employee face biometric.'),
+      notify.error('employees:toast.face.enrollFailedTitle', {
+        description: 'employees:toast.face.enrollFailedFallback',
+        error: err,
       })
     },
   })
@@ -225,13 +234,15 @@ export function useEnrollMyFaceMutation() {
     mutationFn: (payload: FaceEnrollmentPayload) => enrollMyFace(payload),
     onSuccess: (result) => {
       invalidateFaceQueries(queryClient, result.employee_id)
-      toast.success('Face biometric registered', {
-        description: `Saved your ${result.embedding_dim}-dimension face template for attendance.`,
+      notify.success('employees:toast.face.selfRegisteredTitle', {
+        description: 'employees:toast.face.selfRegisteredDescription',
+        descriptionValues: { dim: result.embedding_dim },
       })
     },
     onError: (err) => {
-      toast.error('Face enrollment failed', {
-        description: getEmployeeErrorMessage(err, 'Unable to enroll your face biometric.'),
+      notify.error('employees:toast.face.enrollFailedTitle', {
+        description: 'employees:toast.face.selfEnrollFailedFallback',
+        error: err,
       })
     },
   })
@@ -243,15 +254,19 @@ export function useDeleteEmployeeFaceMutation(employeeId: string) {
     mutationFn: () => deleteEmployeeFace(employeeId),
     onSuccess: (result) => {
       invalidateFaceQueries(queryClient, employeeId)
-      toast.success(result.was_enrolled ? 'Face biometric deleted' : 'No face biometric to delete', {
-        description: result.was_enrolled
-          ? 'Master photo and template removed. A new face must be registered before clock-in.'
-          : 'This employee had no master face enrolled.',
-      })
+      notify.success(
+        result.was_enrolled ? 'employees:toast.face.deletedTitle' : 'employees:toast.face.noneTitle',
+        {
+          description: result.was_enrolled
+            ? 'employees:toast.face.deletedDescription'
+            : 'employees:toast.face.noneDescription',
+        },
+      )
     },
     onError: (err) => {
-      toast.error('Failed to delete face biometric', {
-        description: getEmployeeErrorMessage(err, 'Unable to delete employee face biometric.'),
+      notify.error('employees:toast.face.deleteFailedTitle', {
+        description: 'employees:toast.face.deleteFailedFallback',
+        error: err,
       })
     },
   })
@@ -263,15 +278,19 @@ export function useDeleteMyFaceMutation() {
     mutationFn: () => deleteMyFace(),
     onSuccess: (result) => {
       invalidateFaceQueries(queryClient, result.employee_id)
-      toast.success(result.was_enrolled ? 'Face biometric deleted' : 'No face biometric to delete', {
-        description: result.was_enrolled
-          ? 'Your master photo and template were removed. Register a new face before clocking in.'
-          : 'You had no master face enrolled.',
-      })
+      notify.success(
+        result.was_enrolled ? 'employees:toast.face.deletedTitle' : 'employees:toast.face.noneTitle',
+        {
+          description: result.was_enrolled
+            ? 'employees:toast.face.selfDeletedDescription'
+            : 'employees:toast.face.selfNoneDescription',
+        },
+      )
     },
     onError: (err) => {
-      toast.error('Failed to delete face biometric', {
-        description: getEmployeeErrorMessage(err, 'Unable to delete your face biometric.'),
+      notify.error('employees:toast.face.deleteFailedTitle', {
+        description: 'employees:toast.face.selfDeleteFailedFallback',
+        error: err,
       })
     },
   })

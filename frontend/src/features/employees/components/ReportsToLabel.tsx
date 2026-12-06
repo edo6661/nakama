@@ -1,4 +1,5 @@
 import { UserCheck } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
@@ -21,13 +22,14 @@ export function ReportsToLabel({
   unassignedHint,
   unassignedAction,
 }: ReportsToLabelProps) {
+  const { t } = useTranslation('employees')
   const hasManager = Boolean(reportsToId && reportsToName)
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
         <UserCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Reports To (Direct Manager):
+        {t('reportsTo.label')}
       </span>
 
       {hasManager && reportsToId && reportsToName ? (
@@ -52,7 +54,7 @@ export function ReportsToLabel({
         </span>
       ) : (
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className="text-muted-foreground">Not assigned</span>
+          <span className="text-muted-foreground">{t('reportsTo.notAssigned')}</span>
           {unassignedHint ? (
             <span className="text-xs text-muted-foreground">&middot; {unassignedHint}</span>
           ) : null}

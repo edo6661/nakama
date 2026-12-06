@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -39,7 +40,9 @@ import {
   formatWibDateTime,
   formatWibTime,
   getAttendanceStatusBadgeVariant,
+  getAttendanceStatusLabel,
   getCorrectionStatusBadgeVariant,
+  getCorrectionStatusLabel,
   startAndEndOfCurrentWibMonth,
 } from '@/features/attendance/components/attendanceUtils'
 import {
@@ -70,6 +73,8 @@ const parseManageTab = parseEnumParam<ManageTab>(MANAGE_TABS)
 
 const RECAP_STATUSES = ['PRESENT', 'LATE', 'ALPHA', 'LEAVE', 'SICK'] as const
 
+const CORRECTION_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const
+
 const parseRecapStatus = parseEnumParam<(typeof RECAP_STATUSES)[number] | ''>(RECAP_STATUSES)
 
 // empty keeps the "cleared date input = unbounded" behaviour distinct from the month default
@@ -77,6 +82,8 @@ const parseRecapDate: SearchParamParser<string> = (raw) =>
   raw === '' ? '' : parseIsoDateParam(raw)
 
 export function AttendanceManagementPage() {
+  const { t } = useTranslation('attendance')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const isHC = user?.active_role === 'HC'
   const [activeTab, setActiveTab] = useSearchParamState('tab', parseManageTab, 'recap')
@@ -90,8 +97,8 @@ export function AttendanceManagementPage() {
   const pendingCount = pendingCorrectionsQuery.data?.total ?? 0
 
   const tabs: ReadonlyArray<{ id: ManageTab; label: string }> = [
-    { id: 'recap', label: 'Daily / Monthly Recap' },
-    { id: 'corrections', label: 'Correction Approvals' },
+    { id: 'recap', label: t('monitor.tabs.recap') },
+    { id: 'corrections', label: t('monitor.tabs.corrections') },
   ]
 
   const resolvedTab: ManageTab = tabs.some((tab) => tab.id === activeTab) ? activeTab : 'recap'
@@ -103,25 +110,27 @@ export function AttendanceManagementPage() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">
               <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
-              Attendance Monitor
+              {t('monitor.badge')}
             </Badge>
-            {isHC ? <Badge variant="success">HC</Badge> : <Badge variant="outline">Manager</Badge>}
+            {isHC ? (
+              <Badge variant="success">{tCommon('roles.hc')}</Badge>
+            ) : (
+              <Badge variant="outline">{t('monitor.manager')}</Badge>
+            )}
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Attendance Management
+            {t('monitor.title')}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Monitor team attendance and review correction requests.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('monitor.description')}</p>
         </div>
         <Link to="/attendance" className={cn(buttonVariants({ variant: 'outline' }), 'w-fit')}>
-          Back to My Attendance
+          {t('monitor.back')}
         </Link>
       </div>
 
       <div
         role="tablist"
-        aria-label="Attendance management sections"
+        aria-label={t('monitor.tablistLabel')}
         className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-muted/50 p-1.5"
       >
         {tabs.map((tab) => {
@@ -142,11 +151,13 @@ export function AttendanceManagementPage() {
               )}
             >
               <span>
-                {showPendingCount ? `${tab.label} (${pendingCount})` : tab.label}
+                {showPendingCount
+                  ? t('monitor.tabs.withCount', { label: tab.label, count: pendingCount })
+                  : tab.label}
               </span>
               {showPendingCount ? (
                 <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
-                  Pending
+                  {tCommon('status.pending')}
                 </Badge>
               ) : null}
             </button>
@@ -161,6 +172,8 @@ export function AttendanceManagementPage() {
 }
 
 function RecapTab() {
+  const { t } = useTranslation('attendance')
+  const { t: tCommon } = useTranslation('common')
   const monthRange = useMemo(() => startAndEndOfCurrentWibMonth(), [])
   const [startDate, setStartDate] = useSearchParamState(
     'from',
@@ -193,15 +206,13 @@ function RecapTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Attendance Recap</CardTitle>
-        <CardDescription>
-          Filter by date range and status. Name search is applied client-side on the loaded page.
-        </CardDescription>
+        <CardTitle className="text-lg">{t('monitor.recap.title')}</CardTitle>
+        <CardDescription>{t('monitor.recap.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-3 md:grid-cols-4">
           <div className="space-y-2">
-            <Label htmlFor="recap_start">Start Date</Label>
+            <Label htmlFor="recap_start">{t('monitor.recap.startDate')}</Label>
             <Input
               id="recap_start"
               type="date"
@@ -210,7 +221,7 @@ function RecapTab() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="recap_end">End Date</Label>
+            <Label htmlFor="recap_end">{t('monitor.recap.endDate')}</Label>
             <Input
               id="recap_end"
               type="date"
@@ -219,22 +230,22 @@ function RecapTab() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="recap_status">Status</Label>
+            <Label htmlFor="recap_status">{tCommon('labels.status')}</Label>
             <Select
               id="recap_status"
               value={status}
               onChange={(e) => setStatus(parseRecapStatus(e.target.value) ?? '')}
             >
-              <option value="">All statuses</option>
+              <option value="">{t('monitor.recap.allStatuses')}</option>
               {RECAP_STATUSES.map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {getAttendanceStatusLabel(t, option)}
                 </option>
               ))}
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="recap_search">Employee Search</Label>
+            <Label htmlFor="recap_search">{t('monitor.recap.search')}</Label>
             <div className="relative">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -243,7 +254,7 @@ function RecapTab() {
               <Input
                 id="recap_search"
                 className="pl-9"
-                placeholder="Name or NIK"
+                placeholder={t('monitor.recap.searchPlaceholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -253,32 +264,35 @@ function RecapTab() {
 
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-          Showing {filtered.length} of {listQuery.data?.total ?? 0} records
+          {t('monitor.recap.showing', {
+            shown: filtered.length,
+            count: listQuery.data?.total ?? 0,
+          })}
         </div>
 
         {listQuery.isLoading ? (
           <RowsSkeleton />
         ) : listQuery.isError ? (
           <ErrorBanner
-            message={getAttendanceErrorMessage(listQuery.error, 'Unable to load attendances.')}
+            message={getAttendanceErrorMessage(listQuery.error, t('monitor.recap.loadFailed'))}
             onRetry={() => {
               void listQuery.refetch()
             }}
           />
         ) : filtered.length === 0 ? (
-          <EmptyState message="No attendance records match the current filters." />
+          <EmptyState message={t('monitor.recap.empty')} />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Clock In</TableHead>
-                  <TableHead>Clock Out</TableHead>
-                  <TableHead>Selfies</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Score</TableHead>
+                  <TableHead>{t('common.employee')}</TableHead>
+                  <TableHead>{t('common.date')}</TableHead>
+                  <TableHead>{t('common.clockIn')}</TableHead>
+                  <TableHead>{t('common.clockOut')}</TableHead>
+                  <TableHead>{t('monitor.recap.selfies')}</TableHead>
+                  <TableHead>{tCommon('labels.status')}</TableHead>
+                  <TableHead>{t('monitor.recap.score')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -287,7 +301,7 @@ function RecapTab() {
                     <TableCell>
                       <div className="flex flex-col">
                         <span className="font-medium text-foreground">
-                          {record.employee_name ?? 'Unknown'}
+                          {record.employee_name ?? t('common.unknownEmployee')}
                         </span>
                         <span className="font-mono text-xs text-muted-foreground">
                           {record.employee_nik ?? record.employee_id}
@@ -311,11 +325,11 @@ function RecapTab() {
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge variant={getAttendanceStatusBadgeVariant(record.status)}>
-                          {record.status}
+                          {getAttendanceStatusLabel(t, record.status)}
                         </Badge>
                         {record.corrected_at ? (
                           <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                            Corrected
+                            {t('common.corrected')}
                           </Badge>
                         ) : null}
                       </div>
@@ -337,6 +351,8 @@ function RecapTab() {
 }
 
 function CorrectionsTab() {
+  const { t } = useTranslation('attendance')
+  const { t: tCommon } = useTranslation('common')
   const [statusFilter, setStatusFilter] = useState('PENDING')
   const correctionsQuery = useAttendanceCorrectionsQuery({
     status: statusFilter || undefined,
@@ -381,7 +397,7 @@ function CorrectionsTab() {
       const fieldError = getApiFieldError(err, 'review_note')
       setRejectFieldError(fieldError)
       setRejectError(
-        fieldError ? null : getAttendanceErrorMessage(err, 'Unable to review attendance correction.'),
+        fieldError ? null : getAttendanceErrorMessage(err, t('monitor.corrections.reviewFailed')),
       )
     }
   }
@@ -422,22 +438,22 @@ function CorrectionsTab() {
       <CardHeader>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <CardTitle className="text-lg">Correction Approvals</CardTitle>
-            <CardDescription>
-              Compare proposed times against the current attendance record, then approve or reject.
-            </CardDescription>
+            <CardTitle className="text-lg">{t('monitor.corrections.title')}</CardTitle>
+            <CardDescription>{t('monitor.corrections.description')}</CardDescription>
           </div>
           <div className="w-full max-w-xs space-y-2">
-            <Label htmlFor="correction_status_filter">Status Filter</Label>
+            <Label htmlFor="correction_status_filter">{t('monitor.corrections.statusFilter')}</Label>
             <Select
               id="correction_status_filter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
-              <option value="">All</option>
-              <option value="PENDING">PENDING</option>
-              <option value="APPROVED">APPROVED</option>
-              <option value="REJECTED">REJECTED</option>
+              <option value="">{tCommon('labels.all')}</option>
+              {CORRECTION_STATUSES.map((option) => (
+                <option key={option} value={option}>
+                  {getCorrectionStatusLabel(tCommon, option)}
+                </option>
+              ))}
             </Select>
           </div>
         </div>
@@ -449,26 +465,26 @@ function CorrectionsTab() {
           <ErrorBanner
             message={getAttendanceErrorMessage(
               correctionsQuery.error,
-              'Unable to load correction requests.',
+              t('monitor.corrections.loadFailed'),
             )}
             onRetry={() => {
               void correctionsQuery.refetch()
             }}
           />
         ) : items.length === 0 ? (
-          <EmptyState message="No correction requests for the selected status." />
+          <EmptyState message={t('monitor.corrections.empty')} />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Current Times</TableHead>
-                  <TableHead>Proposed Times</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t('common.employee')}</TableHead>
+                  <TableHead>{t('common.date')}</TableHead>
+                  <TableHead>{t('common.currentTimes')}</TableHead>
+                  <TableHead>{t('common.proposedTimes')}</TableHead>
+                  <TableHead>{tCommon('labels.reason')}</TableHead>
+                  <TableHead>{tCommon('labels.status')}</TableHead>
+                  <TableHead className="text-right">{tCommon('labels.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -483,7 +499,7 @@ function CorrectionsTab() {
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-medium text-foreground">
-                            {item.employee_name ?? 'Unknown'}
+                            {item.employee_name ?? t('common.unknownEmployee')}
                           </span>
                           <span className="font-mono text-xs text-muted-foreground">
                             {item.employee_nik ?? item.employee_id}
@@ -498,7 +514,7 @@ function CorrectionsTab() {
                               variant={getAttendanceStatusBadgeVariant(item.attendance_status)}
                               className="w-fit"
                             >
-                              {item.attendance_status}
+                              {getAttendanceStatusLabel(t, item.attendance_status)}
                             </Badge>
                           ) : null}
                         </div>
@@ -506,16 +522,16 @@ function CorrectionsTab() {
                       <TableCell className="text-xs text-muted-foreground">
                         {current
                           ? `${formatWibDateTime(current.clock_in)} → ${formatWibDateTime(current.clock_out)}`
-                          : 'Current times unavailable'}
+                          : t('monitor.corrections.currentUnavailable')}
                       </TableCell>
                       <TableCell className="text-xs font-medium text-foreground">
                         {item.proposed_clock_in
                           ? formatWibDateTime(item.proposed_clock_in)
-                          : 'unchanged'}{' '}
+                          : t('common.unchanged')}{' '}
                         →{' '}
                         {item.proposed_clock_out
                           ? formatWibDateTime(item.proposed_clock_out)
-                          : 'unchanged'}
+                          : t('common.unchanged')}
                       </TableCell>
                       <TableCell className="max-w-56 truncate text-xs text-muted-foreground">
                         {item.reason}
@@ -523,7 +539,7 @@ function CorrectionsTab() {
                       <TableCell>
                         <div className="flex flex-col items-start gap-1">
                           <Badge variant={getCorrectionStatusBadgeVariant(item.status)}>
-                            {item.status}
+                            {getCorrectionStatusLabel(tCommon, item.status)}
                           </Badge>
                           {item.status === 'REJECTED' ? (
                             <ReasonText text={item.review_note} />
@@ -534,8 +550,11 @@ function CorrectionsTab() {
                         {isPending ? (
                           <div className="flex justify-end gap-1">
                             <IconButton
-                              label="Approve"
-                              aria-label={`Approve correction for ${item.employee_name ?? 'employee'}`}
+                              label={tCommon('actions.approve')}
+                              aria-label={t('monitor.corrections.approveAria', {
+                                name:
+                                  item.employee_name ?? t('monitor.corrections.employeeFallback'),
+                              })}
                               className="text-primary hover:text-primary"
                               disabled={reviewMutation.isPending}
                               onClick={() => {
@@ -553,8 +572,11 @@ function CorrectionsTab() {
                               }
                             />
                             <IconButton
-                              label="Reject"
-                              aria-label={`Reject correction for ${item.employee_name ?? 'employee'}`}
+                              label={tCommon('actions.reject')}
+                              aria-label={t('monitor.corrections.rejectAria', {
+                                name:
+                                  item.employee_name ?? t('monitor.corrections.employeeFallback'),
+                              })}
                               destructive
                               disabled={reviewMutation.isPending}
                               onClick={() => openRejectDialog(item)}
@@ -564,7 +586,7 @@ function CorrectionsTab() {
                         ) : (
                           <span className="text-xs text-muted-foreground">
                             {item.approved_by_name
-                              ? `By ${item.approved_by_name}`
+                              ? t('monitor.corrections.reviewedBy', { name: item.approved_by_name })
                               : formatWibDateTime(item.action_at)}
                           </span>
                         )}
@@ -585,11 +607,11 @@ function CorrectionsTab() {
             closeRejectDialog()
           }
         }}
-        title="Reject Correction Request"
-        description="The employee will see your reason in their correction history."
-        label="Rejection reason"
-        placeholder="Explain why this correction is rejected..."
-        confirmLabel="Confirm Rejection"
+        title={t('monitor.reject.title')}
+        description={t('monitor.reject.description')}
+        label={t('monitor.reject.label')}
+        placeholder={t('monitor.reject.placeholder')}
+        confirmLabel={t('monitor.reject.confirm')}
         isPending={reviewMutation.isPending}
         error={rejectError}
         fieldError={rejectFieldError}
@@ -599,7 +621,8 @@ function CorrectionsTab() {
         {rejectTarget ? (
           <div className="space-y-1 rounded-md border border-border bg-muted/50 p-3 text-sm">
             <p className="font-semibold text-foreground">
-              {rejectTarget.employee_name ?? 'Unknown'} · {rejectTarget.attendance_date ?? '—'}
+              {rejectTarget.employee_name ?? t('common.unknownEmployee')} ·{' '}
+              {rejectTarget.attendance_date ?? '—'}
             </p>
             <p className="text-xs text-muted-foreground">{rejectTarget.reason}</p>
           </div>
@@ -628,6 +651,7 @@ function EmptyState({ message }: { message: string }) {
 }
 
 function ErrorBanner({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = useTranslation('common')
   return (
     <div
       role="alert"
@@ -637,7 +661,7 @@ function ErrorBanner({ message, onRetry }: { message: string; onRetry: () => voi
       <div className="flex flex-col gap-2">
         <span>{message}</span>
         <Button type="button" size="sm" variant="outline" className="w-fit" onClick={onRetry}>
-          Retry
+          {t('actions.retry')}
         </Button>
       </div>
     </div>

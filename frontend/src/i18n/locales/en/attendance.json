@@ -1,0 +1,261 @@
+{
+  "status": {
+    "present": "Present",
+    "late": "Late",
+    "alpha": "Alpha",
+    "leave": "Leave",
+    "sick": "Sick"
+  },
+  "common": {
+    "corrected": "Corrected",
+    "unchanged": "unchanged",
+    "unknownEmployee": "Unknown",
+    "clockIn": "Clock In",
+    "clockOut": "Clock Out",
+    "date": "Date",
+    "employee": "Employee",
+    "proposedTimes": "Proposed Times",
+    "currentTimes": "Current Times"
+  },
+  "page": {
+    "badge": "Attendance",
+    "title": "My Attendance",
+    "description": "Clock in and out with on-device face verification, review this month's history, and request corrections when needed.",
+    "monitorLink": "Attendance Monitor",
+    "summary": {
+      "presentDescription": "On-time attendance this month",
+      "lateDescription": "Clock-ins after shift tolerance",
+      "alphaDescription": "Absent without approved leave"
+    },
+    "history": {
+      "title": "Personal History",
+      "range_one": "{{start}} → {{end}} ({{count}} record)",
+      "range_other": "{{start}} → {{end}} ({{count}} records)",
+      "loadFailed": "Unable to load attendance history.",
+      "emptyTitle": "No attendance records yet",
+      "emptyDescription": "Clock in today to start building this month's history.",
+      "photos": "Photos",
+      "similarity": "Similarity",
+      "action": "Action",
+      "requestCorrection": "Request correction"
+    },
+    "corrections": {
+      "title": "My Correction Requests",
+      "description": "Track pending, approved, and rejected attendance correction requests ({{count}} total).",
+      "loadFailed": "Unable to load correction requests.",
+      "emptyTitle": "No correction requests yet",
+      "emptyDescription": "Submit a correction from Personal History to see its status here.",
+      "submitted": "Submitted"
+    }
+  },
+  "clock": {
+    "title": "Biometric Clock-In / Clock-Out",
+    "description": "Verify GPS geofence and a single face match before submitting attendance.",
+    "dateWithZone": "{{date}} · WIB",
+    "loadErrorTitle": "Attendance Clock",
+    "loadErrorDescription": "Unable to load today's attendance context.",
+    "loadFailed": "Failed to load attendance context for today.",
+    "today": {
+      "heading": "Today's Status",
+      "dayOff": "Day Off",
+      "notClockedIn": "Not Clocked In",
+      "inAt": "In {{time}}",
+      "outAt": "Out {{time}}",
+      "branch": "Branch",
+      "shift": "Shift",
+      "lateTolerance": "Late tolerance",
+      "minutes": "{{count}} min",
+      "faceThreshold": "Face threshold"
+    },
+    "geo": {
+      "heading": "Geofence Preview",
+      "retryLocation": "Retry Location",
+      "requesting": "Requesting GPS coordinates...",
+      "distance": "Distance to office",
+      "radius": "Allowed radius",
+      "accuracy": "GPS accuracy",
+      "inside": "Inside geofence",
+      "outside": "Outside geofence",
+      "bypassOn": "Demo bypass on",
+      "outsideNotice": "You are outside the office radius. For portfolio demos, you can simulate being at <branch>{{branch}}</branch> without changing the real GPS reading.",
+      "enableBypass": "Allow outside geofence (demo)",
+      "disableBypass": "Disable demo geofence bypass",
+      "moveCloser": "Move closer to the office branch, or enable <option>{{option}}</option> in the Geofence Preview panel.",
+      "bypassActive": "Demo bypass active: clock actions will submit {{branch}} coordinates while face matching still uses your live webcam.",
+      "errors": {
+        "unsupported": "Geolocation is not supported by this browser.",
+        "permissionDenied": "Location permission denied. Enable GPS access and retry.",
+        "timeout": "Location request timed out. Move outdoors or retry.",
+        "unavailable": "Unable to determine your current location."
+      }
+    },
+    "enrollment": {
+      "title": "Face biometric not enrolled",
+      "description": "Register your master face template before clocking in or out.",
+      "link": "Go to Profile Enrollment"
+    },
+    "dayOffNotice": "Today is marked as a day off. Clock-in is disabled for this schedule.",
+    "webcam": {
+      "heading": "Live Webcam Verification",
+      "startPrompt": "Start webcam to verify your face",
+      "hint": "Exactly one face must be visible. Extraction runs on-device via TensorFlow.js.",
+      "ready": "1 face detected — Ready",
+      "multiple": "Multiple faces ({{count}})"
+    },
+    "feedback": {
+      "clockIn": "Clock-in recorded at {{time}} WIB.",
+      "clockOut": "Clock-out recorded at {{time}} WIB.",
+      "score": "Similarity score {{score}} (threshold {{threshold}}).",
+      "saved": "Clock action saved.",
+      "bypassUsed": "Demo geofence bypass used (submitted office coordinates)."
+    },
+    "actionFailed": "Unable to complete attendance action."
+  },
+  "calendar": {
+    "title": "Month Overview",
+    "description": "Attendance, leave, and holidays (WIB).",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "gridLabel": "Attendance calendar for {{month}}",
+    "legendLabel": "Calendar legend",
+    "loadFailed": "Unable to load attendance calendar.",
+    "today": "today",
+    "correctedLower": "corrected",
+    "kind": {
+      "present": "Present",
+      "late": "Late",
+      "alpha": "Alpha",
+      "leave": "Leave",
+      "holiday": "Holiday",
+      "weekend": "Weekend",
+      "empty": "Empty"
+    },
+    "detail": {
+      "selectPrompt": "Select a day to view attendance and leave details.",
+      "clockIn": "Clock in",
+      "clockOut": "Clock out",
+      "leave": "Leave",
+      "approvedLeave": "Approved leave",
+      "holiday": "Holiday",
+      "national": "(national)",
+      "note": "Note",
+      "noRecord": "No attendance recorded for this day.",
+      "selfieEvidence": "Selfie evidence",
+      "noPhotos": "No attendance photos"
+    }
+  },
+  "photos": {
+    "unavailable": "Photo unavailable — refresh",
+    "clockInLabel": "Clock in",
+    "clockOutLabel": "Clock out",
+    "clockInAlt": "Clock-in selfie for {{date}}",
+    "clockOutAlt": "Clock-out selfie for {{date}}",
+    "clockInMissing": "No clock-in selfie for {{date}}",
+    "clockOutMissing": "No clock-out selfie for {{date}}",
+    "previewAria": "Preview {{alt}}",
+    "clockInTitle": "Clock-in selfie",
+    "clockOutTitle": "Clock-out selfie"
+  },
+  "correction": {
+    "title": "Request Attendance Correction",
+    "description": "Propose a corrected clock-in, clock-out, or both for <date>{{date}}</date>. Uncheck a side to leave it unchanged.",
+    "thisRecord": "this record",
+    "currentTimes": "Current times: <time>{{clockIn}}</time> → <time>{{clockOut}}</time>",
+    "reviewer": {
+      "named": "Will be reviewed by <name>{{name}}</name>.",
+      "hcAlsoAnother": "Another HC reviewer can also review.",
+      "hcAlso": "HC can also review.",
+      "noManagerHc": "No direct manager assigned — another HC reviewer can review this request (you cannot review your own).",
+      "noManager": "No direct manager assigned — HC will review this request."
+    },
+    "correctClockIn": "Correct Clock-In",
+    "correctClockOut": "Correct Clock-Out",
+    "proposedClockIn": "Proposed Clock-In (WIB)",
+    "proposedClockOut": "Proposed Clock-Out (WIB)",
+    "reasonPlaceholder": "Explain why this attendance record needs correction...",
+    "submit": "Submit Correction",
+    "submitFailed": "Unable to submit attendance correction.",
+    "validation": {
+      "sideRequired": "Select at least one clock side to correct",
+      "clockInRequired": "Proposed clock-in time is required",
+      "clockOutRequired": "Proposed clock-out time is required",
+      "outAfterIn": "Proposed clock-out must be after proposed clock-in"
+    }
+  },
+  "monitor": {
+    "badge": "Attendance Monitor",
+    "manager": "Manager",
+    "title": "Attendance Management",
+    "description": "Monitor team attendance and review correction requests.",
+    "back": "Back to My Attendance",
+    "tablistLabel": "Attendance management sections",
+    "tabs": {
+      "recap": "Daily / Monthly Recap",
+      "corrections": "Correction Approvals",
+      "withCount": "{{label}} ({{count}})"
+    },
+    "recap": {
+      "title": "Attendance Recap",
+      "description": "Filter by date range and status. Name search is applied client-side on the loaded page.",
+      "startDate": "Start Date",
+      "endDate": "End Date",
+      "allStatuses": "All statuses",
+      "search": "Employee Search",
+      "searchPlaceholder": "Name or NIK",
+      "showing_one": "Showing {{shown}} of {{count}} record",
+      "showing_other": "Showing {{shown}} of {{count}} records",
+      "loadFailed": "Unable to load attendances.",
+      "empty": "No attendance records match the current filters.",
+      "selfies": "Selfies",
+      "score": "Score"
+    },
+    "corrections": {
+      "title": "Correction Approvals",
+      "description": "Compare proposed times against the current attendance record, then approve or reject.",
+      "statusFilter": "Status Filter",
+      "loadFailed": "Unable to load correction requests.",
+      "empty": "No correction requests for the selected status.",
+      "currentUnavailable": "Current times unavailable",
+      "approveAria": "Approve correction for {{name}}",
+      "rejectAria": "Reject correction for {{name}}",
+      "employeeFallback": "employee",
+      "reviewedBy": "By {{name}}",
+      "reviewFailed": "Unable to review attendance correction."
+    },
+    "reject": {
+      "title": "Reject Correction Request",
+      "description": "The employee will see your reason in their correction history.",
+      "label": "Rejection reason",
+      "placeholder": "Explain why this correction is rejected...",
+      "confirm": "Confirm Rejection"
+    }
+  },
+  "toast": {
+    "clockIn": {
+      "title": "Clock-in recorded",
+      "description": "Status {{status}}.",
+      "descriptionWithScore": "Status {{status}}. Similarity score: {{score}}.",
+      "failedTitle": "Clock-in failed",
+      "failedFallback": "Unable to complete clock-in."
+    },
+    "clockOut": {
+      "title": "Clock-out recorded",
+      "description": "Clock-out time saved at {{time}} WIB.",
+      "descriptionNoTime": "Clock-out completed successfully.",
+      "failedTitle": "Clock-out failed",
+      "failedFallback": "Unable to complete clock-out."
+    },
+    "correction": {
+      "submittedTitle": "Correction submitted",
+      "submittedDescription": "Your attendance correction request is pending review.",
+      "submitFailedTitle": "Failed to submit correction",
+      "submitFailedFallback": "Unable to submit attendance correction.",
+      "approvedTitle": "Correction approved",
+      "approvedDescription": "Attendance times were updated from the approved proposal.",
+      "rejectedTitle": "Correction rejected",
+      "rejectedDescription": "The correction request was rejected.",
+      "reviewFailedTitle": "Failed to review correction",
+      "reviewFailedFallback": "Unable to review attendance correction."
+    }
+  }
+}

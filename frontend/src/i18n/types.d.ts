@@ -1,9 +1,12 @@
 import 'i18next'
 
+import type attendance from './locales/en/attendance.json'
 import type auth from './locales/en/auth.json'
 import type common from './locales/en/common.json'
 import type dashboard from './locales/en/dashboard.json'
+import type employees from './locales/en/employees.json'
 import type errors from './locales/en/errors.json'
+import type face from './locales/en/face.json'
 import type notifications from './locales/en/notifications.json'
 import type shell from './locales/en/shell.json'
 import type validation from './locales/en/validation.json'
@@ -20,6 +23,9 @@ declare module 'i18next' {
       auth: typeof auth
       notifications: typeof notifications
       dashboard: typeof dashboard
+      employees: typeof employees
+      face: typeof face
+      attendance: typeof attendance
     }
   }
 }

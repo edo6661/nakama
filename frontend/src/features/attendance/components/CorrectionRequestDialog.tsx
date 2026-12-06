@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Info, Loader2, PencilLine } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -28,7 +29,11 @@ import {
 import type { AttendanceRecord } from '@/features/attendance/types/attendance.types'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { useMyProfileQuery } from '@/features/employees/hooks/useEmployees'
+import i18n from '@/i18n'
+import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
+
+const reasonFieldName = () => i18n.t('validation:fields.reason')
 
 const correctionSchema = z
   .object({
@@ -39,14 +44,15 @@ const correctionSchema = z
     reason: z
       .string()
       .trim()
-      .min(10, 'Reason must be at least 10 characters')
-      .max(1000, 'Reason must be at most 1000 characters'),
+      .min(10, zodMessage('fieldMinLength', { field: reasonFieldName, min: 10 }))
+      .max(1000, zodMessage('fieldMaxLength', { field: reasonFieldName, max: 1000 })),
   })
+  // superRefine runs at validation time, so i18n.t picks up the active language
   .superRefine((values, ctx) => {
     if (!values.correct_clock_in && !values.correct_clock_out) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Select at least one clock side to correct',
+        message: i18n.t('attendance:correction.validation.sideRequired'),
         path: ['correct_clock_in'],
       })
     }
@@ -54,7 +60,7 @@ const correctionSchema = z
     if (values.correct_clock_in && !values.proposed_clock_in.trim()) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Proposed clock-in time is required',
+        message: i18n.t('attendance:correction.validation.clockInRequired'),
         path: ['proposed_clock_in'],
       })
     }
@@ -62,7 +68,7 @@ const correctionSchema = z
     if (values.correct_clock_out && !values.proposed_clock_out.trim()) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Proposed clock-out time is required',
+        message: i18n.t('attendance:correction.validation.clockOutRequired'),
         path: ['proposed_clock_out'],
       })
     }
@@ -78,7 +84,7 @@ const correctionSchema = z
       ) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Proposed clock-out must be after proposed clock-in',
+          message: i18n.t('attendance:correction.validation.outAfterIn'),
           path: ['proposed_clock_out'],
         })
       }
@@ -98,6 +104,8 @@ export function CorrectionRequestDialog({
   open,
   onOpenChange,
 }: CorrectionRequestDialogProps) {
+  const { t } = useTranslation('attendance')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const profileQuery = useMyProfileQuery(open)
   const createMutation = useCreateCorrectionMutation()
@@ -109,6 +117,7 @@ export function CorrectionRequestDialog({
     setError,
     clearErrors,
     watch,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<CorrectionFormValues>({
     resolver: zodResolver(correctionSchema),
@@ -124,6 +133,8 @@ export function CorrectionRequestDialog({
 
   const correctClockIn = watch('correct_clock_in')
   const correctClockOut = watch('correct_clock_out')
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (!open || !record) return
@@ -177,7 +188,7 @@ export function CorrectionRequestDialog({
       // toast alone is hidden behind the native dialog top layer
       if (!mappedField) {
         setError('root', {
-          message: getAttendanceErrorMessage(err, 'Unable to submit attendance correction.'),
+          message: getAttendanceErrorMessage(err, t('correction.submitFailed')),
         })
       }
     }
@@ -195,27 +206,29 @@ export function CorrectionRequestDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <PencilLine className="h-5 w-5 text-primary" aria-hidden="true" />
-            Request Attendance Correction
+            {t('correction.title')}
           </DialogTitle>
           <DialogDescription>
-            Propose a corrected clock-in, clock-out, or both for{' '}
-            <span className="font-medium text-foreground">
-              {record?.attendance_date ?? 'this record'}
-            </span>
-            . Uncheck a side to leave it unchanged.
+            <Trans
+              t={t}
+              i18nKey="correction.description"
+              values={{ date: record?.attendance_date ?? t('correction.thisRecord') }}
+              components={{ date: <span className="font-medium text-foreground" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 
         {record ? (
           <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            Current times:{' '}
-            <span className="font-medium text-foreground">
-              {formatWibDateTime(record.clock_in)}
-            </span>{' '}
-            →{' '}
-            <span className="font-medium text-foreground">
-              {formatWibDateTime(record.clock_out)}
-            </span>
+            <Trans
+              t={t}
+              i18nKey="correction.currentTimes"
+              values={{
+                clockIn: formatWibDateTime(record.clock_in),
+                clockOut: formatWibDateTime(record.clock_out),
+              }}
+              components={{ time: <span className="font-medium text-foreground" /> }}
+            />
           </div>
         ) : null}
 
@@ -225,14 +238,18 @@ export function CorrectionRequestDialog({
             <span>
               {reviewerName ? (
                 <>
-                  Will be reviewed by{' '}
-                  <span className="font-medium text-foreground">{reviewerName}</span>.{' '}
-                  {isHC ? 'Another HC reviewer can also review.' : 'HC can also review.'}
+                  <Trans
+                    t={t}
+                    i18nKey="correction.reviewer.named"
+                    values={{ name: reviewerName }}
+                    components={{ name: <span className="font-medium text-foreground" /> }}
+                  />{' '}
+                  {isHC ? t('correction.reviewer.hcAlsoAnother') : t('correction.reviewer.hcAlso')}
                 </>
               ) : isHC ? (
-                'No direct manager assigned — another HC reviewer can review this request (you cannot review your own).'
+                t('correction.reviewer.noManagerHc')
               ) : (
-                'No direct manager assigned — HC will review this request.'
+                t('correction.reviewer.noManager')
               )}
             </span>
           </div>
@@ -255,10 +272,12 @@ export function CorrectionRequestDialog({
                   className="h-4 w-4 rounded border-input accent-primary"
                   {...register('correct_clock_in')}
                 />
-                <span className="text-sm font-medium text-foreground">Correct Clock-In</span>
+                <span className="text-sm font-medium text-foreground">
+                  {t('correction.correctClockIn')}
+                </span>
               </label>
               <Label htmlFor="proposed_clock_in" className="sr-only">
-                Proposed Clock-In (WIB)
+                {t('correction.proposedClockIn')}
               </Label>
               <Input
                 id="proposed_clock_in"
@@ -280,10 +299,12 @@ export function CorrectionRequestDialog({
                   className="h-4 w-4 rounded border-input accent-primary"
                   {...register('correct_clock_out')}
                 />
-                <span className="text-sm font-medium text-foreground">Correct Clock-Out</span>
+                <span className="text-sm font-medium text-foreground">
+                  {t('correction.correctClockOut')}
+                </span>
               </label>
               <Label htmlFor="proposed_clock_out" className="sr-only">
-                Proposed Clock-Out (WIB)
+                {t('correction.proposedClockOut')}
               </Label>
               <Input
                 id="proposed_clock_out"
@@ -305,14 +326,14 @@ export function CorrectionRequestDialog({
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="correction_reason">Reason</Label>
+            <Label htmlFor="correction_reason">{tCommon('labels.reason')}</Label>
             <textarea
               id="correction_reason"
               rows={4}
               disabled={busy}
               aria-invalid={Boolean(errors.reason)}
               className="flex min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/30"
-              placeholder="Explain why this attendance record needs correction..."
+              placeholder={t('correction.reasonPlaceholder')}
               {...register('reason')}
             />
             {errors.reason ? (
@@ -329,16 +350,16 @@ export function CorrectionRequestDialog({
               disabled={busy}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={busy || !record}>
               {busy ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Submitting...
+                  {tCommon('actions.submitting')}
                 </>
               ) : (
-                'Submit Correction'
+                t('correction.submit')
               )}
             </Button>
           </DialogFooter>

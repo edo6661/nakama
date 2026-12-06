@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -42,6 +43,7 @@ import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
 import { EmployeeFormDialog } from '@/features/employees/components/EmployeeFormDialog'
 import {
   getEmployeeStatusBadgeVariant,
+  getEmployeeStatusLabel,
   getEmploymentTypeLabel,
 } from '@/features/employees/components/employeeUtils'
 import {
@@ -73,6 +75,8 @@ const PAGE_LIMIT = 20
 const parseEmployeeStatus = parseEnumParam<EmployeeStatus | ''>(EMPLOYEE_STATUSES)
 
 export function EmployeesPage() {
+  const { t } = useTranslation('employees')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const navigate = useNavigate()
   const isHC = user?.active_role === 'HC'
@@ -156,14 +160,11 @@ export function EmployeesPage() {
           <div className="mb-1 flex items-center gap-2">
             <Badge variant="secondary">
               <Users className="h-3 w-3" aria-hidden="true" />
-              {isHC ? 'HC Management' : 'Read-Only Directory'}
+              {isHC ? t('list.badge.hc') : t('list.badge.readOnly')}
             </Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Employee Directory</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Browse company personnel, organizational placements, and face biometric enrollment
-            readiness.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('list.title')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('list.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -178,13 +179,13 @@ export function EmployeesPage() {
               className={cn('h-4 w-4', employeesQuery.isFetching && 'animate-spin')}
               aria-hidden="true"
             />
-            Refresh
+            {tCommon('actions.refresh')}
           </Button>
 
           {isHC ? (
             <Button onClick={() => setCreateDialogOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Employee
+              {t('list.actions.add')}
             </Button>
           ) : null}
         </div>
@@ -192,10 +193,8 @@ export function EmployeesPage() {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="text-base">Directory Filters</CardTitle>
-          <CardDescription>
-            Filter by NIK or name, branch office, department, and employment status.
-          </CardDescription>
+          <CardTitle className="text-base">{t('list.filters.title')}</CardTitle>
+          <CardDescription>{t('list.filters.description')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid gap-3 md:grid-cols-12">
@@ -207,15 +206,15 @@ export function EmployeesPage() {
               <Input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search by employee name or NIK..."
-                aria-label="Search employees by name or NIK"
+                placeholder={t('list.filters.searchPlaceholder')}
+                aria-label={t('list.filters.searchLabel')}
                 className="pl-9 pr-8"
               />
               {searchInput ? (
                 <button
                   type="button"
                   onClick={() => setSearchInput('')}
-                  aria-label="Clear search"
+                  aria-label={t('list.filters.clearSearch')}
                   className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -225,14 +224,14 @@ export function EmployeesPage() {
 
             <div className="md:col-span-3">
               <Select
-                aria-label="Filter by branch"
+                aria-label={t('list.filters.branchLabel')}
                 value={branchId}
                 onChange={(e) => {
                   setBranchId(e.target.value)
                   setOffset(0)
                 }}
               >
-                <option value="">All Branches</option>
+                <option value="">{t('list.filters.allBranches')}</option>
                 {(branchesQuery.data ?? []).map((branch) => (
                   <option key={branch.id} value={branch.id}>
                     {branch.name}
@@ -243,14 +242,14 @@ export function EmployeesPage() {
 
             <div className="md:col-span-2">
               <Select
-                aria-label="Filter by department"
+                aria-label={t('list.filters.departmentLabel')}
                 value={departmentId}
                 onChange={(e) => {
                   setDepartmentId(e.target.value)
                   setOffset(0)
                 }}
               >
-                <option value="">All Departments</option>
+                <option value="">{t('list.filters.allDepartments')}</option>
                 {(departmentsQuery.data ?? []).map((dept) => (
                   <option key={dept.id} value={dept.id}>
                     {dept.name}
@@ -261,17 +260,17 @@ export function EmployeesPage() {
 
             <div className="md:col-span-2">
               <Select
-                aria-label="Filter by status"
+                aria-label={t('list.filters.statusLabel')}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value as EmployeeStatus | '')
                   setOffset(0)
                 }}
               >
-                <option value="">All Statuses</option>
+                <option value="">{t('list.filters.allStatuses')}</option>
                 {EMPLOYEE_STATUSES.map((status) => (
                   <option key={status} value={status}>
-                    {status}
+                    {getEmployeeStatusLabel(t, status)}
                   </option>
                 ))}
               </Select>
@@ -280,11 +279,9 @@ export function EmployeesPage() {
 
           {hasActiveFilters ? (
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>
-                Showing {total} matching employee{total === 1 ? '' : 's'}.
-              </span>
+              <span>{t('list.filters.matching', { count: total })}</span>
               <Button variant="ghost" size="sm" onClick={handleResetFilters}>
-                Clear Filters
+                {t('list.filters.clear')}
               </Button>
             </div>
           ) : null}
@@ -297,11 +294,8 @@ export function EmployeesPage() {
             <MasterRowsSkeleton rows={6} columns={6} />
           ) : employeesQuery.isError ? (
             <MasterErrorState
-              title="Failed to load employees"
-              message={getApiErrorMessage(
-                employeesQuery.error,
-                'Unable to retrieve the employee directory.',
-              )}
+              title={t('list.error.title')}
+              message={getApiErrorMessage(employeesQuery.error, t('list.error.fallback'))}
               onRetry={() => {
                 void employeesQuery.refetch()
               }}
@@ -309,16 +303,22 @@ export function EmployeesPage() {
           ) : items.length === 0 ? (
             <MasterEmptyState
               icon={<Users className="h-6 w-6" aria-hidden="true" />}
-              title={hasActiveFilters ? 'No matching employees found' : 'No employees onboarded yet'}
+              title={
+                hasActiveFilters ? t('list.empty.noMatchTitle') : t('list.empty.noEmployeesTitle')
+              }
               description={
                 hasActiveFilters
-                  ? 'Try adjusting or clearing your search query and directory filters.'
+                  ? t('list.empty.noMatchDescription')
                   : isHC
-                    ? 'Onboard your first employee to configure their branch, shift, PTKP status, and face biometric.'
-                    : 'No employee profiles exist in this company workspace yet.'
+                    ? t('list.empty.hcDescription')
+                    : t('list.empty.readOnlyDescription')
               }
               actionLabel={
-                hasActiveFilters ? 'Clear Filters' : isHC ? 'Add Employee' : undefined
+                hasActiveFilters
+                  ? t('list.filters.clear')
+                  : isHC
+                    ? t('list.actions.add')
+                    : undefined
               }
               onAction={
                 hasActiveFilters
@@ -330,16 +330,16 @@ export function EmployeesPage() {
             />
           ) : (
             <div className="flex flex-col gap-4">
-              <Table aria-label="Employee directory table">
+              <Table aria-label={t('list.table.ariaLabel')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>NIK</TableHead>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Branch</TableHead>
-                    <TableHead>Department &amp; Position</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Face Biometric</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>{t('list.table.nik')}</TableHead>
+                    <TableHead>{t('list.table.employee')}</TableHead>
+                    <TableHead>{t('list.table.branch')}</TableHead>
+                    <TableHead>{t('list.table.departmentPosition')}</TableHead>
+                    <TableHead>{t('list.table.status')}</TableHead>
+                    <TableHead>{t('list.table.faceBiometric')}</TableHead>
+                    <TableHead className="text-right">{t('list.table.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -366,34 +366,36 @@ export function EmployeesPage() {
                           <span className="text-sm font-medium">{emp.position_name}</span>
                           <span className="text-xs text-muted-foreground">
                             {emp.department_name} &middot;{' '}
-                            {getEmploymentTypeLabel(emp.employment_status)}
+                            {getEmploymentTypeLabel(t, emp.employment_status)}
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <Badge variant={getEmployeeStatusBadgeVariant(emp.status)}>
-                          {emp.status}
+                          {getEmployeeStatusLabel(t, emp.status)}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <Badge variant={emp.has_face_enrolled ? 'success' : 'secondary'}>
                           <ScanFace className="h-3 w-3" aria-hidden="true" />
-                          {emp.has_face_enrolled ? 'Enrolled' : 'Not Enrolled'}
+                          {emp.has_face_enrolled
+                            ? t('faceBadge.enrolled')
+                            : t('faceBadge.notEnrolled')}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="inline-flex items-center justify-end gap-1">
                           <IconButton
-                            label="View details"
-                            aria-label={`View profile for ${emp.full_name}`}
+                            label={t('list.actions.view')}
+                            aria-label={t('list.actions.viewFor', { name: emp.full_name })}
                             onClick={() => navigate(`/employees/${emp.id}`)}
                             icon={<Eye aria-hidden="true" />}
                           />
 
                           {isHC ? (
                             <IconButton
-                              label="Delete"
-                              aria-label={`Delete ${emp.full_name}`}
+                              label={t('list.actions.delete')}
+                              aria-label={t('list.actions.deleteFor', { name: emp.full_name })}
                               destructive
                               onClick={() => setDeleteTarget(emp)}
                               icon={<Trash2 aria-hidden="true" />}
@@ -408,9 +410,13 @@ export function EmployeesPage() {
 
               <div className="flex flex-col items-center justify-between gap-3 px-2 sm:flex-row">
                 <p className="text-xs text-muted-foreground">
-                  Showing <span className="font-medium text-foreground">{pageStart}</span> to{' '}
-                  <span className="font-medium text-foreground">{pageEnd}</span> of{' '}
-                  <span className="font-medium text-foreground">{total}</span> employees
+                  <Trans
+                    t={t}
+                    i18nKey="list.pagination.range"
+                    count={total}
+                    values={{ start: pageStart, end: pageEnd }}
+                    components={{ b: <span className="font-medium text-foreground" /> }}
+                  />
                 </p>
 
                 <div className="flex items-center gap-2">
@@ -421,7 +427,7 @@ export function EmployeesPage() {
                     onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_LIMIT))}
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    Previous
+                    {tCommon('actions.previous')}
                   </Button>
                   <Button
                     variant="outline"
@@ -429,7 +435,7 @@ export function EmployeesPage() {
                     disabled={!canNext || employeesQuery.isFetching}
                     onClick={() => setOffset((prev) => prev + PAGE_LIMIT)}
                   >
-                    Next
+                    {tCommon('actions.next')}
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
@@ -459,12 +465,18 @@ export function EmployeesPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
-              Delete Employee Permanently
+              {t('list.delete.title')}
             </DialogTitle>
             <DialogDescription>
-              Confirm hard deletion for{' '}
-              <span className="font-semibold text-foreground">{deleteTarget?.full_name}</span> (
-              <span className="font-mono text-xs">{deleteTarget?.nik}</span>).
+              <Trans
+                t={t}
+                i18nKey="list.delete.description"
+                values={{ name: deleteTarget?.full_name ?? '', nik: deleteTarget?.nik ?? '' }}
+                components={{
+                  name: <span className="font-semibold text-foreground" />,
+                  nik: <span className="font-mono text-xs" />,
+                }}
+              />
             </DialogDescription>
           </DialogHeader>
 
@@ -472,8 +484,7 @@ export function EmployeesPage() {
             role="alert"
             className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs leading-relaxed text-destructive"
           >
-            This executes a permanent CASCADE delete on the employee record, including their bank &amp;
-            tax profile, salary settings, attendance logs, leave balances, and biometric photo.
+            {t('list.delete.warning')}
           </div>
 
           <DialogFooter>
@@ -483,7 +494,7 @@ export function EmployeesPage() {
               disabled={deleteMutation.isPending}
               onClick={() => setDeleteTarget(null)}
             >
-              Cancel
+              {t('list.delete.cancel')}
             </Button>
             <Button
               type="button"
@@ -496,12 +507,12 @@ export function EmployeesPage() {
               {deleteMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Deleting...
+                  {t('list.delete.deleting')}
                 </>
               ) : (
                 <>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Delete Permanently
+                  {t('list.delete.confirm')}
                 </>
               )}
             </Button>

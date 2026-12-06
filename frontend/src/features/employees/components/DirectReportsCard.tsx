@@ -1,4 +1,5 @@
 import { AlertCircle, RefreshCw, Users } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -12,7 +13,10 @@ import {
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
-import { getEmployeeStatusBadgeVariant } from '@/features/employees/components/employeeUtils'
+import {
+  getEmployeeStatusBadgeVariant,
+  getEmployeeStatusLabel,
+} from '@/features/employees/components/employeeUtils'
 import type { Employee } from '@/features/employees/types/employee.types'
 
 export interface DirectReportsCardProps {
@@ -34,8 +38,11 @@ export function DirectReportsCard({
   isError = false,
   errorMessage,
   onRetry,
-  description = 'Employees who report directly to this manager.',
+  description,
 }: DirectReportsCardProps) {
+  const { t } = useTranslation('employees')
+  const { t: tCommon } = useTranslation('common')
+
   if (!isLoading && !isError && items.length === 0) {
     return null
   }
@@ -48,13 +55,15 @@ export function DirectReportsCard({
         <div>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Users className="h-5 w-5 text-primary" aria-hidden="true" />
-            Direct Reports
+            {t('directReports.title')}
           </CardTitle>
-          <CardDescription className="mt-1">{description}</CardDescription>
+          <CardDescription className="mt-1">
+            {description ?? t('directReports.defaultDescription')}
+          </CardDescription>
         </div>
         {!isLoading && !isError ? (
           <Badge variant="secondary" className="w-fit">
-            {displayTotal} {displayTotal === 1 ? 'report' : 'reports'}
+            {t('directReports.count', { count: displayTotal })}
           </Badge>
         ) : null}
       </CardHeader>
@@ -80,13 +89,13 @@ export function DirectReportsCard({
             <div className="flex items-start gap-2.5">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
               <p className="text-sm text-destructive">
-                {errorMessage || 'Unable to load direct reports.'}
+                {errorMessage || t('directReports.loadFailed')}
               </p>
             </div>
             {onRetry ? (
               <Button variant="outline" size="sm" onClick={onRetry}>
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Retry
+                {tCommon('actions.retry')}
               </Button>
             ) : null}
           </div>
@@ -124,14 +133,14 @@ export function DirectReportsCard({
                     </div>
                   </div>
                   <Badge variant={getEmployeeStatusBadgeVariant(emp.status)} className="shrink-0">
-                    {emp.status}
+                    {getEmployeeStatusLabel(t, emp.status)}
                   </Badge>
                 </li>
               ))}
             </ul>
             {total !== undefined && total > items.length ? (
               <p className="text-xs text-muted-foreground">
-                Showing {items.length} of {total} direct reports.
+                {t('directReports.showing', { shown: items.length, total })}
               </p>
             ) : null}
           </div>

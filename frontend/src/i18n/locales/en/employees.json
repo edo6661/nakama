@@ -1,0 +1,334 @@
+{
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "resigned": "Resigned",
+    "terminated": "Terminated"
+  },
+  "employmentType": {
+    "permanent": "Permanent",
+    "contract": "Contract",
+    "probation": "Probation",
+    "intern": "Intern"
+  },
+  "gender": {
+    "male": "Male",
+    "female": "Female",
+    "notSpecified": "Not specified"
+  },
+  "faceBadge": {
+    "enrolled": "Enrolled",
+    "notEnrolled": "Not Enrolled"
+  },
+  "fieldNames": {
+    "email": "Email",
+    "workEmail": "Work email",
+    "password": "Password",
+    "nik": "NIK",
+    "fullName": "Full name",
+    "phone": "Phone",
+    "branch": "Branch",
+    "department": "Department",
+    "position": "Position",
+    "shift": "Shift",
+    "bankName": "Bank name",
+    "accountNumber": "Account number",
+    "npwp": "NPWP",
+    "bpjsKes": "BPJS Kesehatan number",
+    "bpjsTk": "BPJS Ketenagakerjaan number",
+    "basicSalary": "Basic salary",
+    "fixedAllowance": "Fixed allowance"
+  },
+  "validation": {
+    "joinDateFormat": "Use YYYY-MM-DD format"
+  },
+  "avatar": {
+    "preview": "Preview photo of {{name}}",
+    "enrolledPhoto": "Enrolled face photo",
+    "unavailable": "Photo unavailable — refresh"
+  },
+  "reportsTo": {
+    "label": "Reports To (Direct Manager):",
+    "notAssigned": "Not assigned"
+  },
+  "directReports": {
+    "title": "Direct Reports",
+    "defaultDescription": "Employees who report directly to this manager.",
+    "count_one": "{{count}} report",
+    "count_other": "{{count}} reports",
+    "loadFailed": "Unable to load direct reports.",
+    "showing": "Showing {{shown}} of {{total}} direct reports."
+  },
+  "list": {
+    "badge": {
+      "hc": "HC Management",
+      "readOnly": "Read-Only Directory"
+    },
+    "title": "Employee Directory",
+    "subtitle": "Browse company personnel, organizational placements, and face biometric enrollment readiness.",
+    "actions": {
+      "add": "Add Employee",
+      "view": "View details",
+      "viewFor": "View profile for {{name}}",
+      "delete": "Delete",
+      "deleteFor": "Delete {{name}}"
+    },
+    "filters": {
+      "title": "Directory Filters",
+      "description": "Filter by NIK or name, branch office, department, and employment status.",
+      "searchPlaceholder": "Search by employee name or NIK...",
+      "searchLabel": "Search employees by name or NIK",
+      "clearSearch": "Clear search",
+      "branchLabel": "Filter by branch",
+      "allBranches": "All Branches",
+      "departmentLabel": "Filter by department",
+      "allDepartments": "All Departments",
+      "statusLabel": "Filter by status",
+      "allStatuses": "All Statuses",
+      "matching_one": "Showing {{count}} matching employee.",
+      "matching_other": "Showing {{count}} matching employees.",
+      "clear": "Clear Filters"
+    },
+    "table": {
+      "ariaLabel": "Employee directory table",
+      "nik": "NIK",
+      "employee": "Employee",
+      "branch": "Branch",
+      "departmentPosition": "Department & Position",
+      "status": "Status",
+      "faceBiometric": "Face Biometric",
+      "actions": "Actions"
+    },
+    "error": {
+      "title": "Failed to load employees",
+      "fallback": "Unable to retrieve the employee directory."
+    },
+    "empty": {
+      "noMatchTitle": "No matching employees found",
+      "noEmployeesTitle": "No employees onboarded yet",
+      "noMatchDescription": "Try adjusting or clearing your search query and directory filters.",
+      "hcDescription": "Onboard your first employee to configure their branch, shift, PTKP status, and face biometric.",
+      "readOnlyDescription": "No employee profiles exist in this company workspace yet."
+    },
+    "pagination": {
+      "range_one": "Showing <b>{{start}}</b> to <b>{{end}}</b> of <b>{{count}}</b> employee",
+      "range_other": "Showing <b>{{start}}</b> to <b>{{end}}</b> of <b>{{count}}</b> employees"
+    },
+    "delete": {
+      "title": "Delete Employee Permanently",
+      "description": "Confirm hard deletion for <name>{{name}}</name> (<nik>{{nik}}</nik>).",
+      "warning": "This executes a permanent CASCADE delete on the employee record, including their bank & tax profile, salary settings, attendance logs, leave balances, and biometric photo.",
+      "cancel": "Cancel",
+      "deleting": "Deleting...",
+      "confirm": "Delete Permanently"
+    }
+  },
+  "detail": {
+    "back": "Back to Employees",
+    "backToDirectory": "Back to Employee Directory",
+    "loadErrorTitle": "Unable to load employee profile",
+    "loadErrorFallback": "Employee record could not be loaded.",
+    "edit": "Edit Employee",
+    "tabsLabel": "Employee profile sections",
+    "tabs": {
+      "profile": "Profile & Organization",
+      "bankTax": "Bank, NPWP & BPJS",
+      "salary": "Salary Configuration",
+      "biometrics": "Face Biometrics"
+    },
+    "faceEnrolled": "Face Enrolled",
+    "facePending": "Face Pending",
+    "directReportsLoadFailed": "Failed to load direct reports.",
+    "biometricsReadOnlyMessage": "Company Admins have read-only access to employee biometric status. Only HC or the employee on their own profile page can register or replace face templates.",
+    "personal": {
+      "title": "Personal & Identity Info",
+      "description": "Core identity and employment contract details.",
+      "edit": "Edit Profile",
+      "nik": "Employee NIK",
+      "fullName": "Full Name",
+      "email": "Work Email",
+      "phone": "Phone Number",
+      "gender": "Gender",
+      "joinDate": "Join Date",
+      "employmentType": "Employment Type",
+      "accountStatus": "Account Status"
+    },
+    "org": {
+      "title": "Organizational Placement",
+      "description": "Branch geofence assignment, reporting structure, and scheduled shift.",
+      "branch": "Branch Office",
+      "radius": "Branch Geofence Radius",
+      "radiusValue_one": "{{count}} meter",
+      "radiusValue_other": "{{count}} meters",
+      "department": "Department",
+      "position": "Position",
+      "shift": "Work Shift",
+      "directManager": "Direct Manager",
+      "noManager": "None (Top-level / Unassigned)"
+    },
+    "bankTax": {
+      "title": "Bank, NPWP, PTKP & BPJS",
+      "description": "Statutory tax status (PPh 21 TER / PP 58/2023), BPJS numbers, and disbursement bank account.",
+      "readOnlyBadge": "Read-Only (HC Only Edit)",
+      "bankName": "Bank Name",
+      "accountNumber": "Bank Account Number",
+      "npwp": "NPWP (Tax ID)",
+      "ptkp": "PTKP Status (PPh 21 TER)",
+      "bpjsKes": "BPJS Kesehatan Number",
+      "bpjsTk": "BPJS Ketenagakerjaan Number",
+      "save": "Save Bank & Tax Settings",
+      "saving": "Saving...",
+      "saveFallback": "Unable to save bank, tax, and BPJS settings."
+    },
+    "salary": {
+      "title": "Salary Configuration (HC Confidential)",
+      "description": "Base monthly compensation used for PPh 21 TER, BPJS calculation caps, and Alpha proration.",
+      "badge": "HC Only Access",
+      "basic": "Basic Salary (IDR)",
+      "allowance": "Fixed Allowance (IDR)",
+      "preview": "Preview:",
+      "total": "Total Fixed Monthly Compensation",
+      "save": "Save Salary Config",
+      "saving": "Saving Salary...",
+      "loadErrorTitle": "Unable to load salary configuration",
+      "loadErrorFallback": "Failed to fetch employee salary settings.",
+      "saveFallback": "Unable to save salary configuration."
+    }
+  },
+  "form": {
+    "title": {
+      "create": "Onboard New Employee",
+      "edit": "Edit Employee — {{name}}"
+    },
+    "description": {
+      "create": "Create an employee profile and provision or link their workspace login account.",
+      "edit": "Update employment details, branch placement, reporting line, and shift assignment."
+    },
+    "account": {
+      "title": "Workspace Login Account",
+      "createNew": "Create New User",
+      "linkExisting": "Link Existing User",
+      "linkHint": "Links an existing user account already assigned to this company without creating a duplicate login."
+    },
+    "fields": {
+      "workEmail": "Work Email",
+      "initialPassword": "Initial Password",
+      "passwordPlaceholder": "Minimum 8 characters",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "nik": "Employee NIK",
+      "fullName": "Full Name",
+      "phone": "Phone Number",
+      "gender": "Gender",
+      "joinDate": "Join Date",
+      "employmentType": "Employment Type",
+      "branch": "Branch",
+      "selectBranch": "Select branch",
+      "department": "Department",
+      "selectDepartment": "Select department",
+      "position": "Position",
+      "selectPosition": "Select position",
+      "noPositions": "No positions in selected department",
+      "shift": "Work Shift",
+      "selectShift": "Select shift",
+      "directManager": "Direct Manager (Optional)",
+      "noManager": "No direct manager",
+      "managerHint": "Required before this employee can request leave. Nobody can report to themself.",
+      "accountStatus": "Account Status"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "create": "Create Employee",
+      "creating": "Creating Employee...",
+      "save": "Save Changes",
+      "saving": "Saving Changes..."
+    },
+    "errors": {
+      "createFallback": "Unable to create employee profile. Please check the highlighted fields.",
+      "updateFallback": "Unable to update employee profile. Please check the highlighted fields."
+    }
+  },
+  "profile": {
+    "title": "My Profile & Face Biometric",
+    "notLinked": {
+      "pageTitle": "My Profile & Face Enrollment",
+      "pageSubtitle": "Review your employment profile and manage your biometric face registration.",
+      "title": "No Employee Profile Linked",
+      "description": "Your current user account is not linked to an employee profile in this company. Contact Human Capital (HC) to provision an employee record before enrolling face biometrics."
+    },
+    "loadErrorTitle": "Unable to load your profile",
+    "loadErrorFallback": "Failed to fetch your employee profile.",
+    "badge": "Self-Service Profile",
+    "subtitle": "Verify your workspace assignment and register your face biometric for geofence webcam attendance.",
+    "unassignedHintHc": "Set your Reports To in your employee profile",
+    "unassignedHintEmployee": "Ask HC to assign your direct manager",
+    "openProfile": "Open employee profile",
+    "faceReady": "Attendance Face Ready",
+    "faceRequired": "Face Enrollment Required",
+    "fields": {
+      "branch": "Branch Office",
+      "department": "Department",
+      "position": "Position",
+      "shift": "Work Shift",
+      "employmentType": "Employment Type",
+      "joinDate": "Join Date",
+      "directManager": "Direct Manager",
+      "notAssigned": "Not assigned",
+      "ptkp": "PTKP Tax Status"
+    },
+    "directReportsDescription": "Employees who report directly to you for leave, attendance corrections, and KPI reviews.",
+    "directReportsLoadFailed": "Failed to load your direct reports.",
+    "faceTitle": "Self-Service Face Enrollment",
+    "faceDescription": "Position only your face inside the camera frame. Once 1 face is detected, click Register Face to save your template."
+  },
+  "toast": {
+    "created": {
+      "title": "Employee onboarded",
+      "description": "{{name}} ({{nik}}) has been added to the directory.",
+      "failedTitle": "Failed to create employee",
+      "failedFallback": "Unable to create employee profile."
+    },
+    "updated": {
+      "title": "Employee updated",
+      "description": "Saved profile changes for {{name}}.",
+      "failedTitle": "Failed to update employee",
+      "failedFallback": "Unable to update employee profile."
+    },
+    "deleted": {
+      "title": "Employee deleted",
+      "description": "Employee profile and associated records were permanently removed.",
+      "failedTitle": "Failed to delete employee",
+      "failedFallback": "Unable to delete employee."
+    },
+    "bankTax": {
+      "title": "Bank & tax settings saved",
+      "description": "Bank account, NPWP, PTKP, and BPJS details have been updated.",
+      "failedTitle": "Failed to update bank & tax",
+      "failedFallback": "Unable to save bank and tax details."
+    },
+    "salary": {
+      "title": "Salary configuration saved",
+      "description": "Basic salary and fixed allowance have been updated.",
+      "failedTitle": "Failed to update salary",
+      "failedFallback": "Unable to save salary configuration."
+    },
+    "face": {
+      "enrolledTitle": "Face biometric enrolled",
+      "enrolledDescription": "Registered {{dim}}-dimension face template and master photo.",
+      "enrollFailedTitle": "Face enrollment failed",
+      "enrollFailedFallback": "Unable to enroll employee face biometric.",
+      "selfRegisteredTitle": "Face biometric registered",
+      "selfRegisteredDescription": "Saved your {{dim}}-dimension face template for attendance.",
+      "selfEnrollFailedFallback": "Unable to enroll your face biometric.",
+      "deletedTitle": "Face biometric deleted",
+      "deletedDescription": "Master photo and template removed. A new face must be registered before clock-in.",
+      "selfDeletedDescription": "Your master photo and template were removed. Register a new face before clocking in.",
+      "noneTitle": "No face biometric to delete",
+      "noneDescription": "This employee had no master face enrolled.",
+      "selfNoneDescription": "You had no master face enrolled.",
+      "deleteFailedTitle": "Failed to delete face biometric",
+      "deleteFailedFallback": "Unable to delete employee face biometric.",
+      "selfDeleteFailedFallback": "Unable to delete your face biometric."
+    }
+  }
+}

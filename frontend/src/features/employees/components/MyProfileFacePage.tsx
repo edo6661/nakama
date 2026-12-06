@@ -1,4 +1,5 @@
 import { Building2, RefreshCw, ScanFace, UserCheck } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,7 @@ import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
 import {
   formatEmployeeDate,
   getEmployeeStatusBadgeVariant,
+  getEmployeeStatusLabel,
   getEmploymentTypeLabel,
 } from '@/features/employees/components/employeeUtils'
 import { FaceEnrollmentWidget } from '@/features/employees/components/FaceEnrollmentWidget'
@@ -34,6 +36,8 @@ function ProfileRow({ label, value }: { label: string; value: string | null | un
 }
 
 export function MyProfileFacePage() {
+  const { t } = useTranslation('employees')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const profileQuery = useMyProfileQuery()
   const profile = profileQuery.data
@@ -63,16 +67,16 @@ export function MyProfileFacePage() {
         <div className="flex flex-col gap-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              My Profile &amp; Face Enrollment
+              {t('profile.notLinked.pageTitle')}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Review your employment profile and manage your biometric face registration.
+              {t('profile.notLinked.pageSubtitle')}
             </p>
           </div>
           <MasterEmptyState
             icon={<UserCheck className="h-6 w-6" aria-hidden="true" />}
-            title="No Employee Profile Linked"
-            description="Your current user account is not linked to an employee profile in this company. Contact Human Capital (HC) to provision an employee record before enrolling face biometrics."
+            title={t('profile.notLinked.title')}
+            description={t('profile.notLinked.description')}
           />
         </div>
       )
@@ -80,8 +84,8 @@ export function MyProfileFacePage() {
 
     return (
       <MasterErrorState
-        title="Unable to load your profile"
-        message={getApiErrorMessage(profileQuery.error, 'Failed to fetch your employee profile.')}
+        title={t('profile.loadErrorTitle')}
+        message={getApiErrorMessage(profileQuery.error, t('profile.loadErrorFallback'))}
         onRetry={() => {
           void profileQuery.refetch()
         }}
@@ -100,28 +104,27 @@ export function MyProfileFacePage() {
           <div className="flex items-center gap-2">
             <Badge variant="secondary">
               <UserCheck className="h-3 w-3" aria-hidden="true" />
-              Self-Service Profile
+              {t('profile.badge')}
             </Badge>
-            <Badge variant={getEmployeeStatusBadgeVariant(profile.status)}>{profile.status}</Badge>
+            <Badge variant={getEmployeeStatusBadgeVariant(profile.status)}>
+              {getEmployeeStatusLabel(t, profile.status)}
+            </Badge>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            My Profile &amp; Face Biometric
+            {t('profile.title')}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Verify your workspace assignment and register your face biometric for geofence webcam
-            attendance.
-          </p>
+          <p className="text-sm text-muted-foreground">{t('profile.subtitle')}</p>
           <ReportsToLabel
             reportsToId={profile.reports_to_id}
             reportsToName={profile.reports_to_name}
             canLinkToDetail={canLinkToDetail}
             unassignedHint={
-              isHC
-                ? 'Set your Reports To in your employee profile'
-                : 'Ask HC to assign your direct manager'
+              isHC ? t('profile.unassignedHintHc') : t('profile.unassignedHintEmployee')
             }
             unassignedAction={
-              isHC ? { label: 'Open employee profile', to: `/employees/${profile.id}` } : undefined
+              isHC
+                ? { label: t('profile.openProfile'), to: `/employees/${profile.id}` }
+                : undefined
             }
           />
         </div>
@@ -137,7 +140,7 @@ export function MyProfileFacePage() {
             className={cn('h-4 w-4', profileQuery.isFetching && 'animate-spin')}
             aria-hidden="true"
           />
-          Refresh
+          {tCommon('actions.refresh')}
         </Button>
       </div>
 
@@ -162,26 +165,35 @@ export function MyProfileFacePage() {
             </div>
             <Badge variant={profile.has_face_enrolled ? 'success' : 'warning'}>
               <ScanFace className="h-3.5 w-3.5" aria-hidden="true" />
-              {profile.has_face_enrolled ? 'Attendance Face Ready' : 'Face Enrollment Required'}
+              {profile.has_face_enrolled ? t('profile.faceReady') : t('profile.faceRequired')}
             </Badge>
           </div>
         </CardHeader>
 
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <ProfileRow label="Branch Office" value={profile.branch.name} />
-          <ProfileRow label="Department" value={profile.department_name} />
-          <ProfileRow label="Position" value={profile.position_name} />
+          <ProfileRow label={t('profile.fields.branch')} value={profile.branch.name} />
+          <ProfileRow label={t('profile.fields.department')} value={profile.department_name} />
+          <ProfileRow label={t('profile.fields.position')} value={profile.position_name} />
           <ProfileRow
-            label="Work Shift"
+            label={t('profile.fields.shift')}
             value={`${profile.shift_name} (${profile.shift_start_time} - ${profile.shift_end_time})`}
           />
           <ProfileRow
-            label="Employment Type"
-            value={getEmploymentTypeLabel(profile.employment_status)}
+            label={t('profile.fields.employmentType')}
+            value={getEmploymentTypeLabel(t, profile.employment_status)}
           />
-          <ProfileRow label="Join Date" value={formatEmployeeDate(profile.join_date)} />
-          <ProfileRow label="Direct Manager" value={profile.reports_to_name ?? 'Not assigned'} />
-          <ProfileRow label="PTKP Tax Status" value={profile.bank_tax?.ptkp_status ?? 'TK/0'} />
+          <ProfileRow
+            label={t('profile.fields.joinDate')}
+            value={formatEmployeeDate(profile.join_date)}
+          />
+          <ProfileRow
+            label={t('profile.fields.directManager')}
+            value={profile.reports_to_name ?? t('profile.fields.notAssigned')}
+          />
+          <ProfileRow
+            label={t('profile.fields.ptkp')}
+            value={profile.bank_tax?.ptkp_status ?? 'TK/0'}
+          />
         </CardContent>
       </Card>
 
@@ -193,13 +205,16 @@ export function MyProfileFacePage() {
           isError={directReportsQuery.isError}
           errorMessage={
             directReportsQuery.error
-              ? getApiErrorMessage(directReportsQuery.error, 'Failed to load your direct reports.')
+              ? getApiErrorMessage(
+                  directReportsQuery.error,
+                  t('profile.directReportsLoadFailed'),
+                )
               : undefined
           }
           onRetry={() => {
             void directReportsQuery.refetch()
           }}
-          description="Employees who report directly to you for leave, attendance corrections, and KPI reviews."
+          description={t('profile.directReportsDescription')}
         />
       ) : null}
 
@@ -208,8 +223,8 @@ export function MyProfileFacePage() {
         currentPhotoUrl={profile.face_photo_url}
         employeeName={profile.full_name}
         isSubmitting={enrollMyFaceMutation.isPending}
-        title="Self-Service Face Enrollment"
-        description="Position only your face inside the camera frame. Once 1 face is detected, click Register Face to save your template."
+        title={t('profile.faceTitle')}
+        description={t('profile.faceDescription')}
         onEnroll={(payload) => enrollMyFaceMutation.mutateAsync(payload)}
         onDelete={() => deleteMyFaceMutation.mutateAsync()}
         isDeleting={deleteMyFaceMutation.isPending}

@@ -1,5 +1,6 @@
 import { AlertCircle, AlertTriangle, Loader2, Plus, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -97,6 +98,8 @@ export function MasterErrorState({
   message: string
   onRetry: () => void
 }) {
+  const { t } = useTranslation('common')
+
   return (
     <div
       role="alert"
@@ -108,7 +111,7 @@ export function MasterErrorState({
         <p className="text-xs text-muted-foreground">{message}</p>
       </div>
       <Button variant="outline" size="sm" onClick={onRetry}>
-        Try Again
+        {t('actions.tryAgain')}
       </Button>
     </div>
   )

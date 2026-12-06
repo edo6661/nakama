@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 
@@ -38,10 +39,13 @@ import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
 import { EmployeeFormDialog } from '@/features/employees/components/EmployeeFormDialog'
 import {
   applyEmployeeServerErrors,
+  employeeFieldName,
   formatCurrencyIDR,
   formatEmployeeDate,
   getEmployeeStatusBadgeVariant,
+  getEmployeeStatusLabel,
   getEmploymentTypeLabel,
+  getGenderLabel,
 } from '@/features/employees/components/employeeUtils'
 import { FaceEnrollmentWidget } from '@/features/employees/components/FaceEnrollmentWidget'
 import { ReportsToLabel } from '@/features/employees/components/ReportsToLabel'
@@ -59,29 +63,44 @@ import {
   type EmployeeDetail,
 } from '@/features/employees/types/employee.types'
 import { MasterErrorState } from '@/features/master-data/components/MasterStateViews'
+import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 type EmployeeDetailTab = 'profile' | 'bank-tax' | 'salary' | 'biometrics'
 
 const bankTaxSchema = z.object({
-  bank_name: z.string().trim().max(50, 'Bank name must be at most 50 characters'),
-  bank_account_number: z.string().trim().max(50, 'Account number must be at most 50 characters'),
-  npwp: z.string().trim().max(50, 'NPWP must be at most 50 characters'),
+  bank_name: z
+    .string()
+    .trim()
+    .max(50, zodMessage('fieldMaxLength', { field: employeeFieldName('fieldNames.bankName'), max: 50 })),
+  bank_account_number: z
+    .string()
+    .trim()
+    .max(
+      50,
+      zodMessage('fieldMaxLength', { field: employeeFieldName('fieldNames.accountNumber'), max: 50 }),
+    ),
+  npwp: z
+    .string()
+    .trim()
+    .max(50, zodMessage('fieldMaxLength', { field: employeeFieldName('fieldNames.npwp'), max: 50 })),
   ptkp_status: z.enum(['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3']),
-  bpjs_kes_number: z.string().trim().max(50, 'BPJS Kesehatan number must be at most 50 characters'),
-  bpjs_tk_number: z.string().trim().max(50, 'BPJS Ketenagakerjaan number must be at most 50 characters'),
+  bpjs_kes_number: z
+    .string()
+    .trim()
+    .max(50, zodMessage('fieldMaxLength', { field: employeeFieldName('fieldNames.bpjsKes'), max: 50 })),
+  bpjs_tk_number: z
+    .string()
+    .trim()
+    .max(50, zodMessage('fieldMaxLength', { field: employeeFieldName('fieldNames.bpjsTk'), max: 50 })),
 })
 
 type BankTaxFormValues = z.infer<typeof bankTaxSchema>
 
 const salarySchema = z.object({
-  basic_salary: z
-    .number({ message: 'Basic salary must be a valid number' })
-    .min(0, 'Basic salary must be 0 or greater'),
-  fixed_allowance: z
-    .number({ message: 'Fixed allowance must be a valid number' })
-    .min(0, 'Fixed allowance must be 0 or greater'),
+  basic_salary: z.number(zodMessage('invalidNumber')).min(0, zodMessage('nonNegative')),
+  fixed_allowance: z.number(zodMessage('invalidNumber')).min(0, zodMessage('nonNegative')),
 })
 
 type SalaryFormValues = z.infer<typeof salarySchema>
@@ -104,6 +123,8 @@ function ProfileTabPanel({
   canEdit: boolean
   onEditClick: () => void
 }) {
+  const { t } = useTranslation('employees')
+
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card>
@@ -111,31 +132,38 @@ function ProfileTabPanel({
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
               <User className="h-5 w-5 text-primary" aria-hidden="true" />
-              Personal &amp; Identity Info
+              {t('detail.personal.title')}
             </CardTitle>
-            <CardDescription className="mt-1">
-              Core identity and employment contract details.
-            </CardDescription>
+            <CardDescription className="mt-1">{t('detail.personal.description')}</CardDescription>
           </div>
           {canEdit ? (
             <Button variant="outline" size="sm" onClick={onEditClick}>
               <Edit3 className="h-4 w-4" aria-hidden="true" />
-              Edit Profile
+              {t('detail.personal.edit')}
             </Button>
           ) : null}
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
-          <InfoField label="Employee NIK" value={employee.nik} />
-          <InfoField label="Full Name" value={employee.full_name} />
-          <InfoField label="Work Email" value={employee.email} />
-          <InfoField label="Phone Number" value={employee.phone} />
-          <InfoField label="Gender" value={employee.gender} />
-          <InfoField label="Join Date" value={formatEmployeeDate(employee.join_date)} />
+          <InfoField label={t('detail.personal.nik')} value={employee.nik} />
+          <InfoField label={t('detail.personal.fullName')} value={employee.full_name} />
+          <InfoField label={t('detail.personal.email')} value={employee.email} />
+          <InfoField label={t('detail.personal.phone')} value={employee.phone} />
           <InfoField
-            label="Employment Type"
-            value={getEmploymentTypeLabel(employee.employment_status)}
+            label={t('detail.personal.gender')}
+            value={getGenderLabel(t, employee.gender)}
           />
-          <InfoField label="Account Status" value={employee.status} />
+          <InfoField
+            label={t('detail.personal.joinDate')}
+            value={formatEmployeeDate(employee.join_date)}
+          />
+          <InfoField
+            label={t('detail.personal.employmentType')}
+            value={getEmploymentTypeLabel(t, employee.employment_status)}
+          />
+          <InfoField
+            label={t('detail.personal.accountStatus')}
+            value={getEmployeeStatusLabel(t, employee.status)}
+          />
         </CardContent>
       </Card>
 
@@ -143,26 +171,26 @@ function ProfileTabPanel({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
-            Organizational Placement
+            {t('detail.org.title')}
           </CardTitle>
-          <CardDescription>
-            Branch geofence assignment, reporting structure, and scheduled shift.
-          </CardDescription>
+          <CardDescription>{t('detail.org.description')}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
-          <InfoField label="Branch Office" value={employee.branch.name} />
+          <InfoField label={t('detail.org.branch')} value={employee.branch.name} />
           <InfoField
-            label="Branch Geofence Radius"
-            value={`${employee.branch.radius_meters} meters`}
+            label={t('detail.org.radius')}
+            value={t('detail.org.radiusValue', { count: employee.branch.radius_meters })}
           />
-          <InfoField label="Department" value={employee.department_name} />
-          <InfoField label="Position" value={employee.position_name} />
+          <InfoField label={t('detail.org.department')} value={employee.department_name} />
+          <InfoField label={t('detail.org.position')} value={employee.position_name} />
           <InfoField
-            label="Work Shift"
+            label={t('detail.org.shift')}
             value={`${employee.shift_name} (${employee.shift_start_time} - ${employee.shift_end_time})`}
           />
           <div className="flex flex-col gap-1 rounded-md border border-border bg-muted/20 p-3">
-            <span className="text-xs font-medium text-muted-foreground">Direct Manager</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              {t('detail.org.directManager')}
+            </span>
             {employee.reports_to_id && employee.reports_to_name ? (
               <Link
                 to={`/employees/${employee.reports_to_id}`}
@@ -172,7 +200,7 @@ function ProfileTabPanel({
               </Link>
             ) : (
               <span className="text-sm font-medium text-foreground">
-                None (Top-level / Unassigned)
+                {t('detail.org.noManager')}
               </span>
             )}
           </div>
@@ -189,6 +217,7 @@ function BankTaxTabPanel({
   employee: EmployeeDetail
   canEdit: boolean
 }) {
+  const { t } = useTranslation('employees')
   const upsertBankTaxMutation = useUpsertBankTaxMutation(employee.id)
 
   const {
@@ -197,6 +226,7 @@ function BankTaxTabPanel({
     reset,
     setError,
     clearErrors,
+    trigger,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<BankTaxFormValues>({
     resolver: zodResolver(bankTaxSchema),
@@ -210,6 +240,8 @@ function BankTaxTabPanel({
       bpjs_tk_number: employee.bank_tax?.bpjs_tk_number ?? '',
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     reset({
@@ -250,7 +282,7 @@ function BankTaxTabPanel({
           'bpjs_kes_number',
           'bpjs_tk_number',
         ],
-        'Unable to save bank, tax, and BPJS settings.',
+        t('detail.bankTax.saveFallback'),
       )
     }
   }
@@ -262,14 +294,11 @@ function BankTaxTabPanel({
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
               <Landmark className="h-5 w-5 text-primary" aria-hidden="true" />
-              Bank, NPWP, PTKP &amp; BPJS
+              {t('detail.bankTax.title')}
             </CardTitle>
-            <CardDescription className="mt-1">
-              Statutory tax status (PPh 21 TER / PP 58/2023), BPJS numbers, and disbursement bank
-              account.
-            </CardDescription>
+            <CardDescription className="mt-1">{t('detail.bankTax.description')}</CardDescription>
           </div>
-          {!canEdit ? <Badge variant="outline">Read-Only (HC Only Edit)</Badge> : null}
+          {!canEdit ? <Badge variant="outline">{t('detail.bankTax.readOnlyBadge')}</Badge> : null}
         </div>
       </CardHeader>
 
@@ -287,7 +316,7 @@ function BankTaxTabPanel({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="bank-name">Bank Name</Label>
+              <Label htmlFor="bank-name">{t('detail.bankTax.bankName')}</Label>
               <Input
                 id="bank-name"
                 placeholder="BCA / Mandiri / BNI"
@@ -300,7 +329,7 @@ function BankTaxTabPanel({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="bank-account">Bank Account Number</Label>
+              <Label htmlFor="bank-account">{t('detail.bankTax.accountNumber')}</Label>
               <Input
                 id="bank-account"
                 placeholder="1234567890"
@@ -313,7 +342,7 @@ function BankTaxTabPanel({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="npwp">NPWP (Tax ID)</Label>
+              <Label htmlFor="npwp">{t('detail.bankTax.npwp')}</Label>
               <Input
                 id="npwp"
                 placeholder="09.254.294.3-407.000"
@@ -326,7 +355,7 @@ function BankTaxTabPanel({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ptkp-status">PTKP Status (PPh 21 TER)</Label>
+              <Label htmlFor="ptkp-status">{t('detail.bankTax.ptkp')}</Label>
               <Select
                 id="ptkp-status"
                 disabled={!canEdit || isPending}
@@ -344,7 +373,7 @@ function BankTaxTabPanel({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="bpjs-kes">BPJS Kesehatan Number</Label>
+              <Label htmlFor="bpjs-kes">{t('detail.bankTax.bpjsKes')}</Label>
               <Input
                 id="bpjs-kes"
                 placeholder="0001234567890"
@@ -357,7 +386,7 @@ function BankTaxTabPanel({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="bpjs-tk">BPJS Ketenagakerjaan Number</Label>
+              <Label htmlFor="bpjs-tk">{t('detail.bankTax.bpjsTk')}</Label>
               <Input
                 id="bpjs-tk"
                 placeholder="19001234567"
@@ -379,12 +408,12 @@ function BankTaxTabPanel({
                 {isPending ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Saving...
+                    {t('detail.bankTax.saving')}
                   </>
                 ) : (
                   <>
                     <Save className="h-4 w-4" aria-hidden="true" />
-                    Save Bank &amp; Tax Settings
+                    {t('detail.bankTax.save')}
                   </>
                 )}
               </Button>
@@ -397,6 +426,7 @@ function BankTaxTabPanel({
 }
 
 function SalaryTabPanel({ employeeId }: { employeeId: string }) {
+  const { t } = useTranslation('employees')
   const { user } = useAuth()
   const isHC = user?.active_role === 'HC'
 
@@ -411,6 +441,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
     watch,
     setError,
     clearErrors,
+    trigger,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<SalaryFormValues>({
     resolver: zodResolver(salarySchema),
@@ -420,6 +451,8 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
       fixed_allowance: 0,
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   useEffect(() => {
     if (salaryQuery.data) {
@@ -451,8 +484,8 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
   if (salaryQuery.isError) {
     return (
       <MasterErrorState
-        title="Unable to load salary configuration"
-        message={getApiErrorMessage(salaryQuery.error, 'Failed to fetch employee salary settings.')}
+        title={t('detail.salary.loadErrorTitle')}
+        message={getApiErrorMessage(salaryQuery.error, t('detail.salary.loadErrorFallback'))}
         onRetry={() => {
           void salaryQuery.refetch()
         }}
@@ -480,7 +513,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
         err,
         setError,
         ['basic_salary', 'fixed_allowance'],
-        'Unable to save salary configuration.',
+        t('detail.salary.saveFallback'),
       )
     }
   }
@@ -492,16 +525,13 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
               <Wallet className="h-5 w-5 text-primary" aria-hidden="true" />
-              Salary Configuration (HC Confidential)
+              {t('detail.salary.title')}
             </CardTitle>
-            <CardDescription className="mt-1">
-              Base monthly compensation used for PPh 21 TER, BPJS calculation caps, and Alpha
-              proration.
-            </CardDescription>
+            <CardDescription className="mt-1">{t('detail.salary.description')}</CardDescription>
           </div>
           <Badge variant="success">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            HC Only Access
+            {t('detail.salary.badge')}
           </Badge>
         </div>
       </CardHeader>
@@ -520,7 +550,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="basic-salary">Basic Salary (IDR)</Label>
+              <Label htmlFor="basic-salary">{t('detail.salary.basic')}</Label>
               <Controller
                 control={control}
                 name="basic_salary"
@@ -538,7 +568,8 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
                 )}
               />
               <p className="text-xs text-muted-foreground">
-                Preview: <span className="font-medium text-foreground">{formatCurrencyIDR(safeBasic)}</span>
+                {t('detail.salary.preview')}{' '}
+                <span className="font-medium text-foreground">{formatCurrencyIDR(safeBasic)}</span>
               </p>
               {errors.basic_salary?.message ? (
                 <p className="text-xs text-destructive">{errors.basic_salary.message}</p>
@@ -546,7 +577,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="fixed-allowance">Fixed Allowance (IDR)</Label>
+              <Label htmlFor="fixed-allowance">{t('detail.salary.allowance')}</Label>
               <Controller
                 control={control}
                 name="fixed_allowance"
@@ -564,7 +595,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
                 )}
               />
               <p className="text-xs text-muted-foreground">
-                Preview:{' '}
+                {t('detail.salary.preview')}{' '}
                 <span className="font-medium text-foreground">{formatCurrencyIDR(safeAllowance)}</span>
               </p>
               {errors.fixed_allowance?.message ? (
@@ -576,7 +607,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
           <div className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-muted/30 p-4 sm:flex-row sm:items-center">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Total Fixed Monthly Compensation
+                {t('detail.salary.total')}
               </p>
               <p className="mt-1 text-xl font-bold text-foreground">
                 {formatCurrencyIDR(monthlyBaseTotal)}
@@ -587,12 +618,12 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving Salary...
+                  {t('detail.salary.saving')}
                 </>
               ) : (
                 <>
                   <Save className="h-4 w-4" aria-hidden="true" />
-                  Save Salary Config
+                  {t('detail.salary.save')}
                 </>
               )}
             </Button>
@@ -604,6 +635,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
 }
 
 export function EmployeeDetailPage() {
+  const { t } = useTranslation('employees')
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -625,14 +657,16 @@ export function EmployeeDetailPage() {
     label: string
     icon: typeof User
   }> = [
-    { id: 'profile', label: 'Profile & Organization', icon: User },
-    { id: 'bank-tax', label: 'Bank, NPWP & BPJS', icon: CreditCard },
-    ...(isHC ? [{ id: 'salary' as const, label: 'Salary Configuration', icon: Wallet }] : []),
-    { id: 'biometrics', label: 'Face Biometrics', icon: ScanFace },
+    { id: 'profile', label: t('detail.tabs.profile'), icon: User },
+    { id: 'bank-tax', label: t('detail.tabs.bankTax'), icon: CreditCard },
+    ...(isHC
+      ? [{ id: 'salary' as const, label: t('detail.tabs.salary'), icon: Wallet }]
+      : []),
+    { id: 'biometrics', label: t('detail.tabs.biometrics'), icon: ScanFace },
   ]
 
   const rawTab = searchParams.get('tab')
-  const activeTab: EmployeeDetailTab = availableTabs.some((t) => t.id === rawTab)
+  const activeTab: EmployeeDetailTab = availableTabs.some((tab) => tab.id === rawTab)
     ? (rawTab as EmployeeDetailTab)
     : 'profile'
 
@@ -655,11 +689,11 @@ export function EmployeeDetailPage() {
       <div className="flex flex-col gap-4">
         <Link to="/employees" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-fit')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to Employees
+          {t('detail.back')}
         </Link>
         <MasterErrorState
-          title="Unable to load employee profile"
-          message={getApiErrorMessage(detailQuery.error, 'Employee record could not be loaded.')}
+          title={t('detail.loadErrorTitle')}
+          message={getApiErrorMessage(detailQuery.error, t('detail.loadErrorFallback'))}
           onRetry={() => {
             void detailQuery.refetch()
           }}
@@ -677,7 +711,7 @@ export function EmployeeDetailPage() {
             className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to Employee Directory
+            {t('detail.backToDirectory')}
           </Link>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -692,11 +726,11 @@ export function EmployeeDetailPage() {
                   {employee.full_name}
                 </h1>
                 <Badge variant={getEmployeeStatusBadgeVariant(employee.status)}>
-                  {employee.status}
+                  {getEmployeeStatusLabel(t, employee.status)}
                 </Badge>
                 <Badge variant={employee.has_face_enrolled ? 'success' : 'secondary'}>
                   <ScanFace className="h-3 w-3" aria-hidden="true" />
-                  {employee.has_face_enrolled ? 'Face Enrolled' : 'Face Pending'}
+                  {employee.has_face_enrolled ? t('detail.faceEnrolled') : t('detail.facePending')}
                 </Badge>
               </div>
 
@@ -717,14 +751,14 @@ export function EmployeeDetailPage() {
         {isHC ? (
           <Button variant="outline" onClick={() => setEditDialogOpen(true)}>
             <Edit3 className="h-4 w-4" aria-hidden="true" />
-            Edit Employee
+            {t('detail.edit')}
           </Button>
         ) : null}
       </div>
 
       <div
         role="tablist"
-        aria-label="Employee profile sections"
+        aria-label={t('detail.tabsLabel')}
         className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-muted/50 p-1.5"
       >
         {availableTabs.map((tab) => {
@@ -777,7 +811,10 @@ export function EmployeeDetailPage() {
                 isError={directReportsQuery.isError}
                 errorMessage={
                   directReportsQuery.error
-                    ? getApiErrorMessage(directReportsQuery.error, 'Failed to load direct reports.')
+                    ? getApiErrorMessage(
+                        directReportsQuery.error,
+                        t('detail.directReportsLoadFailed'),
+                      )
                     : undefined
                 }
                 onRetry={() => {
@@ -801,7 +838,7 @@ export function EmployeeDetailPage() {
             employeeName={employee.full_name}
             isSubmitting={enrollFaceMutation.isPending}
             readOnly={!isHC}
-            readOnlyMessage="Company Admins have read-only access to employee biometric status. Only HC or the employee on their own profile page can register or replace face templates."
+            readOnlyMessage={t('detail.biometricsReadOnlyMessage')}
             onEnroll={(payload) => enrollFaceMutation.mutateAsync(payload)}
             onDelete={isHC ? () => deleteFaceMutation.mutateAsync() : undefined}
             isDeleting={deleteFaceMutation.isPending}

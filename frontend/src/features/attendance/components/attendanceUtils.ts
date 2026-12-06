@@ -1,5 +1,11 @@
+import type { ParseKeys, TFunction } from 'i18next'
+
 import type { BadgeProps } from '@/components/ui/badge'
-import type { AttendanceRecord, AttendanceStatus } from '@/features/attendance/types/attendance.types'
+import type {
+  AttendanceRecord,
+  AttendanceStatus,
+  CorrectionStatus,
+} from '@/features/attendance/types/attendance.types'
 import {
   formatDate,
   formatDateTime,
@@ -8,7 +14,35 @@ import {
   WIB_TIME_ZONE,
 } from '@/lib/format'
 
+export type AttendanceTranslator = TFunction<'attendance'>
+export type CommonTranslator = TFunction<'common'>
+
 const EARTH_RADIUS_METERS = 6_371_000
+
+const ATTENDANCE_STATUS_KEYS = {
+  PRESENT: 'status.present',
+  LATE: 'status.late',
+  ALPHA: 'status.alpha',
+  LEAVE: 'status.leave',
+  SICK: 'status.sick',
+} as const satisfies Record<AttendanceStatus, ParseKeys<'attendance'>>
+
+const CORRECTION_STATUS_KEYS = {
+  PENDING: 'status.pending',
+  APPROVED: 'status.approved',
+  REJECTED: 'status.rejected',
+} as const satisfies Record<CorrectionStatus, ParseKeys<'common'>>
+
+// unknown backend enums fall back to the raw value instead of crashing
+export function getAttendanceStatusLabel(t: AttendanceTranslator, status: string): string {
+  const key = ATTENDANCE_STATUS_KEYS[status.toUpperCase() as AttendanceStatus]
+  return key ? t(key) : status
+}
+
+export function getCorrectionStatusLabel(t: CommonTranslator, status: string): string {
+  const key = CORRECTION_STATUS_KEYS[status.toUpperCase() as CorrectionStatus]
+  return key ? t(key) : status
+}
 
 export function haversineDistanceMeters(
   lat1: number,

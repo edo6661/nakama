@@ -1,0 +1,81 @@
+{
+  "widget": {
+    "title": "Face Biometric Enrollment",
+    "description": "Capture a clear, front-facing webcam photo. Exactly one face must be visible to extract your biometric vector.",
+    "badge": {
+      "enrolled": "Face Enrolled",
+      "notEnrolled": "Not Enrolled"
+    },
+    "subjectFallback": "This employee"
+  },
+  "masterPhoto": {
+    "title": "Current Master Photo",
+    "enlarge": "Enlarge master photo",
+    "altNamed": "{{name}} master biometric photo",
+    "altGeneric": "Enrolled face photo",
+    "vectorStoredNoPreview": "Face vector is stored, but photo preview URL is unavailable.",
+    "notEnrolledTitle": "Not enrolled yet",
+    "notEnrolledDescription": "No biometric master photo registered yet.",
+    "replace": "Replace Photo",
+    "delete": "Delete Photo",
+    "privacyNote": "Face descriptors are extracted locally in your browser with TensorFlow.js before uploading a compressed JPEG template."
+  },
+  "capture": {
+    "registerHeading": "Register New Biometric",
+    "replaceHeading": "Replace Master Photo",
+    "replaceHint": "Capture a new photo to replace the current master face."
+  },
+  "status": {
+    "ready": "1 face detected — Ready to capture",
+    "multiple": "Multiple faces detected ({{count}}) — Only 1 person allowed",
+    "none": "No face detected"
+  },
+  "readOnly": {
+    "title": "Read-Only Biometric View",
+    "defaultMessage": "Only HC or the employee on their personal profile page can enroll or replace biometric face templates."
+  },
+  "camera": {
+    "loadingModels": "Loading face detection models...",
+    "ready": "Webcam ready for enrollment",
+    "hint": "Position your face in even lighting with no obstructions or other people in frame.",
+    "open": "Open Camera",
+    "stop": "Stop Camera",
+    "loadingModelsShort": "Loading Models...",
+    "starting": "Starting Camera...",
+    "debug": "Detector debug: {{info}}"
+  },
+  "actions": {
+    "register": "Register Face",
+    "replace": "Replace Face",
+    "registering": "Registering Face...",
+    "replacing": "Replacing Face..."
+  },
+  "preview": {
+    "title": "Current Master Photo",
+    "descriptionNamed": "Biometric reference photo for {{name}}.",
+    "descriptionGeneric": "Biometric reference photo used for attendance face matching."
+  },
+  "delete": {
+    "title": "Delete Master Face Photo",
+    "description": "This removes the master face photo and biometric template. <subject>{{name}}</subject> will not be able to clock in until a new face is registered.",
+    "failedTitle": "Delete failed",
+    "cancel": "Cancel",
+    "deleting": "Deleting...",
+    "confirm": "Delete Photo"
+  },
+  "errors": {
+    "unsupported": "Webcam capture is not supported by this browser or requires HTTPS.",
+    "cameraOrModels": "Unable to access webcam or load face recognition models.",
+    "permissionDenied": "Camera access was blocked. Allow camera permission in your browser and try again.",
+    "noCamera": "No camera was found on this device.",
+    "cameraBusy": "The camera is in use by another application or cannot be started.",
+    "detectionFailed": "Face detection failed unexpectedly.",
+    "multipleAtCapture": "Multiple faces detected at capture time. Ensure only one person is in frame.",
+    "noFaceAtCapture": "No face detected at capture time. Hold still and face the camera directly.",
+    "deleteFailed": "Unable to delete the master face photo.",
+    "modelsNotReady": "Face recognition models finished loading but one or more are not ready.",
+    "videoNotReady": "Webcam video stream is not ready yet.",
+    "canvasUnavailable": "Unable to initialize canvas context for frame capture.",
+    "encodeFailed": "Failed to encode captured frame as JPEG."
+  }
+}

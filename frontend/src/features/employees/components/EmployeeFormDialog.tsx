@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff, Loader2, UserCog, UserPlus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,13 @@ import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { applyEmployeeServerErrors } from '@/features/employees/components/employeeUtils'
+import {
+  applyEmployeeServerErrors,
+  employeeFieldName,
+  employeesZodMessage,
+  getEmployeeStatusLabel,
+  getEmploymentTypeLabel,
+} from '@/features/employees/components/employeeUtils'
 import {
   useCreateEmployeeMutation,
   useEmployeesQuery,
@@ -34,53 +41,85 @@ import {
   usePositionsQuery,
   useShiftsQuery,
 } from '@/features/master-data/hooks/useMasterData'
+import i18n from '@/i18n'
+import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { cn } from '@/lib/utils'
 
 const employeeFormSchema = z
   .object({
     account_mode: z.enum(['new', 'existing', 'edit']),
-    email: z.string().trim().toLowerCase().max(150, 'Email must be at most 150 characters'),
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(
+        150,
+        zodMessage('fieldMaxLength', { field: employeeFieldName('fieldNames.email'), max: 150 }),
+      ),
     password: z.string(),
     nik: z
       .string()
       .trim()
-      .min(1, 'NIK is required')
-      .max(50, 'NIK must be at most 50 characters'),
+      .min(1, zodMessage('fieldRequired', { field: employeeFieldName('fieldNames.nik') }))
+      .max(
+        50,
+        zodMessage('fieldMaxLength', { field: employeeFieldName('fieldNames.nik'), max: 50 }),
+      ),
     full_name: z
       .string()
       .trim()
-      .min(1, 'Full name is required')
-      .max(150, 'Full name must be at most 150 characters'),
-    phone: z.string().trim().max(30, 'Phone must be at most 30 characters'),
+      .min(1, zodMessage('fieldRequired', { field: employeeFieldName('fieldNames.fullName') }))
+      .max(
+        150,
+        zodMessage('fieldMaxLength', { field: employeeFieldName('fieldNames.fullName'), max: 150 }),
+      ),
+    phone: z
+      .string()
+      .trim()
+      .max(
+        30,
+        zodMessage('fieldMaxLength', { field: employeeFieldName('fieldNames.phone'), max: 30 }),
+      ),
     gender: z.enum(['', 'MALE', 'FEMALE']),
     join_date: z
       .string()
       .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format'),
+      .regex(/^\d{4}-\d{2}-\d{2}$/, employeesZodMessage('validation.joinDateFormat')),
     employment_status: z.enum(['PERMANENT', 'CONTRACT', 'PROBATION', 'INTERN']),
     status: z.enum(['ACTIVE', 'INACTIVE', 'RESIGNED', 'TERMINATED']),
-    branch_id: z.string().min(1, 'Branch is required'),
-    department_id: z.string().min(1, 'Department is required'),
-    position_id: z.string().min(1, 'Position is required'),
-    shift_id: z.string().min(1, 'Shift is required'),
+    branch_id: z
+      .string()
+      .min(1, zodMessage('fieldRequired', { field: employeeFieldName('fieldNames.branch') })),
+    department_id: z
+      .string()
+      .min(1, zodMessage('fieldRequired', { field: employeeFieldName('fieldNames.department') })),
+    position_id: z
+      .string()
+      .min(1, zodMessage('fieldRequired', { field: employeeFieldName('fieldNames.position') })),
+    shift_id: z
+      .string()
+      .min(1, zodMessage('fieldRequired', { field: employeeFieldName('fieldNames.shift') })),
     reports_to_id: z.string(),
   })
   .superRefine((values, ctx) => {
     if (values.account_mode === 'edit') {
       return
     }
-    const emailCheck = z.string().email('Enter a valid email address').safeParse(values.email)
+    const emailCheck = z.string().email().safeParse(values.email)
+    // superRefine runs at validation time, so i18n.t follows the active language
     if (!values.email) {
       ctx.addIssue({
         code: 'custom',
         path: ['email'],
-        message: 'Work email is required',
+        message: i18n.t('validation:fieldRequired', {
+          field: i18n.t('employees:fieldNames.workEmail'),
+        }),
       })
     } else if (!emailCheck.success) {
       ctx.addIssue({
         code: 'custom',
         path: ['email'],
-        message: 'Enter a valid email address',
+        message: i18n.t('validation:email'),
       })
     }
 
@@ -89,13 +128,16 @@ const employeeFormSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['password'],
-          message: 'Password must be at least 8 characters',
+          message: i18n.t('validation:passwordLength', { min: 8 }),
         })
       } else if (values.password.length > 72) {
         ctx.addIssue({
           code: 'custom',
           path: ['password'],
-          message: 'Password must be at most 72 characters',
+          message: i18n.t('validation:fieldMaxLength', {
+            field: i18n.t('employees:fieldNames.password'),
+            max: 72,
+          }),
         })
       }
     }
@@ -124,6 +166,8 @@ export function EmployeeFormDialog({
   employee = null,
   onCreated,
 }: EmployeeFormDialogProps) {
+  const { t } = useTranslation('employees')
+  const { t: tCommon } = useTranslation('common')
   const isEdit = Boolean(employee)
   const [showPassword, setShowPassword] = useState(false)
 
@@ -145,6 +189,7 @@ export function EmployeeFormDialog({
     setValue,
     setError,
     clearErrors,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeFormSchema),
@@ -167,6 +212,8 @@ export function EmployeeFormDialog({
       reports_to_id: '',
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   // reset only on dialog open or target employee switch so query refetches never clear edits
   useEffect(() => {
@@ -307,9 +354,7 @@ export function EmployeeFormDialog({
           'shift_id',
           'reports_to_id',
         ],
-        isEdit
-          ? 'Unable to update employee profile. Please check the highlighted fields.'
-          : 'Unable to create employee profile. Please check the highlighted fields.',
+        isEdit ? t('form.errors.updateFallback') : t('form.errors.createFallback'),
       )
     }
   }
@@ -327,12 +372,12 @@ export function EmployeeFormDialog({
             ) : (
               <UserPlus className="h-5 w-5 text-primary" aria-hidden="true" />
             )}
-            {isEdit ? `Edit Employee — ${employee?.full_name}` : 'Onboard New Employee'}
+            {isEdit
+              ? t('form.title.edit', { name: employee?.full_name ?? '' })
+              : t('form.title.create')}
           </DialogTitle>
           <DialogDescription>
-            {isEdit
-              ? 'Update employment details, branch placement, reporting line, and shift assignment.'
-              : 'Create an employee profile and provision or link their workspace login account.'}
+            {isEdit ? t('form.description.edit') : t('form.description.create')}
           </DialogDescription>
         </DialogHeader>
 
@@ -350,7 +395,7 @@ export function EmployeeFormDialog({
             <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Workspace Login Account
+                  {t('form.account.title')}
                 </span>
                 <div className="inline-flex rounded-md border border-border bg-background p-0.5">
                   <button
@@ -367,7 +412,7 @@ export function EmployeeFormDialog({
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    Create New User
+                    {t('form.account.createNew')}
                   </button>
                   <button
                     type="button"
@@ -384,14 +429,14 @@ export function EmployeeFormDialog({
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    Link Existing User
+                    {t('form.account.linkExisting')}
                   </button>
                 </div>
               </div>
 
               <div className={cn('grid gap-4', accountMode === 'new' ? 'sm:grid-cols-2' : 'grid-cols-1')}>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="emp-email">Work Email</Label>
+                  <Label htmlFor="emp-email">{t('form.fields.workEmail')}</Label>
                   <Input
                     id="emp-email"
                     type="email"
@@ -411,12 +456,12 @@ export function EmployeeFormDialog({
 
                 {accountMode === 'new' ? (
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="emp-password">Initial Password</Label>
+                    <Label htmlFor="emp-password">{t('form.fields.initialPassword')}</Label>
                     <div className="relative">
                       <Input
                         id="emp-password"
                         type={showPassword ? 'text' : 'password'}
-                        placeholder="Minimum 8 characters"
+                        placeholder={t('form.fields.passwordPlaceholder')}
                         autoComplete="new-password"
                         disabled={isPending}
                         className="pr-10"
@@ -425,7 +470,9 @@ export function EmployeeFormDialog({
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-label={
+                          showPassword ? t('form.fields.hidePassword') : t('form.fields.showPassword')
+                        }
                         className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                       >
                         {showPassword ? (
@@ -443,17 +490,14 @@ export function EmployeeFormDialog({
               </div>
 
               {accountMode === 'existing' ? (
-                <p className="text-xs text-muted-foreground">
-                  Links an existing user account already assigned to this company without creating a
-                  duplicate login.
-                </p>
+                <p className="text-xs text-muted-foreground">{t('form.account.linkHint')}</p>
               ) : null}
             </div>
           ) : null}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-nik">Employee NIK</Label>
+              <Label htmlFor="emp-nik">{t('form.fields.nik')}</Label>
               <Input
                 id="emp-nik"
                 placeholder="EMP-2026-001"
@@ -466,7 +510,7 @@ export function EmployeeFormDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-full-name">Full Name</Label>
+              <Label htmlFor="emp-full-name">{t('form.fields.fullName')}</Label>
               <Input
                 id="emp-full-name"
                 placeholder="Budi Santoso"
@@ -479,7 +523,7 @@ export function EmployeeFormDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-phone">Phone Number</Label>
+              <Label htmlFor="emp-phone">{t('form.fields.phone')}</Label>
               <Input
                 id="emp-phone"
                 placeholder="+62 812 3456 7890"
@@ -492,11 +536,11 @@ export function EmployeeFormDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-gender">Gender</Label>
+              <Label htmlFor="emp-gender">{t('form.fields.gender')}</Label>
               <Select id="emp-gender" disabled={isPending} {...register('gender')}>
-                <option value="">Not specified</option>
-                <option value="MALE">Male</option>
-                <option value="FEMALE">Female</option>
+                <option value="">{t('gender.notSpecified')}</option>
+                <option value="MALE">{t('gender.male')}</option>
+                <option value="FEMALE">{t('gender.female')}</option>
               </Select>
               {errors.gender?.message ? (
                 <p className="text-xs text-destructive">{errors.gender.message}</p>
@@ -504,7 +548,7 @@ export function EmployeeFormDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-join-date">Join Date</Label>
+              <Label htmlFor="emp-join-date">{t('form.fields.joinDate')}</Label>
               <Input
                 id="emp-join-date"
                 type="date"
@@ -517,7 +561,7 @@ export function EmployeeFormDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-employment-status">Employment Type</Label>
+              <Label htmlFor="emp-employment-status">{t('form.fields.employmentType')}</Label>
               <Select
                 id="emp-employment-status"
                 disabled={isPending}
@@ -525,7 +569,7 @@ export function EmployeeFormDialog({
               >
                 {EMPLOYMENT_STATUSES.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {getEmploymentTypeLabel(t, item)}
                   </option>
                 ))}
               </Select>
@@ -535,9 +579,9 @@ export function EmployeeFormDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-branch">Branch</Label>
+              <Label htmlFor="emp-branch">{t('form.fields.branch')}</Label>
               <Select id="emp-branch" disabled={isPending} {...register('branch_id')}>
-                <option value="">Select branch</option>
+                <option value="">{t('form.fields.selectBranch')}</option>
                 {(branchesQuery.data ?? []).map((branch) => (
                   <option key={branch.id} value={branch.id}>
                     {branch.name}
@@ -550,9 +594,9 @@ export function EmployeeFormDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-department">Department</Label>
+              <Label htmlFor="emp-department">{t('form.fields.department')}</Label>
               <Select id="emp-department" disabled={isPending} {...register('department_id')}>
-                <option value="">Select department</option>
+                <option value="">{t('form.fields.selectDepartment')}</option>
                 {(departmentsQuery.data ?? []).map((dept) => (
                   <option key={dept.id} value={dept.id}>
                     {dept.name}
@@ -565,12 +609,12 @@ export function EmployeeFormDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-position">Position</Label>
+              <Label htmlFor="emp-position">{t('form.fields.position')}</Label>
               <Select id="emp-position" disabled={isPending} {...register('position_id')}>
                 <option value="">
                   {filteredPositions.length === 0
-                    ? 'No positions in selected department'
-                    : 'Select position'}
+                    ? t('form.fields.noPositions')
+                    : t('form.fields.selectPosition')}
                 </option>
                 {filteredPositions.map((pos) => (
                   <option key={pos.id} value={pos.id}>
@@ -584,9 +628,9 @@ export function EmployeeFormDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-shift">Work Shift</Label>
+              <Label htmlFor="emp-shift">{t('form.fields.shift')}</Label>
               <Select id="emp-shift" disabled={isPending} {...register('shift_id')}>
-                <option value="">Select shift</option>
+                <option value="">{t('form.fields.selectShift')}</option>
                 {(shiftsQuery.data ?? []).map((shift) => (
                   <option key={shift.id} value={shift.id}>
                     {shift.name} ({shift.start_time} - {shift.end_time})
@@ -599,9 +643,9 @@ export function EmployeeFormDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-manager">Direct Manager (Optional)</Label>
+              <Label htmlFor="emp-manager">{t('form.fields.directManager')}</Label>
               <Select id="emp-manager" disabled={isPending} {...register('reports_to_id')}>
-                <option value="">No direct manager</option>
+                <option value="">{t('form.fields.noManager')}</option>
                 {managerOptions.map((mgr) => (
                   <option key={mgr.id} value={mgr.id}>
                     {mgr.full_name} ({mgr.nik} — {mgr.position_name})
@@ -611,18 +655,16 @@ export function EmployeeFormDialog({
               {errors.reports_to_id?.message ? (
                 <p className="text-xs text-destructive">{errors.reports_to_id.message}</p>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  Required before this employee can request leave. Nobody can report to themself.
-                </p>
+                <p className="text-xs text-muted-foreground">{t('form.fields.managerHint')}</p>
               )}
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="emp-status">Account Status</Label>
+              <Label htmlFor="emp-status">{t('form.fields.accountStatus')}</Label>
               <Select id="emp-status" disabled={isPending} {...register('status')}>
                 {EMPLOYEE_STATUSES.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {getEmployeeStatusLabel(t, item)}
                   </option>
                 ))}
               </Select>
@@ -639,18 +681,18 @@ export function EmployeeFormDialog({
               disabled={isPending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  {isEdit ? 'Saving Changes...' : 'Creating Employee...'}
+                  {isEdit ? t('form.actions.saving') : t('form.actions.creating')}
                 </>
               ) : isEdit ? (
-                'Save Changes'
+                t('form.actions.save')
               ) : (
-                'Create Employee'
+                t('form.actions.create')
               )}
             </Button>
           </DialogFooter>

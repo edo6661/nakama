@@ -47,9 +47,14 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 - For custom or field-specific rules in module-level schemas, use `zodMessage(key, params)` from `@/i18n/zod` (for example `.min(1, zodMessage('emailRequired'))` or `zodMessage('fieldMinLength', { field: () => i18n.t('validation:fields.reason'), min: 5 })`) so messages are evaluated lazily when validated.
 - In React Hook Form components, call `useRevalidateOnLanguageChange(errors, trigger)` from `@/i18n/zod` so visible client-side validation errors re-render in the newly selected language immediately on language switch (without touching pristine fields or clearing server errors).
 
+## Face Biometric Messages (`face` Namespace + `src/lib/faceMessages.ts`)
+
+- `faceApi.ts` throws `FaceApiError` with a typed `code` (English message is for logs only). Never put a translated string in component state: store a `FaceErrorState` (`toFaceErrorState(err, fallbackKey)`) and call `translateFaceError(t, state)` at render so overlay and error text follows a language switch live.
+- Widget copy lives in `face.json` and is shared (scope `06` reuses it); employee-specific toasts live in `employees:toast.face.*`.
+
 ## Locale-Aware Dates, Times & Numbers (`src/lib/format.ts`)
 
-- Use `formatDate`, `formatTime`, `formatDateTime`, `formatMonthYear`, `formatMonthName`, `getMonthOptions`, `formatRelative`, and `formatNumber` from `@/lib/format`.
+- Use `formatDate`, `formatTime`, `formatDateTime`, `formatMonthYear`, `formatMonthName`, `getMonthOptions`, `getWeekdayLabels` (Monday-first), `formatRelative`, and `formatNumber` from `@/lib/format`.
 - All date/time helpers pin `timeZone: 'Asia/Jakarta'` and pick `en-GB` (`en`) or `id-ID` (`id`) from the active i18next language.
 - English defaults to `en-GB`; screens that always rendered `Dec 6, 2026` (employees, master data, recruitment, payroll timestamps) pass `englishLocale: 'en-US'` plus `day: 'numeric'` to keep English output unchanged. Indonesian is always `id-ID`.
 - Never cache month labels at module level; call `getMonthOptions()` / `getPayrollMonthOptions()` at render and subscribe the component with `useTranslation()`.

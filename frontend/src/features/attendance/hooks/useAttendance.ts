@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import {
   clockIn,
@@ -11,6 +10,7 @@ import {
   listMyAttendanceHistory,
   reviewAttendanceCorrection,
 } from '@/features/attendance/api/attendance.api'
+import { getAttendanceStatusLabel } from '@/features/attendance/components/attendanceUtils'
 import type {
   AttendanceListParams,
   ClockAttendancePayload,
@@ -18,7 +18,10 @@ import type {
   CreateCorrectionPayload,
   ReviewCorrectionPayload,
 } from '@/features/attendance/types/attendance.types'
+import i18n from '@/i18n'
 import { getApiErrorMessage } from '@/lib/api'
+import { formatTime } from '@/lib/format'
+import { notify } from '@/lib/notify'
 
 export const ATTENDANCE_QUERY_KEYS = {
   all: ['attendance'] as const,
@@ -81,17 +84,22 @@ export function useClockInMutation() {
     mutationFn: (payload: ClockAttendancePayload) => clockIn(payload),
     onSuccess: (record) => {
       invalidateAttendanceCore(queryClient)
-      const score =
-        typeof record.similarity_score === 'number'
-          ? ` Similarity score: ${record.similarity_score.toFixed(4)}.`
-          : ''
-      toast.success('Clock-in recorded', {
-        description: `Status ${record.status}.${score}`,
+      const status = getAttendanceStatusLabel(i18n.getFixedT(null, 'attendance'), record.status)
+      const hasScore = typeof record.similarity_score === 'number'
+      notify.success('attendance:toast.clockIn.title', {
+        description: hasScore
+          ? 'attendance:toast.clockIn.descriptionWithScore'
+          : 'attendance:toast.clockIn.description',
+        descriptionValues: {
+          status,
+          score: record.similarity_score?.toFixed(4) ?? '',
+        },
       })
     },
     onError: (err) => {
-      toast.error('Clock-in failed', {
-        description: getAttendanceErrorMessage(err, 'Unable to complete clock-in.'),
+      notify.error('attendance:toast.clockIn.failedTitle', {
+        description: 'attendance:toast.clockIn.failedFallback',
+        error: err,
       })
     },
   })
@@ -103,20 +111,17 @@ export function useClockOutMutation() {
     mutationFn: (payload: ClockAttendancePayload) => clockOut(payload),
     onSuccess: (record) => {
       invalidateAttendanceCore(queryClient)
-      toast.success('Clock-out recorded', {
+      notify.success('attendance:toast.clockOut.title', {
         description: record.clock_out
-          ? `Clock-out time saved at ${new Date(record.clock_out).toLocaleTimeString('en-GB', {
-              timeZone: 'Asia/Jakarta',
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
-            })} WIB.`
-          : 'Clock-out completed successfully.',
+          ? 'attendance:toast.clockOut.description'
+          : 'attendance:toast.clockOut.descriptionNoTime',
+        descriptionValues: { time: formatTime(record.clock_out, { withSeconds: true }) },
       })
     },
     onError: (err) => {
-      toast.error('Clock-out failed', {
-        description: getAttendanceErrorMessage(err, 'Unable to complete clock-out.'),
+      notify.error('attendance:toast.clockOut.failedTitle', {
+        description: 'attendance:toast.clockOut.failedFallback',
+        error: err,
       })
     },
   })
@@ -128,13 +133,14 @@ export function useCreateCorrectionMutation() {
     mutationFn: (payload: CreateCorrectionPayload) => createAttendanceCorrection(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ATTENDANCE_QUERY_KEYS.correctionsRoot() })
-      toast.success('Correction submitted', {
-        description: 'Your attendance correction request is pending review.',
+      notify.success('attendance:toast.correction.submittedTitle', {
+        description: 'attendance:toast.correction.submittedDescription',
       })
     },
     onError: (err) => {
-      toast.error('Failed to submit correction', {
-        description: getAttendanceErrorMessage(err, 'Unable to submit attendance correction.'),
+      notify.error('attendance:toast.correction.submitFailedTitle', {
+        description: 'attendance:toast.correction.submitFailedFallback',
+        error: err,
       })
     },
   })
@@ -152,19 +158,22 @@ export function useReviewCorrectionMutation() {
     }) => reviewAttendanceCorrection(id, payload),
     onSuccess: (reviewed) => {
       invalidateAttendanceCore(queryClient)
-      toast.success(
-        reviewed.status === 'APPROVED' ? 'Correction approved' : 'Correction rejected',
+      const approved = reviewed.status === 'APPROVED'
+      notify.success(
+        approved
+          ? 'attendance:toast.correction.approvedTitle'
+          : 'attendance:toast.correction.rejectedTitle',
         {
-          description:
-            reviewed.status === 'APPROVED'
-              ? 'Attendance times were updated from the approved proposal.'
-              : 'The correction request was rejected.',
+          description: approved
+            ? 'attendance:toast.correction.approvedDescription'
+            : 'attendance:toast.correction.rejectedDescription',
         },
       )
     },
     onError: (err) => {
-      toast.error('Failed to review correction', {
-        description: getAttendanceErrorMessage(err, 'Unable to review attendance correction.'),
+      notify.error('attendance:toast.correction.reviewFailedTitle', {
+        description: 'attendance:toast.correction.reviewFailedFallback',
+        error: err,
       })
     },
   })

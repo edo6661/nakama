@@ -1,5 +1,6 @@
 import { ImageOff } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -9,15 +10,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import type { AttendanceTranslator } from '@/features/attendance/components/attendanceUtils'
 import { cn } from '@/lib/utils'
 
 type PhotoKind = 'clock-in' | 'clock-out'
 type ThumbSize = 'sm' | 'lg'
 
+// alt text is derived at render so the preview dialog follows a language switch
 interface PreviewState {
   url: string
   kind: PhotoKind
-  alt: string
 }
 
 interface AttendancePhotoThumbsProps {
@@ -37,11 +39,10 @@ const SIZE_CLASS: Record<ThumbSize, string> = {
   lg: 'h-16 w-16',
 }
 
-const UNAVAILABLE_MESSAGE = 'Photo unavailable — refresh'
-
-function photoAlt(kind: PhotoKind, attendanceDate: string): string {
-  const label = kind === 'clock-in' ? 'Clock-in' : 'Clock-out'
-  return `${label} selfie for ${attendanceDate}`
+function photoAlt(t: AttendanceTranslator, kind: PhotoKind, attendanceDate: string): string {
+  return kind === 'clock-in'
+    ? t('photos.clockInAlt', { date: attendanceDate })
+    : t('photos.clockOutAlt', { date: attendanceDate })
 }
 
 function PhotoThumb({
@@ -65,7 +66,9 @@ function PhotoThumb({
   onError: (url: string) => void
   onRefresh?: () => void
 }) {
-  const alt = photoAlt(kind, attendanceDate)
+  const { t } = useTranslation('attendance')
+  const alt = photoAlt(t, kind, attendanceDate)
+  const unavailable = t('photos.unavailable')
   const sizeClass = SIZE_CLASS[size]
 
   let tile: ReactNode
@@ -77,7 +80,11 @@ function PhotoThumb({
           sizeClass,
           size === 'lg' && 'rounded-md border border-dashed border-border bg-muted/30',
         )}
-        aria-label={`No ${kind === 'clock-in' ? 'clock-in' : 'clock-out'} selfie for ${attendanceDate}`}
+        aria-label={
+          kind === 'clock-in'
+            ? t('photos.clockInMissing', { date: attendanceDate })
+            : t('photos.clockOutMissing', { date: attendanceDate })
+        }
       >
         —
       </span>
@@ -98,14 +105,14 @@ function PhotoThumb({
             failedClass,
             'cursor-pointer transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           )}
-          aria-label={UNAVAILABLE_MESSAGE}
-          title={UNAVAILABLE_MESSAGE}
+          aria-label={unavailable}
+          title={unavailable}
           onClick={onRefresh}
         >
           {failedIcon}
         </button>
       ) : (
-        <span className={failedClass} role="img" aria-label={UNAVAILABLE_MESSAGE} title={UNAVAILABLE_MESSAGE}>
+        <span className={failedClass} role="img" aria-label={unavailable} title={unavailable}>
           {failedIcon}
         </span>
       )
@@ -117,8 +124,8 @@ function PhotoThumb({
           'shrink-0 overflow-hidden rounded-md border border-border bg-muted transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           sizeClass,
         )}
-        onClick={() => onPreview({ url, kind, alt })}
-        aria-label={`Preview ${alt}`}
+        onClick={() => onPreview({ url, kind })}
+        aria-label={t('photos.previewAria', { alt })}
       >
         <img
           src={url}
@@ -150,6 +157,8 @@ export function AttendancePhotoThumbs({
   showLabels = false,
   onRefresh,
 }: AttendancePhotoThumbsProps) {
+  const { t } = useTranslation('attendance')
+  const { t: tCommon } = useTranslation('common')
   const [preview, setPreview] = useState<PreviewState | null>(null)
   // track failed urls (not booleans) so a refetched url gets a fresh attempt
   const [failedUrls, setFailedUrls] = useState<string[]>([])
@@ -170,7 +179,7 @@ export function AttendancePhotoThumbs({
             kind="clock-in"
             attendanceDate={attendanceDate}
             size={size}
-            label={showLabels ? 'Clock in' : null}
+            label={showLabels ? t('photos.clockInLabel') : null}
             failed={isFailed(clockInPhotoUrl)}
             onPreview={(next) => {
               setPreviewFailed(false)
@@ -184,7 +193,7 @@ export function AttendancePhotoThumbs({
             kind="clock-out"
             attendanceDate={attendanceDate}
             size={size}
-            label={showLabels ? 'Clock out' : null}
+            label={showLabels ? t('photos.clockOutLabel') : null}
             failed={isFailed(clockOutPhotoUrl)}
             onPreview={(next) => {
               setPreviewFailed(false)
@@ -196,7 +205,7 @@ export function AttendancePhotoThumbs({
         </div>
         {size === 'lg' && anyFailed ? (
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-            <span>{UNAVAILABLE_MESSAGE}</span>
+            <span>{t('photos.unavailable')}</span>
             {onRefresh ? (
               <Button
                 type="button"
@@ -205,7 +214,7 @@ export function AttendancePhotoThumbs({
                 className="h-auto p-0 text-xs"
                 onClick={onRefresh}
               >
-                Refresh
+                {tCommon('actions.refresh')}
               </Button>
             ) : null}
           </p>
@@ -221,7 +230,7 @@ export function AttendancePhotoThumbs({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {preview?.kind === 'clock-out' ? 'Clock-out selfie' : 'Clock-in selfie'}
+              {preview?.kind === 'clock-out' ? t('photos.clockOutTitle') : t('photos.clockInTitle')}
             </DialogTitle>
             <DialogDescription>{attendanceDate}</DialogDescription>
           </DialogHeader>
@@ -229,12 +238,12 @@ export function AttendancePhotoThumbs({
             <div className="overflow-hidden rounded-md border border-border bg-muted">
               {previewFailed ? (
                 <p className="px-3 py-10 text-center text-sm text-muted-foreground">
-                  {UNAVAILABLE_MESSAGE}
+                  {t('photos.unavailable')}
                 </p>
               ) : (
                 <img
                   src={preview.url}
-                  alt={preview.alt}
+                  alt={photoAlt(t, preview.kind, attendanceDate)}
                   className="mx-auto max-h-[70vh] w-full object-contain"
                   onError={() => setPreviewFailed(true)}
                 />
@@ -248,7 +257,7 @@ export function AttendancePhotoThumbs({
               size="sm"
               onClick={() => setPreview(null)}
             >
-              Close
+              {tCommon('actions.close')}
             </Button>
           </div>
         </DialogContent>

@@ -31,7 +31,7 @@ src/
 ## Autentikasi, RBAC & Quick-Login Demo Switcher
 
 - **Token & Auto-Refresh:** `src/lib/api.ts` menyisipkan `Authorization: Bearer <access_token>` dan menangani `401 Unauthorized` dengan single-flight refresh token ke `/auth/refresh` sebelum mengulang request awal atau mengarahkan ke `/login`.
-- **RBAC Navigasi & Route Guard (UI Full English):**
+- **RBAC Navigasi & Route Guard (UI default English; Bahasa Indonesia direncanakan via `prepare/i18n/`):**
   - `SUPER_ADMIN`: `Dashboard` (`/`), `Tenant Companies` (`/superadmin/companies`).
   - `ADMIN`: `Dashboard` (`/`), `Organization Master` (`/master-data`), `Employees` (`/employees`, `/employees/:id` — tanpa tab/data gaji), `Profile` (`/profile`), `Audit Logs` (`/audit-logs`). **Menu dan rute Payroll diblokir (`403 Access Denied`).**
   - `HC`: `Dashboard` (`/`), `Employees` (`/employees`, `/employees/:id` dengan tab Salary), `Attendance` (`/attendance`, `/attendance/manage`), `Leave` (`/leaves`, `/leaves/approvals`), `Payroll` (`/payroll`), `My Payslips` (`/my-payslips`), `Recruitment` (`/recruitment/pipeline`, `/recruitment/manpower`), `KPI` (`/kpi`, `/kpi/team`), `Profile` (`/profile`).

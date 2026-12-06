@@ -382,6 +382,10 @@ paths:
     delete:
       tags: [SuperAdmin]
       summary: Hard-delete tenant company and cascade all tenant data (SUPER_ADMIN only)
+      description: >
+        Runs in one transaction. After the company cascade, user accounts that belonged only to
+        this tenant (no remaining `user_companies` rows) are deleted too, so their emails can be
+        reused. Super admins and users with another tenant membership are never deleted.
       security:
         - bearerAuth: []
       parameters:

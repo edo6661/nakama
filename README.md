@@ -13,7 +13,7 @@ Built as an engineering portfolio showcase demonstrating **Go 4-Layer Clean Arch
 | **Backend API** | Go 1.26, `go-chi/chi/v5`, `jackc/pgx/v5`, `golang-jwt/jwt/v5`, `robfig/cron/v3`, `go-pdf/fpdf`, `xuri/excelize/v2` |
 | **Frontend Web** | React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Query v5, React Hook Form + Zod, Recharts, Lucide Icons |
 | **Biometric AI** | `@vladmandic/face-api` (on-device TensorFlow.js 128-d face descriptor extraction; Go backend Cosine Similarity) |
-| **Database** | PostgreSQL 16 (`Asia/Jakarta` / WIB timezone enforced), `golang-migrate` SQL migrations (`000001`–`000011`) |
+| **Database** | PostgreSQL 16 (`Asia/Jakarta` / WIB timezone enforced), `golang-migrate` SQL migrations (`000001`–`000013`) |
 | **Object Storage** | Cloudflare R2 / MinIO (AWS SDK Go v2 S3-compatible presigned URLs & tenant-prefixed object keys) |
 | **Infrastructure** | Docker, Docker Compose, Nginx 1.27 Alpine (SPA fallback + gzip + immutable asset caching), Makefile |
 
@@ -112,7 +112,7 @@ flowchart LR
    docker compose up -d --build
    ```
 
-3. **Run database migrations (`000001`–`000011`, including PPh 21 TER seed rates):**
+3. **Run database migrations (`000001`–`000013`, including PPh 21 TER seed rates):**
    ```bash
    make migrate-up
    ```
@@ -206,7 +206,10 @@ You can preview it in Swagger Editor, Postman, Insomnia, or Redocly.
 ## Post-Smoke Fix Scopes & Remaining Checks
 
 After the core `prepare/01`–`26` build, portfolio smoke-test follow-ups live in:
-- [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — micro-fix prompts `01`–`11` (`01`–`09` DONE and manually smoked 2026-12-06; `10`–`11` PENDING follow-ups)
+- [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — micro-fix prompts `01`–`31` (`01`–`12` DONE; `13`–`31` PENDING, from the 2026-12-06 full smoke)
+- [`prepare/i18n/00_INDEX.md`](prepare/i18n/00_INDEX.md) — planned internationalization (English default + Bahasa Indonesia), scopes `01`–`11`
+- [`prepare/ai/00_INDEX.md`](prepare/ai/00_INDEX.md) — planned AI track (CV auto-fill, RAG, guarded chatbot with LangChain/LangGraph on a Python sidecar), scopes `01`–`08`
+- [`prepare/00_ROADMAP.md`](prepare/00_ROADMAP.md) — overall roadmap incl. Fase 9–11 status
 - [`prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md`](prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md) — **full** manual smoke by role & product flow
 - [`prepare/reminder/01_SMOKE_TEST_REMAINING.md`](prepare/reminder/01_SMOKE_TEST_REMAINING.md) — short leftovers (Cron Alpha, NUSANTARA, post-fix regression)
 

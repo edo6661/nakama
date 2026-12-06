@@ -365,13 +365,60 @@ func (r *CompanyRepository) UpdateCompanyAndSettings(
 }
 
 func (r *CompanyRepository) DeleteCompany(ctx context.Context, id uuid.UUID) error {
+	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return fmt.Errorf("begin delete company tx: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT uc.user_id
+		FROM user_companies uc
+		JOIN users u ON u.id = uc.user_id
+		WHERE uc.company_id = $1 AND u.is_super_admin = FALSE
+	`, id)
+	if err != nil {
+		return fmt.Errorf("collect company users: %w", err)
+	}
+	userIDs := make([]uuid.UUID, 0)
+	for rows.Next() {
+		var userID uuid.UUID
+		if err := rows.Scan(&userID); err != nil {
+			rows.Close()
+			return fmt.Errorf("scan company user: %w", err)
+		}
+		userIDs = append(userIDs, userID)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("iterate company users: %w", err)
+	}
+
 	// rely on ON DELETE CASCADE for all child tenant tables
-	tag, err := r.pool.Exec(ctx, `DELETE FROM companies WHERE id = $1`, id)
+	tag, err := tx.Exec(ctx, `DELETE FROM companies WHERE id = $1`, id)
 	if err != nil {
 		return fmt.Errorf("delete company: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return domain.ErrCompanyNotFound
+	}
+
+	// users has no company fk, so tenant-only logins would survive and block email reuse
+	if len(userIDs) > 0 {
+		if _, err := tx.Exec(ctx, `
+			DELETE FROM users u
+			WHERE u.id = ANY($1)
+			  AND u.is_super_admin = FALSE
+			  AND NOT EXISTS (SELECT 1 FROM user_companies uc WHERE uc.user_id = u.id)
+		`, userIDs); err != nil {
+			return fmt.Errorf("delete tenant-only users: %w", err)
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit delete company tx: %w", err)
 	}
 	return nil
 }

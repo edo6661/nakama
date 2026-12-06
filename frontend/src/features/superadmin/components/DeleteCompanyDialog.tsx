@@ -62,6 +62,10 @@ function DeleteCompanyForm({
           registered account{company?.user_count === 1 ? '' : 's'}), master data, employee
           profiles, attendance logs, leave balances, and payroll history—will be permanently erased.
         </p>
+        <p className="mt-1">
+          User accounts that belong only to this tenant are deleted too, so their emails can be
+          registered again. Accounts that still belong to another tenant are kept.
+        </p>
       </div>
 
       <div className="flex flex-col gap-1.5">

@@ -1,0 +1,278 @@
+pendapat setelah smoke test diluar teks, content, design, pokoknya say masih belum ngeliat design nya:
+
+nge upload cv otomatis ngisi data data nya, saat ini kan data cumin full name, email, phone, bisa ditambahin lagi kalo emang mau:
+http://localhost:3001/careers/NAKAMA
+
+llm nya itu pakai aja key yang dipakai citra 
+
+terus kalo ada file file upload gin saya pengen ada bisa review, missal ada tombol / icon yang klik terus redirect ke halaman baru atau apa agar dia bisa memastikan ini file yang benar gitu.
+====
+
+sonny atau toaster notif di kanan atas, ganti jadi kanan Bawah biar ga ngalangin
+====
+
+implementasiin rag (pasti bisa sih ini), saya ada kepikiran implementasiin langchain dan langraph tapi gatau dalam hal apa di project ini, kalua rag kan gampang gitu, bisa nanya terkait apa missal policy leave atau apa gitu.
+saya kenpa pengen implementasiin itu? karena saya pengen ngga crud crud doang gitu dan alur nya doang, tapi yang advance / intermediate nya juga saya implementasiin.
+
+====
+
+implementasiin chatbot di semua haalaman bisa tidak ya? llm nya saya ada, tapi rules nya nanti dibikin dulu kalo emang saya mau.
+
+
+=====
+
+setelah say bikin tenant Create Tenant Company
+
+email test@gmail.com
+
+udah selesai bikin dna berhasil, terus saya delete, terus saya bikin lagi dengan email ini:
+test@gmail.com
+
+already registered
+
+bukannya seharusnya terhapus juga ya? dan saya bisa bikin
+
+ini bug atau gimana?
+
+di http://localhost:3001/superadmin/companies
+
+====
+
+
+disini:
+http://localhost:3001/audit-logs
+
+di modal Audit Event Payload
+ kan ada actor user id, bisa ga sih kasih tau aja user / employee nya sapa yang delete.
+
+========
+
+mau implementasiin internalization, 2 language aja kok, indo ama inggris.
+
+======
+
+saya pengen di http://localhost:3001/ sat login jadi hc, sebenernya di seluruh dashboard all role of the user sih kalo bisa, di dashboard nya tuh pada bisa di klik gitu, contoh:
+Active Workforce
+ini kan kalo gasalah karyawan, inikalo di klik ya redirect ke halaman karyawan atau jadi modal dan ada list kryawan nya atau gimana ini juga:
+4 departments · 2 branches
+kalo di klik entah modal departments dan modal branches atau gimana, termasuk yang lainnya juga bukan yang saya sebut aja, karena agar interaktif gitu, bisa pergi ke detail nya juga gitu kalo pengen tau.
+
+==============
+
+di halaman ini http://localhost:3001/employees di table nya, ada kolom foto employee nya gitu kalo bisa dan klo ada mah.
+
+=============
+
+terus ini kebiasaaan, di row / kolom table ada Details, dan icon mata di kiri, kenapa ngga icon nya aja, gausah ada teks "Details" nya gitu, mkan amkan tempat, dan udah pasti orang orang tau itu pergi ke detail juga.
+
+==============
+
+http://localhost:3001/employees/d23df8c4-ed72-4e3e-99e3-ffb8948a829a?tab=biometrics
+
+seharusnya ada fitur Current Master Photo
+
+delete current master photo atau edit atau replce atau apa.
+
+============
+
+http://localhost:3001/attendance/manage 
+di table nya, seharusnya  ada foto attendance nya juga.
+
+============
+http://localhost:3001/attendance/manage
+
+itu kan di actions adan tombol approve dan reject, itu teks approve dan reject nya gausah ada, biar aja icon doang, bukan hanya yang saya sebut aja, yang lain juga, seperti http://localhost:3001/leaves ini ada tombol Cancel itu teks nya hapus aja.
+
+
+
+===========
+http://localhost:3001/attendance/manage
+
+belum nyoba fitur Schedules & Cron Demo ini notes untuk saya aja.
+
+===========
+bisa ga kalo nge reject Correction Requests atau leave request, yang berhubungan dengan reject reject tuh bisa ada reason nya gitu, biar employee yang mengajukan request nya tuh tau alesan kenapa di reject dan di histori juga ada aleasnnya kenpa di reject nya.
+
+===========
+
+
+terus ini saya ngajuin Request Leave tuh yang bisa nge approve sapa ya, soal nya saya cek http://localhost:3001/leaves/approvals Decision nya itu Own Request dan saya login pakai manager dan kesini:
+http://localhost:3001/leaves/approvals itu tuh gaada permintaan hc juga (akun hc yang saya pakai buat request leave).
+
+jadi sapa yang approve / reject?
+
+===========
+
+
+saya rada gangerti fitur http://localhost:3001/payroll cara kerjanya gimana alur system nya.
+
+terus juga saya gangerti ini demo demo kan ya, kenaapa beda thp nya:
+
+November 2026
+HC Manager · People & HC
+
+Finalized
+Gross Earnings
+18.000.000
+Total Deductions
+-2.583.378
+Take-Home Pay
+15.416.622
+Published Nov 30, 2026, 17:30 WIB
+
+Details
+Download PDF
+October 2026
+HC Manager · People & HC
+
+Finalized
+Gross Earnings
+18.000.000
+Total Deductions
+-2.519.968
+Take-Home Pay
+15.480.032
+Published Oct 31, 2026, 17:30 WIB
+
+Details
+Download PDF
+
+Finalized
+November 2026
+PTKP K/1
+Payslip Breakdown — Sari Wulandari
+NIK NKM-2024-001 · HC Manager · People & HC
+
+Attendance & Tax Profile
+Effective Working Days: 20 days
+
+Unexcused Absence (Alpha): 1 day
+
+NPWP: 09.254.294.3-001.000
+
+Disbursement & Status
+Company: PT Nakama Teknologi Indonesia
+
+Bank Account: BCA · 5210045101
+
+Finalized: Nov 30, 2026, 17:30 WIB
+
+Earnings
+Income
+Basic Salary
+15.000.000
+Fixed Allowance
+3.000.000
+Total Gross Earnings
+18.000.000
+Deductions
+Statutory & Alpha
+Alpha Deduction (1d)
+-750.000
+BPJS Kesehatan (1%)
+-120.000
+BPJS TK (JHT 2% + JP 1%)
+-465.474
+PPh 21 TER (PP 58/2023)
+-1.247.904
+Total Deductions
+-2.583.378
+Net Take-Home Pay
+
+Gross earnings minus Alpha, BPJS employee shares, and PPh 21 TER withholding.
+
+15.416.622
+
+Calculated under Perpres 64/2020 (BPJS Kesehatan cap Rp 12,000,000), PP 45/2015 (JP cap), and PP 58/2023 (PPh 21 TER).
+
+
+
+Payslip Breakdown — Sari Wulandari
+NIK NKM-2024-001 · HC Manager · People & HC
+
+Attendance & Tax Profile
+Effective Working Days: 22 days
+
+Unexcused Absence (Alpha): 1 day
+
+NPWP: 09.254.294.3-001.000
+
+Disbursement & Status
+Company: PT Nakama Teknologi Indonesia
+
+Bank Account: BCA · 5210045101
+
+Finalized: Oct 31, 2026, 17:30 WIB
+
+Earnings
+Income
+Basic Salary
+15.000.000
+Fixed Allowance
+3.000.000
+Total Gross Earnings
+18.000.000
+Deductions
+Statutory & Alpha
+Alpha Deduction (1d)
+-681.818
+BPJS Kesehatan (1%)
+-120.000
+BPJS TK (JHT 2% + JP 1%)
+-465.474
+PPh 21 TER (PP 58/2023)
+-1.252.676
+Total Deductions
+-2.519.968
+Net Take-Home Pay
+
+Gross earnings minus Alpha, BPJS employee shares, and PPh 21 TER withholding.
+
+15.480.032
+
+Calculated under Perpres 64/2020 (BPJS Kesehatan cap Rp 12,000,000), PP 45/2015 (JP cap), and PP 58/2023 (PPh 21 TER).
+
+Close
+Download PDF
+
+say pengen tau gitu apa yang membuat nya beda.
+===========
+terus ini di http://localhost:3001/recruitment/manpower saya sebagai hc, bikin new request terus jadi Awaiting reviewer ini di review sapa ya dan siapa yang approve maupun reject. terus juga kalo di reject saya pengen ada aelsannya dan ada history nya juga.
+
+==========
+
+http://localhost:3001/recruitment/pipeline
+
+offering letter kan input salary klo gasalh, dan apalagi gitu, terus saat convert to employee nge input ulang salary dll juga kah? ini kenapa double input gini ya?
+
+yang terbaiiknya gimana menurut kamu?
+
+terus juga kalo udah hired dan Onboarded ini kapan  dia ngilang dari sini data nya ya:
+http://localhost:3001/recruitment/pipeline
+
+=========
+
+kpi dan team kpi system nya belum ngerti gimana.
+
+=========
+
+saya masih gangerti cara kerja:
+http://localhost:3001/attendance/manage
+Schedules & Cron Demo
+
+=========
+
+disini:
+http://localhost:3001/leaves
+ada error ini:
+{
+    "success": false,
+    "message": "leave request overlaps an existing pending or approved leave",
+    "data": null,
+    "error": {
+        "code": "LEAVE_DATE_OVERLAP"
+    }
+}
+
+tapi ga muncul error nya di ui
+

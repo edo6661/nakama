@@ -8,7 +8,7 @@ Aplikasi web **Nakama HRIS** berbasis **React 19 + TypeScript + Vite 8**, Tailwi
 src/
 ├── app/              # Root providers (QueryClientProvider, ThemeProvider, BrowserRouter, AuthProvider)
 ├── components/
-│   ├── layout/       # AppShell (Sidebar, Topbar, Role Nav, Company Switcher), ThemeProvider, ThemeToggle
+│   ├── layout/       # AppShell (Sidebar, Topbar, Role Nav, Company Switcher), ThemeProvider, ThemeToggle, LanguageSwitcher
 │   └── ui/           # Atomic UI primitives berbasis semantic design tokens
 ├── features/
 │   ├── attendance/   # Webcam Biometric Clock-In/Out (TF.js + GPS), History & Corrections
@@ -23,6 +23,7 @@ src/
 │   ├── payroll/      # Payroll Console (HC-Only) & Employee Payslip Viewer (/payroll, /my-payslips)
 │   ├── recruitment/  # Manpower Requests, Public Careers (/careers/:companyCode), Kanban Pipeline, Offering & Onboarding
 │   └── superadmin/   # Konsol Super Admin: Manajemen Tenant, Settings & Hard Delete CASCADE
+├── i18n/             # Setup i18next (EN default, ID switcher), lazy namespaces & locale JSON (lihat src/i18n/README.md)
 ├── lib/              # HTTP client (apiClient + single-flight 401 refresh interceptor), faceApi loader & helper utils
 ├── styles/           # globals.css (CSS variables Light/Dark mode & Tailwind theme tokens)
 └── types/            # Shared TypeScript interfaces
@@ -31,7 +32,7 @@ src/
 ## Autentikasi, RBAC & Quick-Login Demo Switcher
 
 - **Token & Auto-Refresh:** `src/lib/api.ts` menyisipkan `Authorization: Bearer <access_token>` dan menangani `401 Unauthorized` dengan single-flight refresh token ke `/auth/refresh` sebelum mengulang request awal atau mengarahkan ke `/login`.
-- **RBAC Navigasi & Route Guard (UI default English; Bahasa Indonesia direncanakan via `prepare/i18n/`):**
+- **RBAC Navigasi & Route Guard (UI default English; Bahasa Indonesia dalam progres via `prepare/i18n/` — `01` foundation DONE):**
   - `SUPER_ADMIN`: `Dashboard` (`/`), `Tenant Companies` (`/superadmin/companies`).
   - `ADMIN`: `Dashboard` (`/`), `Organization Master` (`/master-data`), `Employees` (`/employees`, `/employees/:id` — tanpa tab/data gaji), `Profile` (`/profile`), `Audit Logs` (`/audit-logs`). **Menu dan rute Payroll diblokir (`403 Access Denied`).**
   - `HC`: `Dashboard` (`/`), `Employees` (`/employees`, `/employees/:id` dengan tab Salary), `Attendance` (`/attendance`, `/attendance/manage`), `Leave` (`/leaves`, `/leaves/approvals`), `Payroll` (`/payroll`), `My Payslips` (`/my-payslips`), `Recruitment` (`/recruitment/pipeline`, `/recruitment/manpower`), `KPI` (`/kpi`, `/kpi/team`), `Profile` (`/profile`).
@@ -61,5 +62,6 @@ src/
 - `npm run dev` — Menjalankan Vite dev server (`http://localhost:5173`)
 - `npm run typecheck` — Pemeriksaan tipe TypeScript ketat (`tsc -b --noEmit`)
 - `npm run lint` — Menjalankan `oxlint`
+- `npm run i18n:check` — Validasi parity key, placeholder `{{var}}`, nilai kosong & plural suffix (`en` vs `id`)
 - `npm run build` — Typecheck + production build ke `dist/`
 - `npm run preview` — Preview hasil build produksi secara lokal

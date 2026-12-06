@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -551,6 +552,7 @@ export function AppShell({
 
               {headerActions}
               {user ? <NotificationBell /> : null}
+              <LanguageSwitcher />
               <ThemeToggle />
 
               {user ? (

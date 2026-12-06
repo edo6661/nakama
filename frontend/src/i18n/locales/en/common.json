@@ -1,0 +1,80 @@
+{
+  "language": {
+    "label": "Language",
+    "switchLabel": "Select language",
+    "en": "English",
+    "id": "Bahasa Indonesia",
+    "enShort": "EN",
+    "idShort": "ID"
+  },
+  "actions": {
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "add": "Add",
+    "view": "View",
+    "search": "Search",
+    "filter": "Filter",
+    "reset": "Reset",
+    "retry": "Retry",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "submit": "Submit",
+    "submitting": "Submitting...",
+    "approve": "Approve",
+    "reject": "Reject",
+    "download": "Download",
+    "export": "Export",
+    "refresh": "Refresh",
+    "clear": "Clear",
+    "selectAll": "Select all",
+    "loading": "Loading..."
+  },
+  "status": {
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "cancelled": "Cancelled",
+    "active": "Active",
+    "inactive": "Inactive",
+    "draft": "Draft",
+    "completed": "Completed",
+    "failed": "Failed"
+  },
+  "roles": {
+    "superAdmin": "Super Admin",
+    "admin": "Company Admin",
+    "hc": "HC",
+    "manager": "Direct Manager",
+    "employee": "Employee"
+  },
+  "states": {
+    "loading": "Loading data...",
+    "emptyTitle": "No data found",
+    "emptyDescription": "There are no records matching your current filters.",
+    "errorTitle": "Something went wrong",
+    "errorDescription": "Unable to load data. Please try again."
+  },
+  "labels": {
+    "all": "All",
+    "none": "None",
+    "yes": "Yes",
+    "no": "No",
+    "optional": "Optional",
+    "required": "Required",
+    "actions": "Actions",
+    "status": "Status",
+    "notes": "Notes",
+    "reason": "Reason",
+    "date": "Date",
+    "period": "Period",
+    "total": "Total",
+    "showingCount": "Showing {{count}} of {{total}}"
+  }
+}

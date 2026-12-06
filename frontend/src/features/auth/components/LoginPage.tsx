@@ -2,6 +2,7 @@ import { Building2, CheckCircle2, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -81,7 +82,10 @@ export function LoginPage() {
               </span>
             </div>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2.5">
+            <LanguageSwitcher />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

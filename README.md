@@ -207,7 +207,7 @@ You can preview it in Swagger Editor, Postman, Insomnia, or Redocly.
 
 After the core `prepare/01`–`26` build, portfolio smoke-test follow-ups live in:
 - [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — micro-fix prompts `01`–`31` (`01`–`25` DONE; `26`–`31` PENDING, from the 2026-12-06 full smoke)
-- [`prepare/i18n/00_INDEX.md`](prepare/i18n/00_INDEX.md) — planned internationalization (English default + Bahasa Indonesia), scopes `01`–`11`
+- [`prepare/i18n/00_INDEX.md`](prepare/i18n/00_INDEX.md) — internationalization (English default + Bahasa Indonesia), scopes `01`–`11` (`01` DONE; `02`–`11` PENDING)
 - [`prepare/ai/00_INDEX.md`](prepare/ai/00_INDEX.md) — planned AI track (CV auto-fill, RAG, guarded chatbot with LangChain/LangGraph on a Python sidecar), scopes `01`–`08`
 - [`prepare/00_ROADMAP.md`](prepare/00_ROADMAP.md) — overall roadmap incl. Fase 9–11 status
 - [`prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md`](prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md) — **full** manual smoke by role & product flow

@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarClock,
   CheckCircle2,
+  ChevronRight,
   ClipboardCheck,
   Clock,
   Fingerprint,
@@ -14,7 +15,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import { Badge, type BadgeProps } from '@/components/ui/badge'
@@ -42,6 +43,7 @@ import {
   attendanceCorrectionsHref,
   attendanceRecapHref,
   employeesHref,
+  kpiHref,
   manpowerHref,
   masterDataHref,
   payrollHref,
@@ -149,8 +151,64 @@ function DashboardLoadingState() {
   )
 }
 
+/** whole row is the link; the "Review" pill is visual only so anchors never nest */
+function ManagerQueueRow({
+  href,
+  title,
+  description,
+  actionLabel,
+  badge,
+}: {
+  href: string | null
+  title: string
+  description: string
+  actionLabel: string
+  badge?: ReactNode
+}) {
+  const content = (
+    <>
+      <div>
+        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </div>
+      <div className="flex items-center gap-3">
+        {badge}
+        {href ? (
+          <span className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'gap-1')}>
+            {actionLabel}
+            <ChevronRight
+              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </span>
+        ) : null}
+      </div>
+    </>
+  )
+  const rowClassName =
+    'flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 p-3.5'
+
+  if (!href) {
+    return <div className={rowClassName}>{content}</div>
+  }
+  return (
+    <Link
+      to={href}
+      className={cn(
+        rowClassName,
+        'group transition-colors hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+      )}
+    >
+      {content}
+    </Link>
+  )
+}
+
 function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
   const stats = summary.personal_stats
+  const navigate = useNavigate()
+  const linkIf = useDrilldownLink()
+  const myAttendanceHref = linkIf('/attendance')
 
   if (!stats) {
     return (
@@ -207,83 +265,71 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Today&apos;s Attendance
-            </CardTitle>
-            <Fingerprint className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2">
-              <Badge variant={getAttendanceBadgeVariant(stats.today_status)}>
-                {stats.today_status ?? 'Not Clocked In'}
-              </Badge>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              In: {formatWibTime(stats.today_clock_in)} · Out: {formatWibTime(stats.today_clock_out)}
-            </p>
-          </CardContent>
-        </Card>
+        <DashboardStatCard
+          title="Today's Attendance"
+          icon={Fingerprint}
+          href={myAttendanceHref}
+          linkHint="open my attendance"
+        >
+          <div className="flex items-center gap-2">
+            <Badge variant={getAttendanceBadgeVariant(stats.today_status)}>
+              {stats.today_status ?? 'Not Clocked In'}
+            </Badge>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            In: {formatWibTime(stats.today_clock_in)} · Out: {formatWibTime(stats.today_clock_out)}
+          </p>
+        </DashboardStatCard>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              This Month&apos;s Recap
-            </CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums text-foreground">
-              {stats.present_this_month + stats.late_this_month}
-              <span className="ml-1.5 text-xs font-normal text-muted-foreground">attended</span>
-            </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              Present: {stats.present_this_month} · Late: {stats.late_this_month} · Alpha:{' '}
-              {stats.alpha_this_month}
-            </p>
-          </CardContent>
-        </Card>
+        <DashboardStatCard
+          title="This Month's Recap"
+          icon={CheckCircle2}
+          href={myAttendanceHref}
+          linkHint="open my attendance history"
+        >
+          <p className="text-2xl font-bold tabular-nums text-foreground">
+            {stats.present_this_month + stats.late_this_month}
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">attended</span>
+          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Present: {stats.present_this_month} · Late: {stats.late_this_month} · Alpha:{' '}
+            {stats.alpha_this_month}
+          </p>
+        </DashboardStatCard>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Annual Leave Balance
-            </CardTitle>
-            <CalendarClock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums text-foreground">
-              {stats.remaining_leave_days}
-              <span className="ml-1.5 text-xs font-normal text-muted-foreground">day(s) left</span>
-            </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              {stats.used_leave_days} day(s) used this year
-            </p>
-          </CardContent>
-        </Card>
+        <DashboardStatCard
+          title="Annual Leave Balance"
+          icon={CalendarClock}
+          href={linkIf('/leaves')}
+          linkHint="open my leave ledger"
+        >
+          <p className="text-2xl font-bold tabular-nums text-foreground">
+            {stats.remaining_leave_days}
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">day(s) left</span>
+          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {stats.used_leave_days} day(s) used this year
+          </p>
+        </DashboardStatCard>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Latest KPI Score
-            </CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums text-foreground">
-              {stats.latest_kpi_score !== null ? stats.latest_kpi_score.toFixed(1) : '—'}
-              {stats.latest_kpi_score !== null ? (
-                <span className="ml-1 text-xs font-normal text-muted-foreground">/ 100</span>
-              ) : null}
-            </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              {stats.latest_kpi_quarter && stats.latest_kpi_year
-                ? `Q${stats.latest_kpi_quarter} ${stats.latest_kpi_year} · ${stats.latest_kpi_category ?? ''}`
-                : 'No quarterly KPI evaluated yet'}
-            </p>
-          </CardContent>
-        </Card>
+        <DashboardStatCard
+          title="Latest KPI Score"
+          icon={Target}
+          href={linkIf(kpiHref(stats.latest_kpi_quarter, stats.latest_kpi_year))}
+          linkHint="open my quarterly KPIs"
+        >
+          <p className="text-2xl font-bold tabular-nums text-foreground">
+            {stats.latest_kpi_score !== null ? stats.latest_kpi_score.toFixed(1) : '—'}
+            {stats.latest_kpi_score !== null ? (
+              <span className="ml-1 text-xs font-normal text-muted-foreground">/ 100</span>
+            ) : null}
+          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {stats.latest_kpi_quarter && stats.latest_kpi_year
+              ? `Q${stats.latest_kpi_quarter} ${stats.latest_kpi_year} · ${stats.latest_kpi_category ?? ''}`
+              : 'No quarterly KPI evaluated yet'}
+          </p>
+        </DashboardStatCard>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -291,6 +337,7 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
           present={stats.present_this_month}
           late={stats.late_this_month}
           alpha={stats.alpha_this_month}
+          onSelect={myAttendanceHref ? () => navigate(myAttendanceHref) : undefined}
         />
 
         {stats.is_manager ? (
@@ -302,62 +349,34 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 p-3.5">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Pending Leave Requests</p>
-                  <p className="text-xs text-muted-foreground">
-                    Awaiting manager or HC approval
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
+              <ManagerQueueRow
+                href={linkIf('/leaves/approvals')}
+                title="Pending Leave Requests"
+                description="Awaiting manager or HC approval"
+                actionLabel="Review"
+                badge={
                   <Badge variant={stats.pending_team_leaves > 0 ? 'warning' : 'secondary'}>
                     {stats.pending_team_leaves}
                   </Badge>
-                  <Link
-                    to="/leaves/approvals"
-                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                  >
-                    Review
-                  </Link>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 p-3.5">
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    Attendance Correction Requests
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Submitted clock-in/out adjustments
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
+                }
+              />
+              <ManagerQueueRow
+                href={linkIf(attendanceCorrectionsHref())}
+                title="Attendance Correction Requests"
+                description="Submitted clock-in/out adjustments"
+                actionLabel="Review"
+                badge={
                   <Badge variant={stats.pending_team_corrections > 0 ? 'warning' : 'secondary'}>
                     {stats.pending_team_corrections}
                   </Badge>
-                  <Link
-                    to="/attendance/manage"
-                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                  >
-                    Review
-                  </Link>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 p-3.5">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Team Quarterly KPIs</p>
-                  <p className="text-xs text-muted-foreground">
-                    Set targets and score direct reports
-                  </p>
-                </div>
-                <Link
-                  to="/kpi/team"
-                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                >
-                  Open KPIs
-                </Link>
-              </div>
+                }
+              />
+              <ManagerQueueRow
+                href={linkIf('/kpi/team')}
+                title="Team Quarterly KPIs"
+                description="Set targets and score direct reports"
+                actionLabel="Open KPIs"
+              />
             </CardContent>
           </Card>
         ) : (

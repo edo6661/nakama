@@ -493,10 +493,12 @@ export function PersonalMonthlyAttendanceChart({
   present,
   late,
   alpha,
+  onSelect,
 }: {
   present: number
   late: number
   alpha: number
+  onSelect?: () => void
 }) {
   const data = [
     { status: 'Present', count: present, fill: 'var(--success)' },
@@ -511,9 +513,13 @@ export function PersonalMonthlyAttendanceChart({
         <CardDescription>Monthly summary of your recorded workdays</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="h-64 w-full min-w-0">
+        <div className={cn('h-64 w-full min-w-0', onSelect && 'cursor-pointer')}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+            <BarChart
+              data={data}
+              margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+              onClick={selectByIndex(data, onSelect ? () => onSelect() : undefined)}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
               <XAxis
                 dataKey="status"
@@ -531,6 +537,7 @@ export function PersonalMonthlyAttendanceChart({
                 content={
                   <SemanticChartTooltip
                     valueFormatter={(val) => `${val} day(s)`}
+                    hint={onSelect ? 'Click to open my attendance' : undefined}
                   />
                 }
               />

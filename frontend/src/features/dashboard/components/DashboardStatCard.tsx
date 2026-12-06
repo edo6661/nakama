@@ -69,7 +69,8 @@ export function DashboardMiniLink({
 }: {
   href?: string | null
   linkHint?: string
-  children: ReactNode
+  /** optional so <Trans components> can inject the translated link text */
+  children?: ReactNode
 }) {
   if (!href) {
     return <span>{children}</span>

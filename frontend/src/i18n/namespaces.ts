@@ -8,6 +8,7 @@ export const ACTIVE_I18N_NAMESPACES = [
   'shell',
   'auth',
   'notifications',
+  'dashboard',
 ] as const
 
 // central registry of all namespaces planned across i18n scopes; each file is added in its own scope

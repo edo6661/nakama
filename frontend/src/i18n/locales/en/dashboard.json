@@ -1,0 +1,263 @@
+{
+  "page": {
+    "title": {
+      "hc": "Human Capital Analytics Dashboard",
+      "admin": "Company Operations Dashboard",
+      "employee": "My Workspace Dashboard"
+    },
+    "subtitle": {
+      "hc": "Workforce metrics, attendance trends, recruitment funnel, payroll analytics, and report exports.",
+      "admin": "Organization headcount, attendance monitoring, operational audit trail, and attendance exports.",
+      "employee": "Daily attendance status, leave balance, quarterly KPI progress, and quick self-service actions."
+    },
+    "loadErrorTitle": "Unable to load dashboard analytics",
+    "loadErrorDescription": "Please try refreshing the dashboard."
+  },
+  "attendanceStatus": {
+    "present": "Present",
+    "late": "Late",
+    "alpha": "Alpha",
+    "leave": "Leave",
+    "sick": "Sick",
+    "notClockedIn": "Not Clocked In"
+  },
+  "stages": {
+    "applied": "Applied",
+    "screening": "Screening",
+    "interview": "Interview",
+    "offering": "Offering",
+    "hired": "Hired"
+  },
+  "payrollStatus": {
+    "calculated": "Calculated",
+    "reviewedByHc": "Reviewed by HC",
+    "finalized": "Finalized"
+  },
+  "employee": {
+    "noProfileTitle": "No Employee Profile Linked",
+    "noProfileDescription": "Your account does not have an active employee profile in this company yet. Contact HC to link your employee record.",
+    "actions": {
+      "viewAttendance": "View Attendance",
+      "clockInNow": "Clock In Now",
+      "requestLeave": "Request Leave",
+      "myPayslips": "My Payslips",
+      "myKpis": "My KPIs",
+      "reviewTeamLeave": "Review Team Leave",
+      "teamAttendance": "Team Attendance"
+    },
+    "today": {
+      "title": "Today's Attendance",
+      "linkHint": "open my attendance",
+      "clockTimes": "In: {{clockIn}} · Out: {{clockOut}}"
+    },
+    "recap": {
+      "title": "This Month's Recap",
+      "linkHint": "open my attendance history",
+      "attended": "attended",
+      "breakdown": "Present: {{present}} · Late: {{late}} · Alpha: {{alpha}}"
+    },
+    "leave": {
+      "title": "Annual Leave Balance",
+      "linkHint": "open my leave ledger",
+      "daysLeft_one": "day left",
+      "daysLeft_other": "days left",
+      "daysUsed_one": "{{count}} day used this year",
+      "daysUsed_other": "{{count}} days used this year"
+    },
+    "kpi": {
+      "title": "Latest KPI Score",
+      "linkHint": "open my quarterly KPIs",
+      "period": "Q{{quarter}} {{year}} · {{category}}",
+      "empty": "No quarterly KPI evaluated yet"
+    },
+    "managerQueue": {
+      "title": "Direct Manager Queue",
+      "description_one": "Pending approvals from your {{count}} active direct report",
+      "description_other": "Pending approvals from your {{count}} active direct reports",
+      "review": "Review",
+      "openKpis": "Open KPIs",
+      "leaves": {
+        "title": "Pending Leave Requests",
+        "description": "Awaiting manager or HC approval"
+      },
+      "corrections": {
+        "title": "Attendance Correction Requests",
+        "description": "Submitted clock-in/out adjustments"
+      },
+      "kpi": {
+        "title": "Team Quarterly KPIs",
+        "description": "Set targets and score direct reports"
+      }
+    },
+    "shortcuts": {
+      "title": "Quick Workspace Shortcuts",
+      "description": "Jump directly to your daily self-service tools",
+      "face": {
+        "title": "Face Enrollment",
+        "description": "Manage your biometric clock-in profile"
+      },
+      "payslips": {
+        "title": "Payslip Archive",
+        "description": "Download finalized monthly PDF payslips"
+      },
+      "leave": {
+        "title": "Leave Ledger",
+        "description": "Track balances and submit time off"
+      },
+      "kpi": {
+        "title": "Quarterly KPIs",
+        "description": "Update actual metric realizations"
+      }
+    }
+  },
+  "org": {
+    "actions": {
+      "processPayroll": "Process Payroll",
+      "reviewLeave": "Review Leave",
+      "recruitmentPipeline": "Recruitment Pipeline",
+      "myClockIn": "My Clock In",
+      "viewEmployees": "View Employees",
+      "organizationMaster": "Organization Master",
+      "auditLogs": "Audit Logs"
+    },
+    "workforce": {
+      "title": "Active Workforce",
+      "linkHint": "view active employees",
+      "totalOf": "/ {{count}} total",
+      "departments_one": "{{count}} department",
+      "departments_other": "{{count}} departments",
+      "branches_one": "{{count}} branch",
+      "branches_other": "{{count}} branches",
+      "departmentsHint": "open departments in organization master",
+      "branchesHint": "open branches in organization master"
+    },
+    "today": {
+      "title": "Today's Attendance",
+      "linkHint": "open today's attendance recap",
+      "clockedIn": "clocked in",
+      "present": "Present: {{count}}",
+      "late": "Late: {{count}}",
+      "alpha": "Alpha: {{count}}",
+      "presentHint": "view present employees today",
+      "lateHint": "view late employees today",
+      "alphaHint": "view alpha employees today"
+    },
+    "approvals": {
+      "title": "Pending Operational Approvals",
+      "leaves": "Leaves: {{count}}",
+      "corrections": "Corrections: {{count}}",
+      "manpower": "Manpower: {{count}}",
+      "leavesHint": "review pending leave requests",
+      "correctionsHint": "review pending attendance corrections",
+      "manpowerHint": "review pending manpower requests"
+    },
+    "payroll": {
+      "title": "Latest Finalized Payroll",
+      "linkHint": "open this payroll period",
+      "empty": "No Finalized Run",
+      "emptyDescription": "Finalize a payroll period to track trend",
+      "periodGross": "{{period}} · Gross {{amount}}"
+    },
+    "structure": {
+      "title": "Organization Structure",
+      "linkHint": "open branches in organization master",
+      "branches_one": "branch",
+      "branches_other": "branches",
+      "departmentsConfigured_one": "<dept>{{count}} active department</dept> configured",
+      "departmentsConfigured_other": "<dept>{{count}} active departments</dept> configured"
+    },
+    "audit": {
+      "title": "Recent Audit Activity",
+      "description": "Latest configuration and administrative actions in this company",
+      "viewAll": "View All",
+      "empty": "No audit log events recorded yet.",
+      "columns": {
+        "timestamp": "Timestamp",
+        "actor": "Actor",
+        "action": "Action",
+        "entity": "Entity"
+      },
+      "systemActor": "System"
+    }
+  },
+  "charts": {
+    "clickHint": {
+      "attendanceDay": "Click to open this day's recap",
+      "department": "Click to view these employees",
+      "stage": "Click to open this stage in the pipeline",
+      "payrollPeriod": "Click to open this payroll period",
+      "myAttendance": "Click to open my attendance"
+    },
+    "attendanceTrend": {
+      "title": "Daily Attendance Trend",
+      "description_one": "Company-wide attendance breakdown over the last {{count}} day (WIB)",
+      "description_other": "Company-wide attendance breakdown over the last {{count}} days (WIB)",
+      "range_one": "{{count}} Day",
+      "range_other": "{{count}} Days",
+      "empty": "No attendance records found for this period.",
+      "value_one": "{{count}} employee",
+      "value_other": "{{count}} employees"
+    },
+    "department": {
+      "title": "Headcount by Department",
+      "description": "Active employees distributed across company departments",
+      "empty": "No departments configured yet.",
+      "series": "Active Employees",
+      "value_one": "{{count}} active",
+      "value_other": "{{count}} active"
+    },
+    "funnel": {
+      "title": "Recruitment Pipeline Funnel",
+      "description": "Applicant distribution across hiring stages",
+      "empty": "No applicants recorded yet.",
+      "series": "Applicants",
+      "value_one": "{{count}} applicant",
+      "value_other": "{{count}} applicants"
+    },
+    "payrollTrend": {
+      "title": "Monthly Payroll Trend",
+      "description": "Gross earnings vs net take-home pay across finalized periods (up to 6 periods)",
+      "empty": "No finalized payroll periods available yet.",
+      "gross": "Total Gross",
+      "net": "Total Net (THP)"
+    },
+    "personal": {
+      "title": "My Attendance This Month",
+      "description": "Monthly summary of your recorded workdays",
+      "series": "Days",
+      "value_one": "{{count}} day",
+      "value_other": "{{count}} days"
+    }
+  },
+  "exports": {
+    "title": "Report Exports",
+    "description": "Download formatted Excel spreadsheets or printable PDF operational reports.",
+    "attendance": {
+      "title": "Monthly Attendance Recap",
+      "description": "Export employee clock-in/out logs, status, and notes for any month.",
+      "month": "Month",
+      "year": "Year",
+      "excel": "Export Excel (.xlsx)",
+      "pdf": "Export PDF (.pdf)"
+    },
+    "payroll": {
+      "title": "Payroll & Tax Recapitulation",
+      "description": "HC-only export covering salary, alpha deductions, BPJS, PPh 21 TER, and Take-Home Pay.",
+      "period": "Payroll Period",
+      "loadingPeriods": "Loading payroll periods...",
+      "noPeriods": "No payroll periods available",
+      "periodOption": "{{period}} — {{status}}",
+      "excel": "Export Payroll Excel (.xlsx)"
+    },
+    "toasts": {
+      "attendanceSuccess": "Attendance report downloaded",
+      "attendanceSuccessDescription": "Exported {{format}} report for {{period}}.",
+      "attendanceError": "Attendance export failed",
+      "attendanceErrorFallback": "Unable to export attendance report.",
+      "payrollSuccess": "Payroll report downloaded",
+      "payrollSuccessDescription": "Excel (.xlsx) payroll recapitulation has been generated.",
+      "payrollError": "Payroll export failed",
+      "payrollErrorFallback": "Unable to export payroll report."
+    }
+  }
+}

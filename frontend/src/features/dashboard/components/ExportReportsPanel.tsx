@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { getPayrollStatusLabel } from '@/features/dashboard/components/dashboardLabels'
 import {
   useExportAttendanceMutation,
   useExportPayrollMutation,
@@ -14,13 +15,12 @@ import {
   formatPeriodLabel,
   getCurrentWibMonthYear,
   getPayrollMonthOptions,
-  getPayrollStatusLabel,
 } from '@/features/payroll/components/payrollUtils'
 import { usePayrollPeriodsQuery } from '@/features/payroll/hooks/usePayroll'
 
 export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
-  // subscribe so month names re-render on language change
-  useTranslation()
+  // also re-renders month names on language change
+  const { t } = useTranslation(['dashboard', 'common'])
   const initialWib = getCurrentWibMonthYear()
   const [month, setMonth] = useState<number>(initialWib.month)
   const [year, setYear] = useState<number>(initialWib.year)
@@ -61,27 +61,25 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Download className="h-4 w-4 text-primary" aria-hidden="true" />
-          Report Exports
+          {t('exports.title')}
         </CardTitle>
-        <CardDescription>
-          Download formatted Excel spreadsheets or printable PDF operational reports.
-        </CardDescription>
+        <CardDescription>{t('exports.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className={isHC ? 'grid gap-6 md:grid-cols-2' : 'grid gap-6'}>
           <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
             <div>
               <h4 className="text-sm font-semibold text-foreground">
-                Monthly Attendance Recap
+                {t('exports.attendance.title')}
               </h4>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Export employee clock-in/out logs, status, and notes for any month.
+                {t('exports.attendance.description')}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="export-att-month">Month</Label>
+                <Label htmlFor="export-att-month">{t('exports.attendance.month')}</Label>
                 <Select
                   id="export-att-month"
                   value={month}
@@ -95,7 +93,7 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
                 </Select>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="export-att-year">Year</Label>
+                <Label htmlFor="export-att-year">{t('exports.attendance.year')}</Label>
                 <Select
                   id="export-att-year"
                   value={year}
@@ -124,7 +122,7 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
                 ) : (
                   <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
                 )}
-                Export Excel (.xlsx)
+                {t('exports.attendance.excel')}
               </Button>
               <Button
                 type="button"
@@ -139,7 +137,7 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
                 ) : (
                   <FileText className="h-4 w-4" aria-hidden="true" />
                 )}
-                Export PDF (.pdf)
+                {t('exports.attendance.pdf')}
               </Button>
             </div>
           </div>
@@ -148,15 +146,15 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
             <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
               <div>
                 <h4 className="text-sm font-semibold text-foreground">
-                  Payroll &amp; Tax Recapitulation
+                  {t('exports.payroll.title')}
                 </h4>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  HC-only export covering salary, alpha deductions, BPJS, PPh 21 TER, and Take-Home Pay.
+                  {t('exports.payroll.description')}
                 </p>
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="export-payroll-period">Payroll Period</Label>
+                <Label htmlFor="export-payroll-period">{t('exports.payroll.period')}</Label>
                 <Select
                   id="export-payroll-period"
                   value={effectivePeriodId}
@@ -166,14 +164,16 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
                   {periods.length === 0 ? (
                     <option value="">
                       {periodsQuery.isLoading
-                        ? 'Loading payroll periods...'
-                        : 'No payroll periods available'}
+                        ? t('exports.payroll.loadingPeriods')
+                        : t('exports.payroll.noPeriods')}
                     </option>
                   ) : (
                     periods.map((period) => (
                       <option key={period.id} value={period.id}>
-                        {formatPeriodLabel(period.period_month, period.period_year)} —{' '}
-                        {getPayrollStatusLabel(period.status)}
+                        {t('exports.payroll.periodOption', {
+                          period: formatPeriodLabel(period.period_month, period.period_year),
+                          status: getPayrollStatusLabel(t, period.status),
+                        })}
                       </option>
                     ))
                   )}
@@ -193,7 +193,7 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
                   ) : (
                     <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
                   )}
-                  Export Payroll Excel (.xlsx)
+                  {t('exports.payroll.excel')}
                 </Button>
               </div>
             </div>

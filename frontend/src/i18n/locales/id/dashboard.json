@@ -1,0 +1,263 @@
+{
+  "page": {
+    "title": {
+      "hc": "Dasbor Analitik Human Capital",
+      "admin": "Dasbor Operasional Perusahaan",
+      "employee": "Dasbor Ruang Kerja Saya"
+    },
+    "subtitle": {
+      "hc": "Metrik tenaga kerja, tren absensi, funnel rekrutmen, analitik penggajian, dan ekspor laporan.",
+      "admin": "Jumlah karyawan, pemantauan absensi, jejak audit operasional, dan ekspor absensi.",
+      "employee": "Status absensi harian, saldo cuti, progres KPI kuartalan, dan aksi layanan mandiri cepat."
+    },
+    "loadErrorTitle": "Gagal memuat analitik dasbor",
+    "loadErrorDescription": "Silakan muat ulang dasbor."
+  },
+  "attendanceStatus": {
+    "present": "Hadir",
+    "late": "Terlambat",
+    "alpha": "Alpha",
+    "leave": "Cuti",
+    "sick": "Sakit",
+    "notClockedIn": "Belum Absen Masuk"
+  },
+  "stages": {
+    "applied": "Melamar",
+    "screening": "Screening",
+    "interview": "Wawancara",
+    "offering": "Penawaran",
+    "hired": "Diterima"
+  },
+  "payrollStatus": {
+    "calculated": "Terhitung",
+    "reviewedByHc": "Ditinjau HC",
+    "finalized": "Final"
+  },
+  "employee": {
+    "noProfileTitle": "Profil Karyawan Belum Terhubung",
+    "noProfileDescription": "Akun Anda belum memiliki profil karyawan aktif di perusahaan ini. Hubungi HC untuk menghubungkan data karyawan Anda.",
+    "actions": {
+      "viewAttendance": "Lihat Absensi",
+      "clockInNow": "Absen Masuk Sekarang",
+      "requestLeave": "Ajukan Cuti",
+      "myPayslips": "Slip Gaji Saya",
+      "myKpis": "KPI Saya",
+      "reviewTeamLeave": "Tinjau Cuti Tim",
+      "teamAttendance": "Absensi Tim"
+    },
+    "today": {
+      "title": "Absensi Hari Ini",
+      "linkHint": "buka absensi saya",
+      "clockTimes": "Masuk: {{clockIn}} · Pulang: {{clockOut}}"
+    },
+    "recap": {
+      "title": "Rekap Bulan Ini",
+      "linkHint": "buka riwayat absensi saya",
+      "attended": "hadir",
+      "breakdown": "Hadir: {{present}} · Terlambat: {{late}} · Alpha: {{alpha}}"
+    },
+    "leave": {
+      "title": "Saldo Cuti Tahunan",
+      "linkHint": "buka buku besar cuti saya",
+      "daysLeft_one": "hari tersisa",
+      "daysLeft_other": "hari tersisa",
+      "daysUsed_one": "{{count}} hari terpakai tahun ini",
+      "daysUsed_other": "{{count}} hari terpakai tahun ini"
+    },
+    "kpi": {
+      "title": "Skor KPI Terbaru",
+      "linkHint": "buka KPI kuartalan saya",
+      "period": "Q{{quarter}} {{year}} · {{category}}",
+      "empty": "Belum ada KPI kuartalan yang dinilai"
+    },
+    "managerQueue": {
+      "title": "Antrean Atasan Langsung",
+      "description_one": "Persetujuan yang menunggu dari {{count}} bawahan langsung aktif Anda",
+      "description_other": "Persetujuan yang menunggu dari {{count}} bawahan langsung aktif Anda",
+      "review": "Tinjau",
+      "openKpis": "Buka KPI",
+      "leaves": {
+        "title": "Pengajuan Cuti Menunggu",
+        "description": "Menunggu persetujuan atasan atau HC"
+      },
+      "corrections": {
+        "title": "Pengajuan Koreksi Absensi",
+        "description": "Penyesuaian absen masuk/pulang yang diajukan"
+      },
+      "kpi": {
+        "title": "KPI Kuartalan Tim",
+        "description": "Tetapkan target dan nilai bawahan langsung"
+      }
+    },
+    "shortcuts": {
+      "title": "Pintasan Ruang Kerja",
+      "description": "Akses langsung ke layanan mandiri harian Anda",
+      "face": {
+        "title": "Pendaftaran Wajah",
+        "description": "Kelola profil biometrik untuk absen masuk"
+      },
+      "payslips": {
+        "title": "Arsip Slip Gaji",
+        "description": "Unduh slip gaji PDF bulanan yang sudah final"
+      },
+      "leave": {
+        "title": "Buku Besar Cuti",
+        "description": "Pantau saldo dan ajukan cuti"
+      },
+      "kpi": {
+        "title": "KPI Kuartalan",
+        "description": "Perbarui realisasi metrik aktual"
+      }
+    }
+  },
+  "org": {
+    "actions": {
+      "processPayroll": "Proses Penggajian",
+      "reviewLeave": "Tinjau Cuti",
+      "recruitmentPipeline": "Pipeline Rekrutmen",
+      "myClockIn": "Absen Masuk Saya",
+      "viewEmployees": "Lihat Karyawan",
+      "organizationMaster": "Master Organisasi",
+      "auditLogs": "Log Audit"
+    },
+    "workforce": {
+      "title": "Tenaga Kerja Aktif",
+      "linkHint": "lihat karyawan aktif",
+      "totalOf": "/ {{count}} total",
+      "departments_one": "{{count}} departemen",
+      "departments_other": "{{count}} departemen",
+      "branches_one": "{{count}} cabang",
+      "branches_other": "{{count}} cabang",
+      "departmentsHint": "buka departemen di master organisasi",
+      "branchesHint": "buka cabang di master organisasi"
+    },
+    "today": {
+      "title": "Absensi Hari Ini",
+      "linkHint": "buka rekap absensi hari ini",
+      "clockedIn": "sudah absen masuk",
+      "present": "Hadir: {{count}}",
+      "late": "Terlambat: {{count}}",
+      "alpha": "Alpha: {{count}}",
+      "presentHint": "lihat karyawan yang hadir hari ini",
+      "lateHint": "lihat karyawan yang terlambat hari ini",
+      "alphaHint": "lihat karyawan alpha hari ini"
+    },
+    "approvals": {
+      "title": "Persetujuan Operasional Menunggu",
+      "leaves": "Cuti: {{count}}",
+      "corrections": "Koreksi: {{count}}",
+      "manpower": "Tenaga Kerja: {{count}}",
+      "leavesHint": "tinjau pengajuan cuti yang menunggu",
+      "correctionsHint": "tinjau koreksi absensi yang menunggu",
+      "manpowerHint": "tinjau permintaan tenaga kerja yang menunggu"
+    },
+    "payroll": {
+      "title": "Penggajian Final Terakhir",
+      "linkHint": "buka periode penggajian ini",
+      "empty": "Belum Ada Penggajian Final",
+      "emptyDescription": "Finalkan periode penggajian untuk memantau tren",
+      "periodGross": "{{period}} · Bruto {{amount}}"
+    },
+    "structure": {
+      "title": "Struktur Organisasi",
+      "linkHint": "buka cabang di master organisasi",
+      "branches_one": "cabang",
+      "branches_other": "cabang",
+      "departmentsConfigured_one": "<dept>{{count}} departemen aktif</dept> terkonfigurasi",
+      "departmentsConfigured_other": "<dept>{{count}} departemen aktif</dept> terkonfigurasi"
+    },
+    "audit": {
+      "title": "Aktivitas Audit Terbaru",
+      "description": "Aksi konfigurasi dan administratif terbaru di perusahaan ini",
+      "viewAll": "Lihat Semua",
+      "empty": "Belum ada peristiwa log audit yang tercatat.",
+      "columns": {
+        "timestamp": "Waktu",
+        "actor": "Pelaku",
+        "action": "Aksi",
+        "entity": "Entitas"
+      },
+      "systemActor": "Sistem"
+    }
+  },
+  "charts": {
+    "clickHint": {
+      "attendanceDay": "Klik untuk membuka rekap hari ini",
+      "department": "Klik untuk melihat karyawan ini",
+      "stage": "Klik untuk membuka tahap ini di pipeline",
+      "payrollPeriod": "Klik untuk membuka periode penggajian ini",
+      "myAttendance": "Klik untuk membuka absensi saya"
+    },
+    "attendanceTrend": {
+      "title": "Tren Absensi Harian",
+      "description_one": "Rincian absensi seluruh perusahaan dalam {{count}} hari terakhir (WIB)",
+      "description_other": "Rincian absensi seluruh perusahaan dalam {{count}} hari terakhir (WIB)",
+      "range_one": "{{count}} Hari",
+      "range_other": "{{count}} Hari",
+      "empty": "Tidak ada data absensi untuk periode ini.",
+      "value_one": "{{count}} karyawan",
+      "value_other": "{{count}} karyawan"
+    },
+    "department": {
+      "title": "Jumlah Karyawan per Departemen",
+      "description": "Sebaran karyawan aktif di seluruh departemen perusahaan",
+      "empty": "Belum ada departemen yang dikonfigurasi.",
+      "series": "Karyawan Aktif",
+      "value_one": "{{count}} aktif",
+      "value_other": "{{count}} aktif"
+    },
+    "funnel": {
+      "title": "Funnel Pipeline Rekrutmen",
+      "description": "Sebaran kandidat di setiap tahap rekrutmen",
+      "empty": "Belum ada kandidat yang tercatat.",
+      "series": "Kandidat",
+      "value_one": "{{count}} kandidat",
+      "value_other": "{{count}} kandidat"
+    },
+    "payrollTrend": {
+      "title": "Tren Penggajian Bulanan",
+      "description": "Penghasilan bruto vs gaji bersih pada periode final (maksimal 6 periode)",
+      "empty": "Belum ada periode penggajian final.",
+      "gross": "Total Bruto",
+      "net": "Total Gaji Bersih (THP)"
+    },
+    "personal": {
+      "title": "Absensi Saya Bulan Ini",
+      "description": "Ringkasan bulanan hari kerja Anda yang tercatat",
+      "series": "Hari",
+      "value_one": "{{count}} hari",
+      "value_other": "{{count}} hari"
+    }
+  },
+  "exports": {
+    "title": "Ekspor Laporan",
+    "description": "Unduh spreadsheet Excel atau laporan operasional PDF siap cetak.",
+    "attendance": {
+      "title": "Rekap Absensi Bulanan",
+      "description": "Ekspor log absen masuk/pulang, status, dan catatan karyawan untuk bulan apa pun.",
+      "month": "Bulan",
+      "year": "Tahun",
+      "excel": "Ekspor Excel (.xlsx)",
+      "pdf": "Ekspor PDF (.pdf)"
+    },
+    "payroll": {
+      "title": "Rekap Penggajian & Pajak",
+      "description": "Ekspor khusus HC berisi gaji, potongan alpha, BPJS, PPh 21 TER, dan gaji bersih.",
+      "period": "Periode Penggajian",
+      "loadingPeriods": "Memuat periode penggajian...",
+      "noPeriods": "Belum ada periode penggajian",
+      "periodOption": "{{period}} — {{status}}",
+      "excel": "Ekspor Excel Penggajian (.xlsx)"
+    },
+    "toasts": {
+      "attendanceSuccess": "Laporan absensi berhasil diunduh",
+      "attendanceSuccessDescription": "Laporan {{format}} untuk {{period}} berhasil diekspor.",
+      "attendanceError": "Ekspor absensi gagal",
+      "attendanceErrorFallback": "Tidak dapat mengekspor laporan absensi.",
+      "payrollSuccess": "Laporan penggajian berhasil diunduh",
+      "payrollSuccessDescription": "Rekap penggajian Excel (.xlsx) berhasil dibuat.",
+      "payrollError": "Ekspor penggajian gagal",
+      "payrollErrorFallback": "Tidak dapat mengekspor laporan penggajian."
+    }
+  }
+}

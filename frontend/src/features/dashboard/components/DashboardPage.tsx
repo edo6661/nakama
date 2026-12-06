@@ -16,6 +16,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import { Badge, type BadgeProps } from '@/components/ui/badge'
@@ -49,6 +50,7 @@ import {
   payrollHref,
   pipelineHref,
 } from '@/features/dashboard/components/dashboardDrilldown'
+import { getAttendanceStatusLabel } from '@/features/dashboard/components/dashboardLabels'
 import {
   DashboardMiniLink,
   DashboardStatCard,
@@ -57,43 +59,10 @@ import { ExportReportsPanel } from '@/features/dashboard/components/ExportReport
 import { useDashboardSummaryQuery } from '@/features/dashboard/hooks/useDashboard'
 import { useDrilldownLink } from '@/features/dashboard/hooks/useDrilldownLink'
 import type { DashboardSummary } from '@/features/dashboard/types/dashboard.types'
+import { formatDateTime, formatMonthYear, formatTime } from '@/lib/format'
 import { formatIDR } from '@/lib/money'
 import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
-
-function formatWibTime(isoString: string | null | undefined): string {
-  if (!isoString) {
-    return '—'
-  }
-  const date = new Date(isoString)
-  if (Number.isNaN(date.getTime())) {
-    return '—'
-  }
-  return `${new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Jakarta',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date)} WIB`
-}
-
-function formatWibDateTime(isoString: string | null | undefined): string {
-  if (!isoString) {
-    return '—'
-  }
-  const date = new Date(isoString)
-  if (Number.isNaN(date.getTime())) {
-    return '—'
-  }
-  return `${new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jakarta',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date)} WIB`
-}
 
 function getAttendanceBadgeVariant(
   status: string | null | undefined,
@@ -205,6 +174,7 @@ function ManagerQueueRow({
 }
 
 function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
+  const { t } = useTranslation('dashboard')
   const stats = summary.personal_stats
   const navigate = useNavigate()
   const linkIf = useDrilldownLink()
@@ -215,10 +185,9 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
       <Card>
         <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
           <Users className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium text-foreground">No Employee Profile Linked</p>
+          <p className="text-sm font-medium text-foreground">{t('employee.noProfileTitle')}</p>
           <p className="max-w-md text-xs text-muted-foreground">
-            Your account does not have an active employee profile in this company yet. Contact HC
-            to link your employee record.
+            {t('employee.noProfileDescription')}
           </p>
         </CardContent>
       </Card>
@@ -230,19 +199,21 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
       <div className="flex flex-wrap gap-2">
         <Link to="/attendance" className={buttonVariants({ variant: 'default', size: 'sm' })}>
           <Fingerprint className="h-4 w-4" aria-hidden="true" />
-          {stats.today_clock_in ? 'View Attendance' : 'Clock In Now'}
+          {stats.today_clock_in
+            ? t('employee.actions.viewAttendance')
+            : t('employee.actions.clockInNow')}
         </Link>
         <Link to="/leaves" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
           <CalendarClock className="h-4 w-4" aria-hidden="true" />
-          Request Leave
+          {t('employee.actions.requestLeave')}
         </Link>
         <Link to="/my-payslips" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
           <ReceiptText className="h-4 w-4" aria-hidden="true" />
-          My Payslips
+          {t('employee.actions.myPayslips')}
         </Link>
         <Link to="/kpi" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
           <Target className="h-4 w-4" aria-hidden="true" />
-          My KPIs
+          {t('employee.actions.myKpis')}
         </Link>
         {stats.is_manager ? (
           <>
@@ -251,14 +222,14 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
               className={buttonVariants({ variant: 'secondary', size: 'sm' })}
             >
               <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-              Review Team Leave
+              {t('employee.actions.reviewTeamLeave')}
             </Link>
             <Link
               to="/attendance/manage"
               className={buttonVariants({ variant: 'secondary', size: 'sm' })}
             >
               <Clock className="h-4 w-4" aria-hidden="true" />
-              Team Attendance
+              {t('employee.actions.teamAttendance')}
             </Link>
           </>
         ) : null}
@@ -266,57 +237,69 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DashboardStatCard
-          title="Today's Attendance"
+          title={t('employee.today.title')}
           icon={Fingerprint}
           href={myAttendanceHref}
-          linkHint="open my attendance"
+          linkHint={t('employee.today.linkHint')}
         >
           <div className="flex items-center gap-2">
             <Badge variant={getAttendanceBadgeVariant(stats.today_status)}>
-              {stats.today_status ?? 'Not Clocked In'}
+              {stats.today_status
+                ? getAttendanceStatusLabel(t, stats.today_status)
+                : t('attendanceStatus.notClockedIn')}
             </Badge>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            In: {formatWibTime(stats.today_clock_in)} · Out: {formatWibTime(stats.today_clock_out)}
+            {t('employee.today.clockTimes', {
+              clockIn: formatTime(stats.today_clock_in, { includeZone: true }),
+              clockOut: formatTime(stats.today_clock_out, { includeZone: true }),
+            })}
           </p>
         </DashboardStatCard>
 
         <DashboardStatCard
-          title="This Month's Recap"
+          title={t('employee.recap.title')}
           icon={CheckCircle2}
           href={myAttendanceHref}
-          linkHint="open my attendance history"
+          linkHint={t('employee.recap.linkHint')}
         >
           <p className="text-2xl font-bold tabular-nums text-foreground">
             {stats.present_this_month + stats.late_this_month}
-            <span className="ml-1.5 text-xs font-normal text-muted-foreground">attended</span>
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+              {t('employee.recap.attended')}
+            </span>
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            Present: {stats.present_this_month} · Late: {stats.late_this_month} · Alpha:{' '}
-            {stats.alpha_this_month}
+            {t('employee.recap.breakdown', {
+              present: stats.present_this_month,
+              late: stats.late_this_month,
+              alpha: stats.alpha_this_month,
+            })}
           </p>
         </DashboardStatCard>
 
         <DashboardStatCard
-          title="Annual Leave Balance"
+          title={t('employee.leave.title')}
           icon={CalendarClock}
           href={linkIf('/leaves')}
-          linkHint="open my leave ledger"
+          linkHint={t('employee.leave.linkHint')}
         >
           <p className="text-2xl font-bold tabular-nums text-foreground">
             {stats.remaining_leave_days}
-            <span className="ml-1.5 text-xs font-normal text-muted-foreground">day(s) left</span>
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+              {t('employee.leave.daysLeft', { count: stats.remaining_leave_days })}
+            </span>
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            {stats.used_leave_days} day(s) used this year
+            {t('employee.leave.daysUsed', { count: stats.used_leave_days })}
           </p>
         </DashboardStatCard>
 
         <DashboardStatCard
-          title="Latest KPI Score"
+          title={t('employee.kpi.title')}
           icon={Target}
           href={linkIf(kpiHref(stats.latest_kpi_quarter, stats.latest_kpi_year))}
-          linkHint="open my quarterly KPIs"
+          linkHint={t('employee.kpi.linkHint')}
         >
           <p className="text-2xl font-bold tabular-nums text-foreground">
             {stats.latest_kpi_score !== null ? stats.latest_kpi_score.toFixed(1) : '—'}
@@ -326,8 +309,12 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">
             {stats.latest_kpi_quarter && stats.latest_kpi_year
-              ? `Q${stats.latest_kpi_quarter} ${stats.latest_kpi_year} · ${stats.latest_kpi_category ?? ''}`
-              : 'No quarterly KPI evaluated yet'}
+              ? t('employee.kpi.period', {
+                  quarter: stats.latest_kpi_quarter,
+                  year: stats.latest_kpi_year,
+                  category: stats.latest_kpi_category ?? '',
+                })
+              : t('employee.kpi.empty')}
           </p>
         </DashboardStatCard>
       </div>
@@ -343,17 +330,17 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
         {stats.is_manager ? (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Direct Manager Queue</CardTitle>
+              <CardTitle className="text-base">{t('employee.managerQueue.title')}</CardTitle>
               <CardDescription>
-                Pending approvals from your {stats.direct_reports_count} active direct report(s)
+                {t('employee.managerQueue.description', { count: stats.direct_reports_count })}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <ManagerQueueRow
                 href={linkIf('/leaves/approvals')}
-                title="Pending Leave Requests"
-                description="Awaiting manager or HC approval"
-                actionLabel="Review"
+                title={t('employee.managerQueue.leaves.title')}
+                description={t('employee.managerQueue.leaves.description')}
+                actionLabel={t('employee.managerQueue.review')}
                 badge={
                   <Badge variant={stats.pending_team_leaves > 0 ? 'warning' : 'secondary'}>
                     {stats.pending_team_leaves}
@@ -362,9 +349,9 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
               />
               <ManagerQueueRow
                 href={linkIf(attendanceCorrectionsHref())}
-                title="Attendance Correction Requests"
-                description="Submitted clock-in/out adjustments"
-                actionLabel="Review"
+                title={t('employee.managerQueue.corrections.title')}
+                description={t('employee.managerQueue.corrections.description')}
+                actionLabel={t('employee.managerQueue.review')}
                 badge={
                   <Badge variant={stats.pending_team_corrections > 0 ? 'warning' : 'secondary'}>
                     {stats.pending_team_corrections}
@@ -373,53 +360,61 @@ function EmployeeDashboardSection({ summary }: { summary: DashboardSummary }) {
               />
               <ManagerQueueRow
                 href={linkIf('/kpi/team')}
-                title="Team Quarterly KPIs"
-                description="Set targets and score direct reports"
-                actionLabel="Open KPIs"
+                title={t('employee.managerQueue.kpi.title')}
+                description={t('employee.managerQueue.kpi.description')}
+                actionLabel={t('employee.managerQueue.openKpis')}
               />
             </CardContent>
           </Card>
         ) : (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Quick Workspace Shortcuts</CardTitle>
-              <CardDescription>Jump directly to your daily self-service tools</CardDescription>
+              <CardTitle className="text-base">{t('employee.shortcuts.title')}</CardTitle>
+              <CardDescription>{t('employee.shortcuts.description')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-2">
               <Link
                 to="/profile"
                 className="flex flex-col gap-1 rounded-md border border-border bg-muted/30 p-3.5 transition-colors hover:bg-accent"
               >
-                <span className="text-sm font-medium text-foreground">Face Enrollment</span>
+                <span className="text-sm font-medium text-foreground">
+                  {t('employee.shortcuts.face.title')}
+                </span>
                 <span className="text-xs text-muted-foreground">
-                  Manage your biometric clock-in profile
+                  {t('employee.shortcuts.face.description')}
                 </span>
               </Link>
               <Link
                 to="/my-payslips"
                 className="flex flex-col gap-1 rounded-md border border-border bg-muted/30 p-3.5 transition-colors hover:bg-accent"
               >
-                <span className="text-sm font-medium text-foreground">Payslip Archive</span>
+                <span className="text-sm font-medium text-foreground">
+                  {t('employee.shortcuts.payslips.title')}
+                </span>
                 <span className="text-xs text-muted-foreground">
-                  Download finalized monthly PDF payslips
+                  {t('employee.shortcuts.payslips.description')}
                 </span>
               </Link>
               <Link
                 to="/leaves"
                 className="flex flex-col gap-1 rounded-md border border-border bg-muted/30 p-3.5 transition-colors hover:bg-accent"
               >
-                <span className="text-sm font-medium text-foreground">Leave Ledger</span>
+                <span className="text-sm font-medium text-foreground">
+                  {t('employee.shortcuts.leave.title')}
+                </span>
                 <span className="text-xs text-muted-foreground">
-                  Track balances and submit time off
+                  {t('employee.shortcuts.leave.description')}
                 </span>
               </Link>
               <Link
                 to="/kpi"
                 className="flex flex-col gap-1 rounded-md border border-border bg-muted/30 p-3.5 transition-colors hover:bg-accent"
               >
-                <span className="text-sm font-medium text-foreground">Quarterly KPIs</span>
+                <span className="text-sm font-medium text-foreground">
+                  {t('employee.shortcuts.kpi.title')}
+                </span>
                 <span className="text-xs text-muted-foreground">
-                  Update actual metric realizations
+                  {t('employee.shortcuts.kpi.description')}
                 </span>
               </Link>
             </CardContent>
@@ -441,6 +436,7 @@ function OrgDashboardSection({
   days: number
   onDaysChange: (nextDays: number) => void
 }) {
+  const { t } = useTranslation('dashboard')
   const org = summary.org_stats
   const latestPayroll =
     summary.payroll_trend && summary.payroll_trend.length > 0
@@ -462,43 +458,43 @@ function OrgDashboardSection({
           <>
             <Link to="/payroll" className={buttonVariants({ variant: 'default', size: 'sm' })}>
               <Wallet className="h-4 w-4" aria-hidden="true" />
-              Process Payroll
+              {t('org.actions.processPayroll')}
             </Link>
             <Link
               to="/leaves/approvals"
               className={buttonVariants({ variant: 'outline', size: 'sm' })}
             >
               <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-              Review Leave
+              {t('org.actions.reviewLeave')}
             </Link>
             <Link
               to="/recruitment/pipeline"
               className={buttonVariants({ variant: 'outline', size: 'sm' })}
             >
               <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />
-              Recruitment Pipeline
+              {t('org.actions.recruitmentPipeline')}
             </Link>
             <Link
               to="/attendance"
               className={buttonVariants({ variant: 'outline', size: 'sm' })}
             >
               <Fingerprint className="h-4 w-4" aria-hidden="true" />
-              My Clock In
+              {t('org.actions.myClockIn')}
             </Link>
           </>
         ) : (
           <>
             <Link to="/employees" className={buttonVariants({ variant: 'default', size: 'sm' })}>
               <Users className="h-4 w-4" aria-hidden="true" />
-              View Employees
+              {t('org.actions.viewEmployees')}
             </Link>
             <Link to="/master-data" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
               <Building2 className="h-4 w-4" aria-hidden="true" />
-              Organization Master
+              {t('org.actions.organizationMaster')}
             </Link>
             <Link to="/audit-logs" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
               <ScrollText className="h-4 w-4" aria-hidden="true" />
-              Audit Logs
+              {t('org.actions.auditLogs')}
             </Link>
           </>
         )}
@@ -506,70 +502,72 @@ function OrgDashboardSection({
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DashboardStatCard
-          title="Active Workforce"
+          title={t('org.workforce.title')}
           icon={Users}
           href={linkIf(employeesHref({ status: 'ACTIVE' }))}
-          linkHint="view active employees"
+          linkHint={t('org.workforce.linkHint')}
         >
           <p className="text-2xl font-bold tabular-nums text-foreground">
             {org?.active_employees ?? 0}
             <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-              / {org?.total_employees ?? 0} total
+              {t('org.workforce.totalOf', { count: org?.total_employees ?? 0 })}
             </span>
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">
             <DashboardMiniLink
               href={linkIf(masterDataHref('org'))}
-              linkHint="open departments in organization master"
+              linkHint={t('org.workforce.departmentsHint')}
             >
-              {org?.total_departments ?? 0} departments
+              {t('org.workforce.departments', { count: org?.total_departments ?? 0 })}
             </DashboardMiniLink>{' '}
             ·{' '}
             <DashboardMiniLink
               href={linkIf(masterDataHref('branches'))}
-              linkHint="open branches in organization master"
+              linkHint={t('org.workforce.branchesHint')}
             >
-              {org?.total_branches ?? 0} branches
+              {t('org.workforce.branches', { count: org?.total_branches ?? 0 })}
             </DashboardMiniLink>
           </p>
         </DashboardStatCard>
 
         <DashboardStatCard
-          title="Today's Attendance"
+          title={t('org.today.title')}
           icon={Fingerprint}
           href={linkIf(attendanceRecapHref({ from: today, to: today }))}
-          linkHint="open today's attendance recap"
+          linkHint={t('org.today.linkHint')}
         >
           <p className="text-2xl font-bold tabular-nums text-foreground">
             {(org?.present_today ?? 0) + (org?.late_today ?? 0)}
-            <span className="ml-1.5 text-xs font-normal text-muted-foreground">clocked in</span>
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+              {t('org.today.clockedIn')}
+            </span>
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">
             <DashboardMiniLink
               href={linkIf(attendanceRecapHref({ from: today, to: today, status: 'PRESENT' }))}
-              linkHint="view present employees today"
+              linkHint={t('org.today.presentHint')}
             >
-              Present: {org?.present_today ?? 0}
+              {t('org.today.present', { count: org?.present_today ?? 0 })}
             </DashboardMiniLink>{' '}
             ·{' '}
             <DashboardMiniLink
               href={linkIf(attendanceRecapHref({ from: today, to: today, status: 'LATE' }))}
-              linkHint="view late employees today"
+              linkHint={t('org.today.lateHint')}
             >
-              Late: {org?.late_today ?? 0}
+              {t('org.today.late', { count: org?.late_today ?? 0 })}
             </DashboardMiniLink>{' '}
             ·{' '}
             <DashboardMiniLink
               href={linkIf(attendanceRecapHref({ from: today, to: today, status: 'ALPHA' }))}
-              linkHint="view alpha employees today"
+              linkHint={t('org.today.alphaHint')}
             >
-              Alpha: {org?.alpha_today ?? 0}
+              {t('org.today.alpha', { count: org?.alpha_today ?? 0 })}
             </DashboardMiniLink>
           </p>
         </DashboardStatCard>
 
         {/* total spans three queues, so only the per-queue mini-stats link */}
-        <DashboardStatCard title="Pending Operational Approvals" icon={ClipboardCheck}>
+        <DashboardStatCard title={t('org.approvals.title')} icon={ClipboardCheck}>
           <p className="text-2xl font-bold tabular-nums text-foreground">
             {(org?.pending_leave_approvals ?? 0) +
               (org?.pending_corrections ?? 0) +
@@ -578,62 +576,76 @@ function OrgDashboardSection({
           <p className="mt-1.5 text-xs text-muted-foreground">
             <DashboardMiniLink
               href={linkIf('/leaves/approvals')}
-              linkHint="review pending leave requests"
+              linkHint={t('org.approvals.leavesHint')}
             >
-              Leaves: {org?.pending_leave_approvals ?? 0}
+              {t('org.approvals.leaves', { count: org?.pending_leave_approvals ?? 0 })}
             </DashboardMiniLink>{' '}
             ·{' '}
             <DashboardMiniLink
               href={linkIf(attendanceCorrectionsHref())}
-              linkHint="review pending attendance corrections"
+              linkHint={t('org.approvals.correctionsHint')}
             >
-              Corrections: {org?.pending_corrections ?? 0}
+              {t('org.approvals.corrections', { count: org?.pending_corrections ?? 0 })}
             </DashboardMiniLink>{' '}
             ·{' '}
             <DashboardMiniLink
               href={linkIf(manpowerHref('PENDING'))}
-              linkHint="review pending manpower requests"
+              linkHint={t('org.approvals.manpowerHint')}
             >
-              Manpower: {org?.pending_manpower_requests ?? 0}
+              {t('org.approvals.manpower', { count: org?.pending_manpower_requests ?? 0 })}
             </DashboardMiniLink>
           </p>
         </DashboardStatCard>
 
         {isHC ? (
           <DashboardStatCard
-            title="Latest Finalized Payroll"
+            title={t('org.payroll.title')}
             icon={Wallet}
             href={latestPayroll ? linkIf(payrollHref(latestPayroll.period_id)) : null}
-            linkHint="open this payroll period"
+            linkHint={t('org.payroll.linkHint')}
           >
             <p className="truncate text-xl font-bold tabular-nums text-foreground">
-              {latestPayroll ? formatIDR(latestPayroll.total_net) : 'No Finalized Run'}
+              {latestPayroll ? formatIDR(latestPayroll.total_net) : t('org.payroll.empty')}
             </p>
             <p className="mt-1.5 text-xs text-muted-foreground">
               {latestPayroll
-                ? `${latestPayroll.label} · Gross ${formatIDR(latestPayroll.total_gross)}`
-                : 'Finalize a payroll period to track trend'}
+                ? t('org.payroll.periodGross', {
+                    period: formatMonthYear(latestPayroll.period_month, latestPayroll.period_year, {
+                      month: 'short',
+                      fallback: latestPayroll.label,
+                    }),
+                    amount: formatIDR(latestPayroll.total_gross),
+                  })
+                : t('org.payroll.emptyDescription')}
             </p>
           </DashboardStatCard>
         ) : (
           <DashboardStatCard
-            title="Organization Structure"
+            title={t('org.structure.title')}
             icon={Building2}
             href={linkIf(masterDataHref('branches'))}
-            linkHint="open branches in organization master"
+            linkHint={t('org.structure.linkHint')}
           >
             <p className="text-2xl font-bold tabular-nums text-foreground">
               {org?.total_branches ?? 0}
-              <span className="ml-1.5 text-xs font-normal text-muted-foreground">branches</span>
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                {t('org.structure.branches', { count: org?.total_branches ?? 0 })}
+              </span>
             </p>
             <p className="mt-1.5 text-xs text-muted-foreground">
-              <DashboardMiniLink
-                href={linkIf(masterDataHref('org'))}
-                linkHint="open departments in organization master"
-              >
-                {org?.total_departments ?? 0} active departments
-              </DashboardMiniLink>{' '}
-              configured
+              <Trans
+                t={t}
+                i18nKey="org.structure.departmentsConfigured"
+                count={org?.total_departments ?? 0}
+                components={{
+                  dept: (
+                    <DashboardMiniLink
+                      href={linkIf(masterDataHref('org'))}
+                      linkHint={t('org.workforce.departmentsHint')}
+                    />
+                  ),
+                }}
+              />
             </p>
           </DashboardStatCard>
         )}
@@ -680,38 +692,40 @@ function OrgDashboardSection({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-base">Recent Audit Activity</CardTitle>
-              <CardDescription>
-                Latest configuration and administrative actions in this company
-              </CardDescription>
+              <CardTitle className="text-base">{t('org.audit.title')}</CardTitle>
+              <CardDescription>{t('org.audit.description')}</CardDescription>
             </div>
             <Link to="/audit-logs" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-              View All
+              {t('org.audit.viewAll')}
             </Link>
           </CardHeader>
           <CardContent>
             {!summary.recent_audit_logs || summary.recent_audit_logs.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                No audit log events recorded yet.
+                {t('org.audit.empty')}
               </p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Timestamp</TableHead>
-                    <TableHead>Actor</TableHead>
-                    <TableHead>Action</TableHead>
-                    <TableHead>Entity</TableHead>
+                    <TableHead>{t('org.audit.columns.timestamp')}</TableHead>
+                    <TableHead>{t('org.audit.columns.actor')}</TableHead>
+                    <TableHead>{t('org.audit.columns.action')}</TableHead>
+                    <TableHead>{t('org.audit.columns.entity')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {summary.recent_audit_logs.map((logItem) => (
                     <TableRow key={logItem.id}>
                       <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                        {formatWibDateTime(logItem.created_at)}
+                        {formatDateTime(logItem.created_at, {
+                          includeZone: true,
+                          day: 'numeric',
+                          englishLocale: 'en-US',
+                        })}
                       </TableCell>
                       <TableCell className="text-xs font-medium text-foreground">
-                        {logItem.actor_email ?? 'System'}
+                        {logItem.actor_email ?? t('org.audit.systemActor')}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="text-[11px]">
@@ -736,6 +750,8 @@ function OrgDashboardSection({
 }
 
 export function DashboardPage() {
+  const { t } = useTranslation('dashboard')
+  const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const [days, setDays] = useState<number>(30)
   const summaryQuery = useDashboardSummaryQuery(days)
@@ -748,24 +764,17 @@ export function DashboardPage() {
   const activeRole = user?.active_role
   const isHC = activeRole === 'HC'
   const isAdmin = activeRole === 'ADMIN'
+  const headerVariant = isHC ? 'hc' : isAdmin ? 'admin' : 'employee'
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {isHC
-              ? 'Human Capital Analytics Dashboard'
-              : isAdmin
-                ? 'Company Operations Dashboard'
-                : 'My Workspace Dashboard'}
+            {t(`page.title.${headerVariant}`)}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isHC
-              ? 'Workforce metrics, attendance trends, recruitment funnel, payroll analytics, and report exports.'
-              : isAdmin
-                ? 'Organization headcount, attendance monitoring, operational audit trail, and attendance exports.'
-                : 'Daily attendance status, leave balance, quarterly KPI progress, and quick self-service actions.'}
+            {t(`page.subtitle.${headerVariant}`)}
           </p>
         </div>
 
@@ -782,7 +791,7 @@ export function DashboardPage() {
             className={cn('h-4 w-4', summaryQuery.isFetching && 'animate-spin')}
             aria-hidden="true"
           />
-          Refresh
+          {tCommon('actions.refresh')}
         </Button>
       </div>
 
@@ -793,11 +802,11 @@ export function DashboardPage() {
           <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
             <AlertCircle className="h-8 w-8 text-destructive" aria-hidden="true" />
             <div>
-              <p className="text-sm font-semibold text-foreground">
-                Unable to load dashboard analytics
-              </p>
+              <p className="text-sm font-semibold text-foreground">{t('page.loadErrorTitle')}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {getApiErrorMessage(summaryQuery.error, 'Please try refreshing the dashboard.')}
+                {getApiErrorMessage(summaryQuery.error, {
+                  fallback: t('page.loadErrorDescription'),
+                })}
               </p>
             </div>
             <Button
@@ -808,7 +817,7 @@ export function DashboardPage() {
                 void summaryQuery.refetch()
               }}
             >
-              Retry
+              {tCommon('actions.retry')}
             </Button>
           </CardContent>
         </Card>

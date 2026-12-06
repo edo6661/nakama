@@ -52,6 +52,12 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 - `faceApi.ts` throws `FaceApiError` with a typed `code` (English message is for logs only). Never put a translated string in component state: store a `FaceErrorState` (`toFaceErrorState(err, fallbackKey)`) and call `translateFaceError(t, state)` at render so overlay and error text follows a language switch live.
 - Widget copy lives in `face.json` and is shared (scope `06` reuses it); employee-specific toasts live in `employees:toast.face.*`.
 
+## Payroll (`payroll` Namespace)
+
+- Status labels: `getPayrollStatusLabel(t, status)` from `features/payroll/components/payrollUtils.ts` (pass a `t` that resolves `status.*` keys, e.g. `t('payroll:' + key)` from another namespace). Unknown enums fall back to the raw value.
+- Guide/next-step copy lives in `payroll.json`; `constants/payrollGuide.ts` holds only typed key lists. Formula-detail lines are interpolated keys with pre-formatted amounts (`formatIDR`), never concatenated fragments; statutory terms (`PPh 21 TER`, `BPJS`, `PTKP`, `NPWP`, `PP 58/2023`…) stay literal in both languages.
+- Payroll PDFs stay English (note shown in the breakdown dialog).
+
 ## Locale-Aware Dates, Times & Numbers (`src/lib/format.ts`)
 
 - Use `formatDate`, `formatTime`, `formatDateTime`, `formatMonthYear`, `formatMonthName`, `getMonthOptions`, `getWeekdayLabels` (Monday-first), `formatRelative`, and `formatNumber` from `@/lib/format`.

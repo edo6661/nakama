@@ -24,6 +24,73 @@ export function getCurrentWibPeriod(): { quarter: number; year: number } {
   return { quarter, year }
 }
 
+export type KpiPerformanceCategory =
+  | 'Exceeds Expectations'
+  | 'Meets Expectations'
+  | 'Needs Improvement'
+  | 'Below Expectations'
+
+export const KPI_PERFORMANCE_CATEGORIES: ReadonlyArray<{
+  label: KpiPerformanceCategory
+  threshold: string
+}> = [
+  { label: 'Exceeds Expectations', threshold: '≥ 90' },
+  { label: 'Meets Expectations', threshold: '≥ 75' },
+  { label: 'Needs Improvement', threshold: '≥ 60' },
+  { label: 'Below Expectations', threshold: '< 60' },
+]
+
+export interface AddTargetStateInput {
+  hasEmployee: boolean
+  isLoading: boolean
+  isSelf: boolean
+  remainingWeight: number
+  isError: boolean
+}
+
+export interface AddTargetState {
+  disabled: boolean
+  reason: string | null
+}
+
+// mirrors backend authorizeManagerOrHC and 100% quarterly weight cap for UI hints
+export function getAddTargetState({
+  hasEmployee,
+  isLoading,
+  isSelf,
+  remainingWeight,
+  isError,
+}: AddTargetStateInput): AddTargetState {
+  if (isLoading) {
+    return { disabled: true, reason: null }
+  }
+  if (!hasEmployee) {
+    return { disabled: true, reason: 'Select an employee first.' }
+  }
+  if (isSelf) {
+    return {
+      disabled: true,
+      reason: "You can't manage your own KPI targets. Your direct manager or HC sets them.",
+    }
+  }
+  if (remainingWeight <= 0) {
+    return {
+      disabled: true,
+      reason: 'Weight budget is fully allocated (100%). Edit or delete an existing target to free weight.',
+    }
+  }
+  if (isError) {
+    return {
+      disabled: true,
+      reason: "Couldn't load KPI data. Retry to continue.",
+    }
+  }
+  return {
+    disabled: false,
+    reason: `${remainingWeight}% weight available.`,
+  }
+}
+
 export function getPerformanceBadgeVariant(
   category: string,
 ): NonNullable<BadgeProps['variant']> {

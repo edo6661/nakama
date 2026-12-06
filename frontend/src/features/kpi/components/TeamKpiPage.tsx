@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Inbox,
+  Info,
   Loader2,
   PencilLine,
   Plus,
@@ -13,7 +14,7 @@ import {
   Trash2,
   UserCheck,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
@@ -53,11 +54,14 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import {
   useDirectReportsQuery,
   useEmployeesQuery,
+  useMyProfileQuery,
 } from '@/features/employees/hooks/useEmployees'
 import {
   formatWeightedScore,
+  getAddTargetState,
   getCurrentWibPeriod,
   getPerformanceBadgeVariant,
+  KPI_PERFORMANCE_CATEGORIES,
   KPI_QUARTERS,
 } from '@/features/kpi/components/kpiUtils'
 import {
@@ -469,6 +473,7 @@ export function TeamKpiPage() {
 
   const companyEmployeesQuery = useEmployeesQuery({ status: 'ACTIVE', limit: 100 }, isHC)
   const directReportsQuery = useDirectReportsQuery(!isHC)
+  const myProfileQuery = useMyProfileQuery()
 
   const employees = useMemo(() => {
     if (isHC) {
@@ -502,6 +507,21 @@ export function TeamKpiPage() {
   const remainingWeight = summary?.remaining_weight ?? 100
   const weightedScore = summary?.weighted_score ?? 0
   const performanceCategory = summary?.performance_category ?? 'No Targets'
+
+  const myEmployeeId = myProfileQuery.data?.id ?? user?.employee_id ?? null
+  const isSelectedEmployeeSelf = Boolean(
+    selectedEmployee && myEmployeeId && selectedEmployee.id === myEmployeeId,
+  )
+  const isTargetButtonLoading = isLoadingEmployees || teamKpiQuery.isLoading
+  const addTargetState = getAddTargetState({
+    hasEmployee: Boolean(selectedEmployee),
+    isLoading: isTargetButtonLoading,
+    isSelf: isSelectedEmployeeSelf,
+    remainingWeight,
+    isError: teamKpiQuery.isError,
+  })
+  const addTargetHelperId = useId()
+  const emptyAddTargetHelperId = useId()
 
   const openCreateDialog = () => {
     setEditingKpi(null)
@@ -544,31 +564,51 @@ export function TeamKpiPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to="/kpi" className={buttonVariants({ variant: 'outline' })}>
-            <Target className="h-4 w-4" aria-hidden="true" />
-            My KPIs
-          </Link>
-          <Button
-            variant="outline"
-            onClick={() => {
-              void teamKpiQuery.refetch()
-            }}
-            disabled={!activeEmployeeId || teamKpiQuery.isFetching}
-          >
-            <RefreshCw
-              className={cn('h-4 w-4', teamKpiQuery.isFetching && 'animate-spin')}
-              aria-hidden="true"
-            />
-            Refresh
-          </Button>
-          <Button
-            onClick={openCreateDialog}
-            disabled={!selectedEmployee || remainingWeight <= 0 || teamKpiQuery.isLoading}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add KPI Target
-          </Button>
+        <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/kpi" className={buttonVariants({ variant: 'outline' })}>
+              <Target className="h-4 w-4" aria-hidden="true" />
+              My KPIs
+            </Link>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void teamKpiQuery.refetch()
+              }}
+              disabled={!activeEmployeeId || teamKpiQuery.isFetching}
+            >
+              <RefreshCw
+                className={cn('h-4 w-4', teamKpiQuery.isFetching && 'animate-spin')}
+                aria-hidden="true"
+              />
+              Refresh
+            </Button>
+            <Button
+              onClick={openCreateDialog}
+              disabled={addTargetState.disabled}
+              aria-describedby={addTargetState.reason ? addTargetHelperId : undefined}
+            >
+              {isTargetButtonLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              )}
+              Add KPI Target
+            </Button>
+          </div>
+          {addTargetState.reason ? (
+            <p
+              id={addTargetHelperId}
+              className={cn(
+                'text-xs sm:text-right',
+                teamKpiQuery.isError && addTargetState.disabled
+                  ? 'text-destructive'
+                  : 'text-muted-foreground',
+              )}
+            >
+              {addTargetState.reason}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -629,6 +669,38 @@ export function TeamKpiPage() {
           </div>
         </CardContent>
       </Card>
+
+      <div
+        role="note"
+        aria-label="How KPIs work"
+        className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground"
+      >
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <div className="space-y-1">
+          <p className="font-semibold text-foreground">How KPIs work</p>
+          <ul className="list-disc space-y-0.5 pl-4">
+            <li>
+              HC or the employee&apos;s direct manager creates quarterly targets (weights add up to
+              100%); <span className="font-medium text-foreground">nobody sets targets for themselves</span>.
+            </li>
+            <li>
+              The employee submits actual realizations; the direct manager or HC reviews and scores
+              each KPI (0–100). Weighted score = &Sigma;(score &times; weight / 100).
+            </li>
+            <li>
+              Categories:{' '}
+              {KPI_PERFORMANCE_CATEGORIES.map((category, index) => (
+                <span key={category.label}>
+                  {index > 0 ? ', ' : null}
+                  <span className="font-medium text-foreground">{category.label}</span> (
+                  {category.threshold})
+                </span>
+              ))}
+              .
+            </li>
+          </ul>
+        </div>
+      </div>
 
       {isErrorEmployees ? (
         <Card className="border-destructive/50">
@@ -777,10 +849,32 @@ export function TeamKpiPage() {
                     Add quarterly KPI targets for {selectedEmployee?.full_name} up to a total weight
                     of 100%.
                   </p>
-                  <Button className="mt-4" onClick={openCreateDialog}>
-                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  <Button
+                    className="mt-4"
+                    onClick={openCreateDialog}
+                    disabled={addTargetState.disabled}
+                    aria-describedby={addTargetState.reason ? emptyAddTargetHelperId : undefined}
+                  >
+                    {isTargetButtonLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                    )}
                     Add First KPI Target
                   </Button>
+                  {addTargetState.reason ? (
+                    <p
+                      id={emptyAddTargetHelperId}
+                      className={cn(
+                        'mt-2 max-w-md text-xs',
+                        teamKpiQuery.isError && addTargetState.disabled
+                          ? 'text-destructive'
+                          : 'text-muted-foreground',
+                      )}
+                    >
+                      {addTargetState.reason}
+                    </p>
+                  ) : null}
                 </div>
               ) : (
                 <div className="overflow-x-auto">

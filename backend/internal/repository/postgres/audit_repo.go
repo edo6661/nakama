@@ -78,44 +78,44 @@ func (r *AuditRepository) ListByCompany(ctx context.Context, companyID uuid.UUID
 		return nil, 0, domain.ErrTenantContextRequired
 	}
 
-	conditions := []string{"company_id = $1"}
+	conditions := []string{"al.company_id = $1"}
 	args := []any{companyID}
 	argIdx := 2
 
 	if action := strings.TrimSpace(filter.Action); action != "" {
-		conditions = append(conditions, fmt.Sprintf("action = $%d", argIdx))
+		conditions = append(conditions, fmt.Sprintf("al.action = $%d", argIdx))
 		args = append(args, action)
 		argIdx++
 	}
 	if entity := strings.TrimSpace(filter.Entity); entity != "" {
-		conditions = append(conditions, fmt.Sprintf("entity = $%d", argIdx))
+		conditions = append(conditions, fmt.Sprintf("al.entity = $%d", argIdx))
 		args = append(args, entity)
 		argIdx++
 	}
 	if filter.EntityID != nil && *filter.EntityID != uuid.Nil {
-		conditions = append(conditions, fmt.Sprintf("entity_id = $%d", argIdx))
+		conditions = append(conditions, fmt.Sprintf("al.entity_id = $%d", argIdx))
 		args = append(args, *filter.EntityID)
 		argIdx++
 	}
 	if filter.UserID != nil && *filter.UserID != uuid.Nil {
-		conditions = append(conditions, fmt.Sprintf("user_id = $%d", argIdx))
+		conditions = append(conditions, fmt.Sprintf("al.user_id = $%d", argIdx))
 		args = append(args, *filter.UserID)
 		argIdx++
 	}
 	if filter.From != nil {
-		conditions = append(conditions, fmt.Sprintf("created_at >= $%d", argIdx))
+		conditions = append(conditions, fmt.Sprintf("al.created_at >= $%d", argIdx))
 		args = append(args, *filter.From)
 		argIdx++
 	}
 	if filter.To != nil {
-		conditions = append(conditions, fmt.Sprintf("created_at <= $%d", argIdx))
+		conditions = append(conditions, fmt.Sprintf("al.created_at <= $%d", argIdx))
 		args = append(args, *filter.To)
 		argIdx++
 	}
 
 	whereClause := strings.Join(conditions, " AND ")
 
-	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM audit_logs WHERE %s", whereClause)
+	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM audit_logs al WHERE %s", whereClause)
 	var total int64
 	if err := r.pool.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count audit logs: %w", err)
@@ -134,10 +134,16 @@ func (r *AuditRepository) ListByCompany(ctx context.Context, companyID uuid.UUID
 	}
 
 	listQuery := fmt.Sprintf(`
-		SELECT id, company_id, user_id, action, entity, entity_id, payload, created_at
-		FROM audit_logs
+		SELECT
+			al.id, al.company_id, al.user_id, al.action, al.entity, al.entity_id, al.payload, al.created_at,
+			e.full_name,
+			u.email,
+			COALESCE(u.is_super_admin, FALSE)
+		FROM audit_logs al
+		LEFT JOIN users u ON u.id = al.user_id
+		LEFT JOIN employees e ON e.user_id = al.user_id AND e.company_id = al.company_id
 		WHERE %s
-		ORDER BY created_at DESC
+		ORDER BY al.created_at DESC, al.id DESC
 		LIMIT $%d OFFSET $%d
 	`, whereClause, argIdx, argIdx+1)
 
@@ -161,6 +167,9 @@ func (r *AuditRepository) ListByCompany(ctx context.Context, companyID uuid.UUID
 			&item.EntityID,
 			&rawPayload,
 			&item.CreatedAt,
+			&item.ActorName,
+			&item.ActorEmail,
+			&item.ActorIsSuperAdmin,
 		); err != nil {
 			return nil, 0, fmt.Errorf("scan audit log: %w", err)
 		}

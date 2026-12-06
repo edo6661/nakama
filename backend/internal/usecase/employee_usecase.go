@@ -320,6 +320,13 @@ func (u *EmployeeUsecase) DeleteEmployee(ctx context.Context, employeeID uuid.UU
 		return domain.ErrEmployeeNotFound
 	}
 
+	// snapshot label before hard delete; the row can't be read afterwards
+	var snapshotName, snapshotNIK string
+	if existing, lookupErr := u.repo.GetEmployeeByID(ctx, companyID, employeeID, false); lookupErr == nil && existing != nil {
+		snapshotName = existing.FullName
+		snapshotNIK = existing.NIK
+	}
+
 	oldPhotoURL, err := u.repo.DeleteEmployee(ctx, companyID, employeeID)
 	if err != nil {
 		return err
@@ -330,9 +337,14 @@ func (u *EmployeeUsecase) DeleteEmployee(ctx context.Context, employeeID uuid.UU
 		_ = u.storage.Delete(ctx, *oldPhotoURL)
 	}
 
-	u.recordAudit(ctx, "DELETE_EMPLOYEE", "employees", employeeID, map[string]any{
-		"employee_id": employeeID.String(),
-	})
+	payload := map[string]any{"employee_id": employeeID.String()}
+	if snapshotName != "" {
+		payload["full_name"] = snapshotName
+	}
+	if snapshotNIK != "" {
+		payload["nik"] = snapshotNIK
+	}
+	u.recordAudit(ctx, "DELETE_EMPLOYEE", "employees", employeeID, payload)
 	return nil
 }
 

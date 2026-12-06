@@ -657,13 +657,23 @@ func (u *MasterUsecase) RemoveUserFromCompany(ctx context.Context, userID uuid.U
 		return domain.ErrCannotRemoveSelf
 	}
 
+	// snapshot email/role before removal; users has no name column
+	payload := map[string]any{"removed_user_id": userID.String()}
+	if members, lookupErr := u.repo.ListCompanyUsers(ctx, companyID); lookupErr == nil {
+		for _, m := range members {
+			if m.UserID == userID {
+				payload["removed_user_email"] = m.Email
+				payload["role"] = m.Role
+				break
+			}
+		}
+	}
+
 	if err := u.repo.RemoveUserFromCompany(ctx, companyID, userID); err != nil {
 		return err
 	}
 
-	u.recordAudit(ctx, "REMOVE_USER_ROLE", "user_companies", userID, map[string]any{
-		"removed_user_id": userID.String(),
-	})
+	u.recordAudit(ctx, "REMOVE_USER_ROLE", "user_companies", userID, payload)
 	return nil
 }
 

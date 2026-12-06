@@ -3456,9 +3456,24 @@ components:
         payload:
           type: object
           additionalProperties: true
+          description: >-
+            Event payload. DELETE_EMPLOYEE adds full_name/nik, DELETE_PAYROLL_PERIOD adds
+            period_label/period_month/period_year/status, REMOVE_USER_ROLE adds
+            removed_user_email/role, DELETE_KPI adds employee_name/title (snapshots taken before the hard delete; absent on older rows).
         created_at:
           type: string
           format: date-time
+        actor_name:
+          type: string
+          nullable: true
+          description: Actor employee full_name in the same company; null for Admin, Super Admin, system.
+        actor_email:
+          type: string
+          nullable: true
+          description: Actor login email; null when user_id is null (system/automated or user deleted).
+        actor_is_super_admin:
+          type: boolean
+          description: True when the actor is a platform Super Admin.
 
     ApiSuccessBranch:
       type: object

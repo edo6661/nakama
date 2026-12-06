@@ -7,6 +7,9 @@ export interface AuditLog {
   entity_id: string
   payload: Record<string, unknown> | null
   created_at: string
+  actor_name: string | null
+  actor_email: string | null
+  actor_is_super_admin: boolean
 }
 
 export interface AuditLogListResult {

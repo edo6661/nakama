@@ -422,9 +422,11 @@ func (u *KPIUsecase) DeleteKPI(ctx context.Context, kpiID uuid.UUID) error {
 	}
 
 	u.recordAudit(ctx, "DELETE_KPI", "kpis", kpiID, map[string]any{
-		"employee_id": kpi.EmployeeID.String(),
-		"quarter":     kpi.Quarter,
-		"year":        kpi.Year,
+		"employee_id":   kpi.EmployeeID.String(),
+		"employee_name": kpi.EmployeeName,
+		"title":         kpi.Title,
+		"quarter":       kpi.Quarter,
+		"year":          kpi.Year,
 	})
 	return nil
 }

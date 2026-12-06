@@ -16,6 +16,11 @@ type AuditLog struct {
 	EntityID  uuid.UUID      `json:"entity_id"`
 	Payload   map[string]any `json:"payload"`
 	CreatedAt time.Time      `json:"created_at"`
+
+	// read-only actor labels resolved at list time; never persisted
+	ActorName         *string `json:"actor_name"`
+	ActorEmail        *string `json:"actor_email"`
+	ActorIsSuperAdmin bool    `json:"actor_is_super_admin"`
 }
 
 type AuditLogFilter struct {

@@ -125,11 +125,22 @@ func (u *PayrollUsecase) DeleteDraftPeriod(ctx context.Context, periodID uuid.UU
 		return domain.ErrPayrollPeriodNotFound
 	}
 
+	// snapshot label before hard delete; the period row is gone afterwards
+	var payload map[string]any
+	if period, lookupErr := u.repo.GetPeriodByID(ctx, companyID, periodID); lookupErr == nil && period != nil {
+		payload = map[string]any{
+			"period_label": fmt.Sprintf("%04d-%02d", period.PeriodYear, period.PeriodMonth),
+			"period_month": period.PeriodMonth,
+			"period_year":  period.PeriodYear,
+			"status":       period.Status,
+		}
+	}
+
 	if err := u.repo.DeleteDraftPeriod(ctx, companyID, periodID); err != nil {
 		return err
 	}
 
-	u.recordAudit(ctx, "DELETE_PAYROLL_PERIOD", "payroll_periods", periodID, nil)
+	u.recordAudit(ctx, "DELETE_PAYROLL_PERIOD", "payroll_periods", periodID, payload)
 	return nil
 }
 

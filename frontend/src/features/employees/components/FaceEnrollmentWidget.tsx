@@ -332,10 +332,8 @@ export function FaceEnrollmentWidget({
     }
   }
 
+  // always mirror the native dialog state; an early return would desync it after escape
   const handleDeleteDialogChange = (open: boolean) => {
-    if (!open && isDeleting) {
-      return
-    }
     setDeleteDialogOpen(open)
     if (!open) {
       setDeleteError(null)
@@ -651,7 +649,16 @@ export function FaceEnrollmentWidget({
 
       {canDeletePhoto ? (
         <Dialog open={deleteDialogOpen} onOpenChange={handleDeleteDialogChange}>
-          <DialogContent closeOnOutsideClick={!isDeleting} className="max-w-md">
+          <DialogContent
+            closeOnOutsideClick={!isDeleting}
+            showCloseButton={!isDeleting}
+            onCancel={(e) => {
+              if (isDeleting) {
+                e.preventDefault()
+              }
+            }}
+            className="max-w-md"
+          >
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-destructive">
                 <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />

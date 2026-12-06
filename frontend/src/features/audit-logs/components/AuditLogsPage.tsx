@@ -96,14 +96,14 @@ const AUDIT_ACTION_OPTIONS = [
   'CREATE_EMPLOYEE',
   'UPDATE_EMPLOYEE',
   'DELETE_EMPLOYEE',
-  'UPSERT_BANK_TAX',
-  'UPSERT_SALARY',
+  'UPSERT_EMPLOYEE_BANK_TAX',
+  'UPSERT_EMPLOYEE_SALARY',
   'ENROLL_FACE',
   'CLOCK_IN',
   'CLOCK_OUT',
   'CREATE_ATTENDANCE_CORRECTION',
   'REVIEW_ATTENDANCE_CORRECTION',
-  'UPSERT_SCHEDULES',
+  'UPSERT_ATTENDANCE_SCHEDULES',
   'ALLOCATE_LEAVE_BALANCES',
   'SUBMIT_LEAVE_REQUEST',
   'REVIEW_LEAVE_REQUEST',
@@ -163,6 +163,41 @@ function shortenUuid(id: string | null | undefined): string {
   return `${id.slice(0, 8)}...${id.slice(-4)}`
 }
 
+// fallback chain: employee name -> email -> super admin -> system (user_id null)
+function resolveActorLabel(log: AuditLog): { primary: string; secondary: string | null } {
+  const name = log.actor_name?.trim() || null
+  const email = log.actor_email?.trim() || null
+  if (name) return { primary: name, secondary: email }
+  if (email) return { primary: email, secondary: null }
+  if (log.actor_is_super_admin) return { primary: 'Super Admin', secondary: null }
+  if (log.user_id) return { primary: 'Unknown user', secondary: null }
+  return { primary: 'System / Automated', secondary: null }
+}
+
+function AuditActorCell({ log }: { log: AuditLog }) {
+  const { primary, secondary } = resolveActorLabel(log)
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5" title={log.user_id ?? 'System'}>
+      <div className="flex items-center gap-1.5">
+        <span
+          className={cn(
+            'truncate text-xs font-medium',
+            log.user_id ? 'text-foreground' : 'text-muted-foreground',
+          )}
+        >
+          {primary}
+        </span>
+        {log.actor_is_super_admin ? (
+          <Badge variant="secondary" className="text-[10px]">
+            Super Admin
+          </Badge>
+        ) : null}
+      </div>
+      {secondary ? <span className="truncate text-[11px] text-muted-foreground">{secondary}</span> : null}
+    </div>
+  )
+}
+
 function AuditPayloadDialog({
   log,
   open,
@@ -187,6 +222,16 @@ function AuditPayloadDialog({
       setCopied(true)
       toast.success('Copied payload JSON')
       window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      toast.error('Unable to copy to clipboard')
+    }
+  }
+
+  const handleCopyUserId = async (userId: string | null) => {
+    if (!userId) return
+    try {
+      await navigator.clipboard.writeText(userId)
+      toast.success('Copied user ID')
     } catch {
       toast.error('Unable to copy to clipboard')
     }
@@ -237,10 +282,27 @@ function AuditPayloadDialog({
                 </span>
               </div>
               <div className="flex flex-col gap-1 sm:col-span-2">
-                <span className="text-muted-foreground">Actor User ID</span>
-                <span className="truncate font-mono text-foreground">
-                  {log.user_id ?? 'System / Automated'}
-                </span>
+                <span className="text-muted-foreground">Actor</span>
+                <AuditActorCell log={log} />
+                {log.user_id ? (
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="shrink-0">User ID:</span>
+                    <span className="truncate font-mono" title={log.user_id}>
+                      {log.user_id}
+                    </span>
+                    {/* plain button: tooltips don't render inside native dialog */}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="h-6 w-6"
+                      aria-label="Copy user ID"
+                      onClick={() => void handleCopyUserId(log.user_id)}
+                    >
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             </div>
 
@@ -536,12 +598,7 @@ export function AuditLogsPage() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <span
-                          className="font-mono text-xs text-muted-foreground"
-                          title={log.user_id ?? 'System'}
-                        >
-                          {log.user_id ? shortenUuid(log.user_id) : 'System'}
-                        </span>
+                        <AuditActorCell log={log} />
                       </TableCell>
                       <TableCell className="text-right">
                         <IconButton

@@ -60,9 +60,17 @@ import {
 } from '@/features/master-data/components/MasterStateViews'
 import { useBranchesQuery, useDepartmentsQuery } from '@/features/master-data/hooks/useMasterData'
 import { getApiErrorMessage } from '@/lib/api'
+import {
+  parseEnumParam,
+  parseUuidParam,
+  useSearchParamState,
+  useSearchParamsPatch,
+} from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
 const PAGE_LIMIT = 20
+
+const parseEmployeeStatus = parseEnumParam<EmployeeStatus | ''>(EMPLOYEE_STATUSES)
 
 export function EmployeesPage() {
   const { user } = useAuth()
@@ -71,9 +79,14 @@ export function EmployeesPage() {
 
   const [searchInput, setSearchInput] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [branchId, setBranchId] = useState('')
-  const [departmentId, setDepartmentId] = useState('')
-  const [statusFilter, setStatusFilter] = useState<EmployeeStatus | ''>('')
+  const [rawBranchId, setBranchId] = useSearchParamState('branch', parseUuidParam, '')
+  const [rawDepartmentId, setDepartmentId] = useSearchParamState(
+    'department',
+    parseUuidParam,
+    '',
+  )
+  const [statusFilter, setStatusFilter] = useSearchParamState('status', parseEmployeeStatus, '')
+  const patchSearchParams = useSearchParamsPatch()
   const [offset, setOffset] = useState(0)
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
@@ -89,6 +102,15 @@ export function EmployeesPage() {
 
   const branchesQuery = useBranchesQuery()
   const departmentsQuery = useDepartmentsQuery()
+  // ids from the url that don't exist in this tenant are ignored once master data loads
+  const branchId =
+    branchesQuery.data && !branchesQuery.data.some((branch) => branch.id === rawBranchId)
+      ? ''
+      : rawBranchId
+  const departmentId =
+    departmentsQuery.data && !departmentsQuery.data.some((dept) => dept.id === rawDepartmentId)
+      ? ''
+      : rawDepartmentId
   const employeesQuery = useEmployeesQuery({
     search: debouncedSearch || undefined,
     branch_id: branchId || undefined,
@@ -106,9 +128,7 @@ export function EmployeesPage() {
   const handleResetFilters = () => {
     setSearchInput('')
     setDebouncedSearch('')
-    setBranchId('')
-    setDepartmentId('')
-    setStatusFilter('')
+    patchSearchParams({ branch: null, department: null, status: null })
     setOffset(0)
   }
 

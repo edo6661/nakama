@@ -74,7 +74,12 @@ import type {
   ManpowerRequestStatus,
 } from '@/features/recruitment/types/recruitment.types'
 import { ApiRequestError, getApiFieldError, isApiErrorDetail } from '@/lib/api'
+import { parseEnumParam, useSearchParamState } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
+
+const MANPOWER_STATUSES: ReadonlyArray<ManpowerRequestStatus> = ['PENDING', 'APPROVED', 'REJECTED']
+
+const parseManpowerStatus = parseEnumParam<ManpowerRequestStatus | ''>(MANPOWER_STATUSES)
 
 const createManpowerSchema = z.object({
   position_id: z.string().min(1, 'Position is required'),
@@ -445,7 +450,11 @@ function PublishVacancyDialog({
 export function ManpowerRequestsPage() {
   const { user } = useAuth()
   const isHC = user?.active_role === 'HC'
-  const [statusFilter, setStatusFilter] = useState<ManpowerRequestStatus | ''>('')
+  const [statusFilter, setStatusFilter] = useSearchParamState(
+    'status',
+    parseManpowerStatus,
+    '',
+  )
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [publishTarget, setPublishTarget] = useState<ManpowerRequest | null>(null)
   const [actionId, setActionId] = useState<string | null>(null)
@@ -656,7 +665,7 @@ export function ManpowerRequestsPage() {
               <Select
                 aria-label="Filter by request status"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as ManpowerRequestStatus | '')}
+                onChange={(e) => setStatusFilter(parseManpowerStatus(e.target.value) ?? '')}
               >
                 <option value="">All Statuses</option>
                 <option value="PENDING">Pending</option>

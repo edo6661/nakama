@@ -58,7 +58,11 @@ import {
   useUpdateKpiActualMutation,
 } from '@/features/kpi/hooks/useKpis'
 import type { KpiItem } from '@/features/kpi/types/kpi.types'
+import { parseIntParam, useSearchParamState } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
+
+const parseQuarterParam = parseIntParam(1, 4)
+const parseYearParam = parseIntParam(2000, 2100)
 
 const updateActualSchema = z.object({
   actual_metric: z
@@ -191,14 +195,19 @@ function UpdateActualDialog({
 export function MyKpiPage() {
   const { user } = useAuth()
   const initialPeriod = useMemo(() => getCurrentWibPeriod(), [])
-  const [quarter, setQuarter] = useState<number>(initialPeriod.quarter)
-  const [year, setYear] = useState<number>(initialPeriod.year)
+  const [quarter, setQuarter] = useSearchParamState(
+    'quarter',
+    parseQuarterParam,
+    initialPeriod.quarter,
+  )
+  const [year, setYear] = useSearchParamState('year', parseYearParam, initialPeriod.year)
   const [editingKpi, setEditingKpi] = useState<KpiItem | null>(null)
 
-  const yearOptions = useMemo(
-    () => [initialPeriod.year - 1, initialPeriod.year, initialPeriod.year + 1],
-    [initialPeriod.year],
-  )
+  // a deep-linked older year (e.g. latest scored kpi) must stay selectable
+  const yearOptions = useMemo(() => {
+    const base = [initialPeriod.year - 1, initialPeriod.year, initialPeriod.year + 1]
+    return base.includes(year) ? base : [...base, year].sort((a, b) => a - b)
+  }, [initialPeriod.year, year])
 
   const kpiQuery = useMyKpisQuery(quarter, year)
   const summary = kpiQuery.data

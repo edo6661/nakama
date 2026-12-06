@@ -16,8 +16,9 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
@@ -60,7 +61,10 @@ import {
   type Applicant,
   type ApplicantStage,
 } from '@/features/recruitment/types/recruitment.types'
+import { parseEnumParam, useSearchParamState } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
+
+const parseFocusedStage = parseEnumParam<ApplicantStage | ''>(APPLICANT_STAGES)
 
 const notesSchema = z.object({
   notes: z.string().trim().max(2000, 'Notes must be at most 2000 characters'),
@@ -181,12 +185,28 @@ export function RecruitmentPipelinePage() {
   const [openingResumeId, setOpeningResumeId] = useState<string | null>(null)
   const [openingOfferId, setOpeningOfferId] = useState<string | null>(null)
   const [updatingStageId, setUpdatingStageId] = useState<string | null>(null)
+  const [focusedStage, setFocusedStage] = useSearchParamState('stage', parseFocusedStage, '')
+  const stageColumnRefs = useRef<Partial<Record<ApplicantStage, HTMLElement | null>>>({})
 
   const manpowerQuery = useManpowerRequestsQuery()
   const applicantsQuery = useApplicantsQuery({
     manpower_request_id: selectedVacancyId || undefined,
     search: searchTerm.trim() || undefined,
   })
+  const isKanbanRendered = !applicantsQuery.isLoading && !applicantsQuery.isError
+
+  useEffect(() => {
+    if (!focusedStage || !isKanbanRendered) {
+      return
+    }
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // block "nearest" keeps the page from jumping vertically on mobile; only the board scrolls
+    stageColumnRefs.current[focusedStage]?.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'nearest',
+      inline: 'center',
+    })
+  }, [focusedStage, isKanbanRendered])
   const updateStageMutation = useUpdateApplicantStageMutation()
   const openResumeMutation = useOpenApplicantResumeMutation()
   const openOfferMutation = useOpenOfferingLetterMutation()
@@ -315,7 +335,19 @@ export function RecruitmentPipelinePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {focusedStage ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-label={`Clear ${getApplicantStageLabel(focusedStage)} stage highlight`}
+                onClick={() => setFocusedStage('')}
+              >
+                Stage: {getApplicantStageLabel(focusedStage)}
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            ) : null}
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               {applicants.length} candidate{applicants.length === 1 ? '' : 's'}
@@ -370,11 +402,20 @@ export function RecruitmentPipelinePage() {
         <div className="flex gap-4 overflow-x-auto pb-4">
           {APPLICANT_STAGES.map((stage) => {
             const stageItems = groupedByStage[stage]
+            const isFocused = focusedStage === stage
             return (
               <section
                 key={stage}
+                ref={(node) => {
+                  stageColumnRefs.current[stage] = node
+                }}
                 aria-label={`${getApplicantStageLabel(stage)} stage`}
-                className="flex w-76 shrink-0 flex-col rounded-xl border border-border bg-muted/35"
+                aria-current={isFocused ? 'true' : undefined}
+                className={cn(
+                  'flex w-76 shrink-0 flex-col rounded-xl border bg-muted/35 transition-[border-color,box-shadow]',
+                  // inset ring: the board's overflow-x container would clip an outer ring
+                  isFocused ? 'border-primary ring-2 ring-inset ring-primary/30' : 'border-border',
+                )}
               >
                 <div className="flex items-center justify-between border-b border-border px-3.5 py-3">
                   <div className="flex items-center gap-2">

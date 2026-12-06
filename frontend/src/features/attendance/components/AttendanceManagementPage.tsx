@@ -67,9 +67,27 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { useEmployeesQuery } from '@/features/employees/hooks/useEmployees'
 import { useShiftsQuery } from '@/features/master-data/hooks/useMasterData'
 import { getApiFieldError } from '@/lib/api'
+import {
+  parseEnumParam,
+  parseIsoDateParam,
+  useSearchParamState,
+  type SearchParamParser,
+} from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
-type ManageTab = 'recap' | 'corrections' | 'schedules'
+const MANAGE_TABS = ['recap', 'corrections', 'schedules'] as const
+
+type ManageTab = (typeof MANAGE_TABS)[number]
+
+const parseManageTab = parseEnumParam<ManageTab>(MANAGE_TABS)
+
+const RECAP_STATUSES = ['PRESENT', 'LATE', 'ALPHA', 'LEAVE', 'SICK'] as const
+
+const parseRecapStatus = parseEnumParam<(typeof RECAP_STATUSES)[number] | ''>(RECAP_STATUSES)
+
+// empty keeps the "cleared date input = unbounded" behaviour distinct from the month default
+const parseRecapDate: SearchParamParser<string> = (raw) =>
+  raw === '' ? '' : parseIsoDateParam(raw)
 
 const scheduleSchema = z.object({
   employee_id: z.string().trim().min(1, 'Select an employee'),
@@ -86,7 +104,7 @@ type ScheduleFormValues = z.infer<typeof scheduleSchema>
 export function AttendanceManagementPage() {
   const { user } = useAuth()
   const isHC = user?.active_role === 'HC'
-  const [activeTab, setActiveTab] = useState<ManageTab>('recap')
+  const [activeTab, setActiveTab] = useSearchParamState('tab', parseManageTab, 'recap')
 
   // pending total for tab label; invalidate via correctionsRoot after submit/review
   const pendingCorrectionsQuery = useAttendanceCorrectionsQuery({
@@ -175,9 +193,13 @@ export function AttendanceManagementPage() {
 
 function RecapTab() {
   const monthRange = useMemo(() => startAndEndOfCurrentWibMonth(), [])
-  const [startDate, setStartDate] = useState(monthRange.start_date)
-  const [endDate, setEndDate] = useState(monthRange.end_date)
-  const [status, setStatus] = useState('')
+  const [startDate, setStartDate] = useSearchParamState(
+    'from',
+    parseRecapDate,
+    monthRange.start_date,
+  )
+  const [endDate, setEndDate] = useSearchParamState('to', parseRecapDate, monthRange.end_date)
+  const [status, setStatus] = useSearchParamState('status', parseRecapStatus, '')
   const [search, setSearch] = useState('')
 
   const listQuery = useAttendancesQuery({
@@ -232,14 +254,14 @@ function RecapTab() {
             <Select
               id="recap_status"
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
+              onChange={(e) => setStatus(parseRecapStatus(e.target.value) ?? '')}
             >
               <option value="">All statuses</option>
-              <option value="PRESENT">PRESENT</option>
-              <option value="LATE">LATE</option>
-              <option value="ALPHA">ALPHA</option>
-              <option value="LEAVE">LEAVE</option>
-              <option value="SICK">SICK</option>
+              {RECAP_STATUSES.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
             </Select>
           </div>
           <div className="space-y-2">

@@ -71,10 +71,16 @@ import {
   useReviewPayrollMutation,
 } from '@/features/payroll/hooks/usePayroll'
 import type { PayrollPeriod, PayslipDetail } from '@/features/payroll/types/payroll.types'
+import { parseUuidParam, useSearchParamState } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
 export function PayrollConsolePage() {
-  const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null)
+  // unknown/foreign period ids fall back to the newest period via effectivePeriodId
+  const [selectedPeriodId, setSelectedPeriodId] = useSearchParamState(
+    'period',
+    parseUuidParam,
+    '',
+  )
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
   const [isFinalizeConfirmOpen, setIsFinalizeConfirmOpen] = useState(false)
@@ -154,7 +160,7 @@ export function PayrollConsolePage() {
       await deleteMutation.mutateAsync(targetId)
       setIsDeleteConfirmOpen(false)
       if (selectedPeriodId === targetId) {
-        setSelectedPeriodId(null)
+        setSelectedPeriodId('')
       }
     } catch {
       // error toast handled by mutation

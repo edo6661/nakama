@@ -95,6 +95,7 @@ export function formatRecruitmentDate(isoDate: string | null | undefined): strin
     return '-'
   }
   return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jakarta',
     year: 'numeric',
     month: 'short',
     day: 'numeric',

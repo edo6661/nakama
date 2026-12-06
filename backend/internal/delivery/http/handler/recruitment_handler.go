@@ -357,14 +357,6 @@ func (h *RecruitmentHandler) ConvertToEmployee(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	var basicSalary, fixedAllowance float64
-	if req.BasicSalary != nil {
-		basicSalary = *req.BasicSalary
-	}
-	if req.FixedAllowance != nil {
-		fixedAllowance = *req.FixedAllowance
-	}
-
 	res, err := h.recruitmentUsecase.ConvertToEmployee(r.Context(), id, domain.ConvertToEmployeeInput{
 		NIK:              req.NIK,
 		BranchID:         branchID,
@@ -374,8 +366,8 @@ func (h *RecruitmentHandler) ConvertToEmployee(w http.ResponseWriter, r *http.Re
 		ReportsToID:      reportsToID,
 		JoinDate:         req.JoinDate,
 		EmploymentStatus: req.EmploymentStatus,
-		BasicSalary:      basicSalary,
-		FixedAllowance:   fixedAllowance,
+		BasicSalary:      req.BasicSalary,
+		FixedAllowance:   req.FixedAllowance,
 		PtkpStatus:       req.PtkpStatus,
 		InitialPassword:  req.InitialPassword,
 	})

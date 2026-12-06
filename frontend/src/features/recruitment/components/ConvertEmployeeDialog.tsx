@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
+  Info,
   Loader2,
   UserPlus,
 } from 'lucide-react'
@@ -38,7 +40,10 @@ import {
   usePositionsQuery,
   useShiftsQuery,
 } from '@/features/master-data/hooks/useMasterData'
-import { getTodayIsoDateWib } from '@/features/recruitment/components/recruitmentUtils'
+import {
+  formatRecruitmentDate,
+  getTodayIsoDateWib,
+} from '@/features/recruitment/components/recruitmentUtils'
 import {
   getRecruitmentErrorMessage,
   useConvertApplicantToEmployeeMutation,
@@ -68,7 +73,7 @@ const convertEmployeeSchema = z.object({
   employment_status: z.enum(['PERMANENT', 'CONTRACT', 'PROBATION', 'INTERN']),
   basic_salary: z.coerce
     .number()
-    .refine((val) => Number.isFinite(val) && val >= 0, 'Basic salary must be 0 or greater'),
+    .refine((val) => Number.isFinite(val) && val > 0, 'Basic salary must be greater than 0'),
   fixed_allowance: z.coerce
     .number()
     .refine((val) => Number.isFinite(val) && val >= 0, 'Fixed allowance must be 0 or greater'),
@@ -158,6 +163,27 @@ export function ConvertEmployeeDialog({
     }
     onOpenChange(nextOpen)
   }
+
+  useEffect(() => {
+    if (!open || !applicant) {
+      return
+    }
+    form.reset({
+      nik: '',
+      branch_id: '',
+      department_id: '',
+      position_id: '',
+      shift_id: '',
+      reports_to_id: '',
+      join_date: applicant.offer?.start_date || getTodayIsoDateWib(),
+      employment_status: 'PROBATION',
+      basic_salary: applicant.offer?.basic_salary ?? 0,
+      fixed_allowance: applicant.offer?.fixed_allowance ?? 0,
+      ptkp_status: 'TK/0',
+      initial_password: '',
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, applicant?.id, applicant?.offer?.generated_at])
 
   useEffect(() => {
     if (!open || !applicant) {
@@ -336,6 +362,29 @@ export function ConvertEmployeeDialog({
                   </p>
                 </div>
               </div>
+            ) : null}
+
+            {applicant ? (
+              applicant.offer ? (
+                <div className="flex items-start gap-2 rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <p>
+                    Prefilled from the offering letter generated on{' '}
+                    <span className="font-medium">
+                      {formatRecruitmentDate(applicant.offer.generated_at)}
+                    </span>
+                    . Adjust if the final terms changed.
+                  </p>
+                </div>
+              ) : (
+                <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/15 px-3 py-2 text-xs text-foreground">
+                  <AlertTriangle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+                    aria-hidden="true"
+                  />
+                  <p>No offering letter found — enter salary manually.</p>
+                </div>
+              )
             ) : null}
 
             <form

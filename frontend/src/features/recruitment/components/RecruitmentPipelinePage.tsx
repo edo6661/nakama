@@ -61,6 +61,7 @@ import {
   type Applicant,
   type ApplicantStage,
 } from '@/features/recruitment/types/recruitment.types'
+import { formatIDR } from '@/lib/money'
 import { parseEnumParam, useSearchParamState } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
@@ -475,6 +476,15 @@ export function RecruitmentPipelinePage() {
                               <p className="text-[11px] text-muted-foreground">
                                 Applied {formatRecruitmentDate(candidate.created_at)}
                               </p>
+                              {candidate.offer ? (
+                                <p className="truncate text-[11px] font-medium text-foreground">
+                                  Offer: {formatIDR(candidate.offer.basic_salary)}
+                                  {candidate.offer.fixed_allowance > 0
+                                    ? ` + ${formatIDR(candidate.offer.fixed_allowance)}`
+                                    : ''}{' '}
+                                  · Start {formatRecruitmentDate(candidate.offer.start_date)}
+                                </p>
+                              ) : null}
                             </div>
 
                             {candidate.notes ? (

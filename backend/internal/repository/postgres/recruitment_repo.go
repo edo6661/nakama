@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -362,6 +363,13 @@ const applicantSelectBase = `
 		a.stage,
 		a.notes,
 		a.offering_letter_url,
+		a.offered_position_title,
+		a.offered_basic_salary::float8,
+		a.offered_fixed_allowance::float8,
+		TO_CHAR(a.offered_start_date, 'YYYY-MM-DD'),
+		TO_CHAR(a.offering_confirmation_deadline, 'YYYY-MM-DD'),
+		a.offering_notes,
+		a.offered_at,
 		a.converted_employee_id,
 		a.created_at,
 		a.updated_at
@@ -495,8 +503,7 @@ func (r *RecruitmentRepository) UpdateApplicantStage(
 func (r *RecruitmentRepository) SaveOfferingLetter(
 	ctx context.Context,
 	companyID, applicantID uuid.UUID,
-	offeringKey string,
-	promoteToOffering bool,
+	input domain.SaveOfferingLetterInput,
 ) (*domain.Applicant, error) {
 	if companyID == uuid.Nil {
 		return nil, domain.ErrTenantContextRequired
@@ -507,14 +514,33 @@ func (r *RecruitmentRepository) SaveOfferingLetter(
 		UPDATE applicants
 		SET
 			offering_letter_url = $3,
+			offered_position_title = $4,
+			offered_basic_salary = $5,
+			offered_fixed_allowance = $6,
+			offered_start_date = $7::date,
+			offering_confirmation_deadline = $8::date,
+			offering_notes = $9,
+			offered_at = $10,
 			stage = CASE
-				WHEN $4::boolean AND stage IN ('APPLIED', 'SCREENING', 'INTERVIEW') THEN 'OFFERING'
+				WHEN $11::boolean AND stage IN ('APPLIED', 'SCREENING', 'INTERVIEW') THEN 'OFFERING'
 				ELSE stage
 			END,
 			updated_at = NOW()
 		WHERE company_id = $1 AND id = $2
 		RETURNING id
-	`, companyID, applicantID, offeringKey, promoteToOffering).Scan(&id)
+	`,
+		companyID,
+		applicantID,
+		input.OfferingKey,
+		input.PositionTitle,
+		input.BasicSalary,
+		input.FixedAllowance,
+		input.StartDate,
+		input.ConfirmationDeadline,
+		input.Notes,
+		input.GeneratedAt,
+		input.PromoteToOffering,
+	).Scan(&id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, domain.ErrApplicantNotFound
@@ -648,10 +674,18 @@ func (r *RecruitmentRepository) ConvertApplicantToEmployeeTx(
 		return nil, uuid.Nil, false, fmt.Errorf("insert converted employee bank tax: %w", err)
 	}
 
+	var basicSalary, fixedAllowance float64
+	if input.BasicSalary != nil {
+		basicSalary = *input.BasicSalary
+	}
+	if input.FixedAllowance != nil {
+		fixedAllowance = *input.FixedAllowance
+	}
+
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO employee_salaries (company_id, employee_id, basic_salary, fixed_allowance)
 		VALUES ($1, $2, $3, $4)
-	`, companyID, newEmployeeID, input.BasicSalary, input.FixedAllowance); err != nil {
+	`, companyID, newEmployeeID, basicSalary, fixedAllowance); err != nil {
 		return nil, uuid.Nil, false, fmt.Errorf("insert converted employee salary: %w", err)
 	}
 
@@ -754,6 +788,15 @@ func scanApplicants(rows pgx.Rows) ([]domain.Applicant, error) {
 	items := make([]domain.Applicant, 0)
 	for rows.Next() {
 		var a domain.Applicant
+		var (
+			offeredPositionTitle         *string
+			offeredBasicSalary           *float64
+			offeredFixedAllowance        *float64
+			offeredStartDate             *string
+			offeringConfirmationDeadline *string
+			offeringNotes                *string
+			offeredAt                    *time.Time
+		)
 		if err := rows.Scan(
 			&a.ID,
 			&a.CompanyID,
@@ -767,11 +810,37 @@ func scanApplicants(rows pgx.Rows) ([]domain.Applicant, error) {
 			&a.Stage,
 			&a.Notes,
 			&a.OfferingLetterURL,
+			&offeredPositionTitle,
+			&offeredBasicSalary,
+			&offeredFixedAllowance,
+			&offeredStartDate,
+			&offeringConfirmationDeadline,
+			&offeringNotes,
+			&offeredAt,
 			&a.ConvertedEmployeeID,
 			&a.CreatedAt,
 			&a.UpdatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("scan applicant: %w", err)
+		}
+		if offeredAt != nil && offeredPositionTitle != nil && offeredBasicSalary != nil && offeredStartDate != nil {
+			fixedAllowance := 0.0
+			if offeredFixedAllowance != nil {
+				fixedAllowance = *offeredFixedAllowance
+			}
+			confirmationDeadline := ""
+			if offeringConfirmationDeadline != nil {
+				confirmationDeadline = *offeringConfirmationDeadline
+			}
+			a.Offer = &domain.ApplicantOffer{
+				PositionTitle:        *offeredPositionTitle,
+				BasicSalary:          *offeredBasicSalary,
+				FixedAllowance:       fixedAllowance,
+				StartDate:            *offeredStartDate,
+				ConfirmationDeadline: confirmationDeadline,
+				Notes:                offeringNotes,
+				GeneratedAt:          *offeredAt,
+			}
 		}
 		items = append(items, a)
 	}

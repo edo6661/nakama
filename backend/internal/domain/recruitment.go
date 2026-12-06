@@ -144,22 +144,33 @@ type PublicCareersResponse struct {
 	Vacancies []PublicVacancy      `json:"vacancies"`
 }
 
+type ApplicantOffer struct {
+	PositionTitle        string    `json:"position_title"`
+	BasicSalary          float64   `json:"basic_salary"`
+	FixedAllowance       float64   `json:"fixed_allowance"`
+	StartDate            string    `json:"start_date"`
+	ConfirmationDeadline string    `json:"confirmation_deadline"`
+	Notes                *string   `json:"notes"`
+	GeneratedAt          time.Time `json:"generated_at"`
+}
+
 type Applicant struct {
-	ID                  uuid.UUID  `json:"id"`
-	CompanyID           uuid.UUID  `json:"company_id"`
-	ManpowerRequestID   *uuid.UUID `json:"manpower_request_id"`
-	JobTitle            *string    `json:"job_title,omitempty"`
-	PositionName        *string    `json:"position_name,omitempty"`
-	FullName            string     `json:"full_name"`
-	Email               string     `json:"email"`
-	Phone               string     `json:"phone"`
-	ResumeURL           string     `json:"resume_url"`
-	Stage               string     `json:"stage"`
-	Notes               *string    `json:"notes"`
-	OfferingLetterURL   *string    `json:"offering_letter_url"`
-	ConvertedEmployeeID *uuid.UUID `json:"converted_employee_id"`
-	CreatedAt           time.Time  `json:"created_at"`
-	UpdatedAt           time.Time  `json:"updated_at"`
+	ID                  uuid.UUID       `json:"id"`
+	CompanyID           uuid.UUID       `json:"company_id"`
+	ManpowerRequestID   *uuid.UUID      `json:"manpower_request_id"`
+	JobTitle            *string         `json:"job_title,omitempty"`
+	PositionName        *string         `json:"position_name,omitempty"`
+	FullName            string          `json:"full_name"`
+	Email               string          `json:"email"`
+	Phone               string          `json:"phone"`
+	ResumeURL           string          `json:"resume_url"`
+	Stage               string          `json:"stage"`
+	Notes               *string         `json:"notes"`
+	OfferingLetterURL   *string         `json:"offering_letter_url"`
+	Offer               *ApplicantOffer `json:"offer"`
+	ConvertedEmployeeID *uuid.UUID      `json:"converted_employee_id"`
+	CreatedAt           time.Time       `json:"created_at"`
+	UpdatedAt           time.Time       `json:"updated_at"`
 }
 
 type ApplicantFileURL struct {
@@ -234,6 +245,18 @@ type GenerateOfferingInput struct {
 	Notes                *string
 }
 
+type SaveOfferingLetterInput struct {
+	OfferingKey          string
+	PositionTitle        string
+	BasicSalary          float64
+	FixedAllowance       float64
+	StartDate            string
+	ConfirmationDeadline string
+	Notes                *string
+	GeneratedAt          time.Time
+	PromoteToOffering    bool
+}
+
 type ConvertToEmployeeInput struct {
 	NIK              string
 	BranchID         uuid.UUID
@@ -243,8 +266,8 @@ type ConvertToEmployeeInput struct {
 	ReportsToID      *uuid.UUID
 	JoinDate         string
 	EmploymentStatus string
-	BasicSalary      float64
-	FixedAllowance   float64
+	BasicSalary      *float64
+	FixedAllowance   *float64
 	PtkpStatus       string
 	InitialPassword  string
 }
@@ -267,7 +290,7 @@ type RecruitmentRepository interface {
 	GetApplicantByID(ctx context.Context, companyID, applicantID uuid.UUID) (*Applicant, error)
 	CreateApplicant(ctx context.Context, applicant *Applicant) (*Applicant, error)
 	UpdateApplicantStage(ctx context.Context, companyID, applicantID uuid.UUID, stage string, notes *string) (*Applicant, error)
-	SaveOfferingLetter(ctx context.Context, companyID, applicantID uuid.UUID, offeringKey string, promoteToOffering bool) (*Applicant, error)
+	SaveOfferingLetter(ctx context.Context, companyID, applicantID uuid.UUID, input SaveOfferingLetterInput) (*Applicant, error)
 	ConvertApplicantToEmployeeTx(ctx context.Context, companyID, applicantID uuid.UUID, input ConvertToEmployeeInput, passwordHash string, periodYear int) (*Applicant, uuid.UUID, bool, error)
 }
 

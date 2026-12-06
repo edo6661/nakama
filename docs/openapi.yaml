@@ -4372,6 +4372,22 @@ components:
         hired_count: { type: integer }
         created_at: { type: string, format: date-time }
 
+    ApplicantOffer:
+      type: object
+      properties:
+        position_title: { type: string }
+        basic_salary: { type: number }
+        fixed_allowance: { type: number }
+        start_date: { type: string, format: date }
+        confirmation_deadline: { type: string, format: date }
+        notes: { type: string, nullable: true }
+        generated_at: { type: string, format: date-time }
+
+    NullableApplicantOffer:
+      nullable: true
+      allOf:
+        - $ref: '#/components/schemas/ApplicantOffer'
+
     Applicant:
       type: object
       properties:
@@ -4387,6 +4403,7 @@ components:
         stage: { type: string, enum: [APPLIED, SCREENING, INTERVIEW, OFFERING, HIRED, REJECTED] }
         notes: { type: string, nullable: true }
         offering_letter_url: { type: string, nullable: true }
+        offer: { $ref: '#/components/schemas/NullableApplicantOffer' }
         converted_employee_id: { type: string, format: uuid, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -4403,8 +4420,15 @@ components:
         reports_to_id: { type: string, format: uuid, nullable: true }
         join_date: { type: string, format: date }
         employment_status: { type: string, enum: [PERMANENT, CONTRACT, PROBATION, INTERN] }
-        basic_salary: { type: number }
-        fixed_allowance: { type: number }
+        basic_salary:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          description: Optional when the applicant has a saved offer (defaults to offered basic_salary); resolved value must be greater than 0.
+        fixed_allowance:
+          type: number
+          minimum: 0
+          description: Optional; defaults to offered fixed_allowance when present, otherwise 0.
         ptkp_status: { type: string, enum: [TK/0, TK/1, TK/2, TK/3, K/0, K/1, K/2, K/3] }
         initial_password: { type: string, format: password }
 

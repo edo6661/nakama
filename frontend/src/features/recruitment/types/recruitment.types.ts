@@ -116,6 +116,16 @@ export interface ApplyPublicJobPayload {
   resume: File
 }
 
+export interface ApplicantOffer {
+  position_title: string
+  basic_salary: number
+  fixed_allowance: number
+  start_date: string
+  confirmation_deadline: string
+  notes: string | null
+  generated_at: string
+}
+
 export interface Applicant {
   id: string
   company_id: string
@@ -129,6 +139,7 @@ export interface Applicant {
   stage: ApplicantStage
   notes: string | null
   offering_letter_url: string | null
+  offer: ApplicantOffer | null
   converted_employee_id: string | null
   created_at: string
   updated_at: string

@@ -717,7 +717,17 @@ func (u *RecruitmentUsecase) GenerateOfferingLetter(
 	}
 
 	promote := domain.CanAdvanceStageToOffering(applicant.Stage)
-	updated, err := u.repo.SaveOfferingLetter(ctx, companyID, applicantID, uploadedKey, promote)
+	updated, err := u.repo.SaveOfferingLetter(ctx, companyID, applicantID, domain.SaveOfferingLetterInput{
+		OfferingKey:          uploadedKey,
+		PositionTitle:        positionTitle,
+		BasicSalary:          input.BasicSalary,
+		FixedAllowance:       input.FixedAllowance,
+		StartDate:            startDate,
+		ConfirmationDeadline: confirmationDeadline,
+		Notes:                notes,
+		GeneratedAt:          issuedAt,
+		PromoteToOffering:    promote,
+	})
 	if err != nil {
 		_ = u.storage.Delete(ctx, uploadedKey)
 		return nil, err
@@ -757,6 +767,26 @@ func (u *RecruitmentUsecase) ConvertToEmployee(
 		return nil, domain.ErrApplicantNotFound
 	}
 
+	applicant, err := u.repo.GetApplicantByID(ctx, companyID, applicantID)
+	if err != nil {
+		return nil, err
+	}
+
+	// omitted compensation falls back to the latest saved offering letter terms
+	var basicSalary float64
+	if input.BasicSalary != nil {
+		basicSalary = *input.BasicSalary
+	} else if applicant.Offer != nil {
+		basicSalary = applicant.Offer.BasicSalary
+	}
+
+	var fixedAllowance float64
+	if input.FixedAllowance != nil {
+		fixedAllowance = *input.FixedAllowance
+	} else if applicant.Offer != nil {
+		fixedAllowance = applicant.Offer.FixedAllowance
+	}
+
 	fields := make(map[string]string)
 	nik := validateRequiredName(input.NIK, "nik", 50, fields)
 
@@ -794,10 +824,10 @@ func (u *RecruitmentUsecase) ConvertToEmployee(
 		fields["shift_id"] = "required"
 	}
 
-	if math.IsNaN(input.BasicSalary) || math.IsInf(input.BasicSalary, 0) || input.BasicSalary < 0 {
-		fields["basic_salary"] = "must be 0 or greater"
+	if math.IsNaN(basicSalary) || math.IsInf(basicSalary, 0) || basicSalary <= 0 {
+		fields["basic_salary"] = "must be greater than 0"
 	}
-	if math.IsNaN(input.FixedAllowance) || math.IsInf(input.FixedAllowance, 0) || input.FixedAllowance < 0 {
+	if math.IsNaN(fixedAllowance) || math.IsInf(fixedAllowance, 0) || fixedAllowance < 0 {
 		fields["fixed_allowance"] = "must be 0 or greater"
 	}
 
@@ -852,8 +882,8 @@ func (u *RecruitmentUsecase) ConvertToEmployee(
 		ReportsToID:      reportsToID,
 		JoinDate:         joinDate,
 		EmploymentStatus: empStatus,
-		BasicSalary:      input.BasicSalary,
-		FixedAllowance:   input.FixedAllowance,
+		BasicSalary:      &basicSalary,
+		FixedAllowance:   &fixedAllowance,
 		PtkpStatus:       ptkp,
 	}
 

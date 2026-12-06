@@ -79,16 +79,18 @@ export function GenerateOfferingDialog({
   useEffect(() => {
     if (open && applicant) {
       form.reset({
-        position_title: applicant.job_title || applicant.position_name || '',
-        start_date: getPlusDaysIsoDateWib(14),
-        confirmation_deadline: getPlusDaysIsoDateWib(7),
-        basic_salary: 0,
-        fixed_allowance: 0,
-        notes: '',
+        position_title:
+          applicant.offer?.position_title || applicant.job_title || applicant.position_name || '',
+        start_date: applicant.offer?.start_date || getPlusDaysIsoDateWib(14),
+        confirmation_deadline:
+          applicant.offer?.confirmation_deadline || getPlusDaysIsoDateWib(7),
+        basic_salary: applicant.offer?.basic_salary ?? 0,
+        fixed_allowance: applicant.offer?.fixed_allowance ?? 0,
+        notes: applicant.offer?.notes ?? '',
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, applicant?.id])
+  }, [open, applicant?.id, applicant?.offer?.generated_at])
 
   const handleSubmit = form.handleSubmit(async (values) => {
     if (!applicant) {

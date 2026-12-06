@@ -28,11 +28,6 @@
     "offering": "Offering",
     "hired": "Hired"
   },
-  "payrollStatus": {
-    "calculated": "Calculated",
-    "reviewedByHc": "Reviewed by HC",
-    "finalized": "Finalized"
-  },
   "employee": {
     "noProfileTitle": "No Employee Profile Linked",
     "noProfileDescription": "Your account does not have an active employee profile in this company yet. Contact HC to link your employee record.",

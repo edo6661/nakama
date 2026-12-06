@@ -1,5 +1,6 @@
 import type { BadgeProps } from '@/components/ui/badge'
 import type { PayrollStatus, PayslipDetail } from '@/features/payroll/types/payroll.types'
+import i18n from '@/i18n'
 import {
   formatDateTime,
   formatMonthYear,
@@ -15,7 +16,7 @@ export function getPayrollMonthOptions(): Array<{ value: number; label: string }
 }
 
 export function formatPeriodLabel(month: number | undefined, year: number | undefined): string {
-  return formatMonthYear(month, year, { fallback: 'Unknown Period' })
+  return formatMonthYear(month, year, { fallback: i18n.t('payroll:period.unknown') })
 }
 
 export function getCurrentWibMonthYear(): { month: number; year: number } {
@@ -38,19 +39,24 @@ export function formatPayrollWibDateTime(isoDate: string | null | undefined): st
   return formatDateTime(isoDate, { includeZone: true, day: 'numeric', englishLocale: 'en-US' })
 }
 
-export function getPayrollStatusLabel(status: PayrollStatus | string): string {
-  switch (status) {
-    case 'DRAFT':
-      return 'Draft'
-    case 'CALCULATED':
-      return 'Calculated'
-    case 'REVIEWED_BY_HC':
-      return 'Reviewed by HC'
-    case 'FINALIZED':
-      return 'Finalized'
-    default:
-      return status
-  }
+// backend enum → i18n key (payroll namespace)
+export const PAYROLL_STATUS_KEYS = {
+  DRAFT: 'status.draft',
+  CALCULATED: 'status.calculated',
+  REVIEWED_BY_HC: 'status.reviewedByHc',
+  FINALIZED: 'status.finalized',
+} as const
+
+type PayrollStatusKey = (typeof PAYROLL_STATUS_KEYS)[PayrollStatus]
+
+// unknown enums fall back to the raw value instead of crashing
+export function getPayrollStatusLabel(
+  t: (key: PayrollStatusKey) => string,
+  status: PayrollStatus | string,
+): string {
+  return Object.hasOwn(PAYROLL_STATUS_KEYS, status)
+    ? t(PAYROLL_STATUS_KEYS[status as PayrollStatus])
+    : status
 }
 
 export function getPayrollStatusBadgeVariant(

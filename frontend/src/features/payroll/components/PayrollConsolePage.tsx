@@ -20,6 +20,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -63,10 +64,7 @@ import {
   getPayrollStatusLabel,
   getPayslipTotals,
 } from '@/features/payroll/components/payrollUtils'
-import {
-  PAYROLL_GUIDE_COPY,
-  PAYROLL_NEXT_STEP_HINTS,
-} from '@/features/payroll/constants/payrollGuide'
+import { PAYROLL_NEXT_STEP_KEYS } from '@/features/payroll/constants/payrollGuide'
 import {
   getPayrollErrorMessage,
   useCalculatePayrollMutation,
@@ -82,6 +80,7 @@ import { parseUuidParam, useSearchParamState } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
 export function PayrollConsolePage() {
+  const { t } = useTranslation('payroll')
   // unknown/foreign period ids fall back to the newest period via effectivePeriodId
   const [selectedPeriodId, setSelectedPeriodId] = useSearchParamState(
     'period',
@@ -116,6 +115,9 @@ export function PayrollConsolePage() {
   const activePeriod: PayrollPeriod | null =
     detailQuery.data?.period ?? periods.find((p) => p.id === effectivePeriodId) ?? null
   const allowedActions = activePeriod ? getAllowedActions(activePeriod.status) : null
+  const activePeriodLabel = activePeriod
+    ? formatPeriodLabel(activePeriod.period_month, activePeriod.period_year)
+    : t('period.thisPeriod')
   const payslips = useMemo(() => detailQuery.data?.payslips ?? [], [detailQuery.data?.payslips])
 
   const totalDeductions = useMemo(
@@ -198,13 +200,13 @@ export function PayrollConsolePage() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">
               <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-              HC Payroll Console
+              {t('console.badge')}
             </Badge>
-            <Badge variant="outline">PPh 21 TER &amp; BPJS Cap</Badge>
+            <Badge variant="outline">{t('console.taxBadge')}</Badge>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Monthly Payroll Management
+              {t('console.title')}
             </h1>
             <Button
               type="button"
@@ -214,13 +216,10 @@ export function PayrollConsolePage() {
               className="text-muted-foreground hover:text-foreground"
             >
               <HelpCircle className="h-4 w-4" aria-hidden="true" />
-              {PAYROLL_GUIDE_COPY.triggerLabel}
+              {t('console.guideTrigger')}
             </Button>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Run monthly payroll calculations, review statutory deductions, lock finalized runs,
-            and publish PDF payslips to employees.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('console.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -241,11 +240,11 @@ export function PayrollConsolePage() {
               )}
               aria-hidden="true"
             />
-            Refresh
+            {t('console.refresh')}
           </Button>
           <Button onClick={() => setIsCreateOpen(true)}>
             <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-            Create Period
+            {t('console.createPeriod')}
           </Button>
         </div>
       </div>
@@ -274,19 +273,16 @@ export function PayrollConsolePage() {
               />
               <div>
                 <p className="text-sm font-semibold text-foreground">
-                  Unable to load payroll periods
+                  {t('console.loadError.title')}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {getPayrollErrorMessage(
-                    periodsQuery.error,
-                    'Failed to retrieve payroll periods from the server.',
-                  )}
+                  {getPayrollErrorMessage(periodsQuery.error, t('console.loadError.fallback'))}
                 </p>
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={() => void periodsQuery.refetch()}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
+              {t('console.actions.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -296,14 +292,13 @@ export function PayrollConsolePage() {
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <FileSpreadsheet className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h2 className="text-base font-semibold text-foreground">No payroll periods yet</h2>
+            <h2 className="text-base font-semibold text-foreground">{t('console.empty.title')}</h2>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Create your first monthly payroll period to compute employee salaries, Alpha
-              deductions, BPJS contributions, and PPh 21 TER.
+              {t('console.empty.description')}
             </p>
             <Button className="mt-5" onClick={() => setIsCreateOpen(true)}>
               <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-              Create Payroll Period
+              {t('console.empty.cta')}
             </Button>
           </CardContent>
         </Card>
@@ -313,11 +308,11 @@ export function PayrollConsolePage() {
           <div className="lg:hidden">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm">Select Payroll Period</CardTitle>
+                <CardTitle className="text-sm">{t('console.periodSelect.title')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <Select
-                  aria-label="Select payroll period"
+                  aria-label={t('console.periodSelect.aria')}
                   value={effectivePeriodId ?? ''}
                   onChange={(e) => {
                     setSelectedPeriodId(e.target.value)
@@ -326,8 +321,10 @@ export function PayrollConsolePage() {
                 >
                   {periods.map((period) => (
                     <option key={period.id} value={period.id}>
-                      {formatPeriodLabel(period.period_month, period.period_year)} —{' '}
-                      {getPayrollStatusLabel(period.status)}
+                      {t('console.periodSelect.option', {
+                        period: formatPeriodLabel(period.period_month, period.period_year),
+                        status: getPayrollStatusLabel(t, period.status),
+                      })}
                     </option>
                   ))}
                 </Select>
@@ -340,11 +337,11 @@ export function PayrollConsolePage() {
             <Card className="sticky top-22">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-sm">Payroll Periods</CardTitle>
+                  <CardTitle className="text-sm">{t('console.sidebar.title')}</CardTitle>
                   <Badge variant="secondary">{periods.length}</Badge>
                 </div>
                 <CardDescription className="text-xs">
-                  Select a month to inspect or run payroll.
+                  {t('console.sidebar.description')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="max-h-[65dvh] space-y-2 overflow-y-auto px-3 pb-3">
@@ -373,11 +370,11 @@ export function PayrollConsolePage() {
                           variant={getPayrollStatusBadgeVariant(period.status)}
                           className="px-1.5 py-0 text-[10px]"
                         >
-                          {getPayrollStatusLabel(period.status)}
+                          {getPayrollStatusLabel(t, period.status)}
                         </Badge>
                       </div>
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Net THP</span>
+                        <span>{t('console.sidebar.netThp')}</span>
                         <span className="font-medium text-foreground tabular-nums">
                           {formatIDR(period.total_net)}
                         </span>
@@ -405,19 +402,23 @@ export function PayrollConsolePage() {
                             )}
                           </h2>
                           <Badge variant={getPayrollStatusBadgeVariant(activePeriod.status)}>
-                            {getPayrollStatusLabel(activePeriod.status)}
+                            {getPayrollStatusLabel(t, activePeriod.status)}
                           </Badge>
                           {activePeriod.status === 'FINALIZED' ? (
                             <Badge variant="outline">
                               <Lock className="h-3 w-3" aria-hidden="true" />
-                              Immutable Snapshot
+                              {t('console.active.immutable')}
                             </Badge>
                           ) : null}
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {activePeriod.status === 'FINALIZED' && activePeriod.finalized_at
-                            ? `Finalized and locked on ${formatPayrollWibDateTime(activePeriod.finalized_at)}.`
-                            : `Created on ${formatPayrollWibDateTime(activePeriod.created_at)}.`}
+                            ? t('console.active.finalizedOn', {
+                                date: formatPayrollWibDateTime(activePeriod.finalized_at),
+                              })
+                            : t('console.active.createdOn', {
+                                date: formatPayrollWibDateTime(activePeriod.created_at),
+                              })}
                         </p>
                       </div>
 
@@ -431,12 +432,12 @@ export function PayrollConsolePage() {
                               {calculateMutation.isPending ? (
                                 <>
                                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                                  Calculating...
+                                  {t('console.actions.calculating')}
                                 </>
                               ) : (
                                 <>
                                   <Calculator className="h-4 w-4" aria-hidden="true" />
-                                  Calculate Payroll
+                                  {t('console.actions.calculate')}
                                 </>
                               )}
                             </Button>
@@ -453,7 +454,7 @@ export function PayrollConsolePage() {
                               ) : (
                                 <Calculator className="h-4 w-4" aria-hidden="true" />
                               )}
-                              Recalculate
+                              {t('console.actions.recalculate')}
                             </Button>
                           ) : null}
 
@@ -462,12 +463,12 @@ export function PayrollConsolePage() {
                               {reviewMutation.isPending ? (
                                 <>
                                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                                  Updating...
+                                  {t('console.actions.updating')}
                                 </>
                               ) : (
                                 <>
                                   <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-                                  Mark Reviewed by HC
+                                  {t('console.actions.markReviewed')}
                                 </>
                               )}
                             </Button>
@@ -479,7 +480,7 @@ export function PayrollConsolePage() {
                               disabled={isAnyActionPending || payslips.length === 0}
                             >
                               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                              Finalize &amp; Publish PDFs
+                              {t('console.actions.finalize')}
                             </Button>
                           ) : null}
 
@@ -491,7 +492,7 @@ export function PayrollConsolePage() {
                               className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
                             >
                               <Trash2 className="h-4 w-4" aria-hidden="true" />
-                              Delete Draft
+                              {t('console.actions.deleteDraft')}
                             </Button>
                           ) : null}
                         </div>
@@ -501,7 +502,7 @@ export function PayrollConsolePage() {
                         !detailQuery.isError &&
                         payslips.length === 0 ? (
                           <p className="text-xs text-muted-foreground">
-                            {PAYROLL_GUIDE_COPY.finalizeDisabledHint}
+                            {t('console.finalizeDisabledHint')}
                           </p>
                         ) : null}
                       </div>
@@ -509,7 +510,11 @@ export function PayrollConsolePage() {
 
                     <PayrollStatusStepper
                       status={activePeriod.status}
-                      hint={PAYROLL_NEXT_STEP_HINTS[activePeriod.status]}
+                      hint={
+                        Object.hasOwn(PAYROLL_NEXT_STEP_KEYS, activePeriod.status)
+                          ? t(PAYROLL_NEXT_STEP_KEYS[activePeriod.status])
+                          : undefined
+                      }
                     />
                   </CardHeader>
                 </Card>
@@ -519,7 +524,7 @@ export function PayrollConsolePage() {
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
                       <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                        Calculated Employees
+                        {t('console.summary.employees.label')}
                       </CardTitle>
                       <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     </CardHeader>
@@ -532,7 +537,7 @@ export function PayrollConsolePage() {
                         </p>
                       )}
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Active employees included in run
+                        {t('console.summary.employees.hint')}
                       </p>
                     </CardContent>
                   </Card>
@@ -540,7 +545,7 @@ export function PayrollConsolePage() {
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
                       <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                        Total Gross Earnings
+                        {t('console.summary.gross.label')}
                       </CardTitle>
                       <Wallet className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     </CardHeader>
@@ -553,7 +558,7 @@ export function PayrollConsolePage() {
                         </p>
                       )}
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Basic salary + fixed allowances
+                        {t('console.summary.gross.hint')}
                       </p>
                     </CardContent>
                   </Card>
@@ -561,7 +566,7 @@ export function PayrollConsolePage() {
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
                       <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                        Total Deductions
+                        {t('console.summary.deductions.label')}
                       </CardTitle>
                       <AlertTriangle
                         className="h-4 w-4 text-muted-foreground"
@@ -577,7 +582,7 @@ export function PayrollConsolePage() {
                         </p>
                       )}
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Alpha + BPJS + PPh 21 TER
+                        {t('console.summary.deductions.hint')}
                       </p>
                     </CardContent>
                   </Card>
@@ -585,7 +590,7 @@ export function PayrollConsolePage() {
                   <Card className="border-primary/30 bg-primary/5">
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
                       <CardTitle className="text-xs font-medium uppercase tracking-wider text-primary">
-                        Total Net THP
+                        {t('console.summary.net.label')}
                       </CardTitle>
                       <Banknote className="h-4 w-4 text-primary" aria-hidden="true" />
                     </CardHeader>
@@ -598,7 +603,7 @@ export function PayrollConsolePage() {
                         </p>
                       )}
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Total net payout to disburse
+                        {t('console.summary.net.hint')}
                       </p>
                     </CardContent>
                   </Card>
@@ -608,11 +613,8 @@ export function PayrollConsolePage() {
                 <Card>
                   <CardHeader className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
-                      <CardTitle className="text-base">Employee Payslip Breakdown</CardTitle>
-                      <CardDescription>
-                        Review individual salary components, Alpha deductions, BPJS employee
-                        contributions, PPh 21 TER, and net Take-Home Pay.
-                      </CardDescription>
+                      <CardTitle className="text-base">{t('console.payslips.title')}</CardTitle>
+                      <CardDescription>{t('console.payslips.description')}</CardDescription>
                     </div>
 
                     {payslips.length > 0 ? (
@@ -622,8 +624,8 @@ export function PayrollConsolePage() {
                           aria-hidden="true"
                         />
                         <Input
-                          aria-label="Filter employees by name or NIK"
-                          placeholder="Search name or NIK..."
+                          aria-label={t('console.payslips.searchAria')}
+                          placeholder={t('console.payslips.searchPlaceholder')}
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
                           className="pl-9"
@@ -648,12 +650,12 @@ export function PayrollConsolePage() {
                           />
                           <div>
                             <p className="text-sm font-semibold text-foreground">
-                              Unable to load period payslips
+                              {t('console.payslips.loadError.title')}
                             </p>
                             <p className="text-sm text-muted-foreground">
                               {getPayrollErrorMessage(
                                 detailQuery.error,
-                                'Failed to fetch payslips for this payroll period.',
+                                t('console.payslips.loadError.fallback'),
                               )}
                             </p>
                           </div>
@@ -664,7 +666,7 @@ export function PayrollConsolePage() {
                           onClick={() => void detailQuery.refetch()}
                         >
                           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                          Retry
+                          {t('console.actions.retry')}
                         </Button>
                       </div>
                     ) : payslips.length === 0 ? (
@@ -674,13 +676,13 @@ export function PayrollConsolePage() {
                         </div>
                         <p className="text-sm font-semibold text-foreground">
                           {activePeriod.status === 'DRAFT'
-                            ? 'Payroll has not been calculated yet'
-                            : 'No employee payslips found for this period'}
+                            ? t('console.payslips.empty.draftTitle')
+                            : t('console.payslips.empty.otherTitle')}
                         </p>
                         <p className="mt-1 max-w-md text-xs text-muted-foreground">
                           {activePeriod.status === 'DRAFT'
-                            ? 'Click "Calculate Payroll" to compute working days, Alpha deductions, BPJS caps, and PPh 21 TER for all active employees.'
-                            : 'Ensure active employees have joined on or before the end of this period and have valid salary configurations.'}
+                            ? t('console.payslips.empty.draftDescription')
+                            : t('console.payslips.empty.otherDescription')}
                         </p>
                         {allowedActions?.canCalculate ? (
                           <Button
@@ -690,33 +692,49 @@ export function PayrollConsolePage() {
                             disabled={isAnyActionPending}
                           >
                             <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-                            Calculate Payroll
+                            {t('console.actions.calculate')}
                           </Button>
                         ) : null}
                       </div>
                     ) : filteredPayslips.length === 0 ? (
                       <div className="rounded-md border border-dashed border-border py-10 text-center">
                         <p className="text-sm font-medium text-foreground">
-                          No matching employees
+                          {t('console.payslips.noMatch.title')}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          No payslips match &ldquo;{searchQuery}&rdquo;.
+                          {t('console.payslips.noMatch.description', { query: searchQuery })}
                         </p>
                       </div>
                     ) : (
-                      <Table aria-label="Employee payslips breakdown">
+                      <Table aria-label={t('console.payslips.tableAria')}>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Employee</TableHead>
-                            <TableHead>PTKP</TableHead>
-                            <TableHead className="text-right">Basic Salary</TableHead>
-                            <TableHead className="text-right">Allowance</TableHead>
-                            <TableHead className="text-right">Alpha</TableHead>
-                            <TableHead className="text-right">BPJS Kes</TableHead>
-                            <TableHead className="text-right">BPJS TK</TableHead>
-                            <TableHead className="text-right">PPh 21 TER</TableHead>
-                            <TableHead className="text-right">Take-Home Pay</TableHead>
-                            <TableHead className="text-right">Actions</TableHead>
+                            <TableHead>{t('console.payslips.columns.employee')}</TableHead>
+                            <TableHead>{t('console.payslips.columns.ptkp')}</TableHead>
+                            <TableHead className="text-right">
+                              {t('console.payslips.columns.basicSalary')}
+                            </TableHead>
+                            <TableHead className="text-right">
+                              {t('console.payslips.columns.allowance')}
+                            </TableHead>
+                            <TableHead className="text-right">
+                              {t('console.payslips.columns.alpha')}
+                            </TableHead>
+                            <TableHead className="text-right">
+                              {t('console.payslips.columns.bpjsKes')}
+                            </TableHead>
+                            <TableHead className="text-right">
+                              {t('console.payslips.columns.bpjsTk')}
+                            </TableHead>
+                            <TableHead className="text-right">
+                              {t('console.payslips.columns.pph21')}
+                            </TableHead>
+                            <TableHead className="text-right">
+                              {t('console.payslips.columns.takeHomePay')}
+                            </TableHead>
+                            <TableHead className="text-right">
+                              {t('console.payslips.columns.actions')}
+                            </TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -754,7 +772,10 @@ export function PayrollConsolePage() {
                                   </div>
                                   {ps.alpha_count > 0 ? (
                                     <div className="text-[11px] text-muted-foreground">
-                                      {ps.alpha_count}d / {ps.working_days}d
+                                      {t('console.payslips.alphaDays', {
+                                        alpha: ps.alpha_count,
+                                        working: ps.working_days,
+                                      })}
                                     </div>
                                   ) : null}
                                 </TableCell>
@@ -773,15 +794,19 @@ export function PayrollConsolePage() {
                                 <TableCell className="whitespace-nowrap text-right">
                                   <div className="inline-flex items-center justify-end gap-1">
                                     <IconButton
-                                      label="View details"
-                                      aria-label={`View payslip details for ${ps.employee_name}`}
+                                      label={t('console.payslips.viewDetails')}
+                                      aria-label={t('console.payslips.viewDetailsAria', {
+                                        name: ps.employee_name,
+                                      })}
                                       onClick={() => setInspectedPayslip(ps)}
                                       icon={<Eye aria-hidden="true" />}
                                     />
                                     {allowedActions?.canDownloadPdf ? (
                                       <IconButton
-                                        label="Download PDF"
-                                        aria-label={`Download payslip PDF for ${ps.employee_name}`}
+                                        label={t('console.payslips.downloadPdf')}
+                                        aria-label={t('console.payslips.downloadPdfAria', {
+                                          name: ps.employee_name,
+                                        })}
                                         disabled={isDownloadingThis}
                                         onClick={() => {
                                           void handleDownloadPdf(ps)
@@ -845,41 +870,43 @@ export function PayrollConsolePage() {
             <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-warning/15 text-warning">
               <Lock className="h-5 w-5" aria-hidden="true" />
             </div>
-            <DialogTitle>Finalize &amp; Publish Payslips?</DialogTitle>
+            <DialogTitle>{t('console.finalizeDialog.title')}</DialogTitle>
             <DialogDescription>
-              This action permanently locks payroll figures for{' '}
-              <span className="font-semibold text-foreground">
-                {activePeriod
-                  ? formatPeriodLabel(activePeriod.period_month, activePeriod.period_year)
-                  : 'this period'}
-              </span>
-              . Once finalized, figures become immutable and cannot be recalculated or deleted.
+              <Trans
+                t={t}
+                i18nKey="console.finalizeDialog.description"
+                values={{ period: activePeriodLabel }}
+                components={{ period: <span className="font-semibold text-foreground" /> }}
+              />
             </DialogDescription>
           </DialogHeader>
 
           {activePeriod ? (
             <div className="space-y-2 rounded-md border border-border bg-muted/50 p-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Employees</span>
+                <span className="text-muted-foreground">
+                  {t('console.finalizeDialog.employees')}
+                </span>
                 <span className="font-semibold text-foreground tabular-nums">
                   {payslips.length}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Total Gross</span>
+                <span className="text-muted-foreground">
+                  {t('console.finalizeDialog.totalGross')}
+                </span>
                 <span className="font-semibold text-foreground tabular-nums">
                   {formatIDR(activePeriod.total_gross)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Total Net Take-Home Pay</span>
+                <span className="text-muted-foreground">{t('console.finalizeDialog.totalNet')}</span>
                 <span className="font-semibold text-foreground tabular-nums">
                   {formatIDR(activePeriod.total_net)}
                 </span>
               </div>
               <p className="border-t border-border pt-2 text-muted-foreground">
-                PDF payslips will be generated, stored in Cloudflare R2, and published to each
-                employee&apos;s self-service portal.
+                {t('console.finalizeDialog.pdfNote')}
               </p>
             </div>
           ) : null}
@@ -891,7 +918,7 @@ export function PayrollConsolePage() {
               onClick={() => setIsFinalizeConfirmOpen(false)}
               disabled={finalizeMutation.isPending}
             >
-              Cancel
+              {t('console.finalizeDialog.cancel')}
             </Button>
             <Button
               type="button"
@@ -903,12 +930,12 @@ export function PayrollConsolePage() {
               {finalizeMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Finalizing &amp; Generating PDFs...
+                  {t('console.finalizeDialog.pending')}
                 </>
               ) : (
                 <>
                   <Lock className="h-4 w-4" aria-hidden="true" />
-                  Confirm Finalize
+                  {t('console.finalizeDialog.confirm')}
                 </>
               )}
             </Button>
@@ -920,15 +947,14 @@ export function PayrollConsolePage() {
       <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete Payroll Draft</DialogTitle>
+            <DialogTitle>{t('console.deleteDialog.title')}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete{' '}
-              <span className="font-semibold text-foreground">
-                {activePeriod
-                  ? formatPeriodLabel(activePeriod.period_month, activePeriod.period_year)
-                  : 'this period'}
-              </span>
-              ? Any unfinalized payslip calculations for this period will be permanently deleted.
+              <Trans
+                t={t}
+                i18nKey="console.deleteDialog.description"
+                values={{ period: activePeriodLabel }}
+                components={{ period: <span className="font-semibold text-foreground" /> }}
+              />
             </DialogDescription>
           </DialogHeader>
 
@@ -939,7 +965,7 @@ export function PayrollConsolePage() {
               onClick={() => setIsDeleteConfirmOpen(false)}
               disabled={deleteMutation.isPending}
             >
-              Keep Period
+              {t('console.deleteDialog.keep')}
             </Button>
             <Button
               type="button"
@@ -952,10 +978,10 @@ export function PayrollConsolePage() {
               {deleteMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Deleting...
+                  {t('console.deleteDialog.pending')}
                 </>
               ) : (
-                'Confirm Delete'
+                t('console.deleteDialog.confirm')
               )}
             </Button>
           </DialogFooter>

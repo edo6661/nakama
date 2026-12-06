@@ -14,6 +14,7 @@ export const ACTIVE_I18N_NAMESPACES = [
   'attendance',
   'leave',
   'kpi',
+  'payroll',
 ] as const
 
 // central registry of all namespaces planned across i18n scopes; each file is added in its own scope

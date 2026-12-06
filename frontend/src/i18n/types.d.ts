@@ -10,6 +10,7 @@ import type face from './locales/en/face.json'
 import type kpi from './locales/en/kpi.json'
 import type leave from './locales/en/leave.json'
 import type notifications from './locales/en/notifications.json'
+import type payroll from './locales/en/payroll.json'
 import type shell from './locales/en/shell.json'
 import type validation from './locales/en/validation.json'
 
@@ -30,6 +31,7 @@ declare module 'i18next' {
       attendance: typeof attendance
       leave: typeof leave
       kpi: typeof kpi
+      payroll: typeof payroll
     }
   }
 }

@@ -1,0 +1,402 @@
+{
+  "status": {
+    "draft": "Draft",
+    "calculated": "Calculated",
+    "reviewedByHc": "Reviewed by HC",
+    "finalized": "Finalized"
+  },
+  "units": {
+    "day_one": "{{count}} day",
+    "day_other": "{{count}} days"
+  },
+  "period": {
+    "unknown": "Unknown Period",
+    "thisPeriod": "this period"
+  },
+  "console": {
+    "badge": "HC Payroll Console",
+    "taxBadge": "PPh 21 TER & BPJS Cap",
+    "title": "Monthly Payroll Management",
+    "subtitle": "Run monthly payroll calculations, review statutory deductions, lock finalized runs, and publish PDF payslips to employees.",
+    "guideTrigger": "How payroll works",
+    "refresh": "Refresh",
+    "createPeriod": "Create Period",
+    "loadError": {
+      "title": "Unable to load payroll periods",
+      "fallback": "Failed to retrieve payroll periods from the server."
+    },
+    "empty": {
+      "title": "No payroll periods yet",
+      "description": "Create your first monthly payroll period to compute employee salaries, Alpha deductions, BPJS contributions, and PPh 21 TER.",
+      "cta": "Create Payroll Period"
+    },
+    "periodSelect": {
+      "title": "Select Payroll Period",
+      "aria": "Select payroll period",
+      "option": "{{period}} — {{status}}"
+    },
+    "sidebar": {
+      "title": "Payroll Periods",
+      "description": "Select a month to inspect or run payroll.",
+      "netThp": "Net THP"
+    },
+    "active": {
+      "immutable": "Immutable Snapshot",
+      "finalizedOn": "Finalized and locked on {{date}}.",
+      "createdOn": "Created on {{date}}."
+    },
+    "actions": {
+      "calculate": "Calculate Payroll",
+      "calculating": "Calculating...",
+      "recalculate": "Recalculate",
+      "markReviewed": "Mark Reviewed by HC",
+      "updating": "Updating...",
+      "finalize": "Finalize & Publish PDFs",
+      "deleteDraft": "Delete Draft",
+      "retry": "Retry"
+    },
+    "finalizeDisabledHint": "At least one active employee payslip is required before you can finalize and publish PDFs.",
+    "summary": {
+      "employees": {
+        "label": "Calculated Employees",
+        "hint": "Active employees included in run"
+      },
+      "gross": {
+        "label": "Total Gross Earnings",
+        "hint": "Basic salary + fixed allowances"
+      },
+      "deductions": {
+        "label": "Total Deductions",
+        "hint": "Alpha + BPJS + PPh 21 TER"
+      },
+      "net": {
+        "label": "Total Net THP",
+        "hint": "Total net payout to disburse"
+      }
+    },
+    "payslips": {
+      "title": "Employee Payslip Breakdown",
+      "description": "Review individual salary components, Alpha deductions, BPJS employee contributions, PPh 21 TER, and net Take-Home Pay.",
+      "searchAria": "Filter employees by name or NIK",
+      "searchPlaceholder": "Search name or NIK...",
+      "loadError": {
+        "title": "Unable to load period payslips",
+        "fallback": "Failed to fetch payslips for this payroll period."
+      },
+      "empty": {
+        "draftTitle": "Payroll has not been calculated yet",
+        "otherTitle": "No employee payslips found for this period",
+        "draftDescription": "Click \"Calculate Payroll\" to compute working days, Alpha deductions, BPJS caps, and PPh 21 TER for all active employees.",
+        "otherDescription": "Ensure active employees have joined on or before the end of this period and have valid salary configurations."
+      },
+      "noMatch": {
+        "title": "No matching employees",
+        "description": "No payslips match “{{query}}”."
+      },
+      "tableAria": "Employee payslips breakdown",
+      "columns": {
+        "employee": "Employee",
+        "ptkp": "PTKP",
+        "basicSalary": "Basic Salary",
+        "allowance": "Allowance",
+        "alpha": "Alpha",
+        "bpjsKes": "BPJS Kes",
+        "bpjsTk": "BPJS TK",
+        "pph21": "PPh 21 TER",
+        "takeHomePay": "Take-Home Pay",
+        "actions": "Actions"
+      },
+      "alphaDays": "{{alpha}}d / {{working}}d",
+      "viewDetails": "View details",
+      "viewDetailsAria": "View payslip details for {{name}}",
+      "downloadPdf": "Download PDF",
+      "downloadPdfAria": "Download payslip PDF for {{name}}"
+    },
+    "finalizeDialog": {
+      "title": "Finalize & Publish Payslips?",
+      "description": "This action permanently locks payroll figures for <period>{{period}}</period>. Once finalized, figures become immutable and cannot be recalculated or deleted.",
+      "employees": "Employees",
+      "totalGross": "Total Gross",
+      "totalNet": "Total Net Take-Home Pay",
+      "pdfNote": "PDF payslips will be generated, stored in Cloudflare R2, and published to each employee's self-service portal.",
+      "cancel": "Cancel",
+      "pending": "Finalizing & Generating PDFs...",
+      "confirm": "Confirm Finalize"
+    },
+    "deleteDialog": {
+      "title": "Delete Payroll Draft",
+      "description": "Are you sure you want to delete <period>{{period}}</period>? Any unfinalized payslip calculations for this period will be permanently deleted.",
+      "keep": "Keep Period",
+      "pending": "Deleting...",
+      "confirm": "Confirm Delete"
+    }
+  },
+  "createPeriod": {
+    "title": "Create Payroll Period",
+    "description": "Initialize a new monthly payroll period in Draft status before running salary, BPJS, and PPh 21 TER calculations.",
+    "month": "Period Month",
+    "year": "Period Year",
+    "cancel": "Cancel",
+    "pending": "Creating...",
+    "submit": "Create Draft",
+    "submitFailed": "Unable to create payroll period."
+  },
+  "stepper": {
+    "ariaLabel": "Payroll lifecycle progress",
+    "nextStep": "Next step",
+    "description": {
+      "draft": "Period initialized",
+      "calculated": "Alpha, BPJS & TER computed",
+      "reviewedByHc": "Verified & ready to lock",
+      "finalized": "Locked & PDFs published"
+    }
+  },
+  "nextStep": {
+    "draft": "Calculate payroll. Alpha days, BPJS and PPh 21 TER are computed for every active employee.",
+    "calculated": "Review the payslips, recalculate if data changed, then mark the period as reviewed.",
+    "reviewedByHc": "Finalize to lock the period and publish PDF payslips to employees. Recalculating returns the period to Calculated.",
+    "finalized": "This period is locked. Payslips are visible to employees in My Payslips."
+  },
+  "guide": {
+    "dialogTitle": "How Payroll Works",
+    "dialogDescription": "Monthly payroll lifecycle, calculation inputs, month-to-month differences, and role visibility rules.",
+    "close": "Close",
+    "actor": "Actor: {{who}}",
+    "actionLabel": "Action:",
+    "resultLabel": "Result:",
+    "lifecycle": {
+      "title": "1. Four-Step Lifecycle",
+      "draft": {
+        "title": "Draft",
+        "what": "Create a monthly period (one per month and year). Only Draft periods can be deleted.",
+        "result": "Period is initialized with no calculated payslips yet."
+      },
+      "calculated": {
+        "title": "Calculated",
+        "what": "Run Calculate Payroll (or Recalculate if salaries, attendance, or holidays changed).",
+        "result": "Computes effective working days, Alpha deductions, BPJS, PPh 21 TER, and Take-Home Pay for active employees."
+      },
+      "reviewedByHc": {
+        "title": "Reviewed by HC",
+        "what": "Inspect the period totals and individual payslips, then click Mark Reviewed by HC. Recalculating here resets the period back to Calculated.",
+        "result": "Period is verified and ready to lock."
+      },
+      "finalized": {
+        "title": "Finalized",
+        "what": "Click Finalize & Publish PDFs (requires at least one payslip).",
+        "result": "Generates PDF payslips in Cloudflare R2, locks figures permanently, and publishes slips to My Payslips with an in-app notification."
+      }
+    },
+    "inputs": {
+      "title": "2. What Feeds the Numbers",
+      "salary": {
+        "label": "Basic salary & fixed allowance",
+        "detail": "Loaded from each active employee salary profile (with join date on or before the end of the payroll month)."
+      },
+      "workingDays": {
+        "label": "Effective working days",
+        "detail": "Counted from the company work week (work days per week) across the calendar month, excluding company holidays."
+      },
+      "alpha": {
+        "label": "Alpha deductions",
+        "detail": "Each unexcused absence (Alpha) in the month deducts basic salary divided by effective working days, capped at 100% of basic salary."
+      },
+      "bpjs": {
+        "label": "BPJS caps & employee shares",
+        "detail": "BPJS Kesehatan (1%) and BPJS Ketenagakerjaan (JHT 2% + JP 1%) apply statutory monthly wage caps to BPJS Kesehatan and JP."
+      },
+      "pph21": {
+        "label": "PPh 21 TER (PP 58/2023)",
+        "detail": "Maps each employee PTKP status to TER Category A, B, or C and applies the matching monthly rate to taxable gross."
+      },
+      "formulaPointer": "Open any employee row and expand \"Formula details\" to inspect the exact bases and rates used on that slip (older slips without a stored snapshot show a note that the tax snapshot is not available)."
+    },
+    "differences": {
+      "title": "3. Why Take-Home Pay Can Differ Between Months",
+      "workingDays": {
+        "label": "Working days change the Alpha rate",
+        "detail": "Months with more or fewer weekdays or holidays change effective working days, which changes the daily Alpha deduction even for the same Alpha count."
+      },
+      "attendance": {
+        "label": "Attendance changes taxable gross",
+        "detail": "More or fewer Alpha days adjust the Alpha deduction and therefore alter that month's taxable gross."
+      },
+      "terBrackets": {
+        "label": "Monthly PPh 21 TER brackets",
+        "detail": "PPh 21 TER is looked up from that month's taxable gross and PTKP status, so changes in salary, Alpha deduction, or PTKP can shift the effective TER rate."
+      },
+      "formulaPointer": "Use \"Formula details\" inside the payslip breakdown dialog to compare inputs from one month to another."
+    },
+    "visibility": {
+      "title": "4. Who Can See What",
+      "hc": {
+        "role": "HC (Human Capital)",
+        "detail": "Full access to the Payroll Console (create, calculate, review, finalize, delete Draft periods, and download employee PDFs) and to their own published slips in My Payslips."
+      },
+      "employee": {
+        "role": "Employees & Direct Managers",
+        "detail": "Cannot access the Payroll Console and never see Draft, Calculated, or Reviewed by HC periods. They only see their own payslips in My Payslips after a period is Finalized."
+      },
+      "admin": {
+        "role": "Company Admin & Super Admin",
+        "detail": "Strictly blocked from accessing payroll periods, salary figures, and employee payslips."
+      }
+    }
+  },
+  "breakdown": {
+    "title": "Payslip Breakdown — {{name}}",
+    "ptkpBadge": "PTKP {{status}}",
+    "subtitle": "NIK {{nik}}",
+    "close": "Close",
+    "openingPdf": "Opening PDF...",
+    "downloadPdf": "Download PDF",
+    "pdfEnglishNote": "PDF documents are issued in English.",
+    "profile": {
+      "title": "Attendance & Tax Profile",
+      "workingDays": "Effective Working Days:",
+      "alphaDays": "Unexcused Absence (Alpha):",
+      "npwp": "NPWP:"
+    },
+    "disbursement": {
+      "title": "Disbursement & Status",
+      "company": "Company:",
+      "bankAccount": "Bank Account:",
+      "bankNotConfigured": "Not configured",
+      "finalized": "Finalized:"
+    },
+    "earnings": {
+      "title": "Earnings",
+      "badge": "Income",
+      "basicSalary": "Basic Salary",
+      "fixedAllowance": "Fixed Allowance",
+      "total": "Total Gross Earnings"
+    },
+    "deductions": {
+      "title": "Deductions",
+      "badge": "Statutory & Alpha",
+      "alpha": "Alpha Deduction ({{days}}d)",
+      "bpjsKes": "BPJS Kesehatan (1%)",
+      "bpjsTk": "BPJS TK (JHT 2% + JP 1%)",
+      "pph21": "PPh 21 TER (PP 58/2023)",
+      "total": "Total Deductions"
+    },
+    "netPay": {
+      "title": "Net Take-Home Pay",
+      "description": "Gross earnings minus Alpha, BPJS employee shares, and PPh 21 TER withholding."
+    },
+    "legalNote": "Calculated under Perpres 64/2020 (BPJS Kesehatan), PP 45/2015 (BPJS JP), and PP 58/2023 (PPh 21 TER). Open Formula details for the exact bases used."
+  },
+  "formula": {
+    "title": "Formula details",
+    "workingDays": {
+      "label": "Effective working days",
+      "line": "Weekdays in the month (company work week) − company holidays"
+    },
+    "alpha": {
+      "label": "Alpha deduction ({{days}})",
+      "none": "No unexcused absence in this period.",
+      "unavailable": "Working days unavailable for this payslip.",
+      "perDay": "{{salary}} ÷ {{days}} = {{perDay}} per day",
+      "total": "{{perDay}} × {{days}}",
+      "totalCapped": "{{perDay}} × {{days}}, capped at 100% of basic salary"
+    },
+    "kes": {
+      "label": "BPJS Kesehatan (employee)",
+      "noBasis": "{{rate}} × min({{wage}}, BPJS Kesehatan wage cap)",
+      "basis": "{{rate}} × {{basis}}",
+      "capped": "Basis capped: basic + allowance {{wage}} exceeds the BPJS Kesehatan wage cap",
+      "uncapped": "Basis = basic + allowance (below the BPJS Kesehatan wage cap)"
+    },
+    "tk": {
+      "label": "BPJS Ketenagakerjaan (employee)",
+      "jht": "JHT {{rate}} × {{wage}} = {{amount}}",
+      "jpNoBasis": "JP {{rate}} × min({{wage}}, JP wage cap)",
+      "jp": "JP {{rate}} × {{basis}} = {{amount}}",
+      "jpCapped": "JP {{rate}} × {{basis}} = {{amount}} (JP wage cap applied)"
+    },
+    "tax": {
+      "label": "PPh 21 TER (PP 58/2023)",
+      "base": "Taxable base = {{wage}} − {{alphaCut}} alpha + {{employerKes}} employer BPJS Kesehatan {{kesRate}} + {{jkk}} JKK {{jkkRate}} + {{jkm}} JKM {{jkmRate}} = {{taxable}}",
+      "category": "PTKP {{ptkp}} → TER category {{category}} → {{rate}}",
+      "floor": "floor({{taxable}} × {{rate}})",
+      "noSnapshot": "Tax breakdown snapshot is not available for this payslip."
+    },
+    "takeHome": {
+      "label": "Net take-home pay",
+      "line": "Gross − Alpha − BPJS Kesehatan − BPJS TK − PPh 21 TER (never below 0)"
+    }
+  },
+  "myPayslips": {
+    "badge": "Employee Self-Service",
+    "finalizedBadge": "Finalized Statements",
+    "title": "My Payslips",
+    "subtitle": "Review your finalized monthly salary breakdowns (Earnings, Alpha, BPJS, and PPh 21 TER) and download official PDF payslips.",
+    "yearFilterAria": "Filter payslips by year",
+    "allYears": "All Years",
+    "refresh": "Refresh",
+    "latest": {
+      "label": "Latest Published Payslip · {{period}}",
+      "description": "Net Take-Home Pay · Finalized on {{date}}",
+      "viewBreakdown": "View Breakdown"
+    },
+    "loadError": {
+      "title": "Unable to load your payslips",
+      "fallback": "Failed to fetch finalized payslips."
+    },
+    "retry": "Retry",
+    "empty": {
+      "title": "No finalized payslips yet",
+      "all": "Your monthly payslips will appear here as soon as HC finalizes the payroll run.",
+      "year": "No finalized payslips were found for {{year}}."
+    },
+    "card": {
+      "fallbackPosition": "Employee",
+      "grossEarnings": "Gross Earnings",
+      "totalDeductions": "Total Deductions",
+      "takeHomePay": "Take-Home Pay",
+      "published": "Published {{date}}",
+      "details": "Details",
+      "opening": "Opening...",
+      "downloadPdf": "Download PDF"
+    }
+  },
+  "toast": {
+    "created": {
+      "title": "Payroll period created",
+      "description": "{{period}} initialized as Draft.",
+      "failedTitle": "Failed to create payroll period"
+    },
+    "deleted": {
+      "title": "Payroll period deleted",
+      "description": "The draft payroll period and any unfinalized calculations were removed.",
+      "failedTitle": "Failed to delete payroll period",
+      "failedFallback": "Unable to delete payroll period."
+    },
+    "calculated": {
+      "title": "Payroll calculated",
+      "description_one": "Computed {{count}} employee payslip for {{period}}.",
+      "description_other": "Computed {{count}} employee payslips for {{period}}.",
+      "failedTitle": "Payroll calculation failed",
+      "failedFallback": "Unable to calculate payroll for this period."
+    },
+    "reviewed": {
+      "title": "Payroll marked as reviewed",
+      "description": "{{period}} is ready for finalization.",
+      "failedTitle": "Failed to mark payroll as reviewed",
+      "failedFallback": "Unable to update payroll review status."
+    },
+    "finalized": {
+      "title": "Payroll finalized & PDFs published",
+      "description": "{{period}} is now locked and employee payslips are published.",
+      "failedTitle": "Payroll finalization failed",
+      "failedFallback": "Unable to finalize payroll period."
+    },
+    "pdf": {
+      "popupBlockedTitle": "Pop-up blocked by browser",
+      "popupBlockedDescription": "Click Open PDF to download your payslip.",
+      "openPdf": "Open PDF",
+      "failedTitle": "Unable to download payslip PDF",
+      "failedFallback": "Failed to generate presigned download link for this payslip."
+    }
+  }
+}

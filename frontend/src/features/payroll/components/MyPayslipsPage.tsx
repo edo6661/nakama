@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -42,6 +43,7 @@ import type { PayslipDetail } from '@/features/payroll/types/payroll.types'
 import { cn } from '@/lib/utils'
 
 export function MyPayslipsPage() {
+  const { t } = useTranslation('payroll')
   const [selectedYear, setSelectedYear] = useState<string>('ALL')
   const [selectedPayslip, setSelectedPayslip] = useState<PayslipDetail | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
@@ -94,26 +96,25 @@ export function MyPayslipsPage() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">
               <ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />
-              Employee Self-Service
+              {t('myPayslips.badge')}
             </Badge>
-            <Badge variant="outline">Finalized Statements</Badge>
+            <Badge variant="outline">{t('myPayslips.finalizedBadge')}</Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">My Payslips</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Review your finalized monthly salary breakdowns (Earnings, Alpha, BPJS, and PPh 21 TER)
-            and download official PDF payslips.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            {t('myPayslips.title')}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('myPayslips.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {yearOptions.length > 0 ? (
             <div className="w-32">
               <Select
-                aria-label="Filter payslips by year"
+                aria-label={t('myPayslips.yearFilterAria')}
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
               >
-                <option value="ALL">All Years</option>
+                <option value="ALL">{t('myPayslips.allYears')}</option>
                 {yearOptions.map((year) => (
                   <option key={year} value={String(year)}>
                     {year}
@@ -134,7 +135,7 @@ export function MyPayslipsPage() {
               className={cn('h-4 w-4', payslipsQuery.isFetching && 'animate-spin')}
               aria-hidden="true"
             />
-            Refresh
+            {t('myPayslips.refresh')}
           </Button>
         </div>
       </div>
@@ -148,15 +149,17 @@ export function MyPayslipsPage() {
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                  Latest Published Payslip ·{' '}
-                  {formatPeriodLabel(latestPayslip.period_month, latestPayslip.period_year)}
+                  {t('myPayslips.latest.label', {
+                    period: formatPeriodLabel(latestPayslip.period_month, latestPayslip.period_year),
+                  })}
                 </p>
                 <CardTitle className="mt-0.5 text-2xl font-bold text-foreground tabular-nums">
                   {formatIDR(latestPayslip.take_home_pay)}
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Net Take-Home Pay · Finalized on{' '}
-                  {formatPayrollWibDateTime(latestPayslip.finalized_at)}
+                  {t('myPayslips.latest.description', {
+                    date: formatPayrollWibDateTime(latestPayslip.finalized_at),
+                  })}
                 </CardDescription>
               </div>
             </div>
@@ -168,7 +171,7 @@ export function MyPayslipsPage() {
                 onClick={() => setSelectedPayslip(latestPayslip)}
               >
                 <Eye className="h-4 w-4" aria-hidden="true" />
-                View Breakdown
+                {t('myPayslips.latest.viewBreakdown')}
               </Button>
               <Button
                 size="sm"
@@ -182,7 +185,7 @@ export function MyPayslipsPage() {
                 ) : (
                   <Download className="h-4 w-4" aria-hidden="true" />
                 )}
-                Download PDF
+                {t('myPayslips.card.downloadPdf')}
               </Button>
             </div>
           </CardHeader>
@@ -205,19 +208,19 @@ export function MyPayslipsPage() {
               />
               <div>
                 <p className="text-sm font-semibold text-foreground">
-                  Unable to load your payslips
+                  {t('myPayslips.loadError.title')}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {getPayrollErrorMessage(
                     payslipsQuery.error,
-                    'Failed to fetch finalized payslips.',
+                    t('myPayslips.loadError.fallback'),
                   )}
                 </p>
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={() => void payslipsQuery.refetch()}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
+              {t('myPayslips.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -227,11 +230,13 @@ export function MyPayslipsPage() {
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <Inbox className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h2 className="text-base font-semibold text-foreground">No finalized payslips yet</h2>
+            <h2 className="text-base font-semibold text-foreground">
+              {t('myPayslips.empty.title')}
+            </h2>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">
               {selectedYear === 'ALL'
-                ? 'Your monthly payslips will appear here as soon as HC finalizes the payroll run.'
-                : `No finalized payslips were found for ${selectedYear}.`}
+                ? t('myPayslips.empty.all')
+                : t('myPayslips.empty.year', { year: selectedYear })}
             </p>
           </CardContent>
         </Card>
@@ -255,39 +260,47 @@ export function MyPayslipsPage() {
                           {formatPeriodLabel(ps.period_month, ps.period_year)}
                         </CardTitle>
                         <CardDescription className="text-xs">
-                          {ps.position_name || 'Employee'}
+                          {ps.position_name || t('myPayslips.card.fallbackPosition')}
                           {ps.department_name ? ` · ${ps.department_name}` : ''}
                         </CardDescription>
                       </div>
                     </div>
 
                     <Badge variant={getPayrollStatusBadgeVariant(status)}>
-                      {getPayrollStatusLabel(status)}
+                      {getPayrollStatusLabel(t, status)}
                     </Badge>
                   </div>
                 </CardHeader>
 
                 <CardContent className="space-y-2.5 text-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground">Gross Earnings</span>
+                    <span className="text-muted-foreground">
+                      {t('myPayslips.card.grossEarnings')}
+                    </span>
                     <span className="font-medium text-foreground tabular-nums">
                       {formatIDR(grossEarnings)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground">Total Deductions</span>
+                    <span className="text-muted-foreground">
+                      {t('myPayslips.card.totalDeductions')}
+                    </span>
                     <span className="font-medium text-destructive tabular-nums">
                       -{formatIDR(totalDeductions)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
-                    <span className="font-semibold text-foreground">Take-Home Pay</span>
+                    <span className="font-semibold text-foreground">
+                      {t('myPayslips.card.takeHomePay')}
+                    </span>
                     <span className="text-base font-bold text-foreground tabular-nums">
                       {formatIDR(ps.take_home_pay)}
                     </span>
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    Published {formatPayrollWibDateTime(ps.finalized_at)}
+                    {t('myPayslips.card.published', {
+                      date: formatPayrollWibDateTime(ps.finalized_at),
+                    })}
                   </p>
                 </CardContent>
 
@@ -300,7 +313,7 @@ export function MyPayslipsPage() {
                     onClick={() => setSelectedPayslip(ps)}
                   >
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                    Details
+                    {t('myPayslips.card.details')}
                   </Button>
                   <Button
                     type="button"
@@ -314,12 +327,12 @@ export function MyPayslipsPage() {
                     {isDownloadingThis ? (
                       <>
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        Opening...
+                        {t('myPayslips.card.opening')}
                       </>
                     ) : (
                       <>
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        Download PDF
+                        {t('myPayslips.card.downloadPdf')}
                       </>
                     )}
                   </Button>

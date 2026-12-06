@@ -1,41 +1,29 @@
 import { Calculator, Check, ClipboardCheck, FileEdit, Info, Lock } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
-import { PAYROLL_GUIDE_COPY } from '@/features/payroll/constants/payrollGuide'
+import { PAYROLL_STATUS_KEYS } from '@/features/payroll/components/payrollUtils'
 import type { PayrollStatus } from '@/features/payroll/types/payroll.types'
 import { cn } from '@/lib/utils'
 
 interface StepDefinition {
   status: PayrollStatus
-  label: string
-  description: string
+  descriptionKey:
+    | 'stepper.description.draft'
+    | 'stepper.description.calculated'
+    | 'stepper.description.reviewedByHc'
+    | 'stepper.description.finalized'
   icon: typeof FileEdit
 }
 
 const PAYROLL_STEPS: ReadonlyArray<StepDefinition> = [
-  {
-    status: 'DRAFT',
-    label: 'Draft',
-    description: 'Period initialized',
-    icon: FileEdit,
-  },
-  {
-    status: 'CALCULATED',
-    label: 'Calculated',
-    description: 'Alpha, BPJS & TER computed',
-    icon: Calculator,
-  },
+  { status: 'DRAFT', descriptionKey: 'stepper.description.draft', icon: FileEdit },
+  { status: 'CALCULATED', descriptionKey: 'stepper.description.calculated', icon: Calculator },
   {
     status: 'REVIEWED_BY_HC',
-    label: 'Reviewed by HC',
-    description: 'Verified & ready to lock',
+    descriptionKey: 'stepper.description.reviewedByHc',
     icon: ClipboardCheck,
   },
-  {
-    status: 'FINALIZED',
-    label: 'Finalized',
-    description: 'Locked & PDFs published',
-    icon: Lock,
-  },
+  { status: 'FINALIZED', descriptionKey: 'stepper.description.finalized', icon: Lock },
 ]
 
 const STATUS_INDEX: Record<PayrollStatus, number> = {
@@ -52,12 +40,13 @@ export interface PayrollStatusStepperProps {
 }
 
 export function PayrollStatusStepper({ status, hint, className }: PayrollStatusStepperProps) {
+  const { t } = useTranslation('payroll')
   const currentIndex = STATUS_INDEX[status] ?? 0
   const isFinalized = status === 'FINALIZED'
 
   return (
     <div className={cn('w-full space-y-3', className)}>
-      <nav aria-label="Payroll lifecycle progress" className="w-full">
+      <nav aria-label={t('stepper.ariaLabel')} className="w-full">
         <ol className="grid grid-cols-1 gap-2 sm:grid-cols-4 sm:gap-3">
           {PAYROLL_STEPS.map((step, index) => {
             const Icon = step.icon
@@ -100,9 +89,9 @@ export function PayrollStatusStepper({ status, hint, className }: PayrollStatusS
                       isUpcoming && 'text-muted-foreground',
                     )}
                   >
-                    {step.label}
+                    {t(PAYROLL_STATUS_KEYS[step.status])}
                   </p>
-                  <p className="truncate text-[11px] text-muted-foreground">{step.description}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">{t(step.descriptionKey)}</p>
                 </div>
               </li>
             )
@@ -128,7 +117,7 @@ export function PayrollStatusStepper({ status, hint, className }: PayrollStatusS
             aria-hidden="true"
           />
           <p className="leading-relaxed">
-            <span className="font-semibold">{PAYROLL_GUIDE_COPY.nextStepBadge}:</span> {hint}
+            <span className="font-semibold">{t('stepper.nextStep')}:</span> {hint}
           </p>
         </div>
       ) : null}

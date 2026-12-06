@@ -28,11 +28,6 @@
     "offering": "Penawaran",
     "hired": "Diterima"
   },
-  "payrollStatus": {
-    "calculated": "Terhitung",
-    "reviewedByHc": "Ditinjau HC",
-    "finalized": "Final"
-  },
   "employee": {
     "noProfileTitle": "Profil Karyawan Belum Terhubung",
     "noProfileDescription": "Akun Anda belum memiliki profil karyawan aktif di perusahaan ini. Hubungi HC untuk menghubungkan data karyawan Anda.",

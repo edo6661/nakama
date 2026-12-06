@@ -1,4 +1,5 @@
 import { Building2, Download, FileText, Loader2, ShieldCheck, User } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -43,6 +44,7 @@ export function PayslipBreakdownDialog({
   onDownloadPdf,
   isDownloadingPdf = false,
 }: PayslipBreakdownDialogProps) {
+  const { t } = useTranslation('payroll')
   const resolvedMonth = payslip?.period_month ?? periodMonth
   const resolvedYear = payslip?.period_year ?? periodYear
   const resolvedStatus = payslip?.period_status ?? periodStatus ?? 'FINALIZED'
@@ -60,7 +62,7 @@ export function PayslipBreakdownDialog({
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={getPayrollStatusBadgeVariant(resolvedStatus)}>
-                  {getPayrollStatusLabel(resolvedStatus)}
+                  {getPayrollStatusLabel(t, resolvedStatus)}
                 </Badge>
                 {resolvedMonth && resolvedYear ? (
                   <Badge variant="outline">
@@ -68,14 +70,16 @@ export function PayslipBreakdownDialog({
                   </Badge>
                 ) : null}
                 {payslip.ptkp_status ? (
-                  <Badge variant="secondary">PTKP {payslip.ptkp_status}</Badge>
+                  <Badge variant="secondary">
+                    {t('breakdown.ptkpBadge', { status: payslip.ptkp_status })}
+                  </Badge>
                 ) : null}
               </div>
               <DialogTitle className="mt-1">
-                Payslip Breakdown — {payslip.employee_name}
+                {t('breakdown.title', { name: payslip.employee_name })}
               </DialogTitle>
               <DialogDescription>
-                NIK {payslip.employee_nik}
+                {t('breakdown.subtitle', { nik: payslip.employee_nik })}
                 {payslip.department_name || payslip.position_name
                   ? ` · ${[payslip.position_name, payslip.department_name].filter(Boolean).join(' · ')}`
                   : ''}
@@ -87,9 +91,13 @@ export function PayslipBreakdownDialog({
               resolvedStatus={resolvedStatus}
             />
 
+            {canDownload ? (
+              <p className="text-xs text-muted-foreground">{t('breakdown.pdfEnglishNote')}</p>
+            ) : null}
+
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Close
+                {t('breakdown.close')}
               </Button>
               {canDownload && onDownloadPdf ? (
                 <Button
@@ -100,12 +108,12 @@ export function PayslipBreakdownDialog({
                   {isDownloadingPdf ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Opening PDF...
+                      {t('breakdown.openingPdf')}
                     </>
                   ) : (
                     <>
                       <Download className="h-4 w-4" aria-hidden="true" />
-                      Download PDF
+                      {t('breakdown.downloadPdf')}
                     </>
                   )}
                 </Button>
@@ -125,6 +133,7 @@ function PayslipBreakdownContent({
   payslip: PayslipDetail
   resolvedStatus: string
 }) {
+  const { t } = useTranslation('payroll')
   const { grossEarnings, totalDeductions } = getPayslipTotals(payslip)
 
   return (
@@ -133,23 +142,24 @@ function PayslipBreakdownContent({
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 font-semibold text-foreground">
             <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            Attendance &amp; Tax Profile
+            {t('breakdown.profile.title')}
           </div>
           <p className="text-muted-foreground">
-            Effective Working Days:{' '}
+            {t('breakdown.profile.workingDays')}{' '}
             <span className="font-medium text-foreground tabular-nums">
-              {payslip.working_days} days
+              {t('units.day', { count: payslip.working_days })}
             </span>
           </p>
           <p className="text-muted-foreground">
-            Unexcused Absence (Alpha):{' '}
+            {t('breakdown.profile.alphaDays')}{' '}
             <span className="font-medium text-foreground tabular-nums">
-              {payslip.alpha_count} {payslip.alpha_count === 1 ? 'day' : 'days'}
+              {t('units.day', { count: payslip.alpha_count })}
             </span>
           </p>
           {payslip.npwp ? (
             <p className="text-muted-foreground">
-              NPWP: <span className="font-medium text-foreground">{payslip.npwp}</span>
+              {t('breakdown.profile.npwp')}{' '}
+              <span className="font-medium text-foreground">{payslip.npwp}</span>
             </p>
           ) : null}
         </div>
@@ -157,25 +167,25 @@ function PayslipBreakdownContent({
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 font-semibold text-foreground">
             <Building2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            Disbursement &amp; Status
+            {t('breakdown.disbursement.title')}
           </div>
           {payslip.company_name ? (
             <p className="text-muted-foreground">
-              Company:{' '}
+              {t('breakdown.disbursement.company')}{' '}
               <span className="font-medium text-foreground">{payslip.company_name}</span>
             </p>
           ) : null}
           <p className="text-muted-foreground">
-            Bank Account:{' '}
+            {t('breakdown.disbursement.bankAccount')}{' '}
             <span className="font-medium text-foreground">
               {payslip.bank_name && payslip.bank_account_number
                 ? `${payslip.bank_name} · ${payslip.bank_account_number}`
-                : 'Not configured'}
+                : t('breakdown.disbursement.bankNotConfigured')}
             </span>
           </p>
           {resolvedStatus === 'FINALIZED' && payslip.finalized_at ? (
             <p className="text-muted-foreground">
-              Finalized:{' '}
+              {t('breakdown.disbursement.finalized')}{' '}
               <span className="font-medium text-foreground">
                 {formatPayrollWibDateTime(payslip.finalized_at)}
               </span>
@@ -188,19 +198,21 @@ function PayslipBreakdownContent({
         <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">Earnings</h3>
-              <Badge variant="success">Income</Badge>
+              <h3 className="text-sm font-semibold text-foreground">
+                {t('breakdown.earnings.title')}
+              </h3>
+              <Badge variant="success">{t('breakdown.earnings.badge')}</Badge>
             </div>
             <Separator />
             <dl className="space-y-2 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Basic Salary</dt>
+                <dt className="text-muted-foreground">{t('breakdown.earnings.basicSalary')}</dt>
                 <dd className="font-medium text-foreground tabular-nums">
                   {formatIDR(payslip.basic_salary)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Fixed Allowance</dt>
+                <dt className="text-muted-foreground">{t('breakdown.earnings.fixedAllowance')}</dt>
                 <dd className="font-medium text-foreground tabular-nums">
                   {formatIDR(payslip.allowance)}
                 </dd>
@@ -210,7 +222,7 @@ function PayslipBreakdownContent({
 
           <div className="mt-4 border-t border-border pt-3">
             <div className="flex items-center justify-between gap-2 text-sm font-semibold">
-              <span className="text-foreground">Total Gross Earnings</span>
+              <span className="text-foreground">{t('breakdown.earnings.total')}</span>
               <span className="text-foreground tabular-nums">{formatIDR(grossEarnings)}</span>
             </div>
           </div>
@@ -219,33 +231,35 @@ function PayslipBreakdownContent({
         <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">Deductions</h3>
-              <Badge variant="outline">Statutory &amp; Alpha</Badge>
+              <h3 className="text-sm font-semibold text-foreground">
+                {t('breakdown.deductions.title')}
+              </h3>
+              <Badge variant="outline">{t('breakdown.deductions.badge')}</Badge>
             </div>
             <Separator />
             <dl className="space-y-2 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-muted-foreground">
-                  Alpha Deduction ({payslip.alpha_count}d)
+                  {t('breakdown.deductions.alpha', { days: payslip.alpha_count })}
                 </dt>
                 <dd className="font-medium text-destructive tabular-nums">
                   -{formatIDR(payslip.alpha_cut)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">BPJS Kesehatan (1%)</dt>
+                <dt className="text-muted-foreground">{t('breakdown.deductions.bpjsKes')}</dt>
                 <dd className="font-medium text-destructive tabular-nums">
                   -{formatIDR(payslip.bpjs_kes_cut)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">BPJS TK (JHT 2% + JP 1%)</dt>
+                <dt className="text-muted-foreground">{t('breakdown.deductions.bpjsTk')}</dt>
                 <dd className="font-medium text-destructive tabular-nums">
                   -{formatIDR(payslip.bpjs_tk_cut)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">PPh 21 TER (PP 58/2023)</dt>
+                <dt className="text-muted-foreground">{t('breakdown.deductions.pph21')}</dt>
                 <dd className="font-medium text-destructive tabular-nums">
                   -{formatIDR(payslip.pph21_ter_cut)}
                 </dd>
@@ -255,7 +269,7 @@ function PayslipBreakdownContent({
 
           <div className="mt-4 border-t border-border pt-3">
             <div className="flex items-center justify-between gap-2 text-sm font-semibold">
-              <span className="text-foreground">Total Deductions</span>
+              <span className="text-foreground">{t('breakdown.deductions.total')}</span>
               <span className="text-destructive tabular-nums">
                 -{formatIDR(totalDeductions)}
               </span>
@@ -273,11 +287,9 @@ function PayslipBreakdownContent({
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Net Take-Home Pay
+              {t('breakdown.netPay.title')}
             </p>
-            <p className="text-xs text-muted-foreground">
-              Gross earnings minus Alpha, BPJS employee shares, and PPh 21 TER withholding.
-            </p>
+            <p className="text-xs text-muted-foreground">{t('breakdown.netPay.description')}</p>
           </div>
         </div>
         <p className="text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl">
@@ -287,8 +299,7 @@ function PayslipBreakdownContent({
 
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
-        Calculated under Perpres 64/2020 (BPJS Kesehatan), PP 45/2015 (BPJS JP), and PP 58/2023
-        (PPh 21 TER). Open Formula details for the exact bases used.
+        {t('breakdown.legalNote')}
       </p>
     </div>
   )

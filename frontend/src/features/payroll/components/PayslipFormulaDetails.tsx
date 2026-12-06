@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Calculator, ChevronDown, Info } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import {
   BPJS_RATES,
@@ -58,56 +59,89 @@ function FormulaRow({ step, label, lines, result, tone }: FormulaRowProps) {
 }
 
 export function PayslipFormulaDetails({ payslip }: { payslip: PayslipDetail }) {
+  const { t } = useTranslation('payroll')
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const v = getPayslipFormulaValues(payslip)
-  const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
+  const days = (count: number) => t('units.day', { count })
 
   const alphaLines: ReactNode[] =
     payslip.alpha_count === 0
-      ? ['No unexcused absence in this period.']
+      ? [t('formula.alpha.none')]
       : v.alphaPerDay === null
-        ? ['Working days unavailable for this payslip.']
+        ? [t('formula.alpha.unavailable')]
         : [
-            `${formatIDR(payslip.basic_salary)} ÷ ${days(payslip.working_days)} = ${formatIDR(v.alphaPerDay)} per day`,
-            `${formatIDR(v.alphaPerDay)} × ${days(payslip.alpha_count)}${v.alphaCapped ? ', capped at 100% of basic salary' : ''}`,
+            t('formula.alpha.perDay', {
+              salary: formatIDR(payslip.basic_salary),
+              days: days(payslip.working_days),
+              perDay: formatIDR(v.alphaPerDay),
+            }),
+            t(v.alphaCapped ? 'formula.alpha.totalCapped' : 'formula.alpha.total', {
+              perDay: formatIDR(v.alphaPerDay),
+              days: days(payslip.alpha_count),
+            }),
           ]
 
+  const kesRate = formatRatePercent(BPJS_RATES.kesEmployee)
   const kesLines: ReactNode[] =
     v.kesBasis === null
-      ? [
-          `${formatRatePercent(BPJS_RATES.kesEmployee)} × min(${formatIDR(v.fixedWage)}, BPJS Kesehatan wage cap)`,
-        ]
+      ? [t('formula.kes.noBasis', { rate: kesRate, wage: formatIDR(v.fixedWage) })]
       : [
-          `${formatRatePercent(BPJS_RATES.kesEmployee)} × ${formatIDR(v.kesBasis)}`,
+          t('formula.kes.basis', { rate: kesRate, basis: formatIDR(v.kesBasis) }),
           v.kesCapApplied
-            ? `Basis capped: basic + allowance ${formatIDR(v.fixedWage)} exceeds the BPJS Kesehatan wage cap`
-            : 'Basis = basic + allowance (below the BPJS Kesehatan wage cap)',
+            ? t('formula.kes.capped', { wage: formatIDR(v.fixedWage) })
+            : t('formula.kes.uncapped'),
         ]
 
+  const jpRate = formatRatePercent(BPJS_RATES.jpEmployee)
   const tkLines: ReactNode[] = [
-    `JHT ${formatRatePercent(BPJS_RATES.jhtEmployee)} × ${formatIDR(v.fixedWage)} = ${formatIDR(v.jhtPart)}`,
+    t('formula.tk.jht', {
+      rate: formatRatePercent(BPJS_RATES.jhtEmployee),
+      wage: formatIDR(v.fixedWage),
+      amount: formatIDR(v.jhtPart),
+    }),
     v.jpBasis === null || v.jpPart === null
-      ? `JP ${formatRatePercent(BPJS_RATES.jpEmployee)} × min(${formatIDR(v.fixedWage)}, JP wage cap)`
-      : `JP ${formatRatePercent(BPJS_RATES.jpEmployee)} × ${formatIDR(v.jpBasis)} = ${formatIDR(v.jpPart)}${v.jpCapApplied ? ' (JP wage cap applied)' : ''}`,
+      ? t('formula.tk.jpNoBasis', { rate: jpRate, wage: formatIDR(v.fixedWage) })
+      : t(v.jpCapApplied ? 'formula.tk.jpCapped' : 'formula.tk.jp', {
+          rate: jpRate,
+          basis: formatIDR(v.jpBasis),
+          amount: formatIDR(v.jpPart),
+        }),
   ]
 
   const taxLines: ReactNode[] = v.tax
     ? [
-        `Taxable base = ${formatIDR(v.fixedWage)} − ${formatIDR(payslip.alpha_cut)} alpha + ${formatIDR(v.tax.employerKes)} employer BPJS Kesehatan ${formatRatePercent(BPJS_RATES.kesEmployer)} + ${formatIDR(v.tax.jkk)} JKK ${formatRatePercent(BPJS_RATES.jkk)} + ${formatIDR(v.tax.jkm)} JKM ${formatRatePercent(BPJS_RATES.jkm)} = ${formatIDR(v.tax.taxableGross)}`,
-        `PTKP ${payslip.ptkp_status ?? '—'} → TER category ${v.tax.terCategory} → ${formatRatePercent(v.tax.terRate)}`,
-        `floor(${formatIDR(v.tax.taxableGross)} × ${formatRatePercent(v.tax.terRate)})`,
+        t('formula.tax.base', {
+          wage: formatIDR(v.fixedWage),
+          alphaCut: formatIDR(payslip.alpha_cut),
+          employerKes: formatIDR(v.tax.employerKes),
+          kesRate: formatRatePercent(BPJS_RATES.kesEmployer),
+          jkk: formatIDR(v.tax.jkk),
+          jkkRate: formatRatePercent(BPJS_RATES.jkk),
+          jkm: formatIDR(v.tax.jkm),
+          jkmRate: formatRatePercent(BPJS_RATES.jkm),
+          taxable: formatIDR(v.tax.taxableGross),
+        }),
+        t('formula.tax.category', {
+          ptkp: payslip.ptkp_status ?? '—',
+          category: v.tax.terCategory,
+          rate: formatRatePercent(v.tax.terRate),
+        }),
+        t('formula.tax.floor', {
+          taxable: formatIDR(v.tax.taxableGross),
+          rate: formatRatePercent(v.tax.terRate),
+        }),
       ]
     : [
         <span key="no-snapshot" className="inline-flex items-start gap-1.5 italic">
           <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Tax breakdown snapshot is not available for this payslip.
+          {t('formula.tax.noSnapshot')}
         </span>,
       ]
 
   const takeHomeLines: ReactNode[] = [
     `${formatIDR(v.fixedWage)} − ${formatIDR(payslip.alpha_cut)} − ${formatIDR(payslip.bpjs_kes_cut)} − ${formatIDR(payslip.bpjs_tk_cut)} − ${formatIDR(payslip.pph21_ter_cut)}`,
-    'Gross − Alpha − BPJS Kesehatan − BPJS TK − PPh 21 TER (never below 0)',
+    t('formula.takeHome.line'),
   ]
 
   return (
@@ -121,7 +155,7 @@ export function PayslipFormulaDetails({ payslip }: { payslip: PayslipDetail }) {
       >
         <span className="flex items-center gap-2">
           <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
-          Formula details
+          {t('formula.title')}
         </span>
         <ChevronDown
           className={cn(
@@ -137,42 +171,42 @@ export function PayslipFormulaDetails({ payslip }: { payslip: PayslipDetail }) {
           <ol className="divide-y divide-border">
             <FormulaRow
               step={1}
-              label="Effective working days"
-              lines={['Weekdays in the month (company work week) − company holidays']}
+              label={t('formula.workingDays.label')}
+              lines={[t('formula.workingDays.line')]}
               result={days(payslip.working_days)}
               tone="neutral"
             />
             <FormulaRow
               step={2}
-              label={`Alpha deduction (${days(payslip.alpha_count)})`}
+              label={t('formula.alpha.label', { days: days(payslip.alpha_count) })}
               lines={alphaLines}
               result={`-${formatIDR(payslip.alpha_cut)}`}
               tone="deduction"
             />
             <FormulaRow
               step={3}
-              label="BPJS Kesehatan (employee)"
+              label={t('formula.kes.label')}
               lines={kesLines}
               result={`-${formatIDR(payslip.bpjs_kes_cut)}`}
               tone="deduction"
             />
             <FormulaRow
               step={4}
-              label="BPJS Ketenagakerjaan (employee)"
+              label={t('formula.tk.label')}
               lines={tkLines}
               result={`-${formatIDR(payslip.bpjs_tk_cut)}`}
               tone="deduction"
             />
             <FormulaRow
               step={5}
-              label="PPh 21 TER (PP 58/2023)"
+              label={t('formula.tax.label')}
               lines={taxLines}
               result={`-${formatIDR(payslip.pph21_ter_cut)}`}
               tone="deduction"
             />
             <FormulaRow
               step={6}
-              label="Net take-home pay"
+              label={t('formula.takeHome.label')}
               lines={takeHomeLines}
               result={formatIDR(payslip.take_home_pay)}
               tone="total"

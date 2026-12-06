@@ -1,6 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
-
 import {
   calculatePayrollPeriod,
   createPayrollPeriod,
@@ -16,7 +14,9 @@ import {
 } from '@/features/payroll/api/payroll.api'
 import { formatPeriodLabel } from '@/features/payroll/components/payrollUtils'
 import type { CreatePeriodPayload } from '@/features/payroll/types/payroll.types'
+import i18n from '@/i18n'
 import { getApiErrorMessage } from '@/lib/api'
+import { notify } from '@/lib/notify'
 import { openExternalUrl } from '@/lib/utils'
 
 export const PAYROLL_QUERY_KEYS = {
@@ -53,13 +53,15 @@ export function useCreatePeriodMutation() {
     mutationFn: (payload: CreatePeriodPayload) => createPayrollPeriod(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: PAYROLL_QUERY_KEYS.periods() })
-      toast.success('Payroll period created', {
-        description: `${formatPeriodLabel(created.period_month, created.period_year)} initialized as Draft.`,
+      notify.success('payroll:toast.created.title', {
+        description: i18n.t('payroll:toast.created.description', {
+          period: formatPeriodLabel(created.period_month, created.period_year),
+        }),
       })
     },
     onError: (err) => {
-      toast.error('Failed to create payroll period', {
-        description: getPayrollErrorMessage(err, 'Unable to create payroll period.'),
+      notify.error('payroll:toast.created.failedTitle', {
+        description: getPayrollErrorMessage(err, i18n.t('payroll:createPeriod.submitFailed')),
       })
     },
   })
@@ -72,13 +74,13 @@ export function useDeletePeriodMutation() {
     onSuccess: (_res, periodId) => {
       void queryClient.invalidateQueries({ queryKey: PAYROLL_QUERY_KEYS.periods() })
       queryClient.removeQueries({ queryKey: PAYROLL_QUERY_KEYS.periodDetail(periodId) })
-      toast.success('Payroll period deleted', {
-        description: 'The draft payroll period and any unfinalized calculations were removed.',
+      notify.success('payroll:toast.deleted.title', {
+        description: i18n.t('payroll:toast.deleted.description'),
       })
     },
     onError: (err) => {
-      toast.error('Failed to delete payroll period', {
-        description: getPayrollErrorMessage(err, 'Unable to delete payroll period.'),
+      notify.error('payroll:toast.deleted.failedTitle', {
+        description: getPayrollErrorMessage(err, i18n.t('payroll:toast.deleted.failedFallback')),
       })
     },
   })
@@ -91,13 +93,20 @@ export function useCalculatePayrollMutation() {
     onSuccess: (detail) => {
       void queryClient.invalidateQueries({ queryKey: PAYROLL_QUERY_KEYS.periods() })
       queryClient.setQueryData(PAYROLL_QUERY_KEYS.periodDetail(detail.period.id), detail)
-      toast.success('Payroll calculated', {
-        description: `Computed ${detail.payslips.length} employee payslip(s) for ${formatPeriodLabel(detail.period.period_month, detail.period.period_year)}.`,
+      notify.success('payroll:toast.calculated.title', {
+        // plural keys are resolved here because notify only resolves exact keys
+        description: i18n.t('payroll:toast.calculated.description', {
+          count: detail.payslips.length,
+          period: formatPeriodLabel(detail.period.period_month, detail.period.period_year),
+        }),
       })
     },
     onError: (err) => {
-      toast.error('Payroll calculation failed', {
-        description: getPayrollErrorMessage(err, 'Unable to calculate payroll for this period.'),
+      notify.error('payroll:toast.calculated.failedTitle', {
+        description: getPayrollErrorMessage(
+          err,
+          i18n.t('payroll:toast.calculated.failedFallback'),
+        ),
       })
     },
   })
@@ -112,13 +121,15 @@ export function useReviewPayrollMutation() {
       void queryClient.invalidateQueries({
         queryKey: PAYROLL_QUERY_KEYS.periodDetail(updated.id),
       })
-      toast.success('Payroll marked as reviewed', {
-        description: `${formatPeriodLabel(updated.period_month, updated.period_year)} is ready for finalization.`,
+      notify.success('payroll:toast.reviewed.title', {
+        description: i18n.t('payroll:toast.reviewed.description', {
+          period: formatPeriodLabel(updated.period_month, updated.period_year),
+        }),
       })
     },
     onError: (err) => {
-      toast.error('Failed to mark payroll as reviewed', {
-        description: getPayrollErrorMessage(err, 'Unable to update payroll review status.'),
+      notify.error('payroll:toast.reviewed.failedTitle', {
+        description: getPayrollErrorMessage(err, i18n.t('payroll:toast.reviewed.failedFallback')),
       })
     },
   })
@@ -134,13 +145,15 @@ export function useFinalizePayrollMutation() {
         queryKey: PAYROLL_QUERY_KEYS.periodDetail(finalized.id),
       })
       void queryClient.invalidateQueries({ queryKey: PAYROLL_QUERY_KEYS.myPayslips() })
-      toast.success('Payroll finalized & PDFs published', {
-        description: `${formatPeriodLabel(finalized.period_month, finalized.period_year)} is now locked and employee payslips are published.`,
+      notify.success('payroll:toast.finalized.title', {
+        description: i18n.t('payroll:toast.finalized.description', {
+          period: formatPeriodLabel(finalized.period_month, finalized.period_year),
+        }),
       })
     },
     onError: (err) => {
-      toast.error('Payroll finalization failed', {
-        description: getPayrollErrorMessage(err, 'Unable to finalize payroll period.'),
+      notify.error('payroll:toast.finalized.failedTitle', {
+        description: getPayrollErrorMessage(err, i18n.t('payroll:toast.finalized.failedFallback')),
       })
     },
   })
@@ -174,21 +187,19 @@ export function useDownloadPayslipPdf() {
         : getMyPayslipDownloadUrl(target.payslipId),
     onSuccess: (res) => {
       if (!openExternalUrl(res.url)) {
-        toast.info('Pop-up blocked by browser', {
-          description: 'Click Open PDF to download your payslip.',
+        // action label is not resolved by notify, so translate it here
+        notify.info('payroll:toast.pdf.popupBlockedTitle', {
+          description: 'payroll:toast.pdf.popupBlockedDescription',
           action: {
-            label: 'Open PDF',
+            label: i18n.t('payroll:toast.pdf.openPdf'),
             onClick: () => openExternalUrl(res.url),
           },
         })
       }
     },
     onError: (err) => {
-      toast.error('Unable to download payslip PDF', {
-        description: getPayrollErrorMessage(
-          err,
-          'Failed to generate presigned download link for this payslip.',
-        ),
+      notify.error('payroll:toast.pdf.failedTitle', {
+        description: getPayrollErrorMessage(err, i18n.t('payroll:toast.pdf.failedFallback')),
       })
     },
   })

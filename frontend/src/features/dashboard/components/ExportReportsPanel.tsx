@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { getPayrollStatusLabel } from '@/features/dashboard/components/dashboardLabels'
 import {
   useExportAttendanceMutation,
   useExportPayrollMutation,
@@ -15,12 +14,13 @@ import {
   formatPeriodLabel,
   getCurrentWibMonthYear,
   getPayrollMonthOptions,
+  getPayrollStatusLabel,
 } from '@/features/payroll/components/payrollUtils'
 import { usePayrollPeriodsQuery } from '@/features/payroll/hooks/usePayroll'
 
 export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
   // also re-renders month names on language change
-  const { t } = useTranslation(['dashboard', 'common'])
+  const { t } = useTranslation(['dashboard', 'common', 'payroll'])
   const initialWib = getCurrentWibMonthYear()
   const [month, setMonth] = useState<number>(initialWib.month)
   const [year, setYear] = useState<number>(initialWib.year)
@@ -172,7 +172,7 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
                       <option key={period.id} value={period.id}>
                         {t('exports.payroll.periodOption', {
                           period: formatPeriodLabel(period.period_month, period.period_year),
-                          status: getPayrollStatusLabel(t, period.status),
+                          status: getPayrollStatusLabel((key) => t(`payroll:${key}`), period.status),
                         })}
                       </option>
                     ))

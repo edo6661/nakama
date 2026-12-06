@@ -27,18 +27,20 @@ import {
   useCreatePeriodMutation,
 } from '@/features/payroll/hooks/usePayroll'
 import type { PayrollPeriod } from '@/features/payroll/types/payroll.types'
+import i18n from '@/i18n'
+import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 
 const createPeriodSchema = z.object({
   period_month: z.coerce
     .number()
-    .int('Month must be a whole number')
-    .min(1, 'Month must be between 1 and 12')
-    .max(12, 'Month must be between 1 and 12'),
+    .int(zodMessage('invalidInteger'))
+    .min(1, zodMessage('range', { min: 1, max: 12 }))
+    .max(12, zodMessage('range', { min: 1, max: 12 })),
   period_year: z.coerce
     .number()
-    .int('Year must be a whole number')
-    .min(2000, 'Year must be 2000 or later')
-    .max(2100, 'Year must be 2100 or earlier'),
+    .int(zodMessage('invalidInteger'))
+    .min(2000, zodMessage('range', { min: 2000, max: 2100 }))
+    .max(2100, zodMessage('range', { min: 2000, max: 2100 })),
 })
 
 type CreatePeriodFormValues = z.input<typeof createPeriodSchema>
@@ -55,15 +57,14 @@ export function CreatePeriodDialog({
   onOpenChange,
   onCreated,
 }: CreatePeriodDialogProps) {
+  const { t } = useTranslation('payroll')
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Create Payroll Period</DialogTitle>
-          <DialogDescription>
-            Initialize a new monthly payroll period in Draft status before running salary, BPJS,
-            and PPh 21 TER calculations.
-          </DialogDescription>
+          <DialogTitle>{t('createPeriod.title')}</DialogTitle>
+          <DialogDescription>{t('createPeriod.description')}</DialogDescription>
         </DialogHeader>
 
         {open ? (
@@ -84,8 +85,8 @@ function CreatePeriodFormBody({
   onClose: () => void
   onCreated?: (period: PayrollPeriod) => void
 }) {
-  // subscribe so month names re-render on language change
-  useTranslation()
+  // also re-renders month names on language change
+  const { t } = useTranslation('payroll')
   const createMutation = useCreatePeriodMutation()
   const defaults = useMemo(() => getCurrentWibMonthYear(), [])
 
@@ -94,6 +95,7 @@ function CreatePeriodFormBody({
     handleSubmit,
     setError,
     clearErrors,
+    trigger,
     formState: { errors },
   } = useForm<CreatePeriodFormValues, unknown, CreatePeriodParsedValues>({
     resolver: zodResolver(createPeriodSchema),
@@ -102,6 +104,8 @@ function CreatePeriodFormBody({
       period_year: defaults.year,
     },
   })
+
+  useRevalidateOnLanguageChange(errors, trigger)
 
   const onSubmit = async (values: CreatePeriodParsedValues) => {
     try {
@@ -113,7 +117,7 @@ function CreatePeriodFormBody({
       onClose()
     } catch (err) {
       setError('root', {
-        message: getPayrollErrorMessage(err, 'Unable to create payroll period.'),
+        message: getPayrollErrorMessage(err, i18n.t('payroll:createPeriod.submitFailed')),
       })
     }
   }
@@ -130,7 +134,7 @@ function CreatePeriodFormBody({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="payroll-period-month">Period Month</Label>
+          <Label htmlFor="payroll-period-month">{t('createPeriod.month')}</Label>
           <Select
             id="payroll-period-month"
             aria-invalid={Boolean(errors.period_month)}
@@ -149,7 +153,7 @@ function CreatePeriodFormBody({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="payroll-period-year">Period Year</Label>
+          <Label htmlFor="payroll-period-year">{t('createPeriod.year')}</Label>
           <Input
             id="payroll-period-year"
             type="number"
@@ -173,18 +177,18 @@ function CreatePeriodFormBody({
           onClick={onClose}
           disabled={createMutation.isPending}
         >
-          Cancel
+          {t('createPeriod.cancel')}
         </Button>
         <Button type="submit" disabled={createMutation.isPending}>
           {createMutation.isPending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Creating...
+              {t('createPeriod.pending')}
             </>
           ) : (
             <>
               <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-              Create Draft
+              {t('createPeriod.submit')}
             </>
           )}
         </Button>

@@ -17,13 +17,6 @@ const RECRUITMENT_STAGE_KEYS = {
   REJECTED: 'common:status.rejected',
 } as const
 
-const PAYROLL_STATUS_KEYS = {
-  DRAFT: 'common:status.draft',
-  CALCULATED: 'payrollStatus.calculated',
-  REVIEWED_BY_HC: 'payrollStatus.reviewedByHc',
-  FINALIZED: 'payrollStatus.finalized',
-} as const
-
 type ValueOf<T> = T[keyof T]
 type Translate<K extends string> = (key: K) => string
 
@@ -48,12 +41,4 @@ export function getRecruitmentStageLabel(
   stage: string,
 ): string {
   return translateEnum(RECRUITMENT_STAGE_KEYS, t, stage)
-}
-
-// t must include the common namespace because DRAFT reuses common.status.draft
-export function getPayrollStatusLabel(
-  t: Translate<ValueOf<typeof PAYROLL_STATUS_KEYS>>,
-  status: string,
-): string {
-  return translateEnum(PAYROLL_STATUS_KEYS, t, status)
 }

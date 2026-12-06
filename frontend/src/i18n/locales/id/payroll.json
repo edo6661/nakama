@@ -1,0 +1,402 @@
+{
+  "status": {
+    "draft": "Draf",
+    "calculated": "Terhitung",
+    "reviewedByHc": "Ditinjau HC",
+    "finalized": "Final"
+  },
+  "units": {
+    "day_one": "{{count}} hari",
+    "day_other": "{{count}} hari"
+  },
+  "period": {
+    "unknown": "Periode Tidak Dikenal",
+    "thisPeriod": "periode ini"
+  },
+  "console": {
+    "badge": "Konsol Penggajian HC",
+    "taxBadge": "PPh 21 TER & Batas BPJS",
+    "title": "Manajemen Penggajian Bulanan",
+    "subtitle": "Jalankan perhitungan gaji bulanan, tinjau potongan wajib, kunci penggajian yang sudah final, dan terbitkan slip gaji PDF kepada karyawan.",
+    "guideTrigger": "Cara kerja penggajian",
+    "refresh": "Muat Ulang",
+    "createPeriod": "Buat Periode",
+    "loadError": {
+      "title": "Tidak dapat memuat periode penggajian",
+      "fallback": "Gagal mengambil periode penggajian dari server."
+    },
+    "empty": {
+      "title": "Belum ada periode penggajian",
+      "description": "Buat periode penggajian bulanan pertama untuk menghitung gaji karyawan, potongan Alpha, iuran BPJS, dan PPh 21 TER.",
+      "cta": "Buat Periode Penggajian"
+    },
+    "periodSelect": {
+      "title": "Pilih Periode Penggajian",
+      "aria": "Pilih periode penggajian",
+      "option": "{{period}} — {{status}}"
+    },
+    "sidebar": {
+      "title": "Periode Penggajian",
+      "description": "Pilih bulan untuk meninjau atau menjalankan penggajian.",
+      "netThp": "THP Bersih"
+    },
+    "active": {
+      "immutable": "Snapshot Permanen",
+      "finalizedOn": "Difinalisasi dan dikunci pada {{date}}.",
+      "createdOn": "Dibuat pada {{date}}."
+    },
+    "actions": {
+      "calculate": "Hitung Penggajian",
+      "calculating": "Menghitung...",
+      "recalculate": "Hitung Ulang",
+      "markReviewed": "Tandai Ditinjau HC",
+      "updating": "Memperbarui...",
+      "finalize": "Finalisasi & Terbitkan PDF",
+      "deleteDraft": "Hapus Draf",
+      "retry": "Coba Lagi"
+    },
+    "finalizeDisabledHint": "Minimal satu slip gaji karyawan aktif diperlukan sebelum Anda dapat memfinalisasi dan menerbitkan PDF.",
+    "summary": {
+      "employees": {
+        "label": "Karyawan Terhitung",
+        "hint": "Karyawan aktif yang termasuk dalam proses"
+      },
+      "gross": {
+        "label": "Total Penghasilan Bruto",
+        "hint": "Gaji pokok + tunjangan tetap"
+      },
+      "deductions": {
+        "label": "Total Potongan",
+        "hint": "Alpha + BPJS + PPh 21 TER"
+      },
+      "net": {
+        "label": "Total THP Bersih",
+        "hint": "Total gaji bersih yang akan dibayarkan"
+      }
+    },
+    "payslips": {
+      "title": "Rincian Slip Gaji Karyawan",
+      "description": "Tinjau komponen gaji per karyawan, potongan Alpha, iuran BPJS karyawan, PPh 21 TER, dan Gaji Bersih.",
+      "searchAria": "Filter karyawan berdasarkan nama atau NIK",
+      "searchPlaceholder": "Cari nama atau NIK...",
+      "loadError": {
+        "title": "Tidak dapat memuat slip gaji periode ini",
+        "fallback": "Gagal mengambil slip gaji untuk periode penggajian ini."
+      },
+      "empty": {
+        "draftTitle": "Penggajian belum dihitung",
+        "otherTitle": "Tidak ada slip gaji karyawan untuk periode ini",
+        "draftDescription": "Klik \"Hitung Penggajian\" untuk menghitung hari kerja, potongan Alpha, batas BPJS, dan PPh 21 TER bagi semua karyawan aktif.",
+        "otherDescription": "Pastikan karyawan aktif bergabung paling lambat di akhir periode ini dan memiliki konfigurasi gaji yang valid."
+      },
+      "noMatch": {
+        "title": "Tidak ada karyawan yang cocok",
+        "description": "Tidak ada slip gaji yang cocok dengan “{{query}}”."
+      },
+      "tableAria": "Rincian slip gaji karyawan",
+      "columns": {
+        "employee": "Karyawan",
+        "ptkp": "PTKP",
+        "basicSalary": "Gaji Pokok",
+        "allowance": "Tunjangan",
+        "alpha": "Alpha",
+        "bpjsKes": "BPJS Kes",
+        "bpjsTk": "BPJS TK",
+        "pph21": "PPh 21 TER",
+        "takeHomePay": "Gaji Bersih",
+        "actions": "Aksi"
+      },
+      "alphaDays": "{{alpha}}h / {{working}}h",
+      "viewDetails": "Lihat detail",
+      "viewDetailsAria": "Lihat detail slip gaji {{name}}",
+      "downloadPdf": "Unduh PDF",
+      "downloadPdfAria": "Unduh PDF slip gaji {{name}}"
+    },
+    "finalizeDialog": {
+      "title": "Finalisasi & Terbitkan Slip Gaji?",
+      "description": "Tindakan ini mengunci angka penggajian secara permanen untuk <period>{{period}}</period>. Setelah difinalisasi, angka tidak dapat diubah, dihitung ulang, atau dihapus.",
+      "employees": "Karyawan",
+      "totalGross": "Total Bruto",
+      "totalNet": "Total Gaji Bersih",
+      "pdfNote": "Slip gaji PDF akan dibuat, disimpan di Cloudflare R2, dan diterbitkan ke portal layanan mandiri setiap karyawan.",
+      "cancel": "Batal",
+      "pending": "Memfinalisasi & Membuat PDF...",
+      "confirm": "Konfirmasi Finalisasi"
+    },
+    "deleteDialog": {
+      "title": "Hapus Draf Penggajian",
+      "description": "Apakah Anda yakin ingin menghapus <period>{{period}}</period>? Semua perhitungan slip gaji yang belum final untuk periode ini akan dihapus permanen.",
+      "keep": "Pertahankan Periode",
+      "pending": "Menghapus...",
+      "confirm": "Konfirmasi Hapus"
+    }
+  },
+  "createPeriod": {
+    "title": "Buat Periode Penggajian",
+    "description": "Inisialisasi periode penggajian bulanan baru dengan status Draf sebelum menjalankan perhitungan gaji, BPJS, dan PPh 21 TER.",
+    "month": "Bulan Periode",
+    "year": "Tahun Periode",
+    "cancel": "Batal",
+    "pending": "Membuat...",
+    "submit": "Buat Draf",
+    "submitFailed": "Tidak dapat membuat periode penggajian."
+  },
+  "stepper": {
+    "ariaLabel": "Progres siklus penggajian",
+    "nextStep": "Langkah berikutnya",
+    "description": {
+      "draft": "Periode dibuat",
+      "calculated": "Alpha, BPJS & TER dihitung",
+      "reviewedByHc": "Terverifikasi & siap dikunci",
+      "finalized": "Terkunci & PDF diterbitkan"
+    }
+  },
+  "nextStep": {
+    "draft": "Hitung penggajian. Hari Alpha, BPJS, dan PPh 21 TER dihitung untuk setiap karyawan aktif.",
+    "calculated": "Tinjau slip gaji, hitung ulang jika data berubah, lalu tandai periode sebagai sudah ditinjau.",
+    "reviewedByHc": "Finalisasi untuk mengunci periode dan menerbitkan slip gaji PDF kepada karyawan. Hitung ulang akan mengembalikan periode ke status Terhitung.",
+    "finalized": "Periode ini terkunci. Slip gaji dapat dilihat karyawan di Slip Gaji Saya."
+  },
+  "guide": {
+    "dialogTitle": "Cara Kerja Penggajian",
+    "dialogDescription": "Siklus penggajian bulanan, masukan perhitungan, perbedaan antarbulan, dan aturan visibilitas per peran.",
+    "close": "Tutup",
+    "actor": "Pelaksana: {{who}}",
+    "actionLabel": "Tindakan:",
+    "resultLabel": "Hasil:",
+    "lifecycle": {
+      "title": "1. Siklus Empat Langkah",
+      "draft": {
+        "title": "Draf",
+        "what": "Buat periode bulanan (satu per bulan dan tahun). Hanya periode Draf yang dapat dihapus.",
+        "result": "Periode dibuat tanpa slip gaji yang sudah dihitung."
+      },
+      "calculated": {
+        "title": "Terhitung",
+        "what": "Jalankan Hitung Penggajian (atau Hitung Ulang jika gaji, absensi, atau hari libur berubah).",
+        "result": "Menghitung hari kerja efektif, potongan Alpha, BPJS, PPh 21 TER, dan Gaji Bersih untuk karyawan aktif."
+      },
+      "reviewedByHc": {
+        "title": "Ditinjau HC",
+        "what": "Periksa total periode dan setiap slip gaji, lalu klik Tandai Ditinjau HC. Hitung ulang di tahap ini akan mengembalikan periode ke Terhitung.",
+        "result": "Periode terverifikasi dan siap dikunci."
+      },
+      "finalized": {
+        "title": "Final",
+        "what": "Klik Finalisasi & Terbitkan PDF (minimal satu slip gaji diperlukan).",
+        "result": "Membuat slip gaji PDF di Cloudflare R2, mengunci angka secara permanen, dan menerbitkan slip ke Slip Gaji Saya beserta notifikasi dalam aplikasi."
+      }
+    },
+    "inputs": {
+      "title": "2. Sumber Angka Perhitungan",
+      "salary": {
+        "label": "Gaji pokok & tunjangan tetap",
+        "detail": "Diambil dari profil gaji setiap karyawan aktif (dengan tanggal bergabung paling lambat di akhir bulan penggajian)."
+      },
+      "workingDays": {
+        "label": "Hari kerja efektif",
+        "detail": "Dihitung dari pekan kerja perusahaan (hari kerja per minggu) selama satu bulan kalender, tidak termasuk hari libur perusahaan."
+      },
+      "alpha": {
+        "label": "Potongan Alpha",
+        "detail": "Setiap ketidakhadiran tanpa keterangan (Alpha) dalam sebulan memotong gaji pokok dibagi hari kerja efektif, maksimal 100% dari gaji pokok."
+      },
+      "bpjs": {
+        "label": "Batas BPJS & iuran karyawan",
+        "detail": "BPJS Kesehatan (1%) dan BPJS Ketenagakerjaan (JHT 2% + JP 1%) memakai batas upah bulanan resmi untuk BPJS Kesehatan dan JP."
+      },
+      "pph21": {
+        "label": "PPh 21 TER (PP 58/2023)",
+        "detail": "Memetakan status PTKP setiap karyawan ke Kategori TER A, B, atau C dan menerapkan tarif bulanan yang sesuai pada penghasilan bruto kena pajak."
+      },
+      "formulaPointer": "Buka baris karyawan mana pun dan perluas \"Detail rumus\" untuk melihat dasar perhitungan dan tarif yang dipakai pada slip tersebut (slip lama tanpa snapshot tersimpan menampilkan catatan bahwa snapshot pajak tidak tersedia)."
+    },
+    "differences": {
+      "title": "3. Mengapa Gaji Bersih Bisa Berbeda Antarbulan",
+      "workingDays": {
+        "label": "Hari kerja mengubah tarif Alpha",
+        "detail": "Bulan dengan hari kerja atau hari libur yang lebih banyak atau lebih sedikit mengubah hari kerja efektif, sehingga potongan Alpha harian berubah meski jumlah Alpha sama."
+      },
+      "attendance": {
+        "label": "Absensi mengubah penghasilan bruto kena pajak",
+        "detail": "Jumlah hari Alpha yang berbeda mengubah potongan Alpha dan dengan demikian mengubah penghasilan bruto kena pajak bulan tersebut."
+      },
+      "terBrackets": {
+        "label": "Lapisan PPh 21 TER bulanan",
+        "detail": "PPh 21 TER ditentukan dari penghasilan bruto kena pajak bulan itu dan status PTKP, sehingga perubahan gaji, potongan Alpha, atau PTKP dapat menggeser tarif TER efektif."
+      },
+      "formulaPointer": "Gunakan \"Detail rumus\" di dialog rincian slip gaji untuk membandingkan masukan antarbulan."
+    },
+    "visibility": {
+      "title": "4. Siapa Dapat Melihat Apa",
+      "hc": {
+        "role": "HC (Human Capital)",
+        "detail": "Akses penuh ke Konsol Penggajian (membuat, menghitung, meninjau, memfinalisasi, menghapus periode Draf, dan mengunduh PDF karyawan) serta ke slip gaji terbitnya sendiri di Slip Gaji Saya."
+      },
+      "employee": {
+        "role": "Karyawan & Atasan Langsung",
+        "detail": "Tidak dapat mengakses Konsol Penggajian dan tidak pernah melihat periode Draf, Terhitung, atau Ditinjau HC. Mereka hanya melihat slip gajinya sendiri di Slip Gaji Saya setelah periode berstatus Final."
+      },
+      "admin": {
+        "role": "Admin Perusahaan & Super Admin",
+        "detail": "Dilarang keras mengakses periode penggajian, angka gaji, dan slip gaji karyawan."
+      }
+    }
+  },
+  "breakdown": {
+    "title": "Rincian Slip Gaji — {{name}}",
+    "ptkpBadge": "PTKP {{status}}",
+    "subtitle": "NIK {{nik}}",
+    "close": "Tutup",
+    "openingPdf": "Membuka PDF...",
+    "downloadPdf": "Unduh PDF",
+    "pdfEnglishNote": "Dokumen PDF diterbitkan dalam bahasa Inggris.",
+    "profile": {
+      "title": "Profil Absensi & Pajak",
+      "workingDays": "Hari Kerja Efektif:",
+      "alphaDays": "Tidak Hadir Tanpa Keterangan (Alpha):",
+      "npwp": "NPWP:"
+    },
+    "disbursement": {
+      "title": "Pembayaran & Status",
+      "company": "Perusahaan:",
+      "bankAccount": "Rekening Bank:",
+      "bankNotConfigured": "Belum diatur",
+      "finalized": "Difinalisasi:"
+    },
+    "earnings": {
+      "title": "Penghasilan",
+      "badge": "Pendapatan",
+      "basicSalary": "Gaji Pokok",
+      "fixedAllowance": "Tunjangan Tetap",
+      "total": "Total Penghasilan Bruto"
+    },
+    "deductions": {
+      "title": "Potongan",
+      "badge": "Wajib & Alpha",
+      "alpha": "Potongan Alpha ({{days}}h)",
+      "bpjsKes": "BPJS Kesehatan (1%)",
+      "bpjsTk": "BPJS TK (JHT 2% + JP 1%)",
+      "pph21": "PPh 21 TER (PP 58/2023)",
+      "total": "Total Potongan"
+    },
+    "netPay": {
+      "title": "Gaji Bersih",
+      "description": "Penghasilan bruto dikurangi Alpha, iuran BPJS karyawan, dan pemotongan PPh 21 TER."
+    },
+    "legalNote": "Dihitung berdasarkan Perpres 64/2020 (BPJS Kesehatan), PP 45/2015 (BPJS JP), dan PP 58/2023 (PPh 21 TER). Buka Detail rumus untuk melihat dasar perhitungan yang dipakai."
+  },
+  "formula": {
+    "title": "Detail rumus",
+    "workingDays": {
+      "label": "Hari kerja efektif",
+      "line": "Hari kerja dalam sebulan (pekan kerja perusahaan) − hari libur perusahaan"
+    },
+    "alpha": {
+      "label": "Potongan Alpha ({{days}})",
+      "none": "Tidak ada ketidakhadiran tanpa keterangan pada periode ini.",
+      "unavailable": "Hari kerja tidak tersedia untuk slip gaji ini.",
+      "perDay": "{{salary}} ÷ {{days}} = {{perDay}} per hari",
+      "total": "{{perDay}} × {{days}}",
+      "totalCapped": "{{perDay}} × {{days}}, maksimal 100% dari gaji pokok"
+    },
+    "kes": {
+      "label": "BPJS Kesehatan (karyawan)",
+      "noBasis": "{{rate}} × min({{wage}}, batas upah BPJS Kesehatan)",
+      "basis": "{{rate}} × {{basis}}",
+      "capped": "Dasar dibatasi: gaji pokok + tunjangan {{wage}} melebihi batas upah BPJS Kesehatan",
+      "uncapped": "Dasar = gaji pokok + tunjangan (di bawah batas upah BPJS Kesehatan)"
+    },
+    "tk": {
+      "label": "BPJS Ketenagakerjaan (karyawan)",
+      "jht": "JHT {{rate}} × {{wage}} = {{amount}}",
+      "jpNoBasis": "JP {{rate}} × min({{wage}}, batas upah JP)",
+      "jp": "JP {{rate}} × {{basis}} = {{amount}}",
+      "jpCapped": "JP {{rate}} × {{basis}} = {{amount}} (batas upah JP berlaku)"
+    },
+    "tax": {
+      "label": "PPh 21 TER (PP 58/2023)",
+      "base": "Dasar pajak = {{wage}} − {{alphaCut}} alpha + {{employerKes}} BPJS Kesehatan pemberi kerja {{kesRate}} + {{jkk}} JKK {{jkkRate}} + {{jkm}} JKM {{jkmRate}} = {{taxable}}",
+      "category": "PTKP {{ptkp}} → kategori TER {{category}} → {{rate}}",
+      "floor": "floor({{taxable}} × {{rate}})",
+      "noSnapshot": "Snapshot rincian pajak tidak tersedia untuk slip gaji ini."
+    },
+    "takeHome": {
+      "label": "Gaji bersih",
+      "line": "Bruto − Alpha − BPJS Kesehatan − BPJS TK − PPh 21 TER (tidak pernah di bawah 0)"
+    }
+  },
+  "myPayslips": {
+    "badge": "Layanan Mandiri Karyawan",
+    "finalizedBadge": "Slip Final",
+    "title": "Slip Gaji Saya",
+    "subtitle": "Tinjau rincian gaji bulanan Anda yang sudah final (Penghasilan, Alpha, BPJS, dan PPh 21 TER) dan unduh slip gaji PDF resmi.",
+    "yearFilterAria": "Filter slip gaji berdasarkan tahun",
+    "allYears": "Semua Tahun",
+    "refresh": "Muat Ulang",
+    "latest": {
+      "label": "Slip Gaji Terbit Terbaru · {{period}}",
+      "description": "Gaji Bersih · Difinalisasi pada {{date}}",
+      "viewBreakdown": "Lihat Rincian"
+    },
+    "loadError": {
+      "title": "Tidak dapat memuat slip gaji Anda",
+      "fallback": "Gagal mengambil slip gaji yang sudah final."
+    },
+    "retry": "Coba Lagi",
+    "empty": {
+      "title": "Belum ada slip gaji final",
+      "all": "Slip gaji bulanan Anda akan muncul di sini setelah HC memfinalisasi penggajian.",
+      "year": "Tidak ada slip gaji final untuk tahun {{year}}."
+    },
+    "card": {
+      "fallbackPosition": "Karyawan",
+      "grossEarnings": "Penghasilan Bruto",
+      "totalDeductions": "Total Potongan",
+      "takeHomePay": "Gaji Bersih",
+      "published": "Terbit {{date}}",
+      "details": "Detail",
+      "opening": "Membuka...",
+      "downloadPdf": "Unduh PDF"
+    }
+  },
+  "toast": {
+    "created": {
+      "title": "Periode penggajian dibuat",
+      "description": "{{period}} dibuat sebagai Draf.",
+      "failedTitle": "Gagal membuat periode penggajian"
+    },
+    "deleted": {
+      "title": "Periode penggajian dihapus",
+      "description": "Periode penggajian draf dan semua perhitungan yang belum final telah dihapus.",
+      "failedTitle": "Gagal menghapus periode penggajian",
+      "failedFallback": "Tidak dapat menghapus periode penggajian."
+    },
+    "calculated": {
+      "title": "Penggajian dihitung",
+      "description_one": "Berhasil menghitung {{count}} slip gaji karyawan untuk {{period}}.",
+      "description_other": "Berhasil menghitung {{count}} slip gaji karyawan untuk {{period}}.",
+      "failedTitle": "Perhitungan penggajian gagal",
+      "failedFallback": "Tidak dapat menghitung penggajian untuk periode ini."
+    },
+    "reviewed": {
+      "title": "Penggajian ditandai sudah ditinjau",
+      "description": "{{period}} siap difinalisasi.",
+      "failedTitle": "Gagal menandai penggajian sebagai sudah ditinjau",
+      "failedFallback": "Tidak dapat memperbarui status tinjauan penggajian."
+    },
+    "finalized": {
+      "title": "Penggajian difinalisasi & PDF diterbitkan",
+      "description": "{{period}} kini terkunci dan slip gaji karyawan telah diterbitkan.",
+      "failedTitle": "Finalisasi penggajian gagal",
+      "failedFallback": "Tidak dapat memfinalisasi periode penggajian."
+    },
+    "pdf": {
+      "popupBlockedTitle": "Pop-up diblokir browser",
+      "popupBlockedDescription": "Klik Buka PDF untuk mengunduh slip gaji Anda.",
+      "openPdf": "Buka PDF",
+      "failedTitle": "Tidak dapat mengunduh PDF slip gaji",
+      "failedFallback": "Gagal membuat tautan unduhan untuk slip gaji ini."
+    }
+  }
+}

@@ -65,6 +65,12 @@ func (h *PayrollHandler) DeleteDraftPeriod(w http.ResponseWriter, r *http.Reques
 	}
 
 	if err := h.payrollUsecase.DeleteDraftPeriod(r.Context(), id); err != nil {
+		if errors.Is(err, domain.ErrPayrollPeriodLocked) {
+			response.Error(w, http.StatusConflict, "Only draft periods can be deleted", &response.ErrorDetail{
+				Code: "PAYROLL_PERIOD_LOCKED",
+			})
+			return
+		}
 		h.handlePayrollError(w, err)
 		return
 	}

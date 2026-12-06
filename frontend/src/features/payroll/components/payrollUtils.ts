@@ -99,6 +99,27 @@ export function getPayrollStatusBadgeVariant(
   }
 }
 
+export interface PayrollAllowedActions {
+  canCalculate: boolean
+  canRecalculate: boolean
+  canMarkReviewed: boolean
+  canFinalize: boolean
+  canDeleteDraft: boolean
+  canDownloadPdf: boolean
+}
+
+// mirrors backend transition guards so ui only offers actions that can succeed
+export function getAllowedActions(status: PayrollStatus | string): PayrollAllowedActions {
+  return {
+    canCalculate: status === 'DRAFT',
+    canRecalculate: status === 'CALCULATED' || status === 'REVIEWED_BY_HC',
+    canMarkReviewed: status === 'CALCULATED',
+    canFinalize: status === 'REVIEWED_BY_HC',
+    canDeleteDraft: status === 'DRAFT',
+    canDownloadPdf: status === 'FINALIZED',
+  }
+}
+
 export function getPayslipTotals(payslip: PayslipDetail): {
   grossEarnings: number
   totalDeductions: number

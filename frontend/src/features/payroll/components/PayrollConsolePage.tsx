@@ -9,6 +9,7 @@ import {
   Download,
   Eye,
   FileSpreadsheet,
+  HelpCircle,
   Inbox,
   Loader2,
   Lock,
@@ -50,16 +51,22 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { CreatePeriodDialog } from '@/features/payroll/components/CreatePeriodDialog'
+import { PayrollGuideDialog } from '@/features/payroll/components/PayrollGuideDialog'
 import { PayrollStatusStepper } from '@/features/payroll/components/PayrollStatusStepper'
 import { PayslipBreakdownDialog } from '@/features/payroll/components/PayslipBreakdownDialog'
 import {
   formatIDR,
   formatPayrollWibDateTime,
   formatPeriodLabel,
+  getAllowedActions,
   getPayrollStatusBadgeVariant,
   getPayrollStatusLabel,
   getPayslipTotals,
 } from '@/features/payroll/components/payrollUtils'
+import {
+  PAYROLL_GUIDE_COPY,
+  PAYROLL_NEXT_STEP_HINTS,
+} from '@/features/payroll/constants/payrollGuide'
 import {
   getPayrollErrorMessage,
   useCalculatePayrollMutation,
@@ -82,6 +89,7 @@ export function PayrollConsolePage() {
     '',
   )
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [isGuideOpen, setIsGuideOpen] = useState(false)
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
   const [isFinalizeConfirmOpen, setIsFinalizeConfirmOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -107,6 +115,7 @@ export function PayrollConsolePage() {
 
   const activePeriod: PayrollPeriod | null =
     detailQuery.data?.period ?? periods.find((p) => p.id === effectivePeriodId) ?? null
+  const allowedActions = activePeriod ? getAllowedActions(activePeriod.status) : null
   const payslips = useMemo(() => detailQuery.data?.payslips ?? [], [detailQuery.data?.payslips])
 
   const totalDeductions = useMemo(
@@ -193,9 +202,21 @@ export function PayrollConsolePage() {
             </Badge>
             <Badge variant="outline">PPh 21 TER &amp; BPJS Cap</Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Monthly Payroll Management
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              Monthly Payroll Management
+            </h1>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsGuideOpen(true)}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <HelpCircle className="h-4 w-4" aria-hidden="true" />
+              {PAYROLL_GUIDE_COPY.triggerLabel}
+            </Button>
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Run monthly payroll calculations, review statutory deductions, lock finalized runs,
             and publish PDF payslips to employees.
@@ -400,28 +421,28 @@ export function PayrollConsolePage() {
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        {activePeriod.status === 'DRAFT' ? (
-                          <Button
-                            onClick={handleCalculate}
-                            disabled={isAnyActionPending}
-                          >
-                            {calculateMutation.isPending ? (
-                              <>
-                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                                Calculating...
-                              </>
-                            ) : (
-                              <>
-                                <Calculator className="h-4 w-4" aria-hidden="true" />
-                                Calculate Payroll
-                              </>
-                            )}
-                          </Button>
-                        ) : null}
+                      <div className="flex flex-col items-start gap-1.5 xl:items-end">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {allowedActions?.canCalculate ? (
+                            <Button
+                              onClick={handleCalculate}
+                              disabled={isAnyActionPending}
+                            >
+                              {calculateMutation.isPending ? (
+                                <>
+                                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                  Calculating...
+                                </>
+                              ) : (
+                                <>
+                                  <Calculator className="h-4 w-4" aria-hidden="true" />
+                                  Calculate Payroll
+                                </>
+                              )}
+                            </Button>
+                          ) : null}
 
-                        {activePeriod.status === 'CALCULATED' ? (
-                          <>
+                          {allowedActions?.canRecalculate ? (
                             <Button
                               variant="outline"
                               onClick={handleCalculate}
@@ -434,6 +455,9 @@ export function PayrollConsolePage() {
                               )}
                               Recalculate
                             </Button>
+                          ) : null}
+
+                          {allowedActions?.canMarkReviewed ? (
                             <Button onClick={handleReview} disabled={isAnyActionPending}>
                               {reviewMutation.isPending ? (
                                 <>
@@ -447,23 +471,9 @@ export function PayrollConsolePage() {
                                 </>
                               )}
                             </Button>
-                          </>
-                        ) : null}
+                          ) : null}
 
-                        {activePeriod.status === 'REVIEWED_BY_HC' ? (
-                          <>
-                            <Button
-                              variant="outline"
-                              onClick={handleCalculate}
-                              disabled={isAnyActionPending}
-                            >
-                              {calculateMutation.isPending ? (
-                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                              ) : (
-                                <Calculator className="h-4 w-4" aria-hidden="true" />
-                              )}
-                              Recalculate
-                            </Button>
+                          {allowedActions?.canFinalize ? (
                             <Button
                               onClick={() => setIsFinalizeConfirmOpen(true)}
                               disabled={isAnyActionPending || payslips.length === 0}
@@ -471,24 +481,36 @@ export function PayrollConsolePage() {
                               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                               Finalize &amp; Publish PDFs
                             </Button>
-                          </>
-                        ) : null}
+                          ) : null}
 
-                        {activePeriod.status !== 'FINALIZED' ? (
-                          <Button
-                            variant="outline"
-                            onClick={() => setIsDeleteConfirmOpen(true)}
-                            disabled={isAnyActionPending}
-                            className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            Delete Draft
-                          </Button>
+                          {allowedActions?.canDeleteDraft ? (
+                            <Button
+                              variant="outline"
+                              onClick={() => setIsDeleteConfirmOpen(true)}
+                              disabled={isAnyActionPending}
+                              className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                              Delete Draft
+                            </Button>
+                          ) : null}
+                        </div>
+
+                        {allowedActions?.canFinalize &&
+                        !detailQuery.isLoading &&
+                        !detailQuery.isError &&
+                        payslips.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">
+                            {PAYROLL_GUIDE_COPY.finalizeDisabledHint}
+                          </p>
                         ) : null}
                       </div>
                     </div>
 
-                    <PayrollStatusStepper status={activePeriod.status} />
+                    <PayrollStatusStepper
+                      status={activePeriod.status}
+                      hint={PAYROLL_NEXT_STEP_HINTS[activePeriod.status]}
+                    />
                   </CardHeader>
                 </Card>
 
@@ -660,7 +682,7 @@ export function PayrollConsolePage() {
                             ? 'Click "Calculate Payroll" to compute working days, Alpha deductions, BPJS caps, and PPh 21 TER for all active employees.'
                             : 'Ensure active employees have joined on or before the end of this period and have valid salary configurations.'}
                         </p>
-                        {activePeriod.status === 'DRAFT' ? (
+                        {allowedActions?.canCalculate ? (
                           <Button
                             size="sm"
                             className="mt-4"
@@ -756,7 +778,7 @@ export function PayrollConsolePage() {
                                       onClick={() => setInspectedPayslip(ps)}
                                       icon={<Eye aria-hidden="true" />}
                                     />
-                                    {activePeriod.status === 'FINALIZED' ? (
+                                    {allowedActions?.canDownloadPdf ? (
                                       <IconButton
                                         label="Download PDF"
                                         aria-label={`Download payslip PDF for ${ps.employee_name}`}
@@ -796,6 +818,8 @@ export function PayrollConsolePage() {
           setSelectedPeriodId(created.id)
         }}
       />
+
+      <PayrollGuideDialog open={isGuideOpen} onOpenChange={setIsGuideOpen} />
 
       <PayslipBreakdownDialog
         payslip={inspectedPayslip}

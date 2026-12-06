@@ -44,6 +44,9 @@ export function getPayrollErrorMessage(err: unknown, fallback: string): string {
       return 'A payroll period for the selected month and year already exists.'
     }
     if (code === 'PAYROLL_PERIOD_LOCKED') {
+      if (err.message === 'Only draft periods can be deleted') {
+        return err.message
+      }
       return 'This payroll period is finalized and locked permanently.'
     }
     if (code === 'PAYROLL_INVALID_TRANSITION') {

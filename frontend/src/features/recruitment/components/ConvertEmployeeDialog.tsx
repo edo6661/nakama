@@ -9,7 +9,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 
@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { MoneyInput } from '@/components/ui/money-input'
 import { Select } from '@/components/ui/select'
 import { useEmployeesQuery } from '@/features/employees/hooks/useEmployees'
 import {
@@ -494,13 +495,20 @@ export function ConvertEmployeeDialog({
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="conv-basic-salary">Basic Salary (IDR) *</Label>
-                  <Input
-                    id="conv-basic-salary"
-                    type="number"
-                    min={0}
-                    step={100000}
-                    aria-invalid={Boolean(form.formState.errors.basic_salary)}
-                    {...form.register('basic_salary')}
+                  <Controller
+                    control={form.control}
+                    name="basic_salary"
+                    render={({ field }) => (
+                      <MoneyInput
+                        id="conv-basic-salary"
+                        name={field.name}
+                        ref={field.ref}
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        aria-invalid={Boolean(form.formState.errors.basic_salary)}
+                      />
+                    )}
                   />
                   {form.formState.errors.basic_salary?.message ? (
                     <p className="text-xs text-destructive">
@@ -511,13 +519,20 @@ export function ConvertEmployeeDialog({
 
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="conv-allowance">Fixed Allowance (IDR)</Label>
-                  <Input
-                    id="conv-allowance"
-                    type="number"
-                    min={0}
-                    step={50000}
-                    aria-invalid={Boolean(form.formState.errors.fixed_allowance)}
-                    {...form.register('fixed_allowance')}
+                  <Controller
+                    control={form.control}
+                    name="fixed_allowance"
+                    render={({ field }) => (
+                      <MoneyInput
+                        id="conv-allowance"
+                        name={field.name}
+                        ref={field.ref}
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        aria-invalid={Boolean(form.formState.errors.fixed_allowance)}
+                      />
+                    )}
                   />
                   {form.formState.errors.fixed_allowance?.message ? (
                     <p className="text-xs text-destructive">

@@ -14,7 +14,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 
@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { MoneyInput } from '@/components/ui/money-input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/hooks/useAuth'
@@ -399,7 +400,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
   const upsertSalaryMutation = useUpsertSalaryMutation(employeeId)
 
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     watch,
@@ -515,13 +516,21 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="basic-salary">Basic Salary (IDR)</Label>
-              <Input
-                id="basic-salary"
-                type="number"
-                min={0}
-                step={50000}
-                disabled={isPending}
-                {...register('basic_salary', { valueAsNumber: true })}
+              <Controller
+                control={control}
+                name="basic_salary"
+                render={({ field }) => (
+                  <MoneyInput
+                    id="basic-salary"
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    disabled={isPending}
+                    aria-invalid={Boolean(errors.basic_salary)}
+                  />
+                )}
               />
               <p className="text-xs text-muted-foreground">
                 Preview: <span className="font-medium text-foreground">{formatCurrencyIDR(safeBasic)}</span>
@@ -533,13 +542,21 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="fixed-allowance">Fixed Allowance (IDR)</Label>
-              <Input
-                id="fixed-allowance"
-                type="number"
-                min={0}
-                step={50000}
-                disabled={isPending}
-                {...register('fixed_allowance', { valueAsNumber: true })}
+              <Controller
+                control={control}
+                name="fixed_allowance"
+                render={({ field }) => (
+                  <MoneyInput
+                    id="fixed-allowance"
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    disabled={isPending}
+                    aria-invalid={Boolean(errors.fixed_allowance)}
+                  />
+                )}
               />
               <p className="text-xs text-muted-foreground">
                 Preview:{' '}

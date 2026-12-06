@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, FileSignature, Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { MoneyInput } from '@/components/ui/money-input'
 import { getPlusDaysIsoDateWib } from '@/features/recruitment/components/recruitmentUtils'
 import {
   getRecruitmentErrorMessage,
@@ -166,13 +167,20 @@ export function GenerateOfferingDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="offer-basic-salary">Basic Salary (IDR / month) *</Label>
-              <Input
-                id="offer-basic-salary"
-                type="number"
-                min={0}
-                step={100000}
-                aria-invalid={Boolean(form.formState.errors.basic_salary)}
-                {...form.register('basic_salary')}
+              <Controller
+                control={form.control}
+                name="basic_salary"
+                render={({ field }) => (
+                  <MoneyInput
+                    id="offer-basic-salary"
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    aria-invalid={Boolean(form.formState.errors.basic_salary)}
+                  />
+                )}
               />
               {form.formState.errors.basic_salary?.message ? (
                 <p className="text-xs text-destructive">
@@ -183,13 +191,20 @@ export function GenerateOfferingDialog({
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="offer-allowance">Fixed Allowance (IDR / month)</Label>
-              <Input
-                id="offer-allowance"
-                type="number"
-                min={0}
-                step={50000}
-                aria-invalid={Boolean(form.formState.errors.fixed_allowance)}
-                {...form.register('fixed_allowance')}
+              <Controller
+                control={form.control}
+                name="fixed_allowance"
+                render={({ field }) => (
+                  <MoneyInput
+                    id="offer-allowance"
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    aria-invalid={Boolean(form.formState.errors.fixed_allowance)}
+                  />
+                )}
               />
               {form.formState.errors.fixed_allowance?.message ? (
                 <p className="text-xs text-destructive">

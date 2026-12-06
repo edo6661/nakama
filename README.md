@@ -188,6 +188,11 @@ All demo accounts share the password: **`Password123!`**
 
 ---
 
+## Product Spec & Diagrams
+
+- [`docs/prd_nakama_hris_portfolio.md`](docs/prd_nakama_hris_portfolio.md) — full PRD
+- [`docs/prd_diagrams.md`](docs/prd_diagrams.md) — Mermaid diagram pack + **§99 agent maintenance** (when to update diagrams/PRD). Preview in Cursor Markdown or [mermaid.live](https://mermaid.live) — **no paid MCP required**
+
 ## API Documentation
 
 The complete **OpenAPI 3.0.3** specification covering all 14 endpoint groups (`Health`, `Auth`, `SuperAdmin`, `MasterData`, `Employees`, `Attendance`, `Cron`, `Leaves`, `Notifications`, `Payroll`, `Recruitment`, `PublicCareers`, `KPI`, `DashboardAndReports`) is available at:
@@ -201,10 +206,11 @@ You can preview it in Swagger Editor, Postman, Insomnia, or Redocly.
 ## Post-Smoke Fix Scopes & Remaining Checks
 
 After the core `prepare/01`–`26` build, portfolio smoke-test follow-ups live in:
-- [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — ordered micro-fix prompts (`01`–`09`; progress tracked there — **`01`–`05` DONE**, next **`06`**)
-- [`prepare/reminder/01_SMOKE_TEST_REMAINING.md`](prepare/reminder/01_SMOKE_TEST_REMAINING.md) — Cron Alpha + multi-tenant isolation still to verify manually
+- [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — micro-fix prompts `01`–`11` (`01`–`09` DONE and manually smoked 2026-12-06; `10`–`11` PENDING follow-ups)
+- [`prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md`](prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md) — **full** manual smoke by role & product flow
+- [`prepare/reminder/01_SMOKE_TEST_REMAINING.md`](prepare/reminder/01_SMOKE_TEST_REMAINING.md) — short leftovers (Cron Alpha, NUSANTARA, post-fix regression)
 
-Run **one fix file per Agent chat**. Serial chain for corrections: **`04` (backend) → `05` (frontend) → `06` (badges)** — `04`+`05` already shipped; continue with **`06`**. Local Docker UI is typically **http://localhost:3001**.
+Local Docker UI is typically **http://localhost:3001**.
 
 ## Testing & Verification
 

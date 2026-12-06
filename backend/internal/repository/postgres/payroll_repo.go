@@ -405,19 +405,31 @@ func (r *PayrollRepository) SaveCalculatedPayslipsTx(
 				bpjs_kes_cut,
 				bpjs_tk_cut,
 				pph21_ter_cut,
-				take_home_pay
+				take_home_pay,
+				taxable_gross,
+				ter_category,
+				ter_rate,
+				ptkp_status,
+				bpjs_kes_basis,
+				bpjs_jp_basis
 			)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 			ON CONFLICT (payroll_period_id, employee_id) DO UPDATE SET
-				basic_salary  = EXCLUDED.basic_salary,
-				allowance     = EXCLUDED.allowance,
-				working_days  = EXCLUDED.working_days,
-				alpha_count   = EXCLUDED.alpha_count,
-				alpha_cut     = EXCLUDED.alpha_cut,
-				bpjs_kes_cut  = EXCLUDED.bpjs_kes_cut,
-				bpjs_tk_cut   = EXCLUDED.bpjs_tk_cut,
-				pph21_ter_cut = EXCLUDED.pph21_ter_cut,
-				take_home_pay = EXCLUDED.take_home_pay
+				basic_salary   = EXCLUDED.basic_salary,
+				allowance      = EXCLUDED.allowance,
+				working_days   = EXCLUDED.working_days,
+				alpha_count    = EXCLUDED.alpha_count,
+				alpha_cut      = EXCLUDED.alpha_cut,
+				bpjs_kes_cut   = EXCLUDED.bpjs_kes_cut,
+				bpjs_tk_cut    = EXCLUDED.bpjs_tk_cut,
+				pph21_ter_cut  = EXCLUDED.pph21_ter_cut,
+				take_home_pay  = EXCLUDED.take_home_pay,
+				taxable_gross  = EXCLUDED.taxable_gross,
+				ter_category   = EXCLUDED.ter_category,
+				ter_rate       = EXCLUDED.ter_rate,
+				ptkp_status    = EXCLUDED.ptkp_status,
+				bpjs_kes_basis = EXCLUDED.bpjs_kes_basis,
+				bpjs_jp_basis  = EXCLUDED.bpjs_jp_basis
 		`,
 			companyID,
 			periodID,
@@ -431,6 +443,12 @@ func (r *PayrollRepository) SaveCalculatedPayslipsTx(
 			ps.BpjsTkCut,
 			ps.Pph21TerCut,
 			ps.TakeHomePay,
+			ps.TaxableGross,
+			ps.TERCategory,
+			ps.TERRate,
+			ps.PTKPStatus,
+			ps.BpjsKesBasis,
+			ps.BpjsJpBasis,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("upsert payslip for employee %s: %w", ps.EmployeeID, err)
@@ -745,7 +763,8 @@ func payslipDetailSelectQuery() string {
 			e.full_name,
 			d.name,
 			pos.name,
-			COALESCE(NULLIF(TRIM(bt.ptkp_status), ''), 'TK/0'),
+			-- snapshot first so a later ptkp change never rewrites a calculated slip
+			COALESCE(NULLIF(TRIM(p.ptkp_status), ''), NULLIF(TRIM(bt.ptkp_status), ''), 'TK/0'),
 			bt.bank_name,
 			bt.bank_account_number,
 			bt.npwp,
@@ -759,7 +778,12 @@ func payslipDetailSelectQuery() string {
 			p.pph21_ter_cut::float8,
 			p.take_home_pay::float8,
 			p.payslip_pdf_url,
-			p.created_at
+			p.created_at,
+			p.taxable_gross::float8,
+			p.ter_category,
+			p.ter_rate::float8,
+			p.bpjs_kes_basis::float8,
+			p.bpjs_jp_basis::float8
 		FROM payslips p
 		INNER JOIN payroll_periods pp
 			ON pp.id = p.payroll_period_id AND pp.company_id = p.company_id
@@ -808,6 +832,11 @@ func scanPayslipDetailRow(row pgx.Row) (*domain.PayslipDetail, error) {
 		&d.TakeHomePay,
 		&d.PayslipPDFURL,
 		&d.CreatedAt,
+		&d.TaxableGross,
+		&d.TERCategory,
+		&d.TERRate,
+		&d.BpjsKesBasis,
+		&d.BpjsJpBasis,
 	)
 	if err != nil {
 		return nil, err

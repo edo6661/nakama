@@ -19,6 +19,7 @@ import {
   getPayrollStatusLabel,
   getPayslipTotals,
 } from '@/features/payroll/components/payrollUtils'
+import { PayslipFormulaDetails } from '@/features/payroll/components/PayslipFormulaDetails'
 import type { PayslipDetail } from '@/features/payroll/types/payroll.types'
 
 interface PayslipBreakdownDialogProps {
@@ -263,6 +264,8 @@ function PayslipBreakdownContent({
         </div>
       </div>
 
+      <PayslipFormulaDetails key={payslip.id} payslip={payslip} />
+
       <div className="flex flex-col justify-between gap-3 rounded-lg border border-primary/30 bg-primary/10 p-4 sm:flex-row sm:items-center">
         <div className="flex items-start gap-2.5">
           <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
@@ -284,8 +287,8 @@ function PayslipBreakdownContent({
 
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
-        Calculated under Perpres 64/2020 (BPJS Kesehatan cap Rp 12,000,000), PP 45/2015 (JP cap),
-        and PP 58/2023 (PPh 21 TER).
+        Calculated under Perpres 64/2020 (BPJS Kesehatan), PP 45/2015 (BPJS JP), and PP 58/2023
+        (PPh 21 TER). Open Formula details for the exact bases used.
       </p>
     </div>
   )

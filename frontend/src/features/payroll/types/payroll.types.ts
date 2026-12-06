@@ -41,7 +41,16 @@ export interface PayslipDetail {
   take_home_pay: number
   payslip_pdf_url: string | null
   created_at: string
+  // formula snapshot; null for slips calculated before the snapshot columns existed
+  taxable_gross: number | null
+  ter_category: TERCategory | null
+  /** fraction, 0.07 = 7% */
+  ter_rate: number | null
+  bpjs_kes_basis: number | null
+  bpjs_jp_basis: number | null
 }
+
+export type TERCategory = 'A' | 'B' | 'C'
 
 export interface PayrollPeriodDetail {
   period: PayrollPeriod

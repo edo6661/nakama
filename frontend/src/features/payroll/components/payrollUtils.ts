@@ -108,3 +108,79 @@ export function getPayslipTotals(payslip: PayslipDetail): {
     payslip.alpha_cut + payslip.bpjs_kes_cut + payslip.bpjs_tk_cut + payslip.pph21_ter_cut
   return { grossEarnings, totalDeductions }
 }
+
+// statutory rates (mirror backend domain/payroll.go) used only to label formulas; amounts come from the slip
+export const BPJS_RATES = {
+  kesEmployee: 0.01,
+  kesEmployer: 0.04,
+  jhtEmployee: 0.02,
+  jpEmployee: 0.01,
+  jkk: 0.0024,
+  jkm: 0.003,
+} as const
+
+export function formatRatePercent(fraction: number): string {
+  return `${Number((fraction * 100).toFixed(2))}%`
+}
+
+export interface PayslipTaxBreakdown {
+  taxableGross: number
+  terCategory: string
+  terRate: number
+  employerKes: number
+  jkk: number
+  jkm: number
+}
+
+export interface PayslipFormulaValues {
+  fixedWage: number
+  alphaPerDay: number | null
+  alphaCapped: boolean
+  kesBasis: number | null
+  kesCapApplied: boolean
+  jhtPart: number
+  jpBasis: number | null
+  jpCapApplied: boolean
+  jpPart: number | null
+  // null when the slip predates the snapshot; never recompute tax from today's ptkp/ter table
+  tax: PayslipTaxBreakdown | null
+}
+
+export function getPayslipFormulaValues(payslip: PayslipDetail): PayslipFormulaValues {
+  const fixedWage = payslip.basic_salary + payslip.allowance
+  const alphaPerDay = payslip.working_days > 0 ? payslip.basic_salary / payslip.working_days : null
+  const alphaCapped =
+    alphaPerDay !== null &&
+    payslip.alpha_count > 0 &&
+    alphaPerDay * payslip.alpha_count > payslip.basic_salary
+  const kesBasis = payslip.bpjs_kes_basis
+  const jpBasis = payslip.bpjs_jp_basis
+
+  const tax: PayslipTaxBreakdown | null =
+    payslip.taxable_gross !== null &&
+    payslip.ter_category !== null &&
+    payslip.ter_rate !== null &&
+    kesBasis !== null
+      ? {
+          taxableGross: payslip.taxable_gross,
+          terCategory: payslip.ter_category,
+          terRate: payslip.ter_rate,
+          employerKes: kesBasis * BPJS_RATES.kesEmployer,
+          jkk: fixedWage * BPJS_RATES.jkk,
+          jkm: fixedWage * BPJS_RATES.jkm,
+        }
+      : null
+
+  return {
+    fixedWage,
+    alphaPerDay,
+    alphaCapped,
+    kesBasis,
+    kesCapApplied: kesBasis !== null && kesBasis < fixedWage,
+    jhtPart: fixedWage * BPJS_RATES.jhtEmployee,
+    jpBasis,
+    jpCapApplied: jpBasis !== null && jpBasis < fixedWage,
+    jpPart: jpBasis !== null ? jpBasis * BPJS_RATES.jpEmployee : null,
+    tax,
+  }
+}

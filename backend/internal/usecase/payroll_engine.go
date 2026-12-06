@@ -27,8 +27,7 @@ func CalculateEmployeePayslip(input domain.PayrollCalculationInput, terRates []d
 
 	// bpjs contributions use fixed monthly wage (basic salary + fixed allowance) before attendance deductions
 	bpjsBase := input.BasicSalary + input.FixedAllowance
-	bpjsKesBasis := math.Min(bpjsBase, domain.BpjsKesMaxWage)
-	bpjsJpBasis := math.Min(bpjsBase, domain.BpjsJpMaxWage)
+	bpjsKesBasis, bpjsJpBasis := domain.BpjsCappedBases(bpjsBase)
 
 	bpjsKesEmployeeCut := math.Round(bpjsKesBasis * domain.BpjsKesEmpRate)
 	bpjsTkEmployeeCut := math.Round(bpjsBase*domain.BpjsJhtEmpRate + bpjsJpBasis*domain.BpjsJpEmpRate)

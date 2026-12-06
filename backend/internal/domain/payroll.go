@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -29,6 +30,11 @@ const (
 	BpjsJkkRate = 0.0024
 	BpjsJkmRate = 0.0030
 )
+
+// BpjsCappedBases applies the kesehatan (perpres 64/2020) and jp (pp 45/2015) wage caps to the fixed monthly wage.
+func BpjsCappedBases(fixedMonthlyWage float64) (kesBasis, jpBasis float64) {
+	return math.Min(fixedMonthlyWage, BpjsKesMaxWage), math.Min(fixedMonthlyWage, BpjsJpMaxWage)
+}
 
 const (
 	TERCategoryA = "A"
@@ -93,6 +99,13 @@ type Payslip struct {
 	TakeHomePay     float64   `json:"take_home_pay"`
 	PayslipPDFURL   *string   `json:"payslip_pdf_url"`
 	CreatedAt       time.Time `json:"created_at"`
+	// formula snapshot; nil only for slips calculated before migration 000014
+	TaxableGross *float64 `json:"taxable_gross"`
+	TERCategory  *string  `json:"ter_category"`
+	TERRate      *float64 `json:"ter_rate"`
+	PTKPStatus   *string  `json:"ptkp_status"`
+	BpjsKesBasis *float64 `json:"bpjs_kes_basis"`
+	BpjsJpBasis  *float64 `json:"bpjs_jp_basis"`
 }
 
 type PayrollCalculationInput struct {
@@ -167,6 +180,12 @@ type PayslipDetail struct {
 	TakeHomePay       float64    `json:"take_home_pay"`
 	PayslipPDFURL     *string    `json:"payslip_pdf_url"`
 	CreatedAt         time.Time  `json:"created_at"`
+	// formula snapshot (ptkp_status above prefers the snapshot too); null for pre-snapshot slips
+	TaxableGross *float64 `json:"taxable_gross"`
+	TERCategory  *string  `json:"ter_category"`
+	TERRate      *float64 `json:"ter_rate"`
+	BpjsKesBasis *float64 `json:"bpjs_kes_basis"`
+	BpjsJpBasis  *float64 `json:"bpjs_jp_basis"`
 }
 
 type PayrollPeriodDetail struct {

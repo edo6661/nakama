@@ -872,33 +872,28 @@ func seedNakamaPayrolls(
 		}
 
 		type computedSlip struct {
-			empID      uuid.UUID
-			alphaCount int
-			res        domain.PayrollCalculationResult
+			input domain.PayrollCalculationInput
+			res   domain.PayrollCalculationResult
 		}
 		slips := make([]computedSlip, 0, len(employees))
 		var totalGross, totalNet float64
 
 		for _, emp := range employees {
-			alphaCount := alphaByEmp[emp.ID]
-			res, err := usecase.CalculateEmployeePayslip(domain.PayrollCalculationInput{
+			input := domain.PayrollCalculationInput{
 				EmployeeID:     emp.ID,
 				BasicSalary:    emp.BasicSalary,
 				FixedAllowance: emp.FixedAllowance,
 				PTKPStatus:     emp.PTKPStatus,
 				WorkingDays:    workingDays,
-				AlphaCount:     alphaCount,
-			}, terRates)
+				AlphaCount:     alphaByEmp[emp.ID],
+			}
+			res, err := usecase.CalculateEmployeePayslip(input, terRates)
 			if err != nil {
 				return 0, uuid.Nil, fmt.Errorf("calculate payslip for %s (%d-%02d): %w", emp.Email, year, month, err)
 			}
 			totalGross += res.BasicSalary + res.FixedAllowance
 			totalNet += res.TakeHomePay
-			slips = append(slips, computedSlip{
-				empID:      emp.ID,
-				alphaCount: alphaCount,
-				res:        res,
-			})
+			slips = append(slips, computedSlip{input: input, res: res})
 		}
 
 		var finalizedAt *time.Time
@@ -922,16 +917,19 @@ func seedNakamaPayrolls(
 		}
 
 		for _, s := range slips {
+			ps := usecase.NewCalculatedPayslip(companyID, periodID, s.input, s.res)
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO payslips (
 					company_id, payroll_period_id, employee_id,
 					basic_salary, allowance, working_days, alpha_count, alpha_cut,
-					bpjs_kes_cut, bpjs_tk_cut, pph21_ter_cut, take_home_pay
-				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+					bpjs_kes_cut, bpjs_tk_cut, pph21_ter_cut, take_home_pay,
+					taxable_gross, ter_category, ter_rate, ptkp_status, bpjs_kes_basis, bpjs_jp_basis
+				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 			`,
-				companyID, periodID, s.empID,
-				s.res.BasicSalary, s.res.FixedAllowance, workingDays, s.alphaCount, s.res.AlphaCut,
-				s.res.BpjsKesEmployeeCut, s.res.BpjsTkEmployeeCut, s.res.Pph21TerCut, s.res.TakeHomePay,
+				ps.CompanyID, ps.PayrollPeriodID, ps.EmployeeID,
+				ps.BasicSalary, ps.Allowance, ps.WorkingDays, ps.AlphaCount, ps.AlphaCut,
+				ps.BpjsKesCut, ps.BpjsTkCut, ps.Pph21TerCut, ps.TakeHomePay,
+				ps.TaxableGross, ps.TERCategory, ps.TERRate, ps.PTKPStatus, ps.BpjsKesBasis, ps.BpjsJpBasis,
 			); err != nil {
 				return 0, uuid.Nil, fmt.Errorf("insert payslip %d-%02d: %w", year, month, err)
 			}

@@ -4153,7 +4153,9 @@ components:
         employee_name: { type: string }
         department_name: { type: string }
         position_name: { type: string }
-        ptkp_status: { type: string }
+        ptkp_status:
+          type: string
+          description: PTKP snapshot frozen at calculation; falls back to the current employee tax profile for pre-snapshot slips
         bank_name: { type: string, nullable: true }
         bank_account_number: { type: string, nullable: true }
         npwp: { type: string, nullable: true }
@@ -4168,6 +4170,27 @@ components:
         take_home_pay: { type: number }
         payslip_pdf_url: { type: string, nullable: true }
         created_at: { type: string, format: date-time }
+        taxable_gross:
+          type: number
+          nullable: true
+          description: PPh 21 TER taxable base (gross − alpha + employer BPJS Kesehatan 4% + JKK + JKM); null for slips calculated before the formula snapshot
+        ter_category:
+          type: string
+          nullable: true
+          enum: [A, B, C, null]
+          description: PP 58/2023 TER category derived from the PTKP snapshot
+        ter_rate:
+          type: number
+          nullable: true
+          description: TER rate as a fraction (0.07 = 7%)
+        bpjs_kes_basis:
+          type: number
+          nullable: true
+          description: BPJS Kesehatan wage basis after the Perpres 64/2020 cap
+        bpjs_jp_basis:
+          type: number
+          nullable: true
+          description: BPJS JP wage basis after the PP 45/2015 cap
 
     ApiSuccessPayrollPeriod:
       type: object

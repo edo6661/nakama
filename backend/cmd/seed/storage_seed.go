@@ -68,7 +68,7 @@ func backfillSeededPayslipPDFs(
 			e.full_name,
 			d.name,
 			pos.name,
-			ebt.ptkp_status,
+			COALESCE(NULLIF(TRIM(ps.ptkp_status), ''), ebt.ptkp_status),
 			ebt.bank_name,
 			ebt.bank_account_number,
 			ebt.npwp,

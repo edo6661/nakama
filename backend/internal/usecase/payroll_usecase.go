@@ -189,14 +189,15 @@ func (u *PayrollUsecase) CalculatePeriod(ctx context.Context, periodID uuid.UUID
 	var totalGross, totalNet float64
 
 	for _, emp := range inputs {
-		res, calcErr := CalculateEmployeePayslip(domain.PayrollCalculationInput{
+		input := domain.PayrollCalculationInput{
 			EmployeeID:     emp.EmployeeID,
 			BasicSalary:    emp.BasicSalary,
 			FixedAllowance: emp.FixedAllowance,
 			PTKPStatus:     emp.PTKPStatus,
 			WorkingDays:    effectiveWorkingDays,
 			AlphaCount:     emp.AlphaCount,
-		}, terRates)
+		}
+		res, calcErr := CalculateEmployeePayslip(input, terRates)
 		if calcErr != nil {
 			return nil, fmt.Errorf("calculate payslip for %s (%s): %w", emp.FullName, emp.NIK, calcErr)
 		}
@@ -204,20 +205,7 @@ func (u *PayrollUsecase) CalculatePeriod(ctx context.Context, periodID uuid.UUID
 		totalGross += res.BasicSalary + res.FixedAllowance
 		totalNet += res.TakeHomePay
 
-		payslips = append(payslips, domain.Payslip{
-			CompanyID:       companyID,
-			PayrollPeriodID: period.ID,
-			EmployeeID:      emp.EmployeeID,
-			BasicSalary:     res.BasicSalary,
-			Allowance:       res.FixedAllowance,
-			WorkingDays:     effectiveWorkingDays,
-			AlphaCount:      emp.AlphaCount,
-			AlphaCut:        res.AlphaCut,
-			BpjsKesCut:      res.BpjsKesEmployeeCut,
-			BpjsTkCut:       res.BpjsTkEmployeeCut,
-			Pph21TerCut:     res.Pph21TerCut,
-			TakeHomePay:     res.TakeHomePay,
-		})
+		payslips = append(payslips, NewCalculatedPayslip(companyID, period.ID, input, res))
 	}
 
 	updatedPeriod, err := u.repo.SaveCalculatedPayslipsTx(ctx, companyID, period.ID, payslips, totalGross, totalNet)
@@ -243,6 +231,40 @@ func (u *PayrollUsecase) CalculatePeriod(ctx context.Context, periodID uuid.UUID
 		Period:   *updatedPeriod,
 		Payslips: details,
 	}, nil
+}
+
+// NewCalculatedPayslip maps engine output to a payslip row, freezing the formula inputs shown in the breakdown.
+func NewCalculatedPayslip(
+	companyID, periodID uuid.UUID,
+	input domain.PayrollCalculationInput,
+	res domain.PayrollCalculationResult,
+) domain.Payslip {
+	kesBasis, jpBasis := domain.BpjsCappedBases(res.BasicSalary + res.FixedAllowance)
+	taxableGross := res.TaxableGross
+	terCategory := res.TERCategory
+	terRate := res.TERRate
+	ptkp := strings.ToUpper(strings.TrimSpace(input.PTKPStatus))
+
+	return domain.Payslip{
+		CompanyID:       companyID,
+		PayrollPeriodID: periodID,
+		EmployeeID:      input.EmployeeID,
+		BasicSalary:     res.BasicSalary,
+		Allowance:       res.FixedAllowance,
+		WorkingDays:     input.WorkingDays,
+		AlphaCount:      input.AlphaCount,
+		AlphaCut:        res.AlphaCut,
+		BpjsKesCut:      res.BpjsKesEmployeeCut,
+		BpjsTkCut:       res.BpjsTkEmployeeCut,
+		Pph21TerCut:     res.Pph21TerCut,
+		TakeHomePay:     res.TakeHomePay,
+		TaxableGross:    &taxableGross,
+		TERCategory:     &terCategory,
+		TERRate:         &terRate,
+		PTKPStatus:      &ptkp,
+		BpjsKesBasis:    &kesBasis,
+		BpjsJpBasis:     &jpBasis,
+	}
 }
 
 func (u *PayrollUsecase) ReviewPeriod(ctx context.Context, periodID uuid.UUID) (*domain.PayrollPeriod, error) {

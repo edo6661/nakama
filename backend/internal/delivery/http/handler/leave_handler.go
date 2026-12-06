@@ -28,7 +28,8 @@ type submitLeaveJSONRequest struct {
 }
 
 type reviewLeaveRequest struct {
-	Decision string `json:"decision"`
+	Decision   string  `json:"decision"`
+	ReviewNote *string `json:"review_note"`
 }
 
 type allocateBalancesRequest struct {
@@ -158,7 +159,8 @@ func (h *LeaveHandler) ReviewLeave(w http.ResponseWriter, r *http.Request) {
 	}
 
 	reviewed, err := h.leaveUsecase.ReviewLeave(r.Context(), id, domain.ReviewLeaveInput{
-		Decision: req.Decision,
+		Decision:   req.Decision,
+		ReviewNote: req.ReviewNote,
 	})
 	if err != nil {
 		h.handleLeaveError(w, err)

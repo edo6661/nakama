@@ -395,6 +395,7 @@ func (r *LeaveRepository) GetLeaveRequestByID(
 			lr.approved_by,
 			approver.full_name,
 			lr.action_at,
+			lr.review_note,
 			lr.created_at
 		FROM leave_requests lr
 		INNER JOIN employees e ON e.id = lr.employee_id AND e.company_id = lr.company_id
@@ -443,6 +444,7 @@ func (r *LeaveRepository) ListMyLeaves(
 			lr.approved_by,
 			approver.full_name,
 			lr.action_at,
+			lr.review_note,
 			lr.created_at
 		FROM leave_requests lr
 		INNER JOIN employees e ON e.id = lr.employee_id AND e.company_id = lr.company_id
@@ -495,6 +497,7 @@ func (r *LeaveRepository) ListApprovalQueue(
 			lr.approved_by,
 			approver.full_name,
 			lr.action_at,
+			lr.review_note,
 			lr.created_at
 		FROM leave_requests lr
 		INNER JOIN employees e ON e.id = lr.employee_id AND e.company_id = lr.company_id
@@ -617,7 +620,7 @@ func (r *LeaveRepository) ApproveLeaveTx(
 
 	if _, err := tx.Exec(ctx, `
 		UPDATE leave_requests
-		SET status = 'APPROVED', approved_by = $3, action_at = NOW()
+		SET status = 'APPROVED', approved_by = $3, action_at = NOW(), review_note = NULL
 		WHERE company_id = $1 AND id = $2
 	`, companyID, requestID, approverEmployeeID); err != nil {
 		return nil, fmt.Errorf("approve leave request: %w", err)
@@ -635,6 +638,7 @@ func (r *LeaveRepository) RejectOrCancelLeave(
 	companyID, requestID uuid.UUID,
 	newStatus string,
 	actorEmployeeID *uuid.UUID,
+	reviewNote *string,
 ) (*domain.LeaveRequest, error) {
 	if companyID == uuid.Nil {
 		return nil, domain.ErrTenantContextRequired
@@ -668,15 +672,17 @@ func (r *LeaveRepository) RejectOrCancelLeave(
 
 	// cancel clears approved_by; reject records the reviewer employee id
 	var approvedBy *uuid.UUID
+	var note *string
 	if newStatus == domain.LeaveStatusRejected {
 		approvedBy = actorEmployeeID
+		note = reviewNote
 	}
 
 	tag, err := tx.Exec(ctx, `
 		UPDATE leave_requests
-		SET status = $3, approved_by = $4, action_at = NOW()
+		SET status = $3, approved_by = $4, review_note = $5, action_at = NOW()
 		WHERE company_id = $1 AND id = $2 AND status = 'PENDING'
-	`, companyID, requestID, newStatus, approvedBy)
+	`, companyID, requestID, newStatus, approvedBy, note)
 	if err != nil {
 		return nil, fmt.Errorf("update leave request status: %w", err)
 	}
@@ -729,6 +735,7 @@ func scanLeaveRequest(row scannable) (*domain.LeaveRequest, error) {
 		approvedBy     *uuid.UUID
 		approvedByName *string
 		actionAt       *time.Time
+		reviewNote     *string
 	)
 	if err := row.Scan(
 		&req.ID,
@@ -748,6 +755,7 @@ func scanLeaveRequest(row scannable) (*domain.LeaveRequest, error) {
 		&approvedBy,
 		&approvedByName,
 		&actionAt,
+		&reviewNote,
 		&req.CreatedAt,
 	); err != nil {
 		return nil, err
@@ -757,6 +765,7 @@ func scanLeaveRequest(row scannable) (*domain.LeaveRequest, error) {
 	req.ApprovedBy = approvedBy
 	req.ApprovedByName = approvedByName
 	req.ActionAt = actionAt
+	req.ReviewNote = reviewNote
 	return &req, nil
 }
 

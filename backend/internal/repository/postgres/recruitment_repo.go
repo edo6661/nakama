@@ -103,6 +103,7 @@ const manpowerRequestSelectBase = `
 		mr.approved_by,
 		app_emp.full_name,
 		mr.action_at,
+		mr.review_note,
 		COALESCE((SELECT COUNT(*) FROM applicants a WHERE a.company_id = mr.company_id AND a.manpower_request_id = mr.id), 0) AS applicant_count,
 		COALESCE((SELECT COUNT(*) FROM applicants a WHERE a.company_id = mr.company_id AND a.manpower_request_id = mr.id AND a.stage = 'HIRED'), 0) AS hired_count,
 		mr.created_at
@@ -207,6 +208,7 @@ func (r *RecruitmentRepository) ReviewManpowerRequest(
 	ctx context.Context,
 	companyID, requestID, approverEmployeeID uuid.UUID,
 	status string,
+	reviewNote *string,
 ) (*domain.ManpowerRequest, error) {
 	if companyID == uuid.Nil {
 		return nil, domain.ErrTenantContextRequired
@@ -218,13 +220,19 @@ func (r *RecruitmentRepository) ReviewManpowerRequest(
 		approvedBy = &id
 	}
 
+	// note is only kept for rejections
+	var note *string
+	if status == domain.ManpowerStatusRejected {
+		note = reviewNote
+	}
+
 	var updatedID uuid.UUID
 	err := r.pool.QueryRow(ctx, `
 		UPDATE manpower_requests
-		SET status = $1, approved_by = $2, action_at = NOW()
+		SET status = $1, approved_by = $2, review_note = $5, action_at = NOW()
 		WHERE company_id = $3 AND id = $4 AND status = 'PENDING'
 		RETURNING id
-	`, status, approvedBy, companyID, requestID).Scan(&updatedID)
+	`, status, approvedBy, companyID, requestID, note).Scan(&updatedID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			var exists bool
@@ -697,6 +705,7 @@ func scanManpowerRequests(rows pgx.Rows) ([]domain.ManpowerRequest, error) {
 			&m.ApprovedBy,
 			&m.ApprovedByName,
 			&m.ActionAt,
+			&m.ReviewNote,
 			&m.ApplicantCount,
 			&m.HiredCount,
 			&m.CreatedAt,

@@ -1528,6 +1528,12 @@ paths:
                 status:
                   type: string
                   enum: [APPROVED, REJECTED]
+                review_note:
+                  type: string
+                  nullable: true
+                  minLength: 5
+                  maxLength: 500
+                  description: Required (trimmed, 5-500 chars) when rejecting; ignored on approve. Violations return 400 VALIDATION_ERROR with fields.review_note.
       responses:
         '200':
           description: Attendance correction reviewed
@@ -1535,6 +1541,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessAttendanceCorrection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
@@ -1791,6 +1799,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessLeaveRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
         '422':
@@ -1894,6 +1904,12 @@ paths:
                 decision:
                   type: string
                   enum: [APPROVED, REJECTED]
+                review_note:
+                  type: string
+                  nullable: true
+                  minLength: 5
+                  maxLength: 500
+                  description: Required (trimmed, 5-500 chars) when rejecting; ignored on approve. Violations return 400 VALIDATION_ERROR with fields.review_note.
       responses:
         '200':
           description: Leave request reviewed
@@ -1901,6 +1917,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessLeaveRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
 
@@ -2267,6 +2285,12 @@ paths:
                 decision:
                   type: string
                   enum: [APPROVED, REJECTED]
+                review_note:
+                  type: string
+                  nullable: true
+                  minLength: 5
+                  maxLength: 500
+                  description: Required (trimmed, 5-500 chars) when rejecting; ignored on approve. Violations return 400 VALIDATION_ERROR with fields.review_note.
       responses:
         '200':
           description: Manpower request reviewed
@@ -2274,6 +2298,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessManpowerRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
   /api/v1/recruitment/manpower-requests/{id}/publish:
     patch:
@@ -3871,6 +3897,7 @@ components:
         approved_by: { type: string, format: uuid, nullable: true }
         approved_by_name: { type: string, nullable: true }
         action_at: { type: string, format: date-time, nullable: true }
+        review_note: { type: string, nullable: true, description: Reviewer reason; set only when REJECTED }
         created_at: { type: string, format: date-time }
 
     EmployeeSchedule:
@@ -4018,6 +4045,7 @@ components:
         approved_by: { type: string, format: uuid, nullable: true }
         approved_by_name: { type: string, nullable: true }
         action_at: { type: string, format: date-time, nullable: true }
+        review_note: { type: string, nullable: true, description: Reviewer reason; set only when REJECTED }
         created_at: { type: string, format: date-time }
 
     ApiSuccessLeaveBalanceList:
@@ -4263,6 +4291,7 @@ components:
         approved_by: { type: string, format: uuid, nullable: true }
         approved_by_name: { type: string, nullable: true }
         action_at: { type: string, format: date-time, nullable: true }
+        review_note: { type: string, nullable: true, description: Reviewer reason; set only when REJECTED }
         applicant_count: { type: integer }
         hired_count: { type: integer }
         created_at: { type: string, format: date-time }

@@ -536,6 +536,7 @@ func (r *AttendanceRepository) GetCorrectionByID(
 			ac.approved_by,
 			mgr.full_name,
 			ac.action_at,
+			ac.review_note,
 			ac.created_at
 		FROM attendance_corrections ac
 		INNER JOIN attendances a ON a.id = ac.attendance_id AND a.company_id = ac.company_id
@@ -616,6 +617,7 @@ func (r *AttendanceRepository) ListCorrections(
 			ac.approved_by,
 			mgr.full_name,
 			ac.action_at,
+			ac.review_note,
 			ac.created_at
 		FROM attendance_corrections ac
 		INNER JOIN attendances a ON a.id = ac.attendance_id AND a.company_id = ac.company_id
@@ -654,6 +656,7 @@ func (r *AttendanceRepository) ApproveOrRejectCorrectionTx(
 	reviewerEmployeeID *uuid.UUID,
 	newStatus string,
 	evaluatedAttendanceStatus string,
+	reviewNote *string,
 ) (*domain.AttendanceCorrection, error) {
 	if companyID == uuid.Nil {
 		return nil, domain.ErrTenantContextRequired
@@ -702,10 +705,15 @@ func (r *AttendanceRepository) ApproveOrRejectCorrectionTx(
 
 	const updateCorrectionQuery = `
 		UPDATE attendance_corrections
-		SET status = $3, approved_by = $4, action_at = NOW()
+		SET status = $3, approved_by = $4, review_note = $5, action_at = NOW()
 		WHERE company_id = $1 AND id = $2
 	`
-	if _, err := tx.Exec(ctx, updateCorrectionQuery, companyID, correctionID, newStatus, reviewerEmployeeID); err != nil {
+	// note is only kept for rejections
+	var note *string
+	if newStatus == domain.CorrectionStatusRejected {
+		note = reviewNote
+	}
+	if _, err := tx.Exec(ctx, updateCorrectionQuery, companyID, correctionID, newStatus, reviewerEmployeeID, note); err != nil {
 		return nil, fmt.Errorf("update attendance correction status: %w", err)
 	}
 
@@ -1038,6 +1046,7 @@ func scanCorrection(row attendanceRowScanner) (*domain.AttendanceCorrection, err
 		&corr.ApprovedBy,
 		&corr.ApprovedByName,
 		&corr.ActionAt,
+		&corr.ReviewNote,
 		&corr.CreatedAt,
 	)
 	if err != nil {

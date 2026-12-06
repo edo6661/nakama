@@ -197,6 +197,7 @@ type AttendanceCorrection struct {
 	ApprovedBy            *uuid.UUID `json:"approved_by"`
 	ApprovedByName        *string    `json:"approved_by_name,omitempty"`
 	ActionAt              *time.Time `json:"action_at"`
+	ReviewNote            *string    `json:"review_note"`
 	CreatedAt             time.Time  `json:"created_at"`
 }
 
@@ -258,7 +259,8 @@ type CreateCorrectionInput struct {
 }
 
 type ReviewCorrectionInput struct {
-	Status string
+	Status     string
+	ReviewNote *string
 }
 
 type CorrectionListFilter struct {
@@ -300,7 +302,7 @@ type AttendanceRepository interface {
 	CreateCorrection(ctx context.Context, companyID uuid.UUID, corr *AttendanceCorrection) (*AttendanceCorrection, error)
 	GetCorrectionByID(ctx context.Context, companyID, correctionID uuid.UUID) (*AttendanceCorrection, error)
 	ListCorrections(ctx context.Context, companyID uuid.UUID, filter CorrectionListFilter) ([]AttendanceCorrection, int64, error)
-	ApproveOrRejectCorrectionTx(ctx context.Context, companyID, correctionID uuid.UUID, reviewerEmployeeID *uuid.UUID, newStatus string, evaluatedAttendanceStatus string) (*AttendanceCorrection, error)
+	ApproveOrRejectCorrectionTx(ctx context.Context, companyID, correctionID uuid.UUID, reviewerEmployeeID *uuid.UUID, newStatus string, evaluatedAttendanceStatus string, reviewNote *string) (*AttendanceCorrection, error)
 	ValidateScheduleRelations(ctx context.Context, companyID uuid.UUID, items []UpsertScheduleItemInput) (map[string]string, error)
 	UpsertSchedulesBatch(ctx context.Context, companyID uuid.UUID, items []UpsertScheduleItemInput) ([]EmployeeSchedule, error)
 	ListSchedules(ctx context.Context, companyID uuid.UUID, filter ScheduleFilter) ([]EmployeeSchedule, error)

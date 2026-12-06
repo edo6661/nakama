@@ -29,7 +29,8 @@ type createManpowerRequestBody struct {
 }
 
 type reviewManpowerRequestBody struct {
-	Decision string `json:"decision"`
+	Decision   string  `json:"decision"`
+	ReviewNote *string `json:"review_note"`
 }
 
 type publishManpowerRequestBody struct {
@@ -156,7 +157,8 @@ func (h *RecruitmentHandler) ReviewManpowerRequest(w http.ResponseWriter, r *htt
 	}
 
 	reviewed, err := h.recruitmentUsecase.ReviewManpowerRequest(r.Context(), id, domain.ReviewManpowerRequestInput{
-		Decision: req.Decision,
+		Decision:   req.Decision,
+		ReviewNote: req.ReviewNote,
 	})
 	if err != nil {
 		h.handleRecruitmentError(w, err)

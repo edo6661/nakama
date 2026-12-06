@@ -349,6 +349,12 @@ func (u *RecruitmentUsecase) ReviewManpowerRequest(
 		return nil, validationErr(map[string]string{"decision": "must be APPROVED or REJECTED"})
 	}
 
+	// input validation runs before state checks so errors stay deterministic
+	reviewNote, noteFields := normalizeReviewNote(decision == domain.ManpowerStatusRejected, input.ReviewNote)
+	if noteFields != nil {
+		return nil, validationErr(noteFields)
+	}
+
 	mr, err := u.repo.GetManpowerRequestByID(ctx, companyID, requestID)
 	if err != nil {
 		return nil, err
@@ -389,14 +395,15 @@ func (u *RecruitmentUsecase) ReviewManpowerRequest(
 		approverEmployeeID = me.ID
 	}
 
-	reviewed, err := u.repo.ReviewManpowerRequest(ctx, companyID, requestID, approverEmployeeID, decision)
+	reviewed, err := u.repo.ReviewManpowerRequest(ctx, companyID, requestID, approverEmployeeID, decision, reviewNote)
 	if err != nil {
 		return nil, err
 	}
 
 	u.recordAudit(ctx, "REVIEW_MANPOWER_REQUEST", "manpower_requests", reviewed.ID, map[string]any{
-		"decision": reviewed.Status,
-		"policy":   policy,
+		"decision":    reviewed.Status,
+		"policy":      policy,
+		"review_note": reviewed.ReviewNote,
 	})
 
 	statusTitle := "Rejected"
@@ -412,7 +419,7 @@ func (u *RecruitmentUsecase) ReviewManpowerRequest(
 		companyID,
 		reviewed.RequestedBy,
 		"Manpower Request "+statusTitle,
-		fmt.Sprintf("Your manpower request for %s (%d headcount) has been %s.", reviewed.PositionName, reviewed.Headcount, statusWord),
+		fmt.Sprintf("Your manpower request for %s (%d headcount) has been %s.%s", reviewed.PositionName, reviewed.Headcount, statusWord, reviewNoteForNotification(reviewed.ReviewNote)),
 		domain.NotificationTypeManpowerSubmitted,
 		"/recruitment/manpower",
 	)

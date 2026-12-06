@@ -109,6 +109,7 @@ type ManpowerRequest struct {
 	ApprovedBy         *uuid.UUID `json:"approved_by"`
 	ApprovedByName     *string    `json:"approved_by_name,omitempty"`
 	ActionAt           *time.Time `json:"action_at"`
+	ReviewNote         *string    `json:"review_note"`
 	ApplicantCount     int        `json:"applicant_count"`
 	HiredCount         int        `json:"hired_count"`
 	CreatedAt          time.Time  `json:"created_at"`
@@ -193,7 +194,8 @@ type CreateManpowerRequestInput struct {
 }
 
 type ReviewManpowerRequestInput struct {
-	Decision string
+	Decision   string
+	ReviewNote *string
 }
 
 type PublishManpowerRequestInput struct {
@@ -251,7 +253,7 @@ type RecruitmentRepository interface {
 	ListManpowerRequests(ctx context.Context, companyID uuid.UUID, filter ManpowerRequestFilter) ([]ManpowerRequest, error)
 	GetManpowerRequestByID(ctx context.Context, companyID, requestID uuid.UUID) (*ManpowerRequest, error)
 	CreateManpowerRequest(ctx context.Context, req *ManpowerRequest) (*ManpowerRequest, error)
-	ReviewManpowerRequest(ctx context.Context, companyID, requestID, approverEmployeeID uuid.UUID, status string) (*ManpowerRequest, error)
+	ReviewManpowerRequest(ctx context.Context, companyID, requestID, approverEmployeeID uuid.UUID, status string, reviewNote *string) (*ManpowerRequest, error)
 	UpdateManpowerPublish(ctx context.Context, companyID, requestID uuid.UUID, isPublished bool, jobTitle, jobDescription *string) (*ManpowerRequest, error)
 
 	ListPublicVacancies(ctx context.Context, companyID uuid.UUID) ([]PublicVacancy, error)

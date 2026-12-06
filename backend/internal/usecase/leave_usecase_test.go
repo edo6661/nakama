@@ -571,7 +571,7 @@ func (m *memoryLeaveRepo) ApproveLeaveTx(ctx context.Context, companyID, request
 	return nil, domain.ErrLeaveRequestNotFound
 }
 
-func (m *memoryLeaveRepo) RejectOrCancelLeave(ctx context.Context, companyID, requestID uuid.UUID, newStatus string, actorEmployeeID *uuid.UUID) (*domain.LeaveRequest, error) {
+func (m *memoryLeaveRepo) RejectOrCancelLeave(ctx context.Context, companyID, requestID uuid.UUID, newStatus string, actorEmployeeID *uuid.UUID, reviewNote *string) (*domain.LeaveRequest, error) {
 	for i := range m.requests {
 		req := &m.requests[i]
 		if req.ID != requestID || req.CompanyID != companyID {
@@ -584,6 +584,7 @@ func (m *memoryLeaveRepo) RejectOrCancelLeave(ctx context.Context, companyID, re
 		req.Status = newStatus
 		if newStatus == domain.LeaveStatusRejected {
 			req.ApprovedBy = actorEmployeeID
+			req.ReviewNote = reviewNote
 		} else {
 			req.ApprovedBy = nil
 		}

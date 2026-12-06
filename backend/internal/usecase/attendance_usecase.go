@@ -606,6 +606,12 @@ func (u *AttendanceUsecase) ReviewCorrection(
 		})
 	}
 
+	// input validation runs before state checks so errors stay deterministic
+	reviewNote, noteFields := normalizeReviewNote(nextStatus == domain.CorrectionStatusRejected, input.ReviewNote)
+	if noteFields != nil {
+		return nil, validationErr(noteFields)
+	}
+
 	corr, err := u.repo.GetCorrectionByID(ctx, companyID, correctionID)
 	if err != nil {
 		return nil, err
@@ -649,6 +655,7 @@ func (u *AttendanceUsecase) ReviewCorrection(
 		reviewerEmployeeID,
 		nextStatus,
 		evaluatedAttendanceStatus,
+		reviewNote,
 	)
 	if err != nil {
 		return nil, err
@@ -656,6 +663,7 @@ func (u *AttendanceUsecase) ReviewCorrection(
 
 	u.recordAudit(ctx, "REVIEW_ATTENDANCE_CORRECTION", "attendance_corrections", reviewed.ID, map[string]any{
 		"status":                     reviewed.Status,
+		"review_note":                reviewed.ReviewNote,
 		"attendance_id":              reviewed.AttendanceID.String(),
 		"evaluated_attendance_state": evaluatedAttendanceStatus,
 	})
@@ -677,7 +685,7 @@ func (u *AttendanceUsecase) ReviewCorrection(
 		companyID,
 		reviewed.EmployeeID,
 		"Attendance Correction "+statusTitle,
-		fmt.Sprintf("Your attendance correction for %s has been %s.", attDate, statusWord),
+		fmt.Sprintf("Your attendance correction for %s has been %s.%s", attDate, statusWord, reviewNoteForNotification(reviewed.ReviewNote)),
 		domain.NotificationTypeCorrectionReviewed,
 		"/attendance",
 	)

@@ -365,7 +365,7 @@ func (u *LeaveUsecase) CancelLeave(ctx context.Context, requestID uuid.UUID) (*d
 		return nil, domain.ErrLeaveNotPending
 	}
 
-	cancelled, err := u.repo.RejectOrCancelLeave(ctx, companyID, requestID, domain.LeaveStatusCancelled, nil)
+	cancelled, err := u.repo.RejectOrCancelLeave(ctx, companyID, requestID, domain.LeaveStatusCancelled, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -426,6 +426,12 @@ func (u *LeaveUsecase) ReviewLeave(
 		})
 	}
 
+	// input validation runs before state checks so errors stay deterministic
+	reviewNote, noteFields := normalizeReviewNote(decision == domain.LeaveStatusRejected, input.ReviewNote)
+	if noteFields != nil {
+		return nil, validationErr(noteFields)
+	}
+
 	req, err := u.repo.GetLeaveRequestByID(ctx, companyID, requestID)
 	if err != nil {
 		return nil, err
@@ -460,14 +466,15 @@ func (u *LeaveUsecase) ReviewLeave(
 	if decision == domain.LeaveStatusApproved {
 		reviewed, err = u.repo.ApproveLeaveTx(ctx, companyID, requestID, actorEmployeeID)
 	} else {
-		reviewed, err = u.repo.RejectOrCancelLeave(ctx, companyID, requestID, domain.LeaveStatusRejected, &actorEmployeeID)
+		reviewed, err = u.repo.RejectOrCancelLeave(ctx, companyID, requestID, domain.LeaveStatusRejected, &actorEmployeeID, reviewNote)
 	}
 	if err != nil {
 		return nil, err
 	}
 
 	u.recordAudit(ctx, "REVIEW_LEAVE_REQUEST", "leave_requests", reviewed.ID, map[string]any{
-		"decision": reviewed.Status,
+		"decision":    reviewed.Status,
+		"review_note": reviewed.ReviewNote,
 	})
 
 	leaveLabel := strings.TrimSpace(reviewed.LeaveTypeName)
@@ -487,7 +494,7 @@ func (u *LeaveUsecase) ReviewLeave(
 		companyID,
 		reviewed.EmployeeID,
 		"Leave Request "+statusTitle,
-		fmt.Sprintf("Your %s request (%s to %s) has been %s.", leaveLabel, reviewed.StartDate, reviewed.EndDate, statusWord),
+		fmt.Sprintf("Your %s request (%s to %s) has been %s.%s", leaveLabel, reviewed.StartDate, reviewed.EndDate, statusWord, reviewNoteForNotification(reviewed.ReviewNote)),
 		domain.NotificationTypeLeaveReviewed,
 		"/leaves",
 	)

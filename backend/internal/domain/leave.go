@@ -116,6 +116,7 @@ type LeaveRequest struct {
 	ApprovedBy          *uuid.UUID `json:"approved_by"`
 	ApprovedByName      *string    `json:"approved_by_name,omitempty"`
 	ActionAt            *time.Time `json:"action_at"`
+	ReviewNote          *string    `json:"review_note"`
 	CreatedAt           time.Time  `json:"created_at"`
 }
 
@@ -149,7 +150,8 @@ type SubmitLeaveInput struct {
 }
 
 type ReviewLeaveInput struct {
-	Decision string
+	Decision   string
+	ReviewNote *string
 }
 
 type LeaveRepository interface {
@@ -165,7 +167,7 @@ type LeaveRepository interface {
 	ListMyLeaves(ctx context.Context, companyID, employeeID uuid.UUID, year *int) ([]LeaveRequest, error)
 	ListApprovalQueue(ctx context.Context, companyID, reviewerEmployeeID uuid.UUID, isHC bool) ([]LeaveRequest, error)
 	ApproveLeaveTx(ctx context.Context, companyID, requestID, approverEmployeeID uuid.UUID) (*LeaveRequest, error)
-	RejectOrCancelLeave(ctx context.Context, companyID, requestID uuid.UUID, newStatus string, actorEmployeeID *uuid.UUID) (*LeaveRequest, error)
+	RejectOrCancelLeave(ctx context.Context, companyID, requestID uuid.UUID, newStatus string, actorEmployeeID *uuid.UUID, reviewNote *string) (*LeaveRequest, error)
 }
 
 type LeaveUsecase interface {

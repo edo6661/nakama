@@ -30,7 +30,8 @@ type createCorrectionRequest struct {
 }
 
 type reviewCorrectionRequest struct {
-	Status string `json:"status"`
+	Status     string  `json:"status"`
+	ReviewNote *string `json:"review_note"`
 }
 
 type upsertScheduleItemRequest struct {
@@ -236,7 +237,8 @@ func (h *AttendanceHandler) ReviewCorrection(w http.ResponseWriter, r *http.Requ
 	}
 
 	reviewed, err := h.attendanceUsecase.ReviewCorrection(r.Context(), id, domain.ReviewCorrectionInput{
-		Status: req.Status,
+		Status:     req.Status,
+		ReviewNote: req.ReviewNote,
 	})
 	if err != nil {
 		h.handleAttendanceError(w, err)

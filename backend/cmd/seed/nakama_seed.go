@@ -644,10 +644,11 @@ func seedNakamaLeaves(
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO leave_requests (
 			company_id, employee_id, leave_type_id, start_date, end_date, total_days,
-			reason, status, approved_by, action_at, created_at
-		) VALUES ($1, $2, $3, $4::date, $5::date, $6, $7, $8, $9, $10, $11)
+			reason, status, approved_by, action_at, created_at, review_note
+		) VALUES ($1, $2, $3, $4::date, $5::date, $6, $7, $8, $9, $10, $11, $12)
 	`, companyID, fajar.ID, annualLeaveID, rejStart.Format("2006-01-02"), rejEnd.Format("2006-01-02"), rejDays,
-		"Personal holiday during sprint release freeze", domain.LeaveStatusRejected, hc.ID, rejActionAt, rejActionAt.Add(-4*time.Hour)); err != nil {
+		"Personal holiday during sprint release freeze", domain.LeaveStatusRejected, hc.ID, rejActionAt, rejActionAt.Add(-4*time.Hour),
+		"Sprint release freeze: no annual leave can be approved during these dates. Please reschedule after the release."); err != nil {
 		return nil, err
 	}
 
@@ -670,8 +671,8 @@ func seedNakamaAttendances(
 	yesterday := today.AddDate(0, 0, -1)
 
 	totalInserted := 0
-	var karyawanCorrAttID, nadiaCorrAttID uuid.UUID
-	var karyawanCorrDate, nadiaCorrDate time.Time
+	var karyawanCorrAttID, nadiaCorrAttID, fajarRejCorrAttID uuid.UUID
+	var karyawanCorrDate, nadiaCorrDate, fajarRejCorrDate time.Time
 
 	dayIdx := 0
 	for d := startDay; !d.After(yesterday); d = d.AddDate(0, 0, 1) {
@@ -707,6 +708,9 @@ func seedNakamaAttendances(
 			}
 			if emp.Email == "nadia@nakamatech.id" && daysAgo >= 3 && daysAgo <= 7 && nadiaCorrAttID == uuid.Nil {
 				status = domain.AttendanceStatusAlpha
+			}
+			if emp.Email == "fajar@nakamatech.id" && daysAgo >= 8 && daysAgo <= 14 && fajarRejCorrAttID == uuid.Nil {
+				status = domain.AttendanceStatusLate
 			}
 
 			var attID uuid.UUID
@@ -774,6 +778,10 @@ func seedNakamaAttendances(
 				nadiaCorrAttID = attID
 				nadiaCorrDate = d
 			}
+			if emp.Email == "fajar@nakamatech.id" && status != domain.AttendanceStatusPresent && daysAgo >= 8 && daysAgo <= 14 && fajarRejCorrAttID == uuid.Nil {
+				fajarRejCorrAttID = attID
+				fajarRejCorrDate = d
+			}
 		}
 	}
 
@@ -804,6 +812,25 @@ func seedNakamaAttendances(
 		`, companyID, nadiaCorrAttID, nadia.ID, propIn, propOut,
 			"Mobile network timeout prevented selfie upload during morning clock-in", domain.CorrectionStatusPending); err != nil {
 			return 0, fmt.Errorf("insert nadia attendance correction: %w", err)
+		}
+	}
+
+	// rejected correction with reviewer reason for demo history
+	if fajarRejCorrAttID != uuid.Nil {
+		fajar := empByEmail["fajar@nakamatech.id"]
+		manager := empByEmail["manager@nakamatech.id"]
+		propIn := time.Date(fajarRejCorrDate.Year(), fajarRejCorrDate.Month(), fajarRejCorrDate.Day(), 9, 0, 0, 0, wibLoc)
+		propOut := time.Date(fajarRejCorrDate.Year(), fajarRejCorrDate.Month(), fajarRejCorrDate.Day(), 18, 0, 0, 0, wibLoc)
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO attendance_corrections (
+				company_id, attendance_id, employee_id, proposed_clock_in, proposed_clock_out,
+				reason, status, approved_by, action_at, review_note
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		`, companyID, fajarRejCorrAttID, fajar.ID, propIn, propOut,
+			"Forgot to clock in on time after the morning meeting", domain.CorrectionStatusRejected,
+			manager.ID, fajarRejCorrDate.AddDate(0, 0, 1).Add(10*time.Hour),
+			"No supporting evidence was attached. Please share the meeting invite or a screenshot and resubmit."); err != nil {
+			return 0, fmt.Errorf("insert fajar rejected attendance correction: %w", err)
 		}
 	}
 
@@ -999,6 +1026,22 @@ func seedNakamaRecruitment(
 		domain.ManpowerStatusPending, nowWIB.AddDate(0, 0, -2),
 	); err != nil {
 		return fmt.Errorf("insert manpower_request 3: %w", err)
+	}
+
+	// 1 rejected manpower request with reviewer reason
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO manpower_requests (
+			company_id, requested_by, position_id, headcount, reason,
+			job_title, job_description, is_published, status, approved_by, action_at, created_at, review_note
+		) VALUES ($1, $2, $3, 3, $4, $5, $6, FALSE, $7, $8, $9, $10, $11)
+	`,
+		companyID, citra.ID, posUiUxID,
+		"Expand design team ahead of the next product cycle",
+		"Junior UI Designer", "Support the design system team with component documentation and visual QA.",
+		domain.ManpowerStatusRejected, hc.ID, nowWIB.AddDate(0, 0, -9), nowWIB.AddDate(0, 0, -11),
+		"Headcount for this quarter is fully allocated. Please resubmit with 1 headcount in the next budget cycle.",
+	); err != nil {
+		return fmt.Errorf("insert rejected manpower_request: %w", err)
 	}
 
 	// 6 applicants spread across pipeline stages (including HIRED ready for convert-to-employee demo)

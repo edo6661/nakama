@@ -13,7 +13,7 @@ Built as an engineering portfolio showcase demonstrating **Go 4-Layer Clean Arch
 | **Backend API** | Go 1.26, `go-chi/chi/v5`, `jackc/pgx/v5`, `golang-jwt/jwt/v5`, `robfig/cron/v3`, `go-pdf/fpdf`, `xuri/excelize/v2` |
 | **Frontend Web** | React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Query v5, React Hook Form + Zod, Recharts, Lucide Icons |
 | **Biometric AI** | `@vladmandic/face-api` (on-device TensorFlow.js 128-d face descriptor extraction; Go backend Cosine Similarity) |
-| **Database** | PostgreSQL 16 (`Asia/Jakarta` / WIB timezone enforced), `golang-migrate` SQL migrations (`000001`–`000013`) |
+| **Database** | PostgreSQL 16 (`Asia/Jakarta` / WIB timezone enforced), `golang-migrate` SQL migrations (`000001`–`000015`) |
 | **Object Storage** | Cloudflare R2 / MinIO (AWS SDK Go v2 S3-compatible presigned URLs & tenant-prefixed object keys) |
 | **Infrastructure** | Docker, Docker Compose, Nginx 1.27 Alpine (SPA fallback + gzip + immutable asset caching), Makefile |
 
@@ -112,7 +112,7 @@ flowchart LR
    docker compose up -d --build
    ```
 
-3. **Run database migrations (`000001`–`000013`, including PPh 21 TER seed rates):**
+3. **Run database migrations (`000001`–`000015`, including PPh 21 TER seed rates):**
    ```bash
    make migrate-up
    ```

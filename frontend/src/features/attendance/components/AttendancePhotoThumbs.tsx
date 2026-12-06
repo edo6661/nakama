@@ -53,6 +53,7 @@ function PhotoThumb({
   failed,
   onPreview,
   onError,
+  onRefresh,
 }: {
   url: string | null
   kind: PhotoKind
@@ -62,6 +63,7 @@ function PhotoThumb({
   failed: boolean
   onPreview: (preview: PreviewState) => void
   onError: (url: string) => void
+  onRefresh?: () => void
 }) {
   const alt = photoAlt(kind, attendanceDate)
   const sizeClass = SIZE_CLASS[size]
@@ -82,19 +84,31 @@ function PhotoThumb({
     )
   } else if (failed) {
     // expired presigned url → no broken-image icon
-    tile = (
-      <span
-        className={cn(
-          'inline-flex shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-muted/30 text-muted-foreground',
-          sizeClass,
-        )}
-        role="img"
-        aria-label={UNAVAILABLE_MESSAGE}
-        title={UNAVAILABLE_MESSAGE}
-      >
-        <ImageOff className={size === 'lg' ? 'h-5 w-5' : 'h-4 w-4'} aria-hidden="true" />
-      </span>
+    const failedClass = cn(
+      'inline-flex shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-muted/30 text-muted-foreground',
+      sizeClass,
     )
+    const failedIcon = <ImageOff className={size === 'lg' ? 'h-5 w-5' : 'h-4 w-4'} aria-hidden="true" />
+    // compact rows have no inline refresh link, so the tile itself refetches
+    tile =
+      size === 'sm' && onRefresh ? (
+        <button
+          type="button"
+          className={cn(
+            failedClass,
+            'cursor-pointer transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          )}
+          aria-label={UNAVAILABLE_MESSAGE}
+          title={UNAVAILABLE_MESSAGE}
+          onClick={onRefresh}
+        >
+          {failedIcon}
+        </button>
+      ) : (
+        <span className={failedClass} role="img" aria-label={UNAVAILABLE_MESSAGE} title={UNAVAILABLE_MESSAGE}>
+          {failedIcon}
+        </span>
+      )
   } else {
     tile = (
       <button
@@ -163,6 +177,7 @@ export function AttendancePhotoThumbs({
               setPreview(next)
             }}
             onError={markFailed}
+            onRefresh={onRefresh}
           />
           <PhotoThumb
             url={clockOutPhotoUrl}
@@ -176,6 +191,7 @@ export function AttendancePhotoThumbs({
               setPreview(next)
             }}
             onError={markFailed}
+            onRefresh={onRefresh}
           />
         </div>
         {size === 'lg' && anyFailed ? (

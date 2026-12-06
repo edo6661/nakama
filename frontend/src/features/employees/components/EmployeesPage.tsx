@@ -38,6 +38,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
 import { EmployeeFormDialog } from '@/features/employees/components/EmployeeFormDialog'
 import {
   getEmployeeStatusBadgeVariant,
@@ -326,14 +327,17 @@ export function EmployeesPage() {
                     <TableRow key={emp.id}>
                       <TableCell className="font-mono text-xs font-medium">{emp.nik}</TableCell>
                       <TableCell>
-                        <div className="flex flex-col">
-                          <Link
-                            to={`/employees/${emp.id}`}
-                            className="font-medium text-foreground hover:text-primary hover:underline"
-                          >
-                            {emp.full_name}
-                          </Link>
-                          <span className="text-xs text-muted-foreground">{emp.email}</span>
+                        <div className="flex items-center gap-3">
+                          <EmployeeAvatar name={emp.full_name} photoUrl={emp.face_photo_url} />
+                          <div className="flex min-w-0 flex-col">
+                            <Link
+                              to={`/employees/${emp.id}`}
+                              className="font-medium text-foreground hover:text-primary hover:underline"
+                            >
+                              {emp.full_name}
+                            </Link>
+                            <span className="text-xs text-muted-foreground">{emp.email}</span>
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell className="text-sm">{emp.branch_name}</TableCell>

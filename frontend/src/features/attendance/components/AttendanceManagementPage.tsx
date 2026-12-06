@@ -40,6 +40,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { AttendancePhotoThumbs } from '@/features/attendance/components/AttendancePhotoThumbs'
 import {
   formatWibDateTime,
   formatWibTime,
@@ -284,6 +285,7 @@ function RecapTab() {
                   <TableHead>Date</TableHead>
                   <TableHead>Clock In</TableHead>
                   <TableHead>Clock Out</TableHead>
+                  <TableHead>Selfies</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Score</TableHead>
                 </TableRow>
@@ -304,6 +306,17 @@ function RecapTab() {
                     <TableCell>{record.attendance_date}</TableCell>
                     <TableCell>{formatWibTime(record.clock_in)}</TableCell>
                     <TableCell>{formatWibTime(record.clock_out)}</TableCell>
+                    <TableCell>
+                      <AttendancePhotoThumbs
+                        size="sm"
+                        attendanceDate={record.attendance_date}
+                        clockInPhotoUrl={record.clock_in_photo_url}
+                        clockOutPhotoUrl={record.clock_out_photo_url}
+                        onRefresh={() => {
+                          void listQuery.refetch()
+                        }}
+                      />
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge variant={getAttendanceStatusBadgeVariant(record.status)}>

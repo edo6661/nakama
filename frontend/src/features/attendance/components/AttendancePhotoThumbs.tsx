@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { ImageOff } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -11,6 +12,7 @@ import {
 import { cn } from '@/lib/utils'
 
 type PhotoKind = 'clock-in' | 'clock-out'
+type ThumbSize = 'sm' | 'lg'
 
 interface PreviewState {
   url: string
@@ -23,7 +25,19 @@ interface AttendancePhotoThumbsProps {
   clockInPhotoUrl: string | null
   clockOutPhotoUrl: string | null
   className?: string
+  // sm keeps table rows compact; lg is for detail panels
+  size?: ThumbSize
+  showLabels?: boolean
+  // lets parents refetch when presigned urls expire
+  onRefresh?: () => void
 }
+
+const SIZE_CLASS: Record<ThumbSize, string> = {
+  sm: 'h-9 w-9',
+  lg: 'h-16 w-16',
+}
+
+const UNAVAILABLE_MESSAGE = 'Photo unavailable — refresh'
 
 function photoAlt(kind: PhotoKind, attendanceDate: string): string {
   const label = kind === 'clock-in' ? 'Clock-in' : 'Clock-out'
@@ -34,35 +48,82 @@ function PhotoThumb({
   url,
   kind,
   attendanceDate,
+  size,
+  label,
+  failed,
   onPreview,
+  onError,
 }: {
   url: string | null
   kind: PhotoKind
   attendanceDate: string
+  size: ThumbSize
+  label: string | null
+  failed: boolean
   onPreview: (preview: PreviewState) => void
+  onError: (url: string) => void
 }) {
   const alt = photoAlt(kind, attendanceDate)
+  const sizeClass = SIZE_CLASS[size]
 
+  let tile: ReactNode
   if (!url) {
-    return (
+    tile = (
       <span
-        className="inline-flex h-9 w-9 items-center justify-center text-xs text-muted-foreground"
+        className={cn(
+          'inline-flex shrink-0 items-center justify-center text-xs text-muted-foreground',
+          sizeClass,
+          size === 'lg' && 'rounded-md border border-dashed border-border bg-muted/30',
+        )}
         aria-label={`No ${kind === 'clock-in' ? 'clock-in' : 'clock-out'} selfie for ${attendanceDate}`}
       >
         —
       </span>
     )
+  } else if (failed) {
+    // expired presigned url → no broken-image icon
+    tile = (
+      <span
+        className={cn(
+          'inline-flex shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-muted/30 text-muted-foreground',
+          sizeClass,
+        )}
+        role="img"
+        aria-label={UNAVAILABLE_MESSAGE}
+        title={UNAVAILABLE_MESSAGE}
+      >
+        <ImageOff className={size === 'lg' ? 'h-5 w-5' : 'h-4 w-4'} aria-hidden="true" />
+      </span>
+    )
+  } else {
+    tile = (
+      <button
+        type="button"
+        className={cn(
+          'shrink-0 overflow-hidden rounded-md border border-border bg-muted transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          sizeClass,
+        )}
+        onClick={() => onPreview({ url, kind, alt })}
+        aria-label={`Preview ${alt}`}
+      >
+        <img
+          src={url}
+          alt={alt}
+          className="h-full w-full object-cover"
+          loading="lazy"
+          onError={() => onError(url)}
+        />
+      </button>
+    )
   }
 
+  if (!label) return tile
+
   return (
-    <button
-      type="button"
-      className="h-9 w-9 shrink-0 overflow-hidden rounded-md border border-border bg-muted transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      onClick={() => onPreview({ url, kind, alt })}
-      aria-label={`Preview ${alt}`}
-    >
-      <img src={url} alt={alt} className="h-full w-full object-cover" loading="lazy" />
-    </button>
+    <div className="flex flex-col items-start gap-1">
+      {tile}
+      <span className="text-xs text-muted-foreground">{label}</span>
+    </div>
   )
 }
 
@@ -71,24 +132,68 @@ export function AttendancePhotoThumbs({
   clockInPhotoUrl,
   clockOutPhotoUrl,
   className,
+  size = 'sm',
+  showLabels = false,
+  onRefresh,
 }: AttendancePhotoThumbsProps) {
   const [preview, setPreview] = useState<PreviewState | null>(null)
+  // track failed urls (not booleans) so a refetched url gets a fresh attempt
+  const [failedUrls, setFailedUrls] = useState<string[]>([])
+  const [previewFailed, setPreviewFailed] = useState(false)
+
+  const markFailed = (url: string) => {
+    setFailedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]))
+  }
+  const isFailed = (url: string | null) => Boolean(url && failedUrls.includes(url))
+  const anyFailed = isFailed(clockInPhotoUrl) || isFailed(clockOutPhotoUrl)
 
   return (
     <>
-      <div className={cn('flex items-center gap-1.5', className)}>
-        <PhotoThumb
-          url={clockInPhotoUrl}
-          kind="clock-in"
-          attendanceDate={attendanceDate}
-          onPreview={setPreview}
-        />
-        <PhotoThumb
-          url={clockOutPhotoUrl}
-          kind="clock-out"
-          attendanceDate={attendanceDate}
-          onPreview={setPreview}
-        />
+      <div className={cn('flex flex-col gap-1.5', className)}>
+        <div className={cn('flex gap-1.5', size === 'lg' ? 'items-start gap-3' : 'items-center')}>
+          <PhotoThumb
+            url={clockInPhotoUrl}
+            kind="clock-in"
+            attendanceDate={attendanceDate}
+            size={size}
+            label={showLabels ? 'Clock in' : null}
+            failed={isFailed(clockInPhotoUrl)}
+            onPreview={(next) => {
+              setPreviewFailed(false)
+              setPreview(next)
+            }}
+            onError={markFailed}
+          />
+          <PhotoThumb
+            url={clockOutPhotoUrl}
+            kind="clock-out"
+            attendanceDate={attendanceDate}
+            size={size}
+            label={showLabels ? 'Clock out' : null}
+            failed={isFailed(clockOutPhotoUrl)}
+            onPreview={(next) => {
+              setPreviewFailed(false)
+              setPreview(next)
+            }}
+            onError={markFailed}
+          />
+        </div>
+        {size === 'lg' && anyFailed ? (
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+            <span>{UNAVAILABLE_MESSAGE}</span>
+            {onRefresh ? (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs"
+                onClick={onRefresh}
+              >
+                Refresh
+              </Button>
+            ) : null}
+          </p>
+        ) : null}
       </div>
 
       <Dialog
@@ -106,11 +211,18 @@ export function AttendancePhotoThumbs({
           </DialogHeader>
           {preview ? (
             <div className="overflow-hidden rounded-md border border-border bg-muted">
-              <img
-                src={preview.url}
-                alt={preview.alt}
-                className="mx-auto max-h-[70vh] w-full object-contain"
-              />
+              {previewFailed ? (
+                <p className="px-3 py-10 text-center text-sm text-muted-foreground">
+                  {UNAVAILABLE_MESSAGE}
+                </p>
+              ) : (
+                <img
+                  src={preview.url}
+                  alt={preview.alt}
+                  className="mx-auto max-h-[70vh] w-full object-contain"
+                  onError={() => setPreviewFailed(true)}
+                />
+              )}
             </div>
           ) : null}
           <div className="flex justify-end">

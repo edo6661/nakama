@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AttendancePhotoThumbs } from '@/features/attendance/components/AttendancePhotoThumbs'
 import {
   formatWibTime,
   getAttendanceStatusBadgeVariant,
@@ -66,6 +67,13 @@ function monthLabel(cursor: MonthCursor): string {
     month: 'long',
     year: 'numeric',
   })
+}
+
+// auto-select today (or the 1st) so the detail panel never collapses between months
+function defaultSelectedDate(cursor: MonthCursor, todayKey: string): string {
+  const today = parseYearMonth(todayKey)
+  if (today.year === cursor.year && today.month === cursor.month) return todayKey
+  return `${cursor.year}-${String(cursor.month).padStart(2, '0')}-01`
 }
 
 function pad2(n: number): string {
@@ -128,6 +136,12 @@ const KIND_CELL: Record<DayKind, string> = {
   weekend: 'border-border bg-muted/40 text-muted-foreground hover:bg-muted/60 focus-visible:ring-ring',
   empty: 'border-border bg-card text-foreground hover:bg-muted/40 focus-visible:ring-ring',
 }
+
+// one fixed height shared by day and pad cells keeps rows aligned
+const CELL_HEIGHT = 'h-10 sm:h-11'
+const LAYOUT_CLASS = 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start'
+// stable panel height so switching days/months does not shift the page
+const PANEL_MIN_HEIGHT = 'min-h-72 w-full'
 
 const LEGEND: { kind: DayKind; label: string; swatch: string }[] = [
   { kind: 'weekend', label: 'Weekend', swatch: 'bg-muted/60 border-border' },
@@ -248,21 +262,27 @@ export function AttendanceMonthCalendar() {
     [days, selectedDate],
   )
 
+  const changeMonth = (delta: number) => {
+    const next = shiftMonth(cursor, delta)
+    setCursor(next)
+    setSelectedDate(defaultSelectedDate(next, todayKey))
+  }
+
   const loading = historyQuery.isLoading || leaveQuery.isLoading || holidaysQuery.isLoading
   // only advertise holiday in legend when master data returned rows
   const holidayAvailable = (holidaysQuery.data?.length ?? 0) > 0
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <CardHeader className="pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
               <CalendarRange className="h-5 w-5 text-primary" aria-hidden="true" />
               Month Overview
             </CardTitle>
             <CardDescription className="mt-1">
-              Attendance, leave, and holidays for the selected month (WIB).
+              Attendance, leave, and holidays (WIB).
             </CardDescription>
           </div>
           <div className="flex items-center gap-1">
@@ -271,10 +291,7 @@ export function AttendanceMonthCalendar() {
               size="icon"
               variant="outline"
               aria-label="Previous month"
-              onClick={() => {
-                setCursor((c) => shiftMonth(c, -1))
-                setSelectedDate(null)
-              }}
+              onClick={() => changeMonth(-1)}
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -286,21 +303,19 @@ export function AttendanceMonthCalendar() {
               size="icon"
               variant="outline"
               aria-label="Next month"
-              onClick={() => {
-                setCursor((c) => shiftMonth(c, 1))
-                setSelectedDate(null)
-              }}
+              onClick={() => changeMonth(1)}
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent>
         {loading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-full" />
-            <Skeleton className="h-48 w-full" />
+          // sized like the compact grid + panel so the page does not jump
+          <div className={LAYOUT_CLASS}>
+            <Skeleton className="h-72 w-full max-w-xl" />
+            <Skeleton className={PANEL_MIN_HEIGHT} />
           </div>
         ) : historyQuery.isError ? (
           <div
@@ -329,79 +344,108 @@ export function AttendanceMonthCalendar() {
             </div>
           </div>
         ) : (
-          <>
-            <div
-              className="grid grid-cols-7 gap-1 sm:gap-1.5"
-              role="grid"
-              aria-label={`Attendance calendar for ${monthLabel(cursor)}`}
-            >
-              {WEEKDAY_LABELS.map((label) => (
-                <div
-                  key={label}
-                  className="px-0.5 pb-1 text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground sm:text-xs"
-                  role="columnheader"
-                >
-                  {label}
-                </div>
-              ))}
-              {days.map((day, index) => {
-                if (!day.inMonth) {
-                  return <div key={`pad-${index}`} className="aspect-square sm:min-h-12" />
-                }
-                const selectedRing =
-                  selectedDate === day.date ? 'ring-2 ring-ring ring-offset-1 ring-offset-background' : ''
-                return (
-                  <button
-                    key={day.date}
-                    type="button"
-                    role="gridcell"
-                    aria-label={`${day.date}, ${day.kind}`}
-                    aria-pressed={selectedDate === day.date}
-                    onClick={() => setSelectedDate(day.date)}
-                    onFocus={() => setSelectedDate(day.date)}
-                    className={cn(
-                      'relative flex aspect-square flex-col items-center justify-center rounded-md border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-background sm:min-h-12',
-                      KIND_CELL[day.kind],
-                      selectedRing,
-                      day.isToday && 'font-semibold',
-                    )}
+          <div className={LAYOUT_CLASS}>
+            <div className="w-full max-w-xl space-y-3">
+              <div
+                className="grid grid-cols-7 gap-1"
+                role="grid"
+                aria-label={`Attendance calendar for ${monthLabel(cursor)}`}
+              >
+                {WEEKDAY_LABELS.map((label) => (
+                  <div
+                    key={label}
+                    className="pb-0.5 text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+                    role="columnheader"
                   >
-                    <span>{day.dayOfMonth}</span>
-                    {day.holiday && day.kind !== 'holiday' ? (
-                      <span
-                        className="absolute bottom-1 h-1 w-1 rounded-full bg-muted-foreground/70"
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </button>
-                )
-              })}
+                    {label}
+                  </div>
+                ))}
+                {days.map((day, index) => {
+                  if (!day.inMonth) {
+                    return <div key={`pad-${index}`} className={CELL_HEIGHT} aria-hidden="true" />
+                  }
+                  const selectedRing =
+                    selectedDate === day.date ? 'ring-2 ring-ring ring-offset-1 ring-offset-background' : ''
+                  return (
+                    <button
+                      key={day.date}
+                      type="button"
+                      role="gridcell"
+                      aria-label={`${day.date}, ${day.kind}${day.attendance?.corrected_at ? ', corrected' : ''}${day.isToday ? ', today' : ''}`}
+                      aria-pressed={selectedDate === day.date}
+                      onClick={() => setSelectedDate(day.date)}
+                      onFocus={() => setSelectedDate(day.date)}
+                      className={cn(
+                        'relative flex flex-col items-center justify-center rounded-md border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-background',
+                        CELL_HEIGHT,
+                        KIND_CELL[day.kind],
+                        day.isToday && 'border-primary font-bold',
+                        selectedRing,
+                      )}
+                    >
+                      <span>{day.dayOfMonth}</span>
+                      {day.holiday && day.kind !== 'holiday' ? (
+                        <span
+                          className="absolute bottom-1 h-1 w-1 rounded-full bg-muted-foreground/70"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      {day.attendance?.corrected_at ? (
+                        <span
+                          className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-primary"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Calendar legend">
+                {LEGEND.filter((item) => item.kind !== 'holiday' || holidayAvailable).map((item) => (
+                  <li key={item.kind} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span
+                      className={cn('inline-block h-2.5 w-2.5 rounded-sm border', item.swatch)}
+                      aria-hidden="true"
+                    />
+                    {item.label}
+                  </li>
+                ))}
+                <li className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                  Corrected
+                </li>
+              </ul>
             </div>
 
-            <ul className="flex flex-wrap gap-x-3 gap-y-2" aria-label="Calendar legend">
-              {LEGEND.filter((item) => item.kind !== 'holiday' || holidayAvailable).map((item) => (
-                <li key={item.kind} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span
-                    className={cn('inline-block h-3 w-3 rounded-sm border', item.swatch)}
-                    aria-hidden="true"
-                  />
-                  {item.label}
-                </li>
-              ))}
-            </ul>
-
-            <DayDetailPanel day={selected} />
-          </>
+            <DayDetailPanel
+              day={selected}
+              onRefreshPhotos={() => {
+                void historyQuery.refetch()
+              }}
+            />
+          </div>
         )}
       </CardContent>
     </Card>
   )
 }
 
-function DayDetailPanel({ day }: { day: CalendarDay | null }) {
+function DayDetailPanel({
+  day,
+  onRefreshPhotos,
+}: {
+  day: CalendarDay | null
+  onRefreshPhotos: () => void
+}) {
   if (!day) {
     return (
-      <div className="rounded-lg border border-dashed border-border bg-muted/20 px-3 py-4 text-sm text-muted-foreground">
+      <div
+        className={cn(
+          PANEL_MIN_HEIGHT,
+          'rounded-lg border border-dashed border-border bg-muted/20 px-3 py-4 text-sm text-muted-foreground',
+        )}
+      >
         Select a day to view attendance and leave details.
       </div>
     )
@@ -417,7 +461,9 @@ function DayDetailPanel({ day }: { day: CalendarDay | null }) {
   })
 
   return (
-    <div className="rounded-lg border border-border bg-muted/10 px-3 py-3 sm:px-4">
+    <div
+      className={cn(PANEL_MIN_HEIGHT, 'rounded-lg border border-border bg-muted/10 px-3 py-3 sm:px-4')}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm font-medium text-foreground">{formattedDate}</p>
         {day.attendance ? (
@@ -440,7 +486,7 @@ function DayDetailPanel({ day }: { day: CalendarDay | null }) {
         ) : null}
       </div>
 
-      <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+      <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
         <div>
           <dt className="text-xs text-muted-foreground">Clock in</dt>
           <dd className="font-medium text-foreground">
@@ -454,7 +500,7 @@ function DayDetailPanel({ day }: { day: CalendarDay | null }) {
           </dd>
         </div>
         {day.leave ? (
-          <div className="sm:col-span-2">
+          <div className="col-span-2">
             <dt className="text-xs text-muted-foreground">Leave</dt>
             <dd className="text-foreground">
               <span className="font-medium">{day.leave.leave_type_name ?? 'Approved leave'}</span>
@@ -465,7 +511,7 @@ function DayDetailPanel({ day }: { day: CalendarDay | null }) {
           </div>
         ) : null}
         {day.holiday ? (
-          <div className="sm:col-span-2">
+          <div className="col-span-2">
             <dt className="text-xs text-muted-foreground">Holiday</dt>
             <dd className="font-medium text-foreground">
               {day.holiday.name}
@@ -476,12 +522,30 @@ function DayDetailPanel({ day }: { day: CalendarDay | null }) {
           </div>
         ) : null}
         {!day.attendance && !day.leave && !day.holiday && !day.isWeekend ? (
-          <div className="sm:col-span-2">
+          <div className="col-span-2">
             <dt className="sr-only">Note</dt>
             <dd className="text-xs text-muted-foreground">No attendance recorded for this day.</dd>
           </div>
         ) : null}
       </dl>
+
+      {day.attendance ? (
+        <div className="mt-4 border-t border-border pt-3">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Selfie evidence</p>
+          {day.attendance.clock_in_photo_url || day.attendance.clock_out_photo_url ? (
+            <AttendancePhotoThumbs
+              attendanceDate={day.date}
+              clockInPhotoUrl={day.attendance.clock_in_photo_url}
+              clockOutPhotoUrl={day.attendance.clock_out_photo_url}
+              size="lg"
+              showLabels
+              onRefresh={onRefreshPhotos}
+            />
+          ) : (
+            <p className="text-xs text-muted-foreground">No attendance photos</p>
+          )}
+        </div>
+      ) : null}
     </div>
   )
 }

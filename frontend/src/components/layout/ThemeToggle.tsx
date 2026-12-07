@@ -37,7 +37,7 @@ export function ThemeToggle() {
             title={t(option.labelKey)}
             onClick={() => setTheme(option.value)}
             className={cn(
-              'inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
+              'inline-flex h-7 w-7 pointer-coarse:h-9 pointer-coarse:w-9 items-center justify-center rounded-sm text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
               isActive && 'bg-background text-foreground shadow-xs',
               !isActive && 'hover:text-foreground',
             )}

@@ -1,0 +1,171 @@
+# Production Docker Compose for single-host / VPS deployment behind a TLS reverse proxy (Nginx / Caddy / Cloudflare Tunnel).
+# Usage:
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm migrate -path=/migrations -database "postgres://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}?sslmode=disable&x-migrations-table=schema_migrations" up
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+# AI: set COMPOSE_PROFILES=ai (or add `--profile ai`) to also run the ai-service container.
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: nakama_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-nakama}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in production}
+      POSTGRES_DB: ${DB_NAME:-nakama_hris}
+      TZ: Asia/Jakarta
+      PGTZ: Asia/Jakarta
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-nakama} -d ${DB_NAME:-nakama_hris}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  migrate:
+    image: migrate/migrate:v4.18.2
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./migrations:/migrations:ro
+    entrypoint: ["migrate"]
+
+  backend:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX must be set (e.g. ghcr.io/owner/repo)}-backend:${IMAGE_TAG:-latest}
+    container_name: nakama_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      APP_PORT: 8080
+      APP_TZ: ${APP_TZ:-Asia/Jakarta}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS must be set (e.g. https://hris.example.com)}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-nakama}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      DB_NAME: ${DB_NAME:-nakama_hris}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET must be set (>= 16 chars)}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET must be set (>= 16 chars)}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-168h}
+      R2_ENDPOINT: ${R2_ENDPOINT:?R2_ENDPOINT must be set}
+      R2_PRESIGN_ENDPOINT: ${R2_PRESIGN_ENDPOINT:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?R2_ACCESS_KEY_ID must be set}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?R2_SECRET_ACCESS_KEY must be set}
+      R2_BUCKET: ${R2_BUCKET:?R2_BUCKET must be set}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_SERVICE_URL: http://ai-service:8001
+      AI_SERVICE_SECRET: ${AI_SERVICE_SECRET:-}
+      AI_REQUEST_TIMEOUT: ${AI_REQUEST_TIMEOUT:-30s}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32,172.16.0.0/12,10.0.0.0/8}
+      AI_PUBLIC_RATE_PER_MIN: ${AI_PUBLIC_RATE_PER_MIN:-10}
+      AI_PUBLIC_RATE_PER_HOUR: ${AI_PUBLIC_RATE_PER_HOUR:-60}
+      AI_CV_RATE_PER_HOUR: ${AI_CV_RATE_PER_HOUR:-5}
+      AI_USER_RATE_PER_MIN: ${AI_USER_RATE_PER_MIN:-20}
+      AI_STATUS_RATE_PER_MIN: ${AI_STATUS_RATE_PER_MIN:-60}
+      AI_MAX_INPUT_CHARS: ${AI_MAX_INPUT_CHARS:-500}
+      AI_MAX_HISTORY_MESSAGES: ${AI_MAX_HISTORY_MESSAGES:-6}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-1024}
+      AI_DAILY_TOKEN_BUDGET: ${AI_DAILY_TOKEN_BUDGET:-500000}
+      TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${APP_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/v1/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  ai-service:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX must be set (e.g. ghcr.io/owner/repo)}-ai-service:${IMAGE_TAG:-latest}
+    container_name: nakama_ai_service
+    # hanya jalan bila COMPOSE_PROFILES=ai (diset otomatis oleh cd.yml saat AI_ENABLED=true)
+    profiles: ["ai"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      AI_SERVICE_PORT: 8001
+      AI_SERVICE_SECRET: ${AI_SERVICE_SECRET:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
+      GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-gemini-3.5-flash,gemini-3.5-flash-lite}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      GEMINI_EMBEDDING_FALLBACK_MODELS: ${GEMINI_EMBEDDING_FALLBACK_MODELS:-}
+      AI_EMBEDDING_DIM: ${AI_EMBEDDING_DIM:-768}
+      AI_LLM_TOTAL_TIMEOUT_S: ${AI_LLM_TOTAL_TIMEOUT_S:-25}
+      AI_LLM_PER_MODEL_TIMEOUT_S: ${AI_LLM_PER_MODEL_TIMEOUT_S:-12}
+      AI_LLM_MAX_RETRIES: ${AI_LLM_MAX_RETRIES:-1}
+      AI_MODEL_COOLDOWN_S: ${AI_MODEL_COOLDOWN_S:-60}
+      AI_MODEL_FAILURE_THRESHOLD: ${AI_MODEL_FAILURE_THRESHOLD:-2}
+      AI_PROVIDER_COOLDOWN_S: ${AI_PROVIDER_COOLDOWN_S:-1800}
+      AI_MAX_INPUT_CHARS: ${AI_MAX_INPUT_CHARS:-500}
+      AI_MAX_HISTORY_MESSAGES: ${AI_MAX_HISTORY_MESSAGES:-6}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-1024}
+      AI_DATABASE_URL: ${AI_DATABASE_URL:-postgres://${DB_USER:-nakama}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-nakama_hris}?sslmode=${DB_SSLMODE:-disable}}
+      AI_INGEST_DATABASE_URL: ${AI_INGEST_DATABASE_URL:-}
+      AI_AUTO_INGEST: ${AI_AUTO_INGEST:-false}
+      AI_RAG_MIN_SCORE: ${AI_RAG_MIN_SCORE:-0.62}
+      AI_RAG_TOP_K: ${AI_RAG_TOP_K:-6}
+      AI_TOOL_API_BASE_URL: http://backend:8080/api/v1
+      AI_TOOL_TIMEOUT_S: ${AI_TOOL_TIMEOUT_S:-5}
+      AI_TOOL_MAX_RESPONSE_BYTES: ${AI_TOOL_MAX_RESPONSE_BYTES:-262144}
+      AI_FAKE_LLM: "false"
+      AI_FAKE_LLM_FAIL: none
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX must be set (e.g. ghcr.io/owner/repo)}-frontend:${IMAGE_TAG:-latest}
+    container_name: nakama_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${FRONTEND_PORT:-3000}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  pg_data:

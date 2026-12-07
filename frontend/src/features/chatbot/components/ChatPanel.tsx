@@ -96,9 +96,9 @@ function TypingDots({ label }: { label: string }) {
   return (
     <span className="flex items-center gap-1 py-1" role="status">
       <span className="sr-only">{label}</span>
-      <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/70 motion-reduce:animate-none [animation-delay:-0.3s]" />
-      <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/70 motion-reduce:animate-none [animation-delay:-0.15s]" />
-      <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/70 motion-reduce:animate-none" />
+      <span className="size-1.5 animate-pulse rounded-full bg-muted-foreground/70 motion-reduce:animate-none [animation-delay:-0.3s]" />
+      <span className="size-1.5 animate-pulse rounded-full bg-muted-foreground/70 motion-reduce:animate-none [animation-delay:-0.15s]" />
+      <span className="size-1.5 animate-pulse rounded-full bg-muted-foreground/70 motion-reduce:animate-none" />
     </span>
   )
 }
@@ -261,7 +261,7 @@ export default function ChatPanel({ id, mode, role, conversation, onClose }: Cha
           onClose()
         }
       }}
-      className="fixed inset-0 z-50 flex flex-col bg-card text-card-foreground animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none md:inset-auto md:right-6 md:bottom-21 md:h-[min(560px,calc(100dvh-7.5rem))] md:w-95 md:overflow-hidden md:rounded-xl md:border md:border-border md:shadow-2xl"
+      className="fixed inset-0 z-50 flex flex-col bg-card text-card-foreground animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none md:inset-auto md:right-6 md:bottom-21 md:h-[min(560px,calc(100dvh-7.5rem))] md:w-95 md:overflow-hidden md:rounded-xl md:border md:border-border md:shadow-lg"
     >
       <header className="flex items-center gap-2.5 border-b border-border px-4 py-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -358,7 +358,7 @@ export default function ChatPanel({ id, mode, role, conversation, onClose }: Cha
             rows={1}
             placeholder={t('input.placeholder')}
             aria-describedby={`${hintId} ${counterId}`}
-            className="field-sizing-content max-h-32 min-h-9 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="field-sizing-content max-h-32 min-h-9 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm shadow-xs placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           />
           {isStreaming ? (
             <Button variant="outline" size="icon" onClick={stop} aria-label={t('input.stop')}>

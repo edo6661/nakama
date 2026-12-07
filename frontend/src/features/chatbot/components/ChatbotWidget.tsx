@@ -19,7 +19,7 @@ function PanelFallback() {
   return (
     <div
       role="status"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-card md:inset-auto md:right-6 md:bottom-21 md:h-40 md:w-95 md:rounded-xl md:border md:border-border md:shadow-2xl"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-card md:inset-auto md:right-6 md:bottom-21 md:h-40 md:w-95 md:rounded-xl md:border md:border-border md:shadow-lg"
     >
       <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
       <span className="sr-only">{t('panel.loading')}</span>

@@ -276,7 +276,7 @@ function CreateManpowerDialog({
               id="mr-job-desc"
               rows={3}
               placeholder={t('manpower.create.jobDescriptionPlaceholder')}
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               {...form.register('job_description')}
             />
             {form.formState.errors.job_description?.message ? (
@@ -293,7 +293,7 @@ function CreateManpowerDialog({
               rows={2}
               placeholder={t('manpower.create.reasonPlaceholder')}
               aria-invalid={Boolean(form.formState.errors.reason)}
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               {...form.register('reason')}
             />
             {form.formState.errors.reason?.message ? (
@@ -417,7 +417,7 @@ function PublishVacancyDialog({
               id="pub-job-desc"
               rows={4}
               placeholder={t('manpower.publish.jobDescriptionPlaceholder')}
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               {...form.register('job_description')}
             />
             {form.formState.errors.job_description?.message ? (

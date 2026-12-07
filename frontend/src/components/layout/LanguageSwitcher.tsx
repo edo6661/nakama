@@ -57,7 +57,7 @@ export function LanguageSwitcher() {
               void handleSelect(option.value)
             }}
             className={cn(
-              'inline-flex h-7 items-center justify-center rounded-sm px-2 text-xs font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:cursor-wait',
+              'inline-flex h-7 pointer-coarse:h-9 pointer-coarse:min-w-9 items-center justify-center rounded-sm px-2 text-xs font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:cursor-wait',
               isActive && 'bg-background text-foreground shadow-xs',
               !isActive && 'hover:text-foreground',
             )}

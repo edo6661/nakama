@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router-dom'
 
+import { BrandMark } from '@/components/layout/BrandMark'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
@@ -240,12 +241,9 @@ function SidebarContent({
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex h-16 items-center gap-3 px-5">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-          <Building2 className="h-5 w-5" aria-hidden="true" />
-        </div>
+      <div className="flex h-16 items-center px-5">
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-semibold tracking-tight">Nakama HRIS</span>
+          <BrandMark />
           <span className="truncate text-xs text-muted-foreground">{t('brand.tagline')}</span>
         </div>
       </div>
@@ -558,7 +556,7 @@ export function AppShell({
             }
             pressedOutsideDrawerRef.current = false
           }}
-          className="m-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground shadow-xl backdrop:bg-background/80 backdrop:backdrop-blur-xs"
+          className="m-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground shadow-xl backdrop:bg-foreground/30"
         >
           <div className="relative h-full">
             <Button
@@ -582,7 +580,7 @@ export function AppShell({
         </dialog>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur-sm">
+          <header className="sticky top-0 z-30 border-b border-border bg-card">
             <div className="flex h-16 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                 <Button

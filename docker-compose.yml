@@ -118,7 +118,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    env_file: .env
+    # optional so ci/fresh clones without .env still pass docker compose config
+    env_file:
+      - path: .env
+        required: false
     environment:
       APP_ENV: ${APP_ENV:-development}
       AI_SERVICE_PORT: 8001

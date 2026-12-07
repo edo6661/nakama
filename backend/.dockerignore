@@ -1,0 +1,17 @@
+# Go build outputs and local binaries
+bin/
+tmp/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+vendor/
+
+# Environment and VCS files
+.env
+.env.*
+.git
+*.log

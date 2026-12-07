@@ -3,7 +3,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   AlertCircle,
   BriefcaseBusiness,
-  Building2,
   CheckCircle2,
   Eye,
   FileText,
@@ -12,11 +11,10 @@ import {
   Send,
   Sparkles,
   Upload,
-  Users,
   X,
 } from 'lucide-react'
 import type { ParseKeys, TFunction } from 'i18next'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
@@ -302,6 +300,7 @@ function ApplyJobDialog({
   const [submittedApplicant, setSubmittedApplicant] = useState<Applicant | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [isMoreOpen, setIsMoreOpen] = useState(false)
+  const [isDiscardOpen, setIsDiscardOpen] = useState(false)
   const [prefilledFields, setPrefilledFields] = useState<Set<ProfileFieldKey>>(() => new Set())
   const [pendingSuggestions, setPendingSuggestions] = useState<PendingCvSuggestions>({})
   const [usedCvAutofill, setUsedCvAutofill] = useState(false)
@@ -317,6 +316,7 @@ function ApplyJobDialog({
   useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   const selectedFile = useWatch({ control: form.control, name: 'resume' }) as File | null
+  const watchedValues = useWatch({ control: form.control })
 
   const abortInFlightParse = () => {
     if (parseAbortRef.current) {
@@ -512,21 +512,41 @@ function ApplyJobDialog({
     }
   }
 
-  const handleDialogOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) {
-      setIsPreviewOpen(false)
-      setSubmittedApplicant(null)
-      applyMutation.reset()
-      resetAutofillState()
-      form.reset({
-        ...EMPTY_APPLY_FORM_VALUES,
-        resume: null,
-      })
-      if (resumeInputRef.current) {
-        resumeInputRef.current.value = ''
-      }
+  // resume, skills and list rows are set via setValue without shouldDirty, so inspect values too
+  const hasFilledValues = Object.values(watchedValues).some((value) => {
+    if (typeof value === 'string') return value.trim() !== ''
+    if (Array.isArray(value)) return value.length > 0
+    return value instanceof File
+  })
+  const hasDraft = submittedApplicant === null && (form.formState.isDirty || hasFilledValues)
+
+  const discardAndClose = () => {
+    setIsDiscardOpen(false)
+    setIsPreviewOpen(false)
+    setSubmittedApplicant(null)
+    applyMutation.reset()
+    resetAutofillState()
+    form.reset({
+      ...EMPTY_APPLY_FORM_VALUES,
+      resume: null,
+    })
+    if (resumeInputRef.current) {
+      resumeInputRef.current.value = ''
     }
-    onOpenChange(nextOpen)
+    onOpenChange(false)
+  }
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      onOpenChange(true)
+      return
+    }
+    // closing a dirty form needs explicit confirmation so nothing is lost silently
+    if (hasDraft) {
+      setIsDiscardOpen(true)
+      return
+    }
+    discardAndClose()
   }
 
   const clearResume = () => {
@@ -646,7 +666,17 @@ function ApplyJobDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        closeOnOutsideClick={!hasDraft}
+        onCancel={(e) => {
+          // esc fires a native cancel; block it so the confirmation decides
+          if (hasDraft) {
+            e.preventDefault()
+            setIsDiscardOpen(true)
+          }
+        }}
+      >
         {submittedApplicant ? (
           <div className="flex flex-col items-center gap-4 py-4 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-success/15 text-success">
@@ -955,7 +985,7 @@ function ApplyJobDialog({
                   id="apply-notes"
                   rows={3}
                   placeholder={t('apply.notesPlaceholder')}
-                  className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+                  className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                   {...form.register('notes')}
                 />
                 {form.formState.errors.notes?.message ? (
@@ -991,6 +1021,23 @@ function ApplyJobDialog({
         )}
       </DialogContent>
     </Dialog>
+    <Dialog open={isDiscardOpen} onOpenChange={setIsDiscardOpen}>
+      <DialogContent className="max-w-md" showCloseButton={false} closeOnOutsideClick={false}>
+        <DialogHeader>
+          <DialogTitle>{t('apply.discard.title')}</DialogTitle>
+          <DialogDescription>{t('apply.discard.description')}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          {/* keep-editing stays first so it takes initial focus, not the destructive action */}
+          <Button type="button" variant="outline" onClick={() => setIsDiscardOpen(false)}>
+            {t('apply.discard.keep')}
+          </Button>
+          <Button type="button" variant="destructive" onClick={discardAndClose}>
+            {t('apply.discard.confirm')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     <FilePreviewDialog
       open={isPreviewOpen && selectedFile instanceof File}
       onOpenChange={setIsPreviewOpen}
@@ -999,6 +1046,12 @@ function ApplyJobDialog({
     />
     </>
   )
+}
+
+function getCompanyInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  const initials = words.length > 1 ? `${words[0][0]}${words[1][0]}` : (words[0] ?? '').slice(0, 2)
+  return initials.toUpperCase()
 }
 
 export function PublicCareersPage() {
@@ -1021,48 +1074,61 @@ export function PublicCareersPage() {
     setIsApplyOpen(true)
   }
 
+  // only roles with quota left count as open; filled ones sink to the end (stable sort)
+  const sortedVacancies = [...vacancies].sort(
+    (a, b) => Number(b.remaining_quota > 0) - Number(a.remaining_quota > 0),
+  )
+  const openCount = vacancies.filter((vacancy) => vacancy.remaining_quota > 0).length
+
+  const companyName = company?.name
+  useEffect(() => {
+    if (!companyName) return
+    const previousTitle = document.title
+    document.title = t('meta.title', { company: companyName })
+    return () => {
+      document.title = previousTitle
+    }
+  }, [companyName, t])
+
   return (
-    <div className="min-h-dvh bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border bg-card">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             {company?.logo_url ? (
               <img
                 src={company.logo_url}
-                alt={company.name}
-                className="h-9 w-9 rounded-lg border border-border object-cover"
+                alt=""
+                className="h-9 w-9 shrink-0 rounded-md border border-border object-cover"
               />
-            ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-                <Building2 className="h-5 w-5" aria-hidden="true" />
+            ) : company ? (
+              <div
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-sm font-semibold text-foreground"
+              >
+                {getCompanyInitials(company.name)}
               </div>
-            )}
-            <div className="flex min-w-0 flex-col">
-              <div className="flex items-center gap-2">
-                <span className="truncate text-sm font-semibold text-foreground">
-                  {company?.name ?? t('header.fallbackName')}
-                </span>
-                {company?.code ? (
-                  <Badge variant="secondary" className="hidden sm:inline-flex">
-                    {company.code}
-                  </Badge>
-                ) : null}
-              </div>
-              <span className="text-xs text-muted-foreground">{t('header.subtitle')}</span>
+            ) : null}
+            <div className="min-w-0">
+              <span className="line-clamp-2 break-words text-sm font-semibold leading-tight text-foreground">
+                {company?.name ?? t('header.fallbackName')}
+              </span>
+              <span className="hidden text-xs text-muted-foreground sm:block">
+                {t('header.subtitle')}
+              </span>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5">
             <LanguageSwitcher />
-            <ThemeToggle />
-            <Link to="/login" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-              {t('header.employeeSignIn')}
-            </Link>
+            <div className="hidden sm:block">
+              <ThemeToggle />
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         {careersQuery.isLoading ? (
           <div className="space-y-6">
             <Skeleton className="h-36 w-full rounded-xl" />
@@ -1116,13 +1182,9 @@ export function PublicCareersPage() {
           </Card>
         ) : (
           <div className="flex flex-col gap-8">
-            <section className="rounded-xl border border-border bg-card p-6 shadow-xs sm:p-8">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <section className="rounded-lg border border-border bg-card p-6 sm:p-8">
+              <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
                 <div className="space-y-2">
-                  <Badge variant="secondary" className="w-fit gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('hero.badge')}
-                  </Badge>
                   <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                     {t('hero.title', { company: company?.name ?? '' })}
                   </h1>
@@ -1130,14 +1192,14 @@ export function PublicCareersPage() {
                     {t('hero.description')}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
+                <div className="flex shrink-0 items-center gap-3 border-t border-border pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
                   <BriefcaseBusiness className="h-5 w-5 text-primary" aria-hidden="true" />
                   <div>
-                    <p className="text-lg font-bold leading-none text-foreground">
-                      {vacancies.length}
+                    <p className="text-xl font-bold leading-none tabular-nums text-foreground">
+                      {openCount}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {t('hero.openPositions', { count: vacancies.length })}
+                      {t('hero.openPositions', { count: openCount })}
                     </p>
                   </div>
                 </div>
@@ -1158,31 +1220,30 @@ export function PublicCareersPage() {
               </Card>
             ) : (
               <section className="grid gap-4 md:grid-cols-2">
-                {vacancies.map((vacancy) => {
+                {sortedVacancies.map((vacancy) => {
                   const hasQuota = vacancy.remaining_quota > 0
+                  const postedDate = formatRecruitmentDate(vacancy.created_at)
                   return (
-                    <Card key={vacancy.id} className="flex flex-col justify-between">
+                    <Card
+                      key={vacancy.id}
+                      className={cn('flex flex-col justify-between', !hasQuota && 'opacity-60')}
+                    >
                       <CardHeader>
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="space-y-1">
-                            <Badge variant="outline">{vacancy.department_name}</Badge>
-                            <CardTitle className="pt-1 text-lg">{vacancy.job_title}</CardTitle>
-                            <CardDescription className="text-xs">
-                              {t('card.roleAndPosted', {
-                                position: vacancy.position_name,
-                                date: formatRecruitmentDate(vacancy.created_at),
-                              })}
-                            </CardDescription>
-                          </div>
-                          <Badge variant={hasQuota ? 'success' : 'secondary'}>
+                        <div className="space-y-1">
+                          <Badge variant="outline">{vacancy.department_name}</Badge>
+                          <CardTitle className="pt-1 text-lg">{vacancy.job_title}</CardTitle>
+                          <CardDescription className="text-xs">
                             {hasQuota
-                              ? t('card.slotsLeft', { count: vacancy.remaining_quota })
-                              : t('card.quotaFilled')}
-                          </Badge>
+                              ? t('card.hiringAndPosted', {
+                                  count: vacancy.remaining_quota,
+                                  date: postedDate,
+                                })
+                              : t('card.posted', { date: postedDate })}
+                          </CardDescription>
                         </div>
                       </CardHeader>
 
-                      <CardContent className="space-y-4">
+                      <CardContent>
                         <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">
                           {vacancy.job_description ||
                             t('card.defaultDescription', {
@@ -1190,24 +1251,18 @@ export function PublicCareersPage() {
                               department: vacancy.department_name,
                             })}
                         </p>
-
-                        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t('card.quota', { count: vacancy.headcount })}
-                          </span>
-                          <span>{t('card.applicants', { count: vacancy.applicant_count })}</span>
-                        </div>
                       </CardContent>
 
                       <CardFooter className="border-t border-border pt-4">
-                        <Button
-                          className="w-full"
-                          disabled={!hasQuota}
-                          onClick={() => handleOpenApply(vacancy)}
-                        >
-                          {hasQuota ? t('card.apply') : t('card.filled')}
-                        </Button>
+                        {hasQuota ? (
+                          <Button className="w-full" onClick={() => handleOpenApply(vacancy)}>
+                            {t('card.apply')}
+                          </Button>
+                        ) : (
+                          <p className="w-full text-center text-sm text-muted-foreground">
+                            {t('card.filled')}
+                          </p>
+                        )}
                       </CardFooter>
                     </Card>
                   )
@@ -1217,6 +1272,17 @@ export function PublicCareersPage() {
           </div>
         )}
       </main>
+
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-5xl items-center justify-end px-4 py-5 sm:px-6">
+          <Link
+            to="/login"
+            className="text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t('footer.employeeSignIn')}
+          </Link>
+        </div>
+      </footer>
 
       {company ? (
         <ApplyJobDialog

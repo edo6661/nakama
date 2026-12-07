@@ -173,7 +173,7 @@ export function DialogContent({
         pressedOutsideRef.current = false
       }}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] max-w-lg rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg backdrop:bg-background/80 backdrop:backdrop-blur-xs',
+        'm-auto w-[calc(100%-2rem)] max-w-lg rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg backdrop:bg-scrim',
         className,
       )}
       {...props}

@@ -1,8 +1,13 @@
 {
   "header": {
     "fallbackName": "Nakama Careers",
-    "subtitle": "Public Careers Portal",
-    "employeeSignIn": "Employee Sign In"
+    "subtitle": "Public Careers Portal"
+  },
+  "meta": {
+    "title": "Careers at {{company}}"
+  },
+  "footer": {
+    "employeeSignIn": "Employee sign in"
   },
   "notFound": {
     "title": "Company Careers Not Found",
@@ -15,7 +20,6 @@
     "retry": "Try Again"
   },
   "hero": {
-    "badge": "We're Hiring",
     "title": "Join {{company}}",
     "description": "Explore open roles across our teams. Submit your application directly with your PDF or DOCX resume—no account registration required.",
     "openPositions_one": "Open Position",
@@ -26,18 +30,20 @@
     "description": "{{company}} does not have any published vacancies at the moment. Please check back soon for upcoming opportunities."
   },
   "card": {
-    "roleAndPosted": "Role: {{position}} · Posted {{date}}",
-    "slotsLeft_one": "{{count}} slot left",
-    "slotsLeft_other": "{{count}} slots left",
-    "quotaFilled": "Quota filled",
+    "hiringAndPosted_one": "Hiring {{count}} person · Posted {{date}}",
+    "hiringAndPosted_other": "Hiring {{count}} people · Posted {{date}}",
+    "posted": "Posted {{date}}",
     "defaultDescription": "We are looking for a dedicated {{position}} to join our {{department}} team.",
-    "quota": "Quota: {{count}}",
-    "applicants_one": "{{count}} applicant",
-    "applicants_other": "{{count}} applicants",
     "apply": "Apply for This Role",
-    "filled": "Position Filled"
+    "filled": "This position has been filled"
   },
   "apply": {
+    "discard": {
+      "title": "Discard your application?",
+      "description": "You have unsaved details or an attached CV. If you close now, they will be lost.",
+      "keep": "Keep editing",
+      "confirm": "Discard application"
+    },
     "title": "Apply for {{title}}",
     "description": "{{department}} · {{company}}. Complete your details and upload your CV in PDF or DOCX format (max 5 MB).",
     "fullName": "Full Name *",

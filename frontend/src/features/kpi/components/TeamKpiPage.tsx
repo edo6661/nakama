@@ -248,7 +248,7 @@ function KpiTargetFormBody({
           rows={3}
           placeholder={t('team.target.metricPlaceholder')}
           aria-invalid={Boolean(form.formState.errors.target_metric)}
-          className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive"
+          className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive"
           {...form.register('target_metric')}
         />
         {form.formState.errors.target_metric ? (
@@ -448,7 +448,7 @@ function ReviewKpiDialog({
                 rows={4}
                 placeholder={t('team.review.feedbackPlaceholder')}
                 aria-invalid={Boolean(form.formState.errors.feedback)}
-                className="flex min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive"
+                className="flex min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive"
                 {...form.register('feedback')}
               />
               {form.formState.errors.feedback ? (

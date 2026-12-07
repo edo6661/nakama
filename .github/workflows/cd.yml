@@ -1,0 +1,230 @@
+name: CD — Build & Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_vps:
+        description: "Deploy to VPS after pushing images (requires VPS_* secrets/vars)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Verify CI Checks
+    uses: ./.github/workflows/ci.yml
+
+  build-and-push:
+    name: Build & Push Images to GHCR
+    runs-on: ubuntu-latest
+    needs: [ci]
+    outputs:
+      image_prefix: ${{ steps.meta.outputs.image_prefix }}
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compute lowercase GHCR image prefix and tag
+        id: meta
+        run: |
+          repo_lower="${GITHUB_REPOSITORY,,}"
+          short_sha="${GITHUB_SHA::7}"
+          echo "image_prefix=ghcr.io/${repo_lower}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=sha-${short_sha}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image_prefix }}-backend:${{ steps.meta.outputs.image_tag }}
+            ${{ steps.meta.outputs.image_prefix }}-backend:latest
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Require VITE_API_BASE_URL
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          # nilai ini dibake ke bundle; fallback localhost akan merusak production diam-diam
+          if [ -z "${VITE_API_BASE_URL}" ]; then
+            echo "ERROR: set repository variable VITE_API_BASE_URL (e.g. https://hris.example.com/api/v1)." >&2
+            exit 1
+          fi
+
+      - name: Build & push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image_prefix }}-frontend:${{ steps.meta.outputs.image_tag }}
+            ${{ steps.meta.outputs.image_prefix }}-frontend:latest
+          build-args: |
+            VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL }}
+            VITE_AI_MAX_INPUT_CHARS=${{ vars.VITE_AI_MAX_INPUT_CHARS || '500' }}
+            VITE_AI_MAX_HISTORY_MESSAGES=${{ vars.VITE_AI_MAX_HISTORY_MESSAGES || '6' }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Build & push ai-service
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ai-service
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image_prefix }}-ai-service:${{ steps.meta.outputs.image_tag }}
+            ${{ steps.meta.outputs.image_prefix }}-ai-service:latest
+          cache-from: type=gha,scope=ai-service
+          cache-to: type=gha,mode=max,scope=ai-service
+
+  deploy-vps:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    needs: [build-and-push]
+    if: ${{ vars.VPS_DEPLOY_ENABLED == 'true' && (github.event_name != 'workflow_dispatch' || inputs.deploy_vps) }}
+    environment: production
+    steps:
+      - name: Checkout deploy files
+        uses: actions/checkout@v4
+
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+      - name: Add VPS host key to known_hosts
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync Compose and migrations to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/opt/nakama-hris' }}
+        run: |
+          ssh -p "$VPS_PORT" "${VPS_USER}@${VPS_HOST}" "mkdir -p '${VPS_APP_DIR}/migrations.new'"
+          scp -P "$VPS_PORT" docker-compose.prod.yml "${VPS_USER}@${VPS_HOST}:${VPS_APP_DIR}/docker-compose.prod.yml"
+          tar -czf - -C migrations . | ssh -p "$VPS_PORT" "${VPS_USER}@${VPS_HOST}" "tar -xzf - -C '${VPS_APP_DIR}/migrations.new' && rm -rf '${VPS_APP_DIR}/migrations' && mv '${VPS_APP_DIR}/migrations.new' '${VPS_APP_DIR}/migrations'"
+
+      - name: Pull images, migrate DB, restart services, and verify health
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/opt/nakama-hris' }}
+          IMAGE_PREFIX: ${{ needs.build-and-push.outputs.image_prefix }}
+          IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+        run: |
+          ssh -p "$VPS_PORT" "${VPS_USER}@${VPS_HOST}" bash -s -- "$VPS_APP_DIR" "$IMAGE_PREFIX" "$IMAGE_TAG" <<'EOF'
+          set -euo pipefail
+          VPS_APP_DIR="$1"
+          IMAGE_PREFIX="$2"
+          IMAGE_TAG="$3"
+
+          cd "${VPS_APP_DIR}"
+
+          if [ ! -f .env.prod ]; then
+            echo "ERROR: ${VPS_APP_DIR}/.env.prod not found on VPS." >&2
+            exit 1
+          fi
+
+          # strip optional crlf when sourcing .env.prod
+          set -a
+          . <(tr -d '\r' < .env.prod)
+          set +a
+
+          if [ -n "${GHCR_PULL_TOKEN:-}" ] && [ -n "${GHCR_USERNAME:-}" ]; then
+            printf '%s\n' "${GHCR_PULL_TOKEN}" | docker login ghcr.io -u "${GHCR_USERNAME}" --password-stdin
+          fi
+
+          export IMAGE_PREFIX="${IMAGE_PREFIX}"
+          export IMAGE_TAG="${IMAGE_TAG}"
+
+          # ai-service hanya dijalankan bila AI aktif, hemat RAM di vps kecil
+          if [ "${AI_ENABLED:-false}" = "true" ]; then
+            export COMPOSE_PROFILES=ai
+          fi
+
+          COMPOSE="docker compose -f docker-compose.prod.yml --env-file .env.prod"
+          $COMPOSE pull
+          $COMPOSE up -d postgres
+
+          pg_ready=0
+          for i in $(seq 1 30); do
+            if docker inspect --format='{{.State.Health.Status}}' nakama_postgres 2>/dev/null | grep -qx healthy; then
+              pg_ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$pg_ready" -ne 1 ]; then
+            echo "PostgreSQL failed to become healthy." >&2
+            $COMPOSE logs --tail=50 postgres
+            exit 1
+          fi
+
+          $COMPOSE --profile tools run --rm migrate \
+            -path=/migrations \
+            -database "postgres://${DB_USER:-nakama}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-nakama_hris}?sslmode=${DB_SSLMODE:-disable}&x-migrations-table=schema_migrations" \
+            up
+
+          $COMPOSE up -d --remove-orphans
+
+          healthy=0
+          for i in $(seq 1 30); do
+            be_status="$(docker inspect --format='{{.State.Health.Status}}' nakama_backend 2>/dev/null || echo starting)"
+            fe_status="$(docker inspect --format='{{.State.Health.Status}}' nakama_frontend 2>/dev/null || echo starting)"
+            if [ "$be_status" = "healthy" ] && [ "$fe_status" = "healthy" ]; then
+              healthy=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$healthy" -ne 1 ]; then
+            echo "Services failed to become healthy (backend=${be_status:-unknown}, frontend=${fe_status:-unknown})." >&2
+            $COMPOSE logs --tail=50 backend frontend
+            exit 1
+          fi
+
+          if [ "${AI_ENABLED:-false}" = "true" ] && [ -n "${GEMINI_API_KEY:-}" ]; then
+            for i in $(seq 1 15); do
+              if docker inspect --format='{{.State.Health.Status}}' nakama_ai_service 2>/dev/null | grep -qx healthy; then
+                $COMPOSE exec -T ai-service python -m app.rag.ingest
+                break
+              fi
+              sleep 2
+            done
+          fi
+
+          # buang image lama agar disk vps tidak penuh
+          docker image prune -f >/dev/null || true
+
+          echo "Deployment verified: backend and frontend are healthy."
+          EOF

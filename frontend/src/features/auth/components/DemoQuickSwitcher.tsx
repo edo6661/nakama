@@ -4,7 +4,6 @@ import {
   Building2,
   Loader2,
   ShieldCheck,
-  Sparkles,
   User,
   UserCheck,
 } from 'lucide-react'
@@ -89,67 +88,70 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
   return (
     <Card className="h-full border-border bg-card">
       <CardHeader className="pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge variant="secondary" className="w-fit">
-            <Sparkles className="h-3 w-3" aria-hidden="true" />
-            {t('demo.badge')}
-          </Badge>
-          <span className="text-xs text-muted-foreground">{t('demo.hint')}</span>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <CardTitle className="text-xl">{t('demo.title')}</CardTitle>
+          <span className="text-xs font-medium text-muted-foreground">{t('demo.hint')}</span>
         </div>
-        <CardTitle className="mt-1 text-xl">{t('demo.title')}</CardTitle>
         <CardDescription>{t('demo.description')}</CardDescription>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-2.5">
-        {DEMO_ACCOUNTS.map((account) => {
-          const Icon = PERSONA_ICONS[account.id]
-          const isThisLoading = isLoggingIn && activePersonaId === account.id
-          const personaLabel = t(account.labelKey)
+      <CardContent className="p-0">
+        <div className="divide-y divide-border border-t border-border">
+          {DEMO_ACCOUNTS.map((account) => {
+            const Icon = PERSONA_ICONS[account.id]
+            const isThisLoading = isLoggingIn && activePersonaId === account.id
+            const personaLabel = t(account.labelKey)
 
-          return (
-            <button
-              key={account.id}
-              type="button"
-              disabled={isLoggingIn}
-              aria-label={personaLabel}
-              aria-busy={isThisLoading}
-              onClick={() => {
-                void handleQuickLogin(account)
-              }}
-              className={cn(
-                'group flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-background p-3.5 text-left transition-colors',
-                'hover:border-primary/40 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                'disabled:cursor-not-allowed disabled:opacity-60',
-              )}
-            >
-              <div className="flex min-w-0 items-start gap-3">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-foreground transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-foreground">{personaLabel}</span>
-                    <Badge variant={account.badgeVariant} className="px-2 py-0 text-[10px]">
-                      {t(account.roleLabelKey)}
-                    </Badge>
-                  </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{t(account.scopeKey)}</p>
-                  <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground/85">
-                    {account.email}
-                  </p>
-                </div>
-              </div>
-
-              <div className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary">
-                {isThisLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
-                ) : (
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            return (
+              <button
+                key={account.id}
+                type="button"
+                disabled={isLoggingIn}
+                aria-label={personaLabel}
+                aria-busy={isThisLoading}
+                onClick={() => {
+                  void handleQuickLogin(account)
+                }}
+                className={cn(
+                  'group flex w-full cursor-pointer items-center justify-between gap-3 bg-card px-6 py-3.5 text-left transition-colors',
+                  'hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                  'disabled:cursor-not-allowed disabled:opacity-60',
                 )}
-              </div>
-            </button>
-          )
-        })}
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-foreground transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-foreground">{personaLabel}</span>
+                      {account.chipKey ? (
+                        <Badge variant="outline" className="px-2 py-0 text-[10px]">
+                          {t(account.chipKey)}
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{t(account.scopeKey)}</p>
+                    {account.hintKey ? (
+                      <p className="mt-0.5 text-xs text-muted-foreground">{t(account.hintKey)}</p>
+                    ) : null}
+                    <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground/85">
+                      {account.email}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary">
+                  {isThisLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                  ) : (
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </div>
+              </button>
+            )
+          })}
+        </div>
       </CardContent>
 
       <CardFooter className="border-t border-border pt-4">

@@ -1,8 +1,13 @@
 {
   "header": {
     "fallbackName": "Nakama Careers",
-    "subtitle": "Portal Karier Publik",
-    "employeeSignIn": "Masuk Karyawan"
+    "subtitle": "Portal Karier Publik"
+  },
+  "meta": {
+    "title": "Karier di {{company}}"
+  },
+  "footer": {
+    "employeeSignIn": "Masuk karyawan"
   },
   "notFound": {
     "title": "Halaman Karier Perusahaan Tidak Ditemukan",
@@ -15,7 +20,6 @@
     "retry": "Coba Lagi"
   },
   "hero": {
-    "badge": "Kami Sedang Merekrut",
     "title": "Bergabung dengan {{company}}",
     "description": "Jelajahi posisi terbuka di berbagai tim kami. Kirim lamaran langsung dengan resume PDF atau DOCX—tanpa perlu mendaftar akun.",
     "openPositions_one": "Posisi Terbuka",
@@ -26,18 +30,20 @@
     "description": "{{company}} belum memiliki lowongan yang dipublikasikan saat ini. Silakan kembali lagi nanti untuk peluang berikutnya."
   },
   "card": {
-    "roleAndPosted": "Jabatan: {{position}} · Diposting {{date}}",
-    "slotsLeft_one": "Sisa {{count}} kuota",
-    "slotsLeft_other": "Sisa {{count}} kuota",
-    "quotaFilled": "Kuota penuh",
+    "hiringAndPosted_one": "Membuka {{count}} posisi · Diposting {{date}}",
+    "hiringAndPosted_other": "Membuka {{count}} posisi · Diposting {{date}}",
+    "posted": "Diposting {{date}}",
     "defaultDescription": "Kami mencari {{position}} yang berdedikasi untuk bergabung dengan tim {{department}}.",
-    "quota": "Kuota: {{count}}",
-    "applicants_one": "{{count}} pelamar",
-    "applicants_other": "{{count}} pelamar",
     "apply": "Lamar Posisi Ini",
-    "filled": "Posisi Terisi"
+    "filled": "Posisi ini sudah terisi"
   },
   "apply": {
+    "discard": {
+      "title": "Buang lamaran Anda?",
+      "description": "Anda memiliki data yang belum dikirim atau CV yang terlampir. Jika ditutup sekarang, semuanya akan hilang.",
+      "keep": "Lanjut mengisi",
+      "confirm": "Buang lamaran"
+    },
     "title": "Lamar sebagai {{title}}",
     "description": "{{department}} · {{company}}. Lengkapi data Anda dan unggah CV dalam format PDF atau DOCX (maks. 5 MB).",
     "fullName": "Nama Lengkap *",

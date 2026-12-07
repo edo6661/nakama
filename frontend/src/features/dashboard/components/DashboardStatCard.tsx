@@ -28,7 +28,7 @@ export function DashboardStatCard({
     <Card
       className={cn(
         href &&
-          'group relative transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-2 has-[[data-card-link]:focus-visible]:ring-offset-background',
+          'group relative transition-colors hover:border-primary/40 hover:bg-accent/20 has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-2 has-[[data-card-link]:focus-visible]:ring-offset-background',
       )}
     >
       <CardHeader className="flex flex-row items-center justify-between pb-2">

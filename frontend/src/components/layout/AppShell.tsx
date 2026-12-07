@@ -594,6 +594,7 @@ export function AppShell({
                   <Menu className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <div className="flex min-w-0 items-center gap-2">
+                  <BrandMark compact className="lg:hidden" />
                   <span className="truncate text-sm font-semibold text-foreground">
                     {resolvedTitle}
                   </span>

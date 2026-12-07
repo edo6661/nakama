@@ -109,6 +109,12 @@ jobs:
       - name: Checkout deploy files
         uses: actions/checkout@v4
 
+      # runner harus masuk tailnet agar homeserver (100.x) bisa dijangkau
+      - name: Join tailnet
+        uses: tailscale/github-action@v2
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+
       - name: Setup SSH agent
         uses: webfactory/ssh-agent@v0.9.0
         with:

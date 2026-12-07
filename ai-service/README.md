@@ -23,3 +23,12 @@ mypy app
 - `GET /health` — unauthenticated liveness check (`{status, llm_configured}`)
 - `POST /v1/ping` — secret-protected Gemini health/fallback probe
 - `GET /v1/state` — secret-protected LLM state snapshot for Go gateway status endpoints
+- `POST /v1/cv/extract` — secret-protected structured CV extraction
+- `POST /v1/rag/search` — secret-protected RAG vector search (disabled outside `APP_ENV=development`)
+
+## Knowledge Base Ingestion
+
+```bash
+python -m app.rag.ingest --dry-run
+python -m app.rag.ingest
+```

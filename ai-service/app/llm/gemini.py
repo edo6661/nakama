@@ -1080,8 +1080,13 @@ class GeminiService:
 
         yield StreamError(code="AI_UNAVAILABLE", message="AI service is currently unavailable")
 
-    async def embed_texts(self, texts: Sequence[str]) -> list[list[float]]:
-        """Embed texts; never falls back to a model with a different vector dimension."""
+    async def embed_texts(
+        self,
+        texts: Sequence[str],
+        *,
+        task_type: str = "RETRIEVAL_DOCUMENT",
+    ) -> list[list[float]]:
+        """Embed texts with retry/backoff; skips fallback models of different dimension."""
         if not texts:
             return []
 
@@ -1089,7 +1094,9 @@ class GeminiService:
             raise AIUnavailableError()
 
         if not self._settings.ai_fake_llm and not self._settings.llm_configured:
-            raise AIUnavailableError()
+            raise AIUnavailableError(
+                "Gemini API key is required for embeddings (set GEMINI_API_KEY or AI_FAKE_LLM=true)"
+            )
 
         models = self._ordered_embedding_models()
         if not models:
@@ -1101,59 +1108,92 @@ class GeminiService:
         for idx, model_id in enumerate(models):
             if self.state.is_model_cooling(model_id):
                 continue
-            remaining_s = deadline - time.monotonic()
-            if remaining_s <= 0.1:
-                raise AIUnavailableError()
 
-            try:
-                if self._settings.ai_fake_llm:
-                    self._simulate_fake_failure(idx)
-                    self.state.record_success(model_id)
-                    return [_deterministic_embedding(text, target_dim) for text in texts]
-
-                embeddings_client = GoogleGenerativeAIEmbeddings(
-                    model=model_id,
-                    api_key=SecretStr(self._settings.gemini_api_key),
-                    output_dimensionality=target_dim,
-                )
-                raw_vectors = await asyncio.wait_for(
-                    asyncio.to_thread(
-                        embeddings_client.embed_documents,
-                        list(texts),
-                    ),
-                    timeout=min(self._settings.ai_llm_per_model_timeout_s, remaining_s),
-                )
-                typed_vectors: list[list[float]] = [
-                    [float(x) for x in vec] for vec in raw_vectors
-                ]
-                if any(len(vec) != target_dim for vec in typed_vectors):
+            max_retries = self._settings.ai_llm_max_retries
+            attempt = 0
+            while True:
+                remaining_s = deadline - time.monotonic()
+                if remaining_s <= 0.1:
                     raise AIUnavailableError()
-                self.state.record_success(model_id)
-                return typed_vectors
-            except AIError:
-                raise
-            except Exception as exc:
-                classified = classify_llm_error(exc)
-                logger.warning(
-                    "llm embedding failed",
-                    extra={
-                        "event": "llm_embed_error",
-                        "status": "error",
-                        "model_used": model_id,
-                        "error_class": classified.error_class.value,
-                        "http_status": classified.http_status,
-                    },
-                )
-                self.state.record_failure(model_id, classified.error_class)
-                if classified.error_class in (
-                    ErrorClass.QUOTA_EXHAUSTED,
-                    ErrorClass.KEY_INVALID,
-                ):
-                    raise AIUnavailableError() from exc
-                if classified.error_class in (ErrorClass.BAD_REQUEST, ErrorClass.SAFETY):
-                    raise AIBadOutputError() from exc
+
+                per_call_timeout = min(self._settings.ai_llm_per_model_timeout_s, remaining_s)
+                try:
+                    if self._settings.ai_fake_llm:
+                        self._simulate_fake_failure(idx)
+                        self.state.record_success(model_id)
+                        return [_deterministic_embedding(text, target_dim) for text in texts]
+
+                    embeddings_client = GoogleGenerativeAIEmbeddings(
+                        model=model_id,
+                        api_key=SecretStr(self._settings.gemini_api_key),
+                        output_dimensionality=target_dim,
+                        task_type=task_type,
+                    )
+                    raw_vectors = await asyncio.wait_for(
+                        asyncio.to_thread(
+                            embeddings_client.embed_documents,
+                            list(texts),
+                            task_type=task_type,
+                            output_dimensionality=target_dim,
+                        ),
+                        timeout=per_call_timeout,
+                    )
+                    typed_vectors: list[list[float]] = [
+                        [float(x) for x in vec] for vec in raw_vectors
+                    ]
+                    if len(typed_vectors) != len(texts) or any(
+                        len(vec) != target_dim for vec in typed_vectors
+                    ):
+                        raise AIUnavailableError(
+                            f"Embedding vector dimension mismatch (expected {target_dim})"
+                        )
+                    self.state.record_success(model_id)
+                    return typed_vectors
+                except AIError:
+                    raise
+                except Exception as exc:
+                    classified = classify_llm_error(exc)
+                    logger.warning(
+                        "llm embedding failed",
+                        extra={
+                            "event": "llm_embed_error",
+                            "status": "error",
+                            "model_used": model_id,
+                            "error_class": classified.error_class.value,
+                            "http_status": classified.http_status,
+                        },
+                    )
+                    self.state.record_failure(model_id, classified.error_class)
+                    if classified.error_class == ErrorClass.QUOTA_EXHAUSTED:
+                        raise AIQuotaExceededError() from exc
+                    if classified.error_class == ErrorClass.KEY_INVALID:
+                        raise AIUnavailableError() from exc
+                    if classified.error_class in (ErrorClass.BAD_REQUEST, ErrorClass.SAFETY):
+                        raise AIBadOutputError() from exc
+                    if classified.error_class == ErrorClass.MODEL_UNAVAILABLE:
+                        break
+
+                    allowed_retries = 1 if classified.is_unknown else max_retries
+                    if attempt < allowed_retries:
+                        delay = _backoff_with_jitter(
+                            attempt,
+                            classified.retry_after_s,
+                            deadline - time.monotonic(),
+                        )
+                        attempt += 1
+                        if delay > 0:
+                            await asyncio.sleep(delay)
+                        continue
+                    break
 
         raise AIUnavailableError()
+
+    async def embed_query(self, text: str) -> list[float]:
+        """Embed a single retrieval query using RETRIEVAL_QUERY task type."""
+        vectors = await self.embed_texts([text], task_type="RETRIEVAL_QUERY")
+        if not vectors:
+            raise AIUnavailableError()
+        return vectors[0]
 
 
 @lru_cache(maxsize=1)

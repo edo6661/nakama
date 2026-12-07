@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: nakama_postgres
     environment:
       POSTGRES_USER: ${DB_USER:-nakama}
@@ -115,10 +115,17 @@ services:
       context: ./ai-service
       dockerfile: Dockerfile
     container_name: nakama_ai_service
+    depends_on:
+      postgres:
+        condition: service_healthy
     env_file: .env
     environment:
       APP_ENV: ${APP_ENV:-development}
       AI_SERVICE_PORT: 8001
+      AI_DATABASE_URL: ${AI_DOCKER_DATABASE_URL:-postgres://${DB_USER:-nakama}:${DB_PASSWORD:-nakama_secret}@postgres:5432/${DB_NAME:-nakama_hris}?sslmode=${DB_SSLMODE:-disable}}
+      AI_INGEST_DATABASE_URL: ${AI_INGEST_DATABASE_URL:-}
+      AI_AUTO_INGEST: ${AI_AUTO_INGEST:-false}
+      AI_RAG_MIN_SCORE: ${AI_RAG_MIN_SCORE:-0.62}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
       interval: 10s

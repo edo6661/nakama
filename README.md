@@ -13,7 +13,7 @@ Built as an engineering portfolio showcase demonstrating **Go 4-Layer Clean Arch
 | **Backend API** | Go 1.26, `go-chi/chi/v5`, `jackc/pgx/v5`, `golang-jwt/jwt/v5`, `robfig/cron/v3`, `go-pdf/fpdf`, `xuri/excelize/v2` |
 | **Frontend Web** | React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Query v5, React Hook Form + Zod, Recharts, Lucide Icons |
 | **Biometric AI** | `@vladmandic/face-api` (on-device TensorFlow.js 128-d face descriptor extraction; Go backend Cosine Similarity) |
-| **Database** | PostgreSQL 16 (`Asia/Jakarta` / WIB timezone enforced), `golang-migrate` SQL migrations (`000001`–`000015`) |
+| **Database** | PostgreSQL 16 (`pgvector/pgvector:pg16`, `Asia/Jakarta` / WIB timezone enforced), `golang-migrate` SQL migrations (`000001`–`000019`) |
 | **Object Storage** | Cloudflare R2 / MinIO (AWS SDK Go v2 S3-compatible presigned URLs & tenant-prefixed object keys) |
 | **AI Sidecar (Optional)** | Internal Python 3.12 service (`FastAPI`, `LangChain`, `LangGraph`, `Gemini`) behind Go gateway (`AI_ENABLED=false` by default) |
 | **Infrastructure** | Docker, Docker Compose, Nginx 1.27 Alpine (SPA fallback + gzip + immutable asset caching), Makefile |
@@ -105,6 +105,16 @@ flowchart LR
 
 ### Option A: Full-Stack Docker Compose
 
+> [!WARNING]
+> **pgvector Postgres Image Upgrade (`pg_data` volume recreation required):**
+> Postgres uses `pgvector/pgvector:pg16` (Debian/glibc) instead of `postgres:16-alpine` (musl). Existing Alpine `pg_data` volumes are **not binary-compatible** across libc/collation versions. On first run after pulling this change in local development, recreate the volume (wiping local DB/MinIO data) or `pg_dump`/restore manually:
+> ```bash
+> docker compose down -v
+> docker compose up -d --build
+> make migrate-up
+> make seed
+> ```
+
 1. **Copy environment configuration (optional — defaults work out-of-the-box for Docker):**
    ```bash
    cp .env.example .env
@@ -150,6 +160,31 @@ flowchart LR
    make migrate-up
    make seed
    ```
+
+---
+
+### AI Knowledge Base (RAG) & Least-Privilege DB Roles
+
+When `AI_ENABLED=true`, the AI sidecar uses PostgreSQL `pgvector` (`kb_chunks`, `vector(768)` matching `AI_EMBEDDING_DIM=768`) to store embeddings for curated global docs under `ai-service/knowledge/{public,auth}/`.
+
+- **Global table invariant:** `kb_chunks` has **no `company_id`** and must never store tenant or employee data. Public retrieval is restricted to `audience = 'public'` in SQL.
+- **Ingest knowledge docs (idempotent):**
+  ```bash
+  make ai-ingest-dry   # preview chunk plan without calling Gemini or writing DB
+  make ai-ingest       # embed new/changed chunks and prune stale rows
+  ```
+  Set `AI_AUTO_INGEST=true` to ingest automatically on `ai-service` startup. Changing `AI_EMBEDDING_DIM` requires a migration altering `kb_chunks.embedding` and a full re-ingest.
+- **Least-privilege Postgres roles (recommended beyond local default):**
+  In local Docker defaults, `ai-service` connects as `DB_USER`. For hardened setups, create separate `ai_reader` (for `AI_DATABASE_URL`) and `ai_writer` (for `AI_INGEST_DATABASE_URL`) roles:
+  ```sql
+  CREATE ROLE ai_reader WITH LOGIN PASSWORD '<reader_password>';
+  GRANT USAGE ON SCHEMA public TO ai_reader;
+  GRANT SELECT ON TABLE kb_chunks TO ai_reader;
+
+  CREATE ROLE ai_writer WITH LOGIN PASSWORD '<writer_password>';
+  GRANT USAGE ON SCHEMA public TO ai_writer;
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE kb_chunks TO ai_writer;
+  ```
 
 4. **Run the Go API server (port `8080`):**
    ```bash

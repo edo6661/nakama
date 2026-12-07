@@ -6,7 +6,7 @@ DB_NAME ?= nakama_hris
 DB_SSLMODE ?= disable
 DOCKER_DB_URL := postgres://$(DB_USER):$(DB_PASSWORD)@postgres:5432/$(DB_NAME)?sslmode=$(DB_SSLMODE)&x-migrations-table=schema_migrations
 
-.PHONY: up down logs migrate-up migrate-down migrate-create run-api seed test ai-lint ai-run
+.PHONY: up down logs migrate-up migrate-down migrate-create run-api seed test ai-lint ai-run ai-ingest ai-ingest-dry
 
 up:
 	docker compose up -d --build
@@ -41,4 +41,10 @@ ai-lint:
 
 ai-run:
 	cd ai-service && uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
+
+ai-ingest:
+	docker compose exec -T ai-service python -m app.rag.ingest
+
+ai-ingest-dry:
+	docker compose exec -T ai-service python -m app.rag.ingest --dry-run
 

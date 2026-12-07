@@ -12,7 +12,8 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.llm import AIError
 from app.logging_config import configure_logging, request_id_ctx
-from app.routes import cv_router, health_router
+from app.rag.ingest import ingest_knowledge
+from app.routes import cv_router, health_router, rag_router
 from app.schemas.common import ServiceErrorDetail, ServiceErrorResponse
 
 logger = logging.getLogger("ai_service.http")
@@ -35,6 +36,28 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             "status": "ok" if settings.llm_configured else "unconfigured",
         },
     )
+    if settings.ai_auto_ingest:
+        try:
+            stats = await ingest_knowledge(settings)
+            logger.info(
+                "auto-ingest completed",
+                extra={
+                    "event": "startup_auto_ingest",
+                    "status": "ok",
+                    "embedded": stats.embedded,
+                    "skipped": stats.skipped_unchanged,
+                    "deleted": stats.deleted,
+                },
+            )
+        except Exception as exc:
+            logger.warning(
+                "auto-ingest skipped due to error",
+                extra={
+                    "event": "startup_auto_ingest",
+                    "status": "error",
+                    "error_class": type(exc).__name__,
+                },
+            )
     yield
 
 
@@ -119,3 +142,4 @@ async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
 
 app.include_router(health_router)
 app.include_router(cv_router)
+app.include_router(rag_router)

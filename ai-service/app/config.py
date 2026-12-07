@@ -64,6 +64,13 @@ class Settings(BaseSettings):
     ai_max_history_messages: int = Field(default=6, alias="AI_MAX_HISTORY_MESSAGES", ge=0)
     ai_max_output_tokens: int = Field(default=1024, alias="AI_MAX_OUTPUT_TOKENS", ge=1)
 
+    ai_database_url: str = Field(default="", alias="AI_DATABASE_URL")
+    ai_ingest_database_url: str = Field(default="", alias="AI_INGEST_DATABASE_URL")
+    ai_auto_ingest: bool = Field(default=False, alias="AI_AUTO_INGEST")
+    ai_rag_min_score: float = Field(default=0.62, alias="AI_RAG_MIN_SCORE", ge=0.0, le=1.0)
+    ai_rag_top_k: int = Field(default=6, alias="AI_RAG_TOP_K", ge=1, le=20)
+    ai_rag_knowledge_dir: str = Field(default="knowledge", alias="AI_RAG_KNOWLEDGE_DIR")
+
     ai_fake_llm: bool = Field(default=False, alias="AI_FAKE_LLM")
     ai_fake_llm_fail: FakeFailMode = Field(default="none", alias="AI_FAKE_LLM_FAIL")
 
@@ -89,6 +96,10 @@ class Settings(BaseSettings):
     @property
     def embedding_fallback_models(self) -> list[str]:
         return _parse_csv(self.gemini_embedding_fallback_models)
+
+    @property
+    def effective_ingest_database_url(self) -> str:
+        return (self.ai_ingest_database_url or self.ai_database_url).strip()
 
     def validate_startup_safety(self) -> None:
         """Prevent dev-only stubs from running in production."""

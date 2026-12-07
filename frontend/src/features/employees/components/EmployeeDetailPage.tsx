@@ -319,7 +319,7 @@ function BankTaxTabPanel({
               <Label htmlFor="bank-name">{t('detail.bankTax.bankName')}</Label>
               <Input
                 id="bank-name"
-                placeholder="BCA / Mandiri / BNI"
+                placeholder={t('detail.bankTax.bankNamePlaceholder')}
                 disabled={!canEdit || isPending}
                 {...register('bank_name')}
               />

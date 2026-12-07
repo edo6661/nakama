@@ -1,8 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parseAst } from 'rolldown/parseAst'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const srcRoot = path.resolve(__dirname, '../src')
 const localesRoot = path.resolve(__dirname, '../src/i18n/locales')
 const BASE_LOCALE = 'en'
 const TARGET_LOCALE = 'id'
@@ -73,6 +75,84 @@ function collectPluralGroups(keys) {
   return groups
 }
 
+function listSourceFiles(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (full !== localesRoot) {
+        listSourceFiles(full, out)
+      }
+    } else if (/\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
+      out.push(full)
+    }
+  }
+  return out
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+// every string/template literal in src; keys are referenced as literals (t('a.b'), key maps, i18nKey="…")
+// or as templates (t(`status.${value}`)), so a key no literal can produce is dead
+function collectKeyReferences() {
+  const literals = new Set()
+  const prefixes = new Set()
+  const templates = []
+
+  const visit = (node) => {
+    if (!node || typeof node.type !== 'string') {
+      return
+    }
+    if (node.type === 'Literal' && typeof node.value === 'string') {
+      literals.add(node.value)
+      // 'status.' + value style concatenation
+      if (/^[\w:.-]+\.$/.test(node.value)) {
+        prefixes.add(node.value)
+      }
+    } else if (node.type === 'TemplateLiteral') {
+      const parts = node.quasis.map((q) => q.value.cooked ?? q.value.raw)
+      if (parts.length === 1) {
+        literals.add(parts[0])
+      } else if (/[a-zA-Z]{2,}/.test(parts.join(''))) {
+        templates.push(new RegExp(`^${parts.map(escapeRegExp).join('[\\w.:-]+')}$`))
+      }
+    }
+    for (const key of Object.keys(node)) {
+      const child = node[key]
+      if (Array.isArray(child)) {
+        for (const item of child) {
+          visit(item)
+        }
+      } else if (child && typeof child === 'object') {
+        visit(child)
+      }
+    }
+  }
+
+  for (const file of listSourceFiles(srcRoot)) {
+    const source = fs.readFileSync(file, 'utf8')
+    try {
+      visit(parseAst(source, { lang: file.endsWith('.tsx') ? 'tsx' : 'ts' }))
+    } catch {
+      // parse errors surface in i18n:lint and typecheck; skip here
+    }
+  }
+  return { literals, prefixes, templates }
+}
+
+function isKeyReferenced(ns, key, refs) {
+  const pluralMatch = key.match(PLURAL_SUFFIX_RE)
+  const bases = pluralMatch ? [key, pluralMatch[1]] : [key]
+  const candidates = bases.flatMap((base) => [base, `${ns}:${base}`])
+  return candidates.some(
+    (candidate) =>
+      refs.literals.has(candidate) ||
+      refs.templates.some((re) => re.test(candidate)) ||
+      [...refs.prefixes].some((prefix) => prefix.length > 3 && candidate.startsWith(prefix)),
+  )
+}
+
 function main() {
   const baseDir = path.join(localesRoot, BASE_LOCALE)
   const targetDir = path.join(localesRoot, TARGET_LOCALE)
@@ -88,6 +168,8 @@ function main() {
   const targetFileSet = new Set(targetFiles)
 
   const errors = []
+  const unusedKeys = []
+  const refs = collectKeyReferences()
   let checkedNamespaces = 0
   let checkedKeys = 0
 
@@ -154,6 +236,12 @@ function main() {
 
     checkedNamespaces += 1
     checkedKeys += baseMap.size
+
+    for (const key of baseMap.keys()) {
+      if (!isKeyReferenced(ns, key, refs)) {
+        unusedKeys.push(`${ns}:${key}`)
+      }
+    }
 
     // missing / extra keys
     for (const key of baseMap.keys()) {
@@ -222,6 +310,15 @@ function main() {
         )
       }
     }
+  }
+
+  // warning only: a dynamic key built outside string/template literals would be a false positive
+  if (unusedKeys.length > 0) {
+    console.warn(`\n[i18n:check] ${unusedKeys.length} key(s) not referenced in src (remove if dead):\n`)
+    for (const key of unusedKeys) {
+      console.warn(`  - ${key}`)
+    }
+    console.warn('')
   }
 
   if (errors.length > 0) {

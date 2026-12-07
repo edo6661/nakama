@@ -10,6 +10,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 
@@ -102,6 +103,7 @@ export function DialogContent({
   showCloseButton = true,
   ...props
 }: DialogContentProps) {
+  const { t } = useTranslation('common')
   const { open, setOpen, titleId, descriptionId } = useDialogContext()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const pressedOutsideRef = useRef(false)
@@ -181,7 +183,7 @@ export function DialogContent({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            aria-label="Close dialog"
+            aria-label={t('actions.closeDialog')}
             className="absolute -top-1 -right-1 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />

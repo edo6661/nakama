@@ -1,6 +1,6 @@
 # Nakama HRIS — Frontend Web Application
 
-Aplikasi web **Nakama HRIS** berbasis **React 19 + TypeScript + Vite 8**, Tailwind CSS v4 dengan semantic design tokens (dukungan Light & Dark Mode), TanStack Query v5, React Router, React Hook Form + Zod, `@vladmandic/face-api`, Recharts, dan Axios client terketik ketat. Seluruh teks antarmuka pengguna (UI copy) ditulis dalam **Bahasa Inggris** yang konsisten sesuai aturan proyek.
+Aplikasi web **Nakama HRIS** berbasis **React 19 + TypeScript + Vite 8**, Tailwind CSS v4 dengan semantic design tokens (dukungan Light & Dark Mode), TanStack Query v5, React Router, React Hook Form + Zod, `@vladmandic/face-api`, Recharts, dan Axios client terketik ketat. Teks antarmuka pengguna (UI copy) tersedia dalam **Bahasa Inggris (default)** dan **Bahasa Indonesia** via `react-i18next` (language switcher di top-bar, login, dan halaman careers; pilihan disimpan di `localStorage` `nakama.lang`). Hanya UI yang diterjemahkan: PDF/ekspor, teks notifikasi dari backend, dan data user tetap apa adanya. Panduan lengkap: [`src/i18n/README.md`](src/i18n/README.md).
 
 ## Struktur Direktori
 
@@ -32,7 +32,7 @@ src/
 ## Autentikasi, RBAC & Quick-Login Demo Switcher
 
 - **Token & Auto-Refresh:** `src/lib/api.ts` menyisipkan `Authorization: Bearer <access_token>` dan menangani `401 Unauthorized` dengan single-flight refresh token ke `/auth/refresh` sebelum mengulang request awal atau mengarahkan ke `/login`.
-- **RBAC Navigasi & Route Guard (UI default English; Bahasa Indonesia dalam progres via `prepare/i18n/` — `01` foundation DONE):**
+- **RBAC Navigasi & Route Guard (label menu di bawah ditulis dalam English; versi Indonesia mengikuti `shell.json`):**
   - `SUPER_ADMIN`: `Dashboard` (`/`), `Tenant Companies` (`/superadmin/companies`).
   - `ADMIN`: `Dashboard` (`/`), `Organization Master` (`/master-data`), `Employees` (`/employees`, `/employees/:id` — tanpa tab/data gaji), `Profile` (`/profile`), `Audit Logs` (`/audit-logs`). **Menu dan rute Payroll diblokir (`403 Access Denied`).**
   - `HC`: `Dashboard` (`/`), `Employees` (`/employees`, `/employees/:id` dengan tab Salary), `Attendance` (`/attendance`, `/attendance/manage`), `Leave` (`/leaves`, `/leaves/approvals`), `Payroll` (`/payroll`), `My Payslips` (`/my-payslips`), `Recruitment` (`/recruitment/pipeline`, `/recruitment/manpower`), `KPI` (`/kpi`, `/kpi/team`), `Profile` (`/profile`).
@@ -62,6 +62,7 @@ src/
 - `npm run dev` — Menjalankan Vite dev server (`http://localhost:5173`)
 - `npm run typecheck` — Pemeriksaan tipe TypeScript ketat (`tsc -b --noEmit`)
 - `npm run lint` — Menjalankan `oxlint`
-- `npm run i18n:check` — Validasi parity key, placeholder `{{var}}`, nilai kosong & plural suffix (`en` vs `id`)
+- `npm run i18n:check` — Validasi parity key, placeholder `{{var}}`, nilai kosong & plural suffix (`en` vs `id`), plus peringatan key yang tidak dipakai di `src`
+- `npm run i18n:lint` — Guard rail teks hardcoded: gagal bila ada teks UI literal (JSX text, `aria-label`/`title`/`placeholder`/`alt`/`label`, toast, `confirm`, pesan Zod, nama seri chart). Whitelist istilah regulasi/brand ada di `scripts/i18n-literals.mjs`
 - `npm run build` — Typecheck + production build ke `dist/`
 - `npm run preview` — Preview hasil build produksi secara lokal

@@ -32,6 +32,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { toWibDateInputValue } from '@/features/attendance/components/attendanceUtils'
+import {
+  getAuditActionLabel,
+  getAuditEntityLabel,
+} from '@/features/audit-logs/components/auditLabels'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import {
   AttendanceTrendChart,
@@ -439,6 +443,7 @@ function OrgDashboardSection({
   onDaysChange: (nextDays: number) => void
 }) {
   const { t } = useTranslation('dashboard')
+  const { t: tAudit } = useTranslation('audit')
   const org = summary.org_stats
   const latestPayroll =
     summary.payroll_trend && summary.payroll_trend.length > 0
@@ -730,12 +735,12 @@ function OrgDashboardSection({
                         {logItem.actor_email ?? t('org.audit.systemActor')}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-[11px]">
-                          {logItem.action}
+                        <Badge variant="outline" className="text-[11px]" title={logItem.action}>
+                          {getAuditActionLabel(tAudit, logItem.action) ?? logItem.action}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {logItem.entity}
+                      <TableCell className="text-xs text-muted-foreground" title={logItem.entity}>
+                        {getAuditEntityLabel(tAudit, logItem.entity) ?? logItem.entity}
                       </TableCell>
                     </TableRow>
                   ))}

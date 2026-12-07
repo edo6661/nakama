@@ -14,11 +14,8 @@ import type {
   NotificationItem,
   NotificationListResult,
 } from '@/features/notifications/types/notification.types'
-import {
-  getAccessToken,
-  getApiErrorMessage,
-  subscribeAuthTokensUpdated,
-} from '@/lib/api'
+import { getAccessToken, subscribeAuthTokensUpdated } from '@/lib/api'
+import { notify } from '@/lib/notify'
 
 export const NOTIFICATION_QUERY_KEYS = {
   all: ['notifications'] as const,
@@ -232,9 +229,7 @@ export function useMarkNotificationReadMutation() {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] })
     },
     onError: (err) => {
-      toast.error('Failed to mark notification as read', {
-        description: getApiErrorMessage(err),
-      })
+      notify.error('notifications:toast.markReadFailed', { error: err })
     },
   })
 }
@@ -261,9 +256,7 @@ export function useMarkAllNotificationsReadMutation() {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] })
     },
     onError: (err) => {
-      toast.error('Failed to mark all notifications as read', {
-        description: getApiErrorMessage(err),
-      })
+      notify.error('notifications:toast.markAllReadFailed', { error: err })
     },
   })
 }

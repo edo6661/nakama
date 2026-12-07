@@ -26,6 +26,26 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 3. Import the English JSON type and register `<ns>` inside `CustomTypeOptions.resources` in `src/i18n/types.d.ts` so `t('<ns>:...')` is typechecked.
 4. Load it inside components with `useTranslation('<ns>')`. Vite's `import.meta.glob` in `src/i18n/index.ts` automatically splits each locale JSON into a lazy chunk.
 
+## Adding a Language (out of scope today, documented for later)
+
+1. Add the code to `SUPPORTED_LANGUAGES` and `isSupportedLanguage` in `src/i18n/index.ts`, and a locale mapping in `src/lib/format.ts` (`getIntlLocale`; timezone stays `Asia/Jakarta`).
+2. Copy `locales/en/` to `locales/<code>/` and translate every file; add `common:language.<code>` / `<code>Short` labels and the option in `LanguageSwitcher`.
+3. Extend `scripts/check-i18n.mjs` (it compares one target locale against `en`) so the new locale is checked too.
+4. Keep the regulatory/brand terms literal and IDR as `12.000.000`.
+
+## Guard Rail (`npm run i18n:lint`)
+
+- `scripts/i18n-literals.mjs` parses every `src/**/*.{ts,tsx}` (oxc parser bundled with Vite, no extra dependency) and fails on hardcoded user-visible text: JSX text, `{'…'}`/ternary strings in JSX, UI props (`aria-label`, `title`, `placeholder`, `alt`, `label`, `description`, …), UI object props in constants (`label:`, `title:`, `message:` …), `notify`/`toast` literals, `confirm`/`alert`/`prompt`, `t(key, 'default')`, Zod messages (`.min(1, '…')`), recharts series `name`, and `document.title`.
+- Allowed without a key: regulatory terms and brand (`PPh 21 TER`, `BPJS …`, `PTKP`, `NIK`, `NPWP`, `WIB`, `KPI`, `PP 58/2023`, `Nakama`, `Asia/Jakarta`), PTKP codes (`TK/0`), units (`m`, `KB`), emails/URLs, symbols, and key-like strings (`nav.dashboard`, `errors:network`, `LEAVE_DATE_OVERLAP`). Extend `WHITELIST_TERMS` only for regulatory/brand terms.
+- `new Error('…')` messages are warnings (`npm run i18n:lint -- --warnings`); they must never reach the UI (`getApiErrorMessage` shows plain `Error.message`, so throw typed errors with a code and translate at render, like `FaceApiError`).
+- Escape hatch for genuine non-UI strings: `// i18n-ignore` on the line, `// i18n-ignore-next-line` (or `{/* i18n-ignore-next-line */}` in JSX) above it, or `i18n-ignore-file`. Prefer a key; the ignore must be rare.
+- Do not "fix" a finding by moving the literal into a constants file — the rule also checks constant `label`/`title`/`message` props, and it is still untranslated text.
+
+## Unused Keys (`npm run i18n:check`)
+
+- After parity checks, `i18n:check` lists `en` keys that no string or template literal in `src` can produce (warning, exit code unchanged). Keys referenced only through a template (`` t(`status.${value}`) ``) or a typed key map (`'roles.ADMIN'`) count as used.
+- Delete a reported key from **both** locales. If it is really used through a computed string the scanner cannot see, reference it as a literal in a typed key map instead.
+
 ## API Errors (`errors` Namespace + `getApiErrorMessage`)
 
 - `src/i18n/locales/{en,id}/errors.json` defines `code.<ERROR_CODE>` for every backend error code plus fallback keys (`generic`, `network`, `timeout`, `unauthorized`, `forbidden`, `notFound`, `validation`, `rateLimited`, `serverError`).
@@ -78,9 +98,19 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 - Date-only strings (`YYYY-MM-DD`) are anchored at midnight WIB (`+07:00`) so western browser timezones never shift dates backward.
 - Keep using `formatIDR` / `formatCompactIDR` from `@/lib/money` for Rupiah amounts.
 
+## Known Limitations (by design)
+
+- Backend notification titles/bodies are stored English and shown as-is; only the bell/panel chrome is translated.
+- Payslip and offering-letter PDFs and Excel exports stay English.
+- User data (names, notes, reasons, department/position names, seed data) is never translated.
+- Server `VALIDATION_ERROR` field messages (`error.fields`) pass through in backend English; client Zod schemas mirror the server rules, so this is rare.
+- Decimal scores (KPI score, face similarity) use `.` as the decimal separator in both languages.
+
 ## Verification
 
 - `npm run i18n:check`
+- `npm run i18n:lint`
 - `npm run lint`
 - `npm run typecheck`
 - `npm run build`
+- Manual (user-run): `prepare/reminder/05_I18N_SMOKE_TEST.md`

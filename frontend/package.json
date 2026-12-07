@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "typecheck": "tsc -b --noEmit",
     "i18n:check": "node scripts/check-i18n.mjs",
+    "i18n:lint": "node scripts/i18n-literals.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

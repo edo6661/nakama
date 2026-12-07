@@ -500,7 +500,7 @@ export function EmployeeFormDialog({
               <Label htmlFor="emp-nik">{t('form.fields.nik')}</Label>
               <Input
                 id="emp-nik"
-                placeholder="EMP-2026-001"
+                placeholder={t('form.fields.nikPlaceholder')}
                 disabled={isPending}
                 {...register('nik')}
               />
@@ -513,7 +513,7 @@ export function EmployeeFormDialog({
               <Label htmlFor="emp-full-name">{t('form.fields.fullName')}</Label>
               <Input
                 id="emp-full-name"
-                placeholder="Budi Santoso"
+                placeholder={t('form.fields.fullNamePlaceholder')}
                 disabled={isPending}
                 {...register('full_name')}
               />

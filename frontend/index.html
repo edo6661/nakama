@@ -15,6 +15,9 @@
           meta.setAttribute('content', stored === 'light' || stored === 'dark' ? stored : 'light dark');
         }
         document.documentElement.classList.toggle('dark', resolvedDark);
+        if (localStorage.getItem('nakama.lang') === 'id') {
+          document.documentElement.lang = 'id';
+        }
       } catch (_err) {}
     </script>
     <title>Nakama HRIS</title>

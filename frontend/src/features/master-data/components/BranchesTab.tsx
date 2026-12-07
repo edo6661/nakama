@@ -277,7 +277,7 @@ function BranchFormDialog({
             </Label>
             <Input
               id="branch-name"
-              placeholder="Jakarta HQ (SCBD)"
+              placeholder={t('branches.form.namePlaceholder')}
               disabled={isPending}
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'branch-name-error' : undefined}
@@ -294,7 +294,7 @@ function BranchFormDialog({
             <Label htmlFor="branch-address">{t('branches.form.address')}</Label>
             <Input
               id="branch-address"
-              placeholder="Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan"
+              placeholder={t('branches.form.addressPlaceholder')}
               disabled={isPending}
               aria-invalid={Boolean(errors.address)}
               aria-describedby={errors.address ? 'branch-address-error' : undefined}

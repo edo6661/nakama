@@ -35,9 +35,7 @@
     "accountNumber": "Account number",
     "npwp": "NPWP",
     "bpjsKes": "BPJS Kesehatan number",
-    "bpjsTk": "BPJS Ketenagakerjaan number",
-    "basicSalary": "Basic salary",
-    "fixedAllowance": "Fixed allowance"
+    "bpjsTk": "BPJS Ketenagakerjaan number"
   },
   "validation": {
     "joinDateFormat": "Use YYYY-MM-DD format"
@@ -171,6 +169,7 @@
       "description": "Statutory tax status (PPh 21 TER / PP 58/2023), BPJS numbers, and disbursement bank account.",
       "readOnlyBadge": "Read-Only (HC Only Edit)",
       "bankName": "Bank Name",
+      "bankNamePlaceholder": "BCA / Mandiri / BNI",
       "accountNumber": "Bank Account Number",
       "npwp": "NPWP (Tax ID)",
       "ptkp": "PTKP Status (PPh 21 TER)",
@@ -217,7 +216,9 @@
       "showPassword": "Show password",
       "hidePassword": "Hide password",
       "nik": "Employee NIK",
+      "nikPlaceholder": "EMP-2026-001",
       "fullName": "Full Name",
+      "fullNamePlaceholder": "Budi Santoso",
       "phone": "Phone Number",
       "gender": "Gender",
       "joinDate": "Join Date",
@@ -237,7 +238,6 @@
       "accountStatus": "Account Status"
     },
     "actions": {
-      "cancel": "Cancel",
       "create": "Create Employee",
       "creating": "Creating Employee...",
       "save": "Save Changes",

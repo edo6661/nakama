@@ -11,5 +11,9 @@
   "loadErrorDescription": "Please check your connection and try again.",
   "emptyTitle": "No notifications yet",
   "emptyDescription": "Updates on leave requests, attendance corrections, and payroll will appear here.",
-  "unreadMark": "Unread"
+  "unreadMark": "Unread",
+  "toast": {
+    "markReadFailed": "Failed to mark notification as read",
+    "markAllReadFailed": "Failed to mark all notifications as read"
+  }
 }

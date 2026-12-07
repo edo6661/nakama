@@ -4,10 +4,13 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import i18n, { i18nReady } from '@/i18n'
 
 function I18nLoadingFallback() {
+  // before the first namespace arrives there is nothing to translate with, so only aria-busy is announced
+  const label = i18n.hasLoadedNamespace('common') ? i18n.t('common:actions.loading') : undefined
   return (
     <div
       role="status"
-      aria-label="Loading"
+      aria-busy="true"
+      aria-label={label}
       className="flex min-h-dvh items-center justify-center bg-background text-foreground"
     >
       <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-5 py-3.5 text-sm shadow-xs">

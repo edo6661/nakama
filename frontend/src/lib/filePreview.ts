@@ -89,9 +89,9 @@ export function formatPreviewFileSize(bytes?: number | null): string | null {
 }
 
 export function getFileTypeLabel(
-  nameOrUrl?: string | null,
-  mimeType?: string | null,
-  unknownLabel = 'Unknown file type',
+  nameOrUrl: string | null | undefined,
+  mimeType: string | null | undefined,
+  unknownLabel: string,
 ): string {
   const ext = getFileExtension(nameOrUrl)
   if (ext) {

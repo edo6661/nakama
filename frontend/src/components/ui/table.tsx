@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 
@@ -7,11 +8,12 @@ export interface TableProps extends ComponentProps<'table'> {
 }
 
 export function Table({ className, wrapperClassName, ...props }: TableProps) {
+  const { t } = useTranslation('common')
   return (
     <div
       tabIndex={0}
       role="region"
-      aria-label={props['aria-label'] ?? 'Data table'}
+      aria-label={props['aria-label'] ?? t('labels.dataTable')}
       className={cn('relative w-full overflow-x-auto rounded-md border border-border', wrapperClassName)}
     >
       <table className={cn('w-full caption-bottom text-sm', className)} {...props} />

@@ -11,5 +11,9 @@
   "loadErrorDescription": "Periksa koneksi Anda, lalu coba lagi.",
   "emptyTitle": "Belum ada notifikasi",
   "emptyDescription": "Pembaruan pengajuan cuti, koreksi absensi, dan penggajian akan muncul di sini.",
-  "unreadMark": "Belum dibaca"
+  "unreadMark": "Belum dibaca",
+  "toast": {
+    "markReadFailed": "Gagal menandai notifikasi sebagai dibaca",
+    "markAllReadFailed": "Gagal menandai semua notifikasi sebagai dibaca"
+  }
 }

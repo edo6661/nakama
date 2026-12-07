@@ -403,9 +403,9 @@ export function UserRolesTab() {
                           }}
                           className="h-8 text-xs"
                         >
-                          <option value="ADMIN">ADMIN</option>
-                          <option value="HC">HC</option>
-                          <option value="KARYAWAN">KARYAWAN</option>
+                          <option value="ADMIN">{getTenantRoleLabel(t, 'ADMIN')}</option>
+                          <option value="HC">{getTenantRoleLabel(t, 'HC')}</option>
+                          <option value="KARYAWAN">{getTenantRoleLabel(t, 'KARYAWAN')}</option>
                         </Select>
                         {isRowUpdating ? (
                           <Loader2

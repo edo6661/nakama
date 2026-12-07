@@ -35,9 +35,7 @@
     "accountNumber": "Nomor rekening",
     "npwp": "NPWP",
     "bpjsKes": "Nomor BPJS Kesehatan",
-    "bpjsTk": "Nomor BPJS Ketenagakerjaan",
-    "basicSalary": "Gaji pokok",
-    "fixedAllowance": "Tunjangan tetap"
+    "bpjsTk": "Nomor BPJS Ketenagakerjaan"
   },
   "validation": {
     "joinDateFormat": "Gunakan format YYYY-MM-DD"
@@ -171,6 +169,7 @@
       "description": "Status pajak (PPh 21 TER / PP 58/2023), nomor BPJS, dan rekening bank untuk pencairan.",
       "readOnlyBadge": "Hanya Baca (Hanya HC yang Dapat Mengubah)",
       "bankName": "Nama Bank",
+      "bankNamePlaceholder": "BCA / Mandiri / BNI",
       "accountNumber": "Nomor Rekening Bank",
       "npwp": "NPWP (ID Pajak)",
       "ptkp": "Status PTKP (PPh 21 TER)",
@@ -217,7 +216,9 @@
       "showPassword": "Tampilkan kata sandi",
       "hidePassword": "Sembunyikan kata sandi",
       "nik": "NIK Karyawan",
+      "nikPlaceholder": "EMP-2026-001",
       "fullName": "Nama Lengkap",
+      "fullNamePlaceholder": "Budi Santoso",
       "phone": "Nomor Telepon",
       "gender": "Jenis Kelamin",
       "joinDate": "Tanggal Bergabung",
@@ -237,7 +238,6 @@
       "accountStatus": "Status Akun"
     },
     "actions": {
-      "cancel": "Batal",
       "create": "Buat Karyawan",
       "creating": "Membuat Karyawan...",
       "save": "Simpan Perubahan",

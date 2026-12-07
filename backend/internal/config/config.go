@@ -2,8 +2,10 @@ package config
 
 import (
 	"fmt"
+	"net/netip"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -36,6 +38,22 @@ type Config struct {
 	R2SecretAccessKey string
 	R2Bucket          string
 	R2PublicURL       string
+
+	AIEnabled            bool
+	AIServiceURL         string
+	AIServiceSecret      string
+	AIRequestTimeout     time.Duration
+	TrustedProxies       []string
+	TrustedProxyPrefixes []netip.Prefix
+	AIPublicRatePerMin   int
+	AIPublicRatePerHour  int
+	AICVRatePerHour      int
+	AIUserRatePerMin     int
+	AIStatusRatePerMin   int
+	AIMaxInputChars      int
+	AIMaxHistoryMessages int
+	AIMaxOutputTokens    int
+	AIDailyTokenBudget   int
 }
 
 func Load() (*Config, error) {
@@ -97,28 +115,103 @@ func Load() (*Config, error) {
 		}
 	}
 
+	aiEnabled, err := getEnvBool("AI_ENABLED", false)
+	if err != nil {
+		return nil, err
+	}
+	aiServiceURL := strings.TrimRight(getEnv("AI_SERVICE_URL", "http://localhost:8001"), "/")
+	aiServiceSecret := getEnv("AI_SERVICE_SECRET", "")
+	aiRequestTimeout, err := time.ParseDuration(getEnv("AI_REQUEST_TIMEOUT", "30s"))
+	if err != nil || aiRequestTimeout <= 0 {
+		return nil, fmt.Errorf("invalid AI_REQUEST_TIMEOUT: must be a positive duration")
+	}
+
+	if strings.EqualFold(appEnv, "production") && aiEnabled {
+		if len(aiServiceSecret) < 16 {
+			return nil, fmt.Errorf("production AI_SERVICE_SECRET must be set to a strong secret (>= 16 chars) when AI_ENABLED=true")
+		}
+	}
+
+	trustedProxies := parseCSV(getEnv("TRUSTED_PROXIES", ""))
+	trustedPrefixes, err := parseTrustedProxyPrefixes(trustedProxies)
+	if err != nil {
+		return nil, err
+	}
+
+	aiPublicRatePerMin, err := getEnvPositiveInt("AI_PUBLIC_RATE_PER_MIN", 10)
+	if err != nil {
+		return nil, err
+	}
+	aiPublicRatePerHour, err := getEnvPositiveInt("AI_PUBLIC_RATE_PER_HOUR", 60)
+	if err != nil {
+		return nil, err
+	}
+	aiCVRatePerHour, err := getEnvPositiveInt("AI_CV_RATE_PER_HOUR", 5)
+	if err != nil {
+		return nil, err
+	}
+	aiUserRatePerMin, err := getEnvPositiveInt("AI_USER_RATE_PER_MIN", 20)
+	if err != nil {
+		return nil, err
+	}
+	aiStatusRatePerMin, err := getEnvPositiveInt("AI_STATUS_RATE_PER_MIN", 60)
+	if err != nil {
+		return nil, err
+	}
+	aiMaxInputChars, err := getEnvPositiveInt("AI_MAX_INPUT_CHARS", 500)
+	if err != nil {
+		return nil, err
+	}
+	aiMaxHistoryMessages, err := getEnvNonNegativeInt("AI_MAX_HISTORY_MESSAGES", 6)
+	if err != nil {
+		return nil, err
+	}
+	aiMaxOutputTokens, err := getEnvPositiveInt("AI_MAX_OUTPUT_TOKENS", 1024)
+	if err != nil {
+		return nil, err
+	}
+	aiDailyTokenBudget, err := getEnvPositiveInt("AI_DAILY_TOKEN_BUDGET", 500000)
+	if err != nil {
+		return nil, err
+	}
+
 	return &Config{
-		AppEnv:             appEnv,
-		AppPort:            getEnv("APP_PORT", "8080"),
-		AppTZ:              appTZ,
-		CORSAllowedOrigins: parseCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000")),
-		DBHost:             dbHost,
-		DBPort:             dbPort,
-		DBUser:             dbUser,
-		DBPassword:         dbPassword,
-		DBName:             dbName,
-		DBSSLMode:          dbSSLMode,
-		DatabaseURL:        databaseURL,
-		JWTAccessSecret:    jwtAccessSecret,
-		JWTRefreshSecret:   jwtRefreshSecret,
-		JWTAccessTTL:       accessTTL,
-		JWTRefreshTTL:      refreshTTL,
-		R2Endpoint:         getEnv("R2_ENDPOINT", "http://localhost:9000"),
-		R2PresignEndpoint:  getEnv("R2_PRESIGN_ENDPOINT", ""),
-		R2AccessKeyID:      r2AccessKey,
-		R2SecretAccessKey:  r2SecretKey,
-		R2Bucket:           getEnv("R2_BUCKET", "nakama-hris"),
-		R2PublicURL:        getEnv("R2_PUBLIC_URL", "http://localhost:9000/nakama-hris"),
+		AppEnv:               appEnv,
+		AppPort:              getEnv("APP_PORT", "8080"),
+		AppTZ:                appTZ,
+		CORSAllowedOrigins:   parseCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000")),
+		DBHost:               dbHost,
+		DBPort:               dbPort,
+		DBUser:               dbUser,
+		DBPassword:           dbPassword,
+		DBName:               dbName,
+		DBSSLMode:            dbSSLMode,
+		DatabaseURL:          databaseURL,
+		JWTAccessSecret:      jwtAccessSecret,
+		JWTRefreshSecret:     jwtRefreshSecret,
+		JWTAccessTTL:         accessTTL,
+		JWTRefreshTTL:        refreshTTL,
+		R2Endpoint:           getEnv("R2_ENDPOINT", "http://localhost:9000"),
+		R2PresignEndpoint:    getEnv("R2_PRESIGN_ENDPOINT", ""),
+		R2AccessKeyID:        r2AccessKey,
+		R2SecretAccessKey:    r2SecretKey,
+		R2Bucket:             getEnv("R2_BUCKET", "nakama-hris"),
+		R2PublicURL:          getEnv("R2_PUBLIC_URL", "http://localhost:9000/nakama-hris"),
+		AIEnabled:            aiEnabled,
+		AIServiceURL:         aiServiceURL,
+		AIServiceSecret:      aiServiceSecret,
+		AIRequestTimeout:     aiRequestTimeout,
+		TrustedProxies:       trustedProxies,
+		TrustedProxyPrefixes: trustedPrefixes,
+		AIPublicRatePerMin:   aiPublicRatePerMin,
+		AIPublicRatePerHour:  aiPublicRatePerHour,
+		AICVRatePerHour:      aiCVRatePerHour,
+		AIUserRatePerMin:     aiUserRatePerMin,
+		AIStatusRatePerMin:   aiStatusRatePerMin,
+		AIMaxInputChars:      aiMaxInputChars,
+		AIMaxHistoryMessages: aiMaxHistoryMessages,
+		AIMaxOutputTokens:    aiMaxOutputTokens,
+		AIDailyTokenBudget:   aiDailyTokenBudget,
 	}, nil
 }
 
@@ -127,6 +220,63 @@ func getEnv(key, fallback string) string {
 		return val
 	}
 	return fallback
+}
+
+func getEnvBool(key string, fallback bool) (bool, error) {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback, nil
+	}
+	parsed, err := strconv.ParseBool(raw)
+	if err != nil {
+		return false, fmt.Errorf("invalid %s: must be a boolean", key)
+	}
+	return parsed, nil
+}
+
+func getEnvPositiveInt(key string, fallback int) (int, error) {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback, nil
+	}
+	parsed, err := strconv.Atoi(raw)
+	if err != nil || parsed <= 0 {
+		return 0, fmt.Errorf("invalid %s: must be a positive integer", key)
+	}
+	return parsed, nil
+}
+
+func getEnvNonNegativeInt(key string, fallback int) (int, error) {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback, nil
+	}
+	parsed, err := strconv.Atoi(raw)
+	if err != nil || parsed < 0 {
+		return 0, fmt.Errorf("invalid %s: must be a non-negative integer", key)
+	}
+	return parsed, nil
+}
+
+func parseTrustedProxyPrefixes(entries []string) ([]netip.Prefix, error) {
+	prefixes := make([]netip.Prefix, 0, len(entries))
+	for _, entry := range entries {
+		if strings.Contains(entry, "/") {
+			p, err := netip.ParsePrefix(entry)
+			if err != nil {
+				return nil, fmt.Errorf("invalid TRUSTED_PROXIES CIDR %q: %w", entry, err)
+			}
+			prefixes = append(prefixes, netip.PrefixFrom(p.Addr().Unmap(), p.Bits()))
+			continue
+		}
+		addr, err := netip.ParseAddr(entry)
+		if err != nil {
+			return nil, fmt.Errorf("invalid TRUSTED_PROXIES IP %q: %w", entry, err)
+		}
+		unmapped := addr.Unmap()
+		prefixes = append(prefixes, netip.PrefixFrom(unmapped, unmapped.BitLen()))
+	}
+	return prefixes, nil
 }
 
 func parseCSV(raw string) []string {

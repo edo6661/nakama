@@ -13,7 +13,9 @@ import (
 	"github.com/nakama-hris/backend/internal/config"
 	httpdelivery "github.com/nakama-hris/backend/internal/delivery/http"
 	"github.com/nakama-hris/backend/internal/delivery/http/handler"
+	"github.com/nakama-hris/backend/internal/delivery/http/middleware"
 	"github.com/nakama-hris/backend/internal/domain"
+	airepo "github.com/nakama-hris/backend/internal/repository/ai"
 	"github.com/nakama-hris/backend/internal/repository/postgres"
 	"github.com/nakama-hris/backend/internal/repository/storage"
 	"github.com/nakama-hris/backend/internal/usecase"
@@ -127,6 +129,16 @@ func main() {
 	recruitmentHandler := handler.NewRecruitmentHandler(recruitmentUsecase)
 	kpiHandler := handler.NewKPIHandler(kpiUsecase)
 	dashboardHandler := handler.NewDashboardHandler(dashboardUsecase, reportExportUsecase)
+
+	bgCtx, bgCancel := context.WithCancel(context.Background())
+	defer bgCancel()
+
+	aiClient := airepo.NewClient(cfg.AIServiceURL, cfg.AIServiceSecret, cfg.AIRequestTimeout)
+	aiBudget := middleware.NewDailyTokenBudget(cfg.AIDailyTokenBudget)
+	aiStatusLimiter := middleware.NewRateLimiter(cfg.AIStatusRatePerMin, time.Minute, 10*time.Minute)
+	aiStatusLimiter.StartCleanup(bgCtx, time.Minute)
+	aiHandler := handler.NewAIHandler(cfg, aiClient, aiBudget)
+
 	router := httpdelivery.NewRouter(
 		cfg,
 		healthHandler,
@@ -142,6 +154,8 @@ func main() {
 		recruitmentHandler,
 		kpiHandler,
 		dashboardHandler,
+		aiHandler,
+		aiStatusLimiter,
 	)
 
 	scheduler := cron.New(cron.WithLocation(jakartaLoc), cron.WithSeconds())

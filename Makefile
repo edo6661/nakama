@@ -6,7 +6,7 @@ DB_NAME ?= nakama_hris
 DB_SSLMODE ?= disable
 DOCKER_DB_URL := postgres://$(DB_USER):$(DB_PASSWORD)@postgres:5432/$(DB_NAME)?sslmode=$(DB_SSLMODE)&x-migrations-table=schema_migrations
 
-.PHONY: up down logs migrate-up migrate-down migrate-create run-api seed test
+.PHONY: up down logs migrate-up migrate-down migrate-create run-api seed test ai-lint ai-run
 
 up:
 	docker compose up -d --build
@@ -35,4 +35,10 @@ seed:
 
 test:
 	cd backend && go test -v ./...
+
+ai-lint:
+	cd ai-service && ruff check . && mypy app
+
+ai-run:
+	cd ai-service && uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
 

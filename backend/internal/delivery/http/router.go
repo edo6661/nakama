@@ -28,10 +28,14 @@ func NewRouter(
 	recruitmentHandler *handler.RecruitmentHandler,
 	kpiHandler *handler.KPIHandler,
 	dashboardHandler *handler.DashboardHandler,
+	aiHandler *handler.AIHandler,
+	aiStatusLimiter *middleware.RateLimiter,
 ) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(chimiddleware.RequestID)
+	// capture genuine tcp peer address before RealIP rewrites RemoteAddr from forwarding headers
+	r.Use(middleware.CapturePeerIP())
 	r.Use(chimiddleware.RealIP)
 	r.Use(chimiddleware.Logger)
 	r.Use(chimiddleware.Recoverer)
@@ -59,6 +63,17 @@ func NewRouter(
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", healthHandler.Check)
+
+		r.Route("/ai", func(r chi.Router) {
+			r.With(aiStatusLimiter.Middleware(middleware.IPRateKey(cfg.TrustedProxyPrefixes))).
+				Get("/status", aiHandler.GetStatus)
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.Authenticate(cfg.JWTAccessSecret))
+				r.Use(middleware.RequireSuperAdmin())
+				r.Get("/admin/status", aiHandler.GetAdminStatus)
+			})
+		})
 
 		r.Route("/public/careers", func(r chi.Router) {
 			r.Get("/{companyCode}", recruitmentHandler.GetPublicCareers)

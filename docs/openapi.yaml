@@ -45,6 +45,11 @@ tags:
     description: Quarterly KPI target setting (100% weight constraint), realization updates, and manager scoring
   - name: DashboardAndReports
     description: Role-based analytics dashboard summary and Excel (.xlsx) / PDF report exports
+  - name: AI
+    description: |
+      AI gateway feature flags, internal status (Super Admin only), and gateway error codes:
+      `AI_DISABLED`, `AI_UNAVAILABLE`, `AI_RATE_LIMITED`, `AI_INPUT_TOO_LARGE`, `AI_BUDGET_EXCEEDED`, `AI_BAD_OUTPUT`.
+      All upstream LLM provider failures map to `AI_UNAVAILABLE` for public callers.
 
 paths:
   /api/v1/health:
@@ -65,6 +70,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+  # ===========================================================================
+  # AI Gateway
+  # ===========================================================================
+  /api/v1/ai/status:
+    get:
+      tags: [AI]
+      summary: Get public AI feature availability
+      description: |
+        Returns AI feature flags and coarse availability without exposing internal provider state or configuration.
+        Rate-limited per client IP (`AI_RATE_LIMITED`).
+      responses:
+        '200':
+          description: AI status fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAIStatus'
+        '429':
+          $ref: '#/components/responses/AIRateLimited'
+
+  /api/v1/ai/admin/status:
+    get:
+      tags: [AI]
+      summary: Get internal AI provider state and remaining daily budget (SUPER_ADMIN only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: AI admin status fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAIAdminStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ===========================================================================
   # PublicCareers
@@ -2931,6 +2974,47 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
+    AIRateLimited:
+      description: Client exceeded AI rate limit (`AI_RATE_LIMITED`); check `Retry-After` header
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: Seconds to wait before retrying
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    AIUnavailable:
+      description: Upstream AI service or LLM provider unavailable (`AI_UNAVAILABLE`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    AIInputTooLarge:
+      description: Request payload or input exceeds configured AI limits (`AI_INPUT_TOO_LARGE`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    AIBudgetExceeded:
+      description: Daily AI token budget exhausted (`AI_BUDGET_EXCEEDED`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    AIDisabled:
+      description: AI features are disabled via `AI_ENABLED=false` (`AI_DISABLED`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    AIBadOutput:
+      description: AI model rejected input or failed structured output validation (`AI_BAD_OUTPUT`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
 
   schemas:
     # --- Uniform Envelope ---
@@ -4707,3 +4791,62 @@ components:
         message: { type: string }
         data: { $ref: '#/components/schemas/DashboardSummary' }
         error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- AI ---
+    AIStatus:
+      type: object
+      required: [enabled, available, features]
+      properties:
+        enabled: { type: boolean }
+        available: { type: boolean }
+        features:
+          type: object
+          required: [cv_autofill, chatbot_public, chatbot_auth]
+          properties:
+            cv_autofill: { type: boolean }
+            chatbot_public: { type: boolean }
+            chatbot_auth: { type: boolean }
+
+    ApiSuccessAIStatus:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/AIStatus' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    AIAdminStatus:
+      type: object
+      required: [llm_state, cooldown_until, models_cooling, budget_remaining]
+      properties:
+        llm_state:
+          type: string
+          enum: [ok, degraded, quota_exhausted, key_invalid]
+        cooldown_until:
+          type: string
+          format: date-time
+          nullable: true
+        models_cooling:
+          type: array
+          items: { type: string }
+        budget_remaining:
+          type: integer
+
+    ApiSuccessAIAdminStatus:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/AIAdminStatus' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    AIErrorCode:
+      type: string
+      description: Standardized error codes returned by AI gateway endpoints
+      enum:
+        - AI_DISABLED
+        - AI_UNAVAILABLE
+        - AI_RATE_LIMITED
+        - AI_INPUT_TOO_LARGE
+        - AI_BUDGET_EXCEEDED
+        - AI_BAD_OUTPUT

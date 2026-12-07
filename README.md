@@ -15,6 +15,7 @@ Built as an engineering portfolio showcase demonstrating **Go 4-Layer Clean Arch
 | **Biometric AI** | `@vladmandic/face-api` (on-device TensorFlow.js 128-d face descriptor extraction; Go backend Cosine Similarity) |
 | **Database** | PostgreSQL 16 (`Asia/Jakarta` / WIB timezone enforced), `golang-migrate` SQL migrations (`000001`–`000015`) |
 | **Object Storage** | Cloudflare R2 / MinIO (AWS SDK Go v2 S3-compatible presigned URLs & tenant-prefixed object keys) |
+| **AI Sidecar (Optional)** | Internal Python 3.12 service (`FastAPI`, `LangChain`, `LangGraph`, `Gemini`) behind Go gateway (`AI_ENABLED=false` by default) |
 | **Infrastructure** | Docker, Docker Compose, Nginx 1.27 Alpine (SPA fallback + gzip + immutable asset caching), Makefile |
 
 ---
@@ -91,6 +92,8 @@ flowchart LR
   - **PPh 21 TER (PP 58/2023):** Maps employee PTKP (`TK/0`–`K/3`) to TER Categories `A`, `B`, or `C`, includes taxable employer benefit objects (BPJS Kes 4% + JKK + JKM) in taxable gross, looks up official brackets from `pph21_ter_rates`, and locks immutable payslip snapshots + PDFs in Cloudflare R2 / MinIO upon finalization.
 - **Real-Time In-App Notifications & Exports:**
   - Server-Sent Events (`GET /api/v1/notifications/stream`) with automatic reconnect and 25s heartbeats, plus Excel (`.xlsx` via `excelize`) and PDF (`go-pdf/fpdf`) exports for attendance and payroll reports.
+- **Optional AI Sidecar (`ai-service/`, disabled by default):**
+  - Internal Python 3.12 (`FastAPI`, `LangChain`, `LangGraph`, `Gemini`) sidecar behind the Go API gateway (`AI_ENABLED=false` by default; no Gemini key required to build or run the core HRIS). Protected by shared-secret auth (`X-AI-Service-Secret`), IP/user rate limits, daily token budgets, and ordered model fallback.
 
 ---
 

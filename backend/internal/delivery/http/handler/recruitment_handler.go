@@ -655,11 +655,18 @@ func parsePublicApplyMultipart(w http.ResponseWriter, r *http.Request) (domain.A
 	fullName := r.FormValue("full_name")
 	email := r.FormValue("email")
 	phone := r.FormValue("phone")
-	var notes *string
-	if rawNotes := r.FormValue("notes"); strings.TrimSpace(rawNotes) != "" {
-		n := rawNotes
-		notes = &n
-	}
+	notes := optionalFormValue(r, "notes")
+	headline := optionalFormValue(r, "headline")
+	location := optionalFormValue(r, "location")
+	linkedInURL := optionalFormValue(r, "linkedin_url")
+	gitHubURL := optionalFormValue(r, "github_url")
+	portfolioURL := optionalFormValue(r, "portfolio_url")
+	yearsExpRaw := optionalFormValue(r, "years_experience")
+	skillsRaw := optionalFormValue(r, "skills")
+	summary := optionalFormValue(r, "summary")
+	educationRaw := optionalFormValue(r, "education")
+	experienceRaw := optionalFormValue(r, "experience")
+	profileSource := optionalFormValue(r, "profile_source")
 
 	file, header, fileErr := openMultipartResumeFile(r, "resume", "cv")
 	if fileErr != nil {
@@ -700,14 +707,34 @@ func parsePublicApplyMultipart(w http.ResponseWriter, r *http.Request) (domain.A
 	}
 
 	return domain.ApplyPublicJobInput{
-		ManpowerRequestID: manpowerRequestID,
-		FullName:          fullName,
-		Email:             email,
-		Phone:             phone,
-		Notes:             notes,
-		FileContent:       file,
-		FileSize:          header.Size,
-		ContentType:       detectedType,
-		OriginalFilename:  header.Filename,
+		ManpowerRequestID:  manpowerRequestID,
+		FullName:           fullName,
+		Email:              email,
+		Phone:              phone,
+		Notes:              notes,
+		Headline:           headline,
+		Location:           location,
+		LinkedInURL:        linkedInURL,
+		GitHubURL:          gitHubURL,
+		PortfolioURL:       portfolioURL,
+		YearsExperienceRaw: yearsExpRaw,
+		SkillsRaw:          skillsRaw,
+		Summary:            summary,
+		EducationRaw:       educationRaw,
+		ExperienceRaw:      experienceRaw,
+		ProfileSource:      profileSource,
+		FileContent:        file,
+		FileSize:           header.Size,
+		ContentType:        detectedType,
+		OriginalFilename:   header.Filename,
 	}, fullCleanup, true
+}
+
+func optionalFormValue(r *http.Request, name string) *string {
+	raw := r.FormValue(name)
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	val := raw
+	return &val
 }

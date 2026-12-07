@@ -224,6 +224,7 @@
       "offerWithAllowance": "Offer: {{salary}} + {{allowance}} · Start {{start}}",
       "offerNoAllowance": "Offer: {{salary}} · Start {{start}}",
       "openCv": "Open CV",
+      "viewProfile": "View profile",
       "viewOffer": "View offer",
       "editNotes": "Edit notes",
       "addNotes": "Add notes",
@@ -246,6 +247,23 @@
       "placeholder": "Summarize screening call, technical interview feedback, or salary expectations...",
       "save": "Save Notes",
       "saving": "Saving..."
+    },
+    "profile": {
+      "description": "Application profile details for <name>{{name}}</name>.",
+      "aiNote": "Filled by AI from the candidate's CV — verify before deciding.",
+      "appliedRole": "Applied Role",
+      "yearsExperience": "{{years}} yrs experience",
+      "links": "Links",
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "portfolio": "Portfolio",
+      "summary": "Summary",
+      "skills": "Skills",
+      "experience": "Work Experience",
+      "education": "Education",
+      "notes": "HC Notes",
+      "empty": "No additional profile details were submitted by this candidate.",
+      "openCv": "Open CV"
     }
   },
   "offering": {

@@ -170,6 +170,7 @@ func (u *RecruitmentUsecase) ApplyPublicJob(
 	email := validateEmail(input.Email, "email", fields)
 	phone := validateRequiredName(input.Phone, "phone", 30, fields)
 	notes := validateOptionalString(input.Notes, "notes", 1000, fields)
+	profile := validateApplicantProfile(input, fields)
 
 	if input.FileContent == nil || input.FileSize <= 0 {
 		fields["resume"] = "resume file (PDF or DOCX) is required"
@@ -216,6 +217,7 @@ func (u *RecruitmentUsecase) ApplyPublicJob(
 		ResumeURL:         uploadedKey,
 		Stage:             domain.StageApplied,
 		Notes:             notes,
+		Profile:           profile,
 	})
 	if err != nil {
 		_ = u.storage.Delete(ctx, uploadedKey)

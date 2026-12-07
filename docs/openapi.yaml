@@ -164,6 +164,44 @@ paths:
                   type: string
                 notes:
                   type: string
+                headline:
+                  type: string
+                  maxLength: 150
+                location:
+                  type: string
+                  maxLength: 150
+                linkedin_url:
+                  type: string
+                  format: uri
+                  maxLength: 500
+                github_url:
+                  type: string
+                  format: uri
+                  maxLength: 500
+                portfolio_url:
+                  type: string
+                  format: uri
+                  maxLength: 500
+                years_experience:
+                  type: number
+                  minimum: 0
+                  maximum: 70
+                skills:
+                  type: string
+                  description: JSON array of strings (max 30 items, each max 80 chars).
+                summary:
+                  type: string
+                  maxLength: 1000
+                education:
+                  type: string
+                  description: JSON array of CVEducationItem objects (max 5 items).
+                experience:
+                  type: string
+                  description: JSON array of CVExperienceItem objects (max 8 items).
+                profile_source:
+                  type: string
+                  enum: [MANUAL, CV_AI]
+                  default: MANUAL
                 resume:
                   type: string
                   format: binary
@@ -4564,6 +4602,35 @@ components:
       allOf:
         - $ref: '#/components/schemas/ApplicantOffer'
 
+    ApplicantProfile:
+      type: object
+      properties:
+        headline: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        linkedin_url: { type: string, format: uri, nullable: true }
+        github_url: { type: string, format: uri, nullable: true }
+        portfolio_url: { type: string, format: uri, nullable: true }
+        years_experience: { type: number, nullable: true }
+        skills:
+          type: array
+          items: { type: string }
+        education:
+          type: array
+          items: { $ref: '#/components/schemas/CVEducationItem' }
+        experience:
+          type: array
+          items: { $ref: '#/components/schemas/CVExperienceItem' }
+        summary: { type: string, nullable: true }
+        source:
+          type: string
+          enum: [MANUAL, CV_AI]
+          nullable: true
+
+    NullableApplicantProfile:
+      nullable: true
+      allOf:
+        - $ref: '#/components/schemas/ApplicantProfile'
+
     Applicant:
       type: object
       properties:
@@ -4580,6 +4647,7 @@ components:
         notes: { type: string, nullable: true }
         offering_letter_url: { type: string, nullable: true }
         offer: { $ref: '#/components/schemas/NullableApplicantOffer' }
+        profile: { $ref: '#/components/schemas/NullableApplicantProfile' }
         converted_employee_id: { type: string, format: uuid, nullable: true }
         converted_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }

@@ -11,6 +11,7 @@ import {
   getPublicCareers,
   listApplicants,
   listManpowerRequests,
+  parsePublicCV,
   publishManpowerRequest,
   reviewManpowerRequest,
   updateApplicantStage,
@@ -58,6 +59,20 @@ export function usePublicCareersQuery(companyCode: string | undefined, enabled =
       }
       return failureCount < 2
     },
+  })
+}
+
+export function useParsePublicCVMutation(companyCode: string) {
+  return useMutation({
+    mutationFn: ({
+      file,
+      lang,
+      signal,
+    }: {
+      file: File
+      lang: 'en' | 'id'
+      signal?: AbortSignal
+    }) => parsePublicCV(companyCode, { file, lang }, signal),
   })
 }
 

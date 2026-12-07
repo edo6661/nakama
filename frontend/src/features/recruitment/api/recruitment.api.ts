@@ -4,6 +4,7 @@ import type {
   ApplicantListParams,
   ApplicantListResult,
   ApplyPublicJobPayload,
+  CVProfile,
   ConvertToEmployeePayload,
   ConvertToEmployeeResult,
   CreateManpowerRequestPayload,
@@ -25,6 +26,26 @@ export async function getPublicCareers(companyCode: string): Promise<PublicCaree
   return unwrapApiData(res.data, 'Unable to load public career vacancies')
 }
 
+export async function parsePublicCV(
+  companyCode: string,
+  payload: { file: File; lang: 'en' | 'id' },
+  signal?: AbortSignal,
+): Promise<CVProfile> {
+  const formData = new FormData()
+  formData.append('cv', payload.file)
+  formData.append('lang', payload.lang)
+
+  const res = await apiPost<CVProfile, FormData>(
+    `/public/careers/${encodeURIComponent(companyCode.trim())}/cv-parse`,
+    formData,
+    {
+      signal,
+      timeout: 35_000,
+    },
+  )
+  return unwrapApiData(res.data, 'Empty response while extracting CV')
+}
+
 export async function applyPublicJob(
   companyCode: string,
   payload: ApplyPublicJobPayload,
@@ -36,6 +57,39 @@ export async function applyPublicJob(
   formData.append('phone', payload.phone.trim())
   if (payload.notes && payload.notes.trim()) {
     formData.append('notes', payload.notes.trim())
+  }
+  if (payload.headline && payload.headline.trim()) {
+    formData.append('headline', payload.headline.trim())
+  }
+  if (payload.location && payload.location.trim()) {
+    formData.append('location', payload.location.trim())
+  }
+  if (payload.linkedin_url && payload.linkedin_url.trim()) {
+    formData.append('linkedin_url', payload.linkedin_url.trim())
+  }
+  if (payload.github_url && payload.github_url.trim()) {
+    formData.append('github_url', payload.github_url.trim())
+  }
+  if (payload.portfolio_url && payload.portfolio_url.trim()) {
+    formData.append('portfolio_url', payload.portfolio_url.trim())
+  }
+  if (payload.years_experience !== null && payload.years_experience !== undefined) {
+    formData.append('years_experience', String(payload.years_experience))
+  }
+  if (payload.summary && payload.summary.trim()) {
+    formData.append('summary', payload.summary.trim())
+  }
+  if (payload.skills && payload.skills.length > 0) {
+    formData.append('skills', JSON.stringify(payload.skills))
+  }
+  if (payload.education && payload.education.length > 0) {
+    formData.append('education', JSON.stringify(payload.education))
+  }
+  if (payload.experience && payload.experience.length > 0) {
+    formData.append('experience', JSON.stringify(payload.experience))
+  }
+  if (payload.profile_source) {
+    formData.append('profile_source', payload.profile_source)
   }
   formData.append('resume', payload.resume)
 

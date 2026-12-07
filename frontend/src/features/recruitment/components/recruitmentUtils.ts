@@ -126,3 +126,26 @@ export function getTodayIsoDateWib(): string {
 export function getPlusDaysIsoDateWib(days: number): string {
   return toWibIsoDateString(new Date(Date.now() + days * 24 * 60 * 60 * 1000))
 }
+
+// validates untrusted URLs before rendering links or validating careers inputs
+export function toSafeHttpUrl(raw: string | null | undefined): string | null {
+  if (!raw) {
+    return null
+  }
+  const trimmed = raw.trim()
+  if (!trimmed || /\s/.test(trimmed)) {
+    return null
+  }
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null
+    }
+    if (!parsed.hostname || !parsed.hostname.includes('.')) {
+      return null
+    }
+    return parsed.toString()
+  } catch {
+    return null
+  }
+}

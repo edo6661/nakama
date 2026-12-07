@@ -36,6 +36,11 @@ const (
 	ApplicantConvertedAll    = "all"
 )
 
+const (
+	ProfileSourceManual = "MANUAL"
+	ProfileSourceCVAI   = "CV_AI"
+)
+
 var ValidApplicantStages = []string{
 	StageApplied,
 	StageScreening,
@@ -162,24 +167,39 @@ type ApplicantOffer struct {
 	GeneratedAt          time.Time `json:"generated_at"`
 }
 
+type ApplicantProfile struct {
+	Headline        *string            `json:"headline"`
+	Location        *string            `json:"location"`
+	LinkedInURL     *string            `json:"linkedin_url"`
+	GitHubURL       *string            `json:"github_url"`
+	PortfolioURL    *string            `json:"portfolio_url"`
+	YearsExperience *float64           `json:"years_experience"`
+	Skills          []string           `json:"skills"`
+	Education       []CVEducationItem  `json:"education"`
+	Experience      []CVExperienceItem `json:"experience"`
+	Summary         *string            `json:"summary"`
+	Source          *string            `json:"source"`
+}
+
 type Applicant struct {
-	ID                  uuid.UUID       `json:"id"`
-	CompanyID           uuid.UUID       `json:"company_id"`
-	ManpowerRequestID   *uuid.UUID      `json:"manpower_request_id"`
-	JobTitle            *string         `json:"job_title,omitempty"`
-	PositionName        *string         `json:"position_name,omitempty"`
-	FullName            string          `json:"full_name"`
-	Email               string          `json:"email"`
-	Phone               string          `json:"phone"`
-	ResumeURL           string          `json:"resume_url"`
-	Stage               string          `json:"stage"`
-	Notes               *string         `json:"notes"`
-	OfferingLetterURL   *string         `json:"offering_letter_url"`
-	Offer               *ApplicantOffer `json:"offer"`
-	ConvertedEmployeeID *uuid.UUID      `json:"converted_employee_id"`
-	ConvertedAt         *time.Time      `json:"converted_at"`
-	CreatedAt           time.Time       `json:"created_at"`
-	UpdatedAt           time.Time       `json:"updated_at"`
+	ID                  uuid.UUID         `json:"id"`
+	CompanyID           uuid.UUID         `json:"company_id"`
+	ManpowerRequestID   *uuid.UUID        `json:"manpower_request_id"`
+	JobTitle            *string           `json:"job_title,omitempty"`
+	PositionName        *string           `json:"position_name,omitempty"`
+	FullName            string            `json:"full_name"`
+	Email               string            `json:"email"`
+	Phone               string            `json:"phone"`
+	ResumeURL           string            `json:"resume_url"`
+	Stage               string            `json:"stage"`
+	Notes               *string           `json:"notes"`
+	OfferingLetterURL   *string           `json:"offering_letter_url"`
+	Offer               *ApplicantOffer   `json:"offer"`
+	Profile             *ApplicantProfile `json:"profile"`
+	ConvertedEmployeeID *uuid.UUID        `json:"converted_employee_id"`
+	ConvertedAt         *time.Time        `json:"converted_at"`
+	CreatedAt           time.Time         `json:"created_at"`
+	UpdatedAt           time.Time         `json:"updated_at"`
 }
 
 type ApplicantFileURL struct {
@@ -298,15 +318,26 @@ type CVParserService interface {
 }
 
 type ApplyPublicJobInput struct {
-	ManpowerRequestID uuid.UUID
-	FullName          string
-	Email             string
-	Phone             string
-	Notes             *string
-	FileContent       io.Reader
-	FileSize          int64
-	ContentType       string
-	OriginalFilename  string
+	ManpowerRequestID  uuid.UUID
+	FullName           string
+	Email              string
+	Phone              string
+	Notes              *string
+	Headline           *string
+	Location           *string
+	LinkedInURL        *string
+	GitHubURL          *string
+	PortfolioURL       *string
+	YearsExperienceRaw *string
+	SkillsRaw          *string
+	Summary            *string
+	EducationRaw       *string
+	ExperienceRaw      *string
+	ProfileSource      *string
+	FileContent        io.Reader
+	FileSize           int64
+	ContentType        string
+	OriginalFilename   string
 }
 
 type UpdateApplicantStageInput struct {

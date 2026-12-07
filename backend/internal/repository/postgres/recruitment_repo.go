@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -370,6 +371,17 @@ const applicantSelectBase = `
 		TO_CHAR(a.offering_confirmation_deadline, 'YYYY-MM-DD'),
 		a.offering_notes,
 		a.offered_at,
+		a.headline,
+		a.location,
+		a.linkedin_url,
+		a.github_url,
+		a.portfolio_url,
+		a.years_experience::float8,
+		a.skills,
+		a.summary,
+		a.education,
+		a.experience,
+		a.profile_source,
 		a.converted_employee_id,
 		a.converted_at,
 		a.created_at,
@@ -469,12 +481,55 @@ func (r *RecruitmentRepository) CreateApplicant(ctx context.Context, applicant *
 		return nil, domain.ErrTenantContextRequired
 	}
 
+	var (
+		headline        *string
+		location        *string
+		linkedInURL     *string
+		gitHubURL       *string
+		portfolioURL    *string
+		yearsExperience *float64
+		skills          []string
+		summary         *string
+		educationJSON   []byte
+		experienceJSON  []byte
+		profileSource   *string
+	)
+	if p := applicant.Profile; p != nil {
+		headline = p.Headline
+		location = p.Location
+		linkedInURL = p.LinkedInURL
+		gitHubURL = p.GitHubURL
+		portfolioURL = p.PortfolioURL
+		yearsExperience = p.YearsExperience
+		if len(p.Skills) > 0 {
+			skills = p.Skills
+		}
+		summary = p.Summary
+		if len(p.Education) > 0 {
+			encoded, err := json.Marshal(p.Education)
+			if err != nil {
+				return nil, fmt.Errorf("encode applicant education: %w", err)
+			}
+			educationJSON = encoded
+		}
+		if len(p.Experience) > 0 {
+			encoded, err := json.Marshal(p.Experience)
+			if err != nil {
+				return nil, fmt.Errorf("encode applicant experience: %w", err)
+			}
+			experienceJSON = encoded
+		}
+		profileSource = p.Source
+	}
+
 	var id uuid.UUID
 	err := r.pool.QueryRow(ctx, `
 		INSERT INTO applicants (
-			company_id, manpower_request_id, full_name, email, phone, resume_url, stage, notes
+			company_id, manpower_request_id, full_name, email, phone, resume_url, stage, notes,
+			headline, location, linkedin_url, github_url, portfolio_url, years_experience,
+			skills, summary, education, experience, profile_source
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17::jsonb, $18::jsonb, $19)
 		RETURNING id
 	`,
 		applicant.CompanyID,
@@ -485,6 +540,17 @@ func (r *RecruitmentRepository) CreateApplicant(ctx context.Context, applicant *
 		applicant.ResumeURL,
 		domain.StageApplied,
 		applicant.Notes,
+		headline,
+		location,
+		linkedInURL,
+		gitHubURL,
+		portfolioURL,
+		yearsExperience,
+		skills,
+		summary,
+		educationJSON,
+		experienceJSON,
+		profileSource,
 	).Scan(&id)
 	if err != nil {
 		if mapped := mapRecruitmentPgError(err); mapped != nil {
@@ -822,6 +888,17 @@ func scanApplicants(rows pgx.Rows) ([]domain.Applicant, error) {
 			offeringConfirmationDeadline *string
 			offeringNotes                *string
 			offeredAt                    *time.Time
+			headline                     *string
+			location                     *string
+			linkedInURL                  *string
+			gitHubURL                    *string
+			portfolioURL                 *string
+			yearsExperience              *float64
+			skills                       []string
+			summary                      *string
+			rawEducation                 []byte
+			rawExperience                []byte
+			profileSource                *string
 		)
 		if err := rows.Scan(
 			&a.ID,
@@ -843,12 +920,55 @@ func scanApplicants(rows pgx.Rows) ([]domain.Applicant, error) {
 			&offeringConfirmationDeadline,
 			&offeringNotes,
 			&offeredAt,
+			&headline,
+			&location,
+			&linkedInURL,
+			&gitHubURL,
+			&portfolioURL,
+			&yearsExperience,
+			&skills,
+			&summary,
+			&rawEducation,
+			&rawExperience,
+			&profileSource,
 			&a.ConvertedEmployeeID,
 			&a.ConvertedAt,
 			&a.CreatedAt,
 			&a.UpdatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("scan applicant: %w", err)
+		}
+		education := make([]domain.CVEducationItem, 0)
+		if len(rawEducation) > 0 {
+			if err := json.Unmarshal(rawEducation, &education); err != nil {
+				return nil, fmt.Errorf("decode applicant education: %w", err)
+			}
+		}
+		experience := make([]domain.CVExperienceItem, 0)
+		if len(rawExperience) > 0 {
+			if err := json.Unmarshal(rawExperience, &experience); err != nil {
+				return nil, fmt.Errorf("decode applicant experience: %w", err)
+			}
+		}
+		if skills == nil {
+			skills = make([]string, 0)
+		}
+		if profileSource != nil || headline != nil || location != nil || linkedInURL != nil ||
+			gitHubURL != nil || portfolioURL != nil || yearsExperience != nil || summary != nil ||
+			len(skills) > 0 || len(education) > 0 || len(experience) > 0 {
+			a.Profile = &domain.ApplicantProfile{
+				Headline:        headline,
+				Location:        location,
+				LinkedInURL:     linkedInURL,
+				GitHubURL:       gitHubURL,
+				PortfolioURL:    portfolioURL,
+				YearsExperience: yearsExperience,
+				Skills:          skills,
+				Education:       education,
+				Experience:      experience,
+				Summary:         summary,
+				Source:          profileSource,
+			}
 		}
 		if offeredAt != nil && offeredPositionTitle != nil && offeredBasicSalary != nil && offeredStartDate != nil {
 			fixedAllowance := 0.0

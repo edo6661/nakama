@@ -1,0 +1,821 @@
+import {
+  ChevronDown,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { useState } from 'react'
+import type { UseFormReturn } from 'react-hook-form'
+import { useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import type {
+  CVEducationItem,
+  CVExperienceItem,
+} from '@/features/recruitment/types/recruitment.types'
+import { cn } from '@/lib/utils'
+
+export interface ApplyFormValues {
+  full_name: string
+  email: string
+  phone: string
+  notes: string
+  headline: string
+  location: string
+  linkedin_url: string
+  github_url: string
+  portfolio_url: string
+  years_experience: string
+  summary: string
+  skills: string[]
+  education: CVEducationItem[]
+  experience: CVExperienceItem[]
+  resume: File | null
+}
+
+export type ProfileFieldKey = Exclude<keyof ApplyFormValues, 'notes' | 'resume'>
+
+export interface PendingCvSuggestions {
+  full_name?: string
+  email?: string
+  phone?: string
+  headline?: string
+  location?: string
+  linkedin_url?: string
+  github_url?: string
+  portfolio_url?: string
+  years_experience?: string
+  summary?: string
+  skills?: string[]
+  education?: CVEducationItem[]
+  experience?: CVExperienceItem[]
+}
+
+export function FieldLabelWithVerify({
+  htmlFor,
+  label,
+  isPrefilled,
+}: {
+  htmlFor?: string
+  label: string
+  isPrefilled: boolean
+}) {
+  const { t } = useTranslation('careers')
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-1.5">
+      <Label htmlFor={htmlFor}>{label}</Label>
+      {isPrefilled ? (
+        <Badge variant="warning" className="gap-1 text-[10px] font-medium">
+          <Sparkles className="h-3 w-3" aria-hidden="true" />
+          {t('autofill.badge')}
+        </Badge>
+      ) : null}
+    </div>
+  )
+}
+
+export function CvSuggestionNotice({
+  displayValue,
+  onAccept,
+  onDismiss,
+}: {
+  displayValue: string
+  onAccept: () => void
+  onDismiss: () => void
+}) {
+  const { t } = useTranslation('careers')
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-baseline gap-1.5">
+        <span className="font-medium text-muted-foreground">{t('autofill.suggestionLabel')}</span>
+        <span className="break-words text-foreground">{displayValue}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" size="sm" variant="secondary" className="h-7 px-2.5 text-xs" onClick={onAccept}>
+          {t('autofill.replaceWithCv')}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" className="h-7 px-2.5 text-xs" onClick={onDismiss}>
+          {t('autofill.keepMine')}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+interface CareersProfileSectionProps {
+  form: UseFormReturn<ApplyFormValues>
+  isOpen: boolean
+  onToggleOpen: () => void
+  prefilledFields: ReadonlySet<ProfileFieldKey>
+  pendingSuggestions: PendingCvSuggestions
+  onFieldEdited: (field: ProfileFieldKey) => void
+  onAcceptSuggestion: (field: ProfileFieldKey) => void
+  onDismissSuggestion: (field: ProfileFieldKey) => void
+  disabled?: boolean
+}
+
+export function CareersProfileSection({
+  form,
+  isOpen,
+  onToggleOpen,
+  prefilledFields,
+  pendingSuggestions,
+  onFieldEdited,
+  onAcceptSuggestion,
+  onDismissSuggestion,
+  disabled = false,
+}: CareersProfileSectionProps) {
+  const { t } = useTranslation('careers')
+  const [skillInput, setSkillInput] = useState('')
+  const [editingEduIdx, setEditingEduIdx] = useState<number | null>(null)
+  const [editingExpIdx, setEditingExpIdx] = useState<number | null>(null)
+
+  const skills = useWatch({ control: form.control, name: 'skills' }) ?? []
+  const education = useWatch({ control: form.control, name: 'education' }) ?? []
+  const experience = useWatch({ control: form.control, name: 'experience' }) ?? []
+
+  const registerText = (
+    field:
+      | 'headline'
+      | 'location'
+      | 'linkedin_url'
+      | 'github_url'
+      | 'portfolio_url'
+      | 'years_experience'
+      | 'summary',
+  ) => {
+    const reg = form.register(field)
+    return {
+      ...reg,
+      onChange: async (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        await reg.onChange(e)
+        onFieldEdited(field)
+      },
+    }
+  }
+
+  const handleAddSkill = () => {
+    const trimmed = skillInput.trim()
+    if (!trimmed || skills.length >= 30 || trimmed.length > 80) {
+      return
+    }
+    const exists = skills.some((item) => item.toLowerCase() === trimmed.toLowerCase())
+    if (exists) {
+      setSkillInput('')
+      return
+    }
+    form.setValue('skills', [...skills, trimmed], { shouldValidate: true })
+    onFieldEdited('skills')
+    setSkillInput('')
+  }
+
+  const handleRemoveSkill = (index: number) => {
+    form.setValue(
+      'skills',
+      skills.filter((_, idx) => idx !== index),
+      { shouldValidate: true },
+    )
+    onFieldEdited('skills')
+  }
+
+  const handleRemoveEducation = (index: number) => {
+    form.setValue(
+      'education',
+      education.filter((_, idx) => idx !== index),
+      { shouldValidate: true },
+    )
+    if (editingEduIdx === index) {
+      setEditingEduIdx(null)
+    }
+    onFieldEdited('education')
+  }
+
+  const handleUpdateEducation = (index: number, patch: Partial<CVEducationItem>) => {
+    const next = education.map((item, idx) => (idx === index ? { ...item, ...patch } : item))
+    form.setValue('education', next, { shouldValidate: true })
+    onFieldEdited('education')
+  }
+
+  const handleAddEducation = () => {
+    if (education.length >= 5) {
+      return
+    }
+    const nextIdx = education.length
+    form.setValue(
+      'education',
+      [...education, { institution: '', degree: '', field: '', start_year: '', end_year: '' }],
+      { shouldValidate: false },
+    )
+    setEditingEduIdx(nextIdx)
+    onFieldEdited('education')
+  }
+
+  const handleRemoveExperience = (index: number) => {
+    form.setValue(
+      'experience',
+      experience.filter((_, idx) => idx !== index),
+      { shouldValidate: true },
+    )
+    if (editingExpIdx === index) {
+      setEditingExpIdx(null)
+    }
+    onFieldEdited('experience')
+  }
+
+  const handleUpdateExperience = (index: number, patch: Partial<CVExperienceItem>) => {
+    const next = experience.map((item, idx) => (idx === index ? { ...item, ...patch } : item))
+    form.setValue('experience', next, { shouldValidate: true })
+    onFieldEdited('experience')
+  }
+
+  const handleAddExperience = () => {
+    if (experience.length >= 8) {
+      return
+    }
+    const nextIdx = experience.length
+    form.setValue(
+      'experience',
+      [...experience, { company: '', title: '', start: '', end: '', description: '' }],
+      { shouldValidate: false },
+    )
+    setEditingExpIdx(nextIdx)
+    onFieldEdited('experience')
+  }
+
+  return (
+    <div className="rounded-lg border border-border bg-muted/20">
+      <button
+        type="button"
+        onClick={onToggleOpen}
+        aria-expanded={isOpen}
+        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/40"
+      >
+        <div className="min-w-0">
+          <span>{t('apply.moreAboutYou')}</span>
+          <p className="text-xs font-normal text-muted-foreground">{t('apply.moreAboutYouHint')}</p>
+        </div>
+        {isOpen ? (
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        ) : (
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        )}
+      </button>
+
+      {isOpen ? (
+        <div className="flex flex-col gap-4 border-t border-border p-3.5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <FieldLabelWithVerify
+                htmlFor="apply-headline"
+                label={t('apply.headline')}
+                isPrefilled={prefilledFields.has('headline')}
+              />
+              <Input
+                id="apply-headline"
+                placeholder={t('apply.headlinePlaceholder')}
+                disabled={disabled}
+                aria-invalid={Boolean(form.formState.errors.headline)}
+                {...registerText('headline')}
+              />
+              {pendingSuggestions.headline ? (
+                <CvSuggestionNotice
+                  displayValue={pendingSuggestions.headline}
+                  onAccept={() => onAcceptSuggestion('headline')}
+                  onDismiss={() => onDismissSuggestion('headline')}
+                />
+              ) : null}
+              {form.formState.errors.headline?.message ? (
+                <p className="text-xs text-destructive">{form.formState.errors.headline.message}</p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <FieldLabelWithVerify
+                htmlFor="apply-location"
+                label={t('apply.location')}
+                isPrefilled={prefilledFields.has('location')}
+              />
+              <Input
+                id="apply-location"
+                placeholder={t('apply.locationPlaceholder')}
+                disabled={disabled}
+                aria-invalid={Boolean(form.formState.errors.location)}
+                {...registerText('location')}
+              />
+              {pendingSuggestions.location ? (
+                <CvSuggestionNotice
+                  displayValue={pendingSuggestions.location}
+                  onAccept={() => onAcceptSuggestion('location')}
+                  onDismiss={() => onDismissSuggestion('location')}
+                />
+              ) : null}
+              {form.formState.errors.location?.message ? (
+                <p className="text-xs text-destructive">{form.formState.errors.location.message}</p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <FieldLabelWithVerify
+                htmlFor="apply-years-experience"
+                label={t('apply.yearsExperience')}
+                isPrefilled={prefilledFields.has('years_experience')}
+              />
+              <Input
+                id="apply-years-experience"
+                inputMode="decimal"
+                placeholder={t('apply.yearsExperiencePlaceholder')}
+                disabled={disabled}
+                aria-invalid={Boolean(form.formState.errors.years_experience)}
+                {...registerText('years_experience')}
+              />
+              {pendingSuggestions.years_experience ? (
+                <CvSuggestionNotice
+                  displayValue={pendingSuggestions.years_experience}
+                  onAccept={() => onAcceptSuggestion('years_experience')}
+                  onDismiss={() => onDismissSuggestion('years_experience')}
+                />
+              ) : null}
+              {form.formState.errors.years_experience?.message ? (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.years_experience.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <FieldLabelWithVerify
+                htmlFor="apply-linkedin-url"
+                label={t('apply.linkedinUrl')}
+                isPrefilled={prefilledFields.has('linkedin_url')}
+              />
+              <Input
+                id="apply-linkedin-url"
+                type="url"
+                placeholder={t('apply.linkedinPlaceholder')}
+                disabled={disabled}
+                aria-invalid={Boolean(form.formState.errors.linkedin_url)}
+                {...registerText('linkedin_url')}
+              />
+              {pendingSuggestions.linkedin_url ? (
+                <CvSuggestionNotice
+                  displayValue={pendingSuggestions.linkedin_url}
+                  onAccept={() => onAcceptSuggestion('linkedin_url')}
+                  onDismiss={() => onDismissSuggestion('linkedin_url')}
+                />
+              ) : null}
+              {form.formState.errors.linkedin_url?.message ? (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.linkedin_url.message}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <FieldLabelWithVerify
+                htmlFor="apply-github-url"
+                label={t('apply.githubUrl')}
+                isPrefilled={prefilledFields.has('github_url')}
+              />
+              <Input
+                id="apply-github-url"
+                type="url"
+                placeholder={t('apply.githubPlaceholder')}
+                disabled={disabled}
+                aria-invalid={Boolean(form.formState.errors.github_url)}
+                {...registerText('github_url')}
+              />
+              {pendingSuggestions.github_url ? (
+                <CvSuggestionNotice
+                  displayValue={pendingSuggestions.github_url}
+                  onAccept={() => onAcceptSuggestion('github_url')}
+                  onDismiss={() => onDismissSuggestion('github_url')}
+                />
+              ) : null}
+              {form.formState.errors.github_url?.message ? (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.github_url.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <FieldLabelWithVerify
+                htmlFor="apply-portfolio-url"
+                label={t('apply.portfolioUrl')}
+                isPrefilled={prefilledFields.has('portfolio_url')}
+              />
+              <Input
+                id="apply-portfolio-url"
+                type="url"
+                placeholder={t('apply.portfolioPlaceholder')}
+                disabled={disabled}
+                aria-invalid={Boolean(form.formState.errors.portfolio_url)}
+                {...registerText('portfolio_url')}
+              />
+              {pendingSuggestions.portfolio_url ? (
+                <CvSuggestionNotice
+                  displayValue={pendingSuggestions.portfolio_url}
+                  onAccept={() => onAcceptSuggestion('portfolio_url')}
+                  onDismiss={() => onDismissSuggestion('portfolio_url')}
+                />
+              ) : null}
+              {form.formState.errors.portfolio_url?.message ? (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.portfolio_url.message}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <FieldLabelWithVerify
+              htmlFor="apply-skills-input"
+              label={t('apply.skills')}
+              isPrefilled={prefilledFields.has('skills')}
+            />
+            <div className="flex gap-2">
+              <Input
+                id="apply-skills-input"
+                value={skillInput}
+                onChange={(e) => setSkillInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    handleAddSkill()
+                  }
+                }}
+                placeholder={t('apply.skillsPlaceholder')}
+                disabled={disabled || skills.length >= 30}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleAddSkill}
+                disabled={disabled || !skillInput.trim() || skills.length >= 30}
+              >
+                {t('apply.addSkill')}
+              </Button>
+            </div>
+            {skills.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {skills.map((skill, idx) => (
+                  <Badge key={`${skill}-${idx}`} variant="secondary" className="gap-1 pr-1">
+                    <span>{skill}</span>
+                    <button
+                      type="button"
+                      aria-label={t('apply.removeSkill', { skill })}
+                      onClick={() => handleRemoveSkill(idx)}
+                      disabled={disabled}
+                      className="rounded-full p-0.5 hover:bg-muted-foreground/20"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+            <p className="text-[11px] text-muted-foreground">{t('apply.skillsLimit', { max: 30 })}</p>
+            {pendingSuggestions.skills && pendingSuggestions.skills.length > 0 ? (
+              <CvSuggestionNotice
+                displayValue={pendingSuggestions.skills.join(', ')}
+                onAccept={() => onAcceptSuggestion('skills')}
+                onDismiss={() => onDismissSuggestion('skills')}
+              />
+            ) : null}
+            {form.formState.errors.skills?.message ? (
+              <p className="text-xs text-destructive">{form.formState.errors.skills.message}</p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <FieldLabelWithVerify
+              htmlFor="apply-summary"
+              label={t('apply.summary')}
+              isPrefilled={prefilledFields.has('summary')}
+            />
+            <textarea
+              id="apply-summary"
+              rows={3}
+              disabled={disabled}
+              placeholder={t('apply.summaryPlaceholder')}
+              className={cn(
+                'flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
+                form.formState.errors.summary && 'border-destructive',
+              )}
+              {...registerText('summary')}
+            />
+            {pendingSuggestions.summary ? (
+              <CvSuggestionNotice
+                displayValue={pendingSuggestions.summary}
+                onAccept={() => onAcceptSuggestion('summary')}
+                onDismiss={() => onDismissSuggestion('summary')}
+              />
+            ) : null}
+            {form.formState.errors.summary?.message ? (
+              <p className="text-xs text-destructive">{form.formState.errors.summary.message}</p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <FieldLabelWithVerify
+                label={t('apply.experience')}
+                isPrefilled={prefilledFields.has('experience')}
+              />
+              {experience.length < 8 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 px-2 text-xs"
+                  onClick={handleAddExperience}
+                  disabled={disabled}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('apply.addExperience')}
+                </Button>
+              ) : null}
+            </div>
+            {experience.length === 0 ? (
+              <p className="text-xs text-muted-foreground">{t('apply.experienceEmpty')}</p>
+            ) : (
+              <div className="space-y-2">
+                {experience.map((item, idx) => {
+                  const isEditing = editingExpIdx === idx
+                  return (
+                    <div
+                      key={idx}
+                      className="rounded-md border border-border bg-background p-2.5 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        {isEditing ? (
+                          <div className="grid flex-1 gap-2 sm:grid-cols-2">
+                            <Input
+                              value={item.title ?? ''}
+                              placeholder={t('apply.roleTitle')}
+                              disabled={disabled}
+                              onChange={(e) =>
+                                handleUpdateExperience(idx, { title: e.target.value })
+                              }
+                            />
+                            <Input
+                              value={item.company ?? ''}
+                              placeholder={t('apply.company')}
+                              disabled={disabled}
+                              onChange={(e) =>
+                                handleUpdateExperience(idx, { company: e.target.value })
+                              }
+                            />
+                            <Input
+                              value={item.start ?? ''}
+                              placeholder={t('apply.startDate')}
+                              disabled={disabled}
+                              onChange={(e) =>
+                                handleUpdateExperience(idx, { start: e.target.value })
+                              }
+                            />
+                            <Input
+                              value={item.end ?? ''}
+                              placeholder={t('apply.endDate')}
+                              disabled={disabled}
+                              onChange={(e) =>
+                                handleUpdateExperience(idx, { end: e.target.value })
+                              }
+                            />
+                            <textarea
+                              rows={2}
+                              value={item.description ?? ''}
+                              placeholder={t('apply.expDescription')}
+                              disabled={disabled}
+                              onChange={(e) =>
+                                handleUpdateExperience(idx, { description: e.target.value })
+                              }
+                              className="sm:col-span-2 flex w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            />
+                          </div>
+                        ) : (
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="font-medium text-foreground">
+                              {item.title || item.company}
+                            </p>
+                            {item.title && item.company ? (
+                              <p className="text-muted-foreground">{item.company}</p>
+                            ) : null}
+                            {item.start || item.end ? (
+                              <p className="text-[11px] text-muted-foreground">
+                                {[item.start, item.end].filter(Boolean).join(' – ')}
+                              </p>
+                            ) : null}
+                            {item.description ? (
+                              <p className="whitespace-pre-line pt-1 text-muted-foreground">
+                                {item.description}
+                              </p>
+                            ) : null}
+                          </div>
+                        )}
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs"
+                            aria-label={isEditing ? t('apply.doneEditing') : t('apply.editItem')}
+                            onClick={() => setEditingExpIdx(isEditing ? null : idx)}
+                            disabled={disabled}
+                          >
+                            {isEditing ? (
+                              t('apply.doneEditing')
+                            ) : (
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                            aria-label={t('apply.removeItem')}
+                            onClick={() => handleRemoveExperience(idx)}
+                            disabled={disabled}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            {pendingSuggestions.experience && pendingSuggestions.experience.length > 0 ? (
+              <CvSuggestionNotice
+                displayValue={t('autofill.suggestionCount', {
+                  count: pendingSuggestions.experience.length,
+                })}
+                onAccept={() => onAcceptSuggestion('experience')}
+                onDismiss={() => onDismissSuggestion('experience')}
+              />
+            ) : null}
+            {form.formState.errors.experience?.message ? (
+              <p className="text-xs text-destructive">{form.formState.errors.experience.message}</p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <FieldLabelWithVerify
+                label={t('apply.education')}
+                isPrefilled={prefilledFields.has('education')}
+              />
+              {education.length < 5 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 px-2 text-xs"
+                  onClick={handleAddEducation}
+                  disabled={disabled}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('apply.addEducation')}
+                </Button>
+              ) : null}
+            </div>
+            {education.length === 0 ? (
+              <p className="text-xs text-muted-foreground">{t('apply.educationEmpty')}</p>
+            ) : (
+              <div className="space-y-2">
+                {education.map((item, idx) => {
+                  const isEditing = editingEduIdx === idx
+                  return (
+                    <div
+                      key={idx}
+                      className="rounded-md border border-border bg-background p-2.5 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        {isEditing ? (
+                          <div className="grid flex-1 gap-2 sm:grid-cols-2">
+                            <Input
+                              value={item.institution ?? ''}
+                              placeholder={t('apply.institution')}
+                              disabled={disabled}
+                              onChange={(e) =>
+                                handleUpdateEducation(idx, { institution: e.target.value })
+                              }
+                            />
+                            <Input
+                              value={item.degree ?? ''}
+                              placeholder={t('apply.degree')}
+                              disabled={disabled}
+                              onChange={(e) =>
+                                handleUpdateEducation(idx, { degree: e.target.value })
+                              }
+                            />
+                            <Input
+                              value={item.field ?? ''}
+                              placeholder={t('apply.fieldOfStudy')}
+                              disabled={disabled}
+                              onChange={(e) =>
+                                handleUpdateEducation(idx, { field: e.target.value })
+                              }
+                            />
+                            <div className="grid grid-cols-2 gap-2">
+                              <Input
+                                value={item.start_year ?? ''}
+                                placeholder={t('apply.startYear')}
+                                disabled={disabled}
+                                onChange={(e) =>
+                                  handleUpdateEducation(idx, { start_year: e.target.value })
+                                }
+                              />
+                              <Input
+                                value={item.end_year ?? ''}
+                                placeholder={t('apply.endYear')}
+                                disabled={disabled}
+                                onChange={(e) =>
+                                  handleUpdateEducation(idx, { end_year: e.target.value })
+                                }
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="font-medium text-foreground">
+                              {item.institution || item.degree || item.field}
+                            </p>
+                            {item.degree || item.field ? (
+                              <p className="text-muted-foreground">
+                                {[item.degree, item.field].filter(Boolean).join(' · ')}
+                              </p>
+                            ) : null}
+                            {item.start_year || item.end_year ? (
+                              <p className="text-[11px] text-muted-foreground">
+                                {[item.start_year, item.end_year].filter(Boolean).join(' – ')}
+                              </p>
+                            ) : null}
+                          </div>
+                        )}
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs"
+                            aria-label={isEditing ? t('apply.doneEditing') : t('apply.editItem')}
+                            onClick={() => setEditingEduIdx(isEditing ? null : idx)}
+                            disabled={disabled}
+                          >
+                            {isEditing ? (
+                              t('apply.doneEditing')
+                            ) : (
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                            aria-label={t('apply.removeItem')}
+                            onClick={() => handleRemoveEducation(idx)}
+                            disabled={disabled}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            {pendingSuggestions.education && pendingSuggestions.education.length > 0 ? (
+              <CvSuggestionNotice
+                displayValue={t('autofill.suggestionCount', {
+                  count: pendingSuggestions.education.length,
+                })}
+                onAccept={() => onAcceptSuggestion('education')}
+                onDismiss={() => onDismissSuggestion('education')}
+              />
+            ) : null}
+            {form.formState.errors.education?.message ? (
+              <p className="text-xs text-destructive">{form.formState.errors.education.message}</p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}

@@ -224,6 +224,7 @@
       "offerWithAllowance": "Penawaran: {{salary}} + {{allowance}} · Mulai {{start}}",
       "offerNoAllowance": "Penawaran: {{salary}} · Mulai {{start}}",
       "openCv": "Buka CV",
+      "viewProfile": "Lihat profil",
       "viewOffer": "Lihat penawaran",
       "editNotes": "Ubah catatan",
       "addNotes": "Tambah catatan",
@@ -246,6 +247,23 @@
       "placeholder": "Ringkas telepon penyaringan, masukan wawancara teknis, atau ekspektasi gaji...",
       "save": "Simpan Catatan",
       "saving": "Menyimpan..."
+    },
+    "profile": {
+      "description": "Detail profil lamaran untuk <name>{{name}}</name>.",
+      "aiNote": "Diisi oleh AI dari CV kandidat — periksa kembali sebelum mengambil keputusan.",
+      "appliedRole": "Posisi yang Dilamar",
+      "yearsExperience": "{{years}} tahun pengalaman",
+      "links": "Tautan",
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "portfolio": "Portofolio",
+      "summary": "Ringkasan",
+      "skills": "Keahlian",
+      "experience": "Pengalaman Kerja",
+      "education": "Pendidikan",
+      "notes": "Catatan HC",
+      "empty": "Kandidat tidak mengirimkan detail profil tambahan.",
+      "openCv": "Buka CV"
     }
   },
   "offering": {

@@ -15,6 +15,7 @@ import {
   Search,
   UserCheck,
   UserPlus,
+  UserRound,
   Users,
   X,
 } from 'lucide-react'
@@ -43,6 +44,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { ApplicantProfileDialog } from '@/features/recruitment/components/ApplicantProfileDialog'
 import { ConvertEmployeeDialog } from '@/features/recruitment/components/ConvertEmployeeDialog'
 import { GenerateOfferingDialog } from '@/features/recruitment/components/GenerateOfferingDialog'
 import {
@@ -208,6 +210,7 @@ export function RecruitmentPipelinePage() {
   const [offeringTarget, setOfferingTarget] = useState<Applicant | null>(null)
   const [convertTarget, setConvertTarget] = useState<Applicant | null>(null)
   const [notesTarget, setNotesTarget] = useState<Applicant | null>(null)
+  const [profileTarget, setProfileTarget] = useState<Applicant | null>(null)
   const [updatingStageId, setUpdatingStageId] = useState<string | null>(null)
   const [focusedStage, setFocusedStage] = useSearchParamState('stage', parseFocusedStage, '')
   const stageColumnRefs = useRef<Partial<Record<ApplicantStage, HTMLElement | null>>>({})
@@ -627,6 +630,14 @@ export function RecruitmentPipelinePage() {
                                 onClick={() => handleOpenResume(candidate)}
                               />
 
+                              <IconButton
+                                type="button"
+                                label={t('pipeline.card.viewProfile')}
+                                variant="outline"
+                                icon={<UserRound className="h-4 w-4" aria-hidden="true" />}
+                                onClick={() => setProfileTarget(candidate)}
+                              />
+
                               {candidate.offering_letter_url ? (
                                 <IconButton
                                   type="button"
@@ -796,6 +807,15 @@ export function RecruitmentPipelinePage() {
         onOpenChange={(open) => {
           if (!open) setNotesTarget(null)
         }}
+      />
+
+      <ApplicantProfileDialog
+        applicant={profileTarget}
+        open={Boolean(profileTarget)}
+        onOpenChange={(open) => {
+          if (!open) setProfileTarget(null)
+        }}
+        onOpenResume={handleOpenResume}
       />
 
       <FilePreviewDialog

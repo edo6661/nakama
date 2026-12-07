@@ -111,12 +111,79 @@ export interface PublicCareersResponse {
   vacancies: PublicVacancy[]
 }
 
+export type ApplicantProfileSource = 'MANUAL' | 'CV_AI'
+
+export interface CVEducationItem {
+  institution: string | null
+  degree: string | null
+  field: string | null
+  start_year: string | null
+  end_year: string | null
+}
+
+export interface CVExperienceItem {
+  company: string | null
+  title: string | null
+  start: string | null
+  end: string | null
+  description: string | null
+}
+
+export interface CVConfidence {
+  overall: number
+}
+
+export interface CVProfile {
+  full_name: string | null
+  email: string | null
+  phone: string | null
+  location: string | null
+  headline: string | null
+  summary: string | null
+  years_experience: number | null
+  linkedin_url: string | null
+  github_url: string | null
+  portfolio_url: string | null
+  skills: string[]
+  education: CVEducationItem[]
+  experience: CVExperienceItem[]
+  languages: string[]
+  confidence: CVConfidence
+  text_extracted: boolean
+  text_truncated: boolean
+}
+
+export interface ApplicantProfile {
+  headline: string | null
+  location: string | null
+  linkedin_url: string | null
+  github_url: string | null
+  portfolio_url: string | null
+  years_experience: number | null
+  skills: string[]
+  education: CVEducationItem[]
+  experience: CVExperienceItem[]
+  summary: string | null
+  source: ApplicantProfileSource | null
+}
+
 export interface ApplyPublicJobPayload {
   manpower_request_id: string
   full_name: string
   email: string
   phone: string
   notes?: string | null
+  headline?: string | null
+  location?: string | null
+  linkedin_url?: string | null
+  github_url?: string | null
+  portfolio_url?: string | null
+  years_experience?: number | null
+  skills?: string[]
+  summary?: string | null
+  education?: CVEducationItem[]
+  experience?: CVExperienceItem[]
+  profile_source?: ApplicantProfileSource
   resume: File
 }
 
@@ -144,6 +211,7 @@ export interface Applicant {
   notes: string | null
   offering_letter_url: string | null
   offer: ApplicantOffer | null
+  profile: ApplicantProfile | null
   converted_employee_id: string | null
   converted_at: string | null
   created_at: string

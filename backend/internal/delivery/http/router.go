@@ -46,7 +46,7 @@ func NewRouter(
 		AllowedOrigins:   cfg.CORSAllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-Requested-With"},
-		ExposedHeaders:   []string{"Link", "Content-Disposition"},
+		ExposedHeaders:   []string{"Link", "Content-Disposition", "Retry-After"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))

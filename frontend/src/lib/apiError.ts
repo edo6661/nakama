@@ -4,6 +4,7 @@ export class ApiRequestError extends Error {
   readonly status: number | null
   readonly error: unknown | null
   readonly envelope: ApiEnvelope<null> | null
+  readonly retryAfterSeconds: number | null
 
   constructor(
     message: string,
@@ -11,6 +12,7 @@ export class ApiRequestError extends Error {
       status?: number | null
       error?: unknown | null
       envelope?: ApiEnvelope<null> | null
+      retryAfterSeconds?: number | null
     },
   ) {
     super(message)
@@ -18,6 +20,7 @@ export class ApiRequestError extends Error {
     this.status = options?.status ?? null
     this.error = options?.error ?? null
     this.envelope = options?.envelope ?? null
+    this.retryAfterSeconds = options?.retryAfterSeconds ?? null
   }
 }
 

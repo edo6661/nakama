@@ -151,6 +151,21 @@ export function unwrapApiData<T>(
   return data
 }
 
+function parseRetryAfterSeconds(headers: unknown): number | null {
+  if (!isRecord(headers)) {
+    return null
+  }
+  const raw = headers['retry-after'] ?? headers['Retry-After']
+  if (typeof raw !== 'string' && typeof raw !== 'number') {
+    return null
+  }
+  const parsed = Number(String(raw).trim())
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return null
+  }
+  return Math.ceil(parsed)
+}
+
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
 
 export const apiClient = axios.create({
@@ -279,12 +294,14 @@ apiClient.interceptors.response.use(
       const fallbackMessage =
         err.response?.statusText || err.message || 'Network or server error occurred'
       const envelope = toErrorEnvelope(err.response?.data, fallbackMessage)
+      const retryAfterSeconds = parseRetryAfterSeconds(err.response?.headers)
 
       return Promise.reject(
         new ApiRequestError(envelope.message, {
           status,
           error: envelope.error,
           envelope,
+          retryAfterSeconds,
         }),
       )
     }

@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   AlertCircle,
@@ -6,6 +7,7 @@ import {
   CheckCircle2,
   Eye,
   FileText,
+  Info,
   Loader2,
   Send,
   Sparkles,
@@ -13,7 +15,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import type { ParseKeys } from 'i18next'
+import type { ParseKeys, TFunction } from 'i18next'
 import { useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
@@ -45,23 +47,37 @@ import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAIStatusQuery } from '@/features/ai/hooks/useAIStatus'
+import {
+  CareersProfileSection,
+  CvSuggestionNotice,
+  FieldLabelWithVerify,
+  type ApplyFormValues,
+  type PendingCvSuggestions,
+  type ProfileFieldKey,
+} from '@/features/recruitment/components/CareersProfileSection'
 import {
   formatRecruitmentDate,
   getApplicantStageLabel,
+  toSafeHttpUrl,
 } from '@/features/recruitment/components/recruitmentUtils'
 import {
   getRecruitmentErrorMessage,
   useApplyPublicJobMutation,
+  useParsePublicCVMutation,
   usePublicCareersQuery,
 } from '@/features/recruitment/hooks/useRecruitment'
 import {
   MAX_RESUME_BYTES,
   type Applicant,
+  type CVEducationItem,
+  type CVExperienceItem,
+  type CVProfile,
   type PublicVacancy,
 } from '@/features/recruitment/types/recruitment.types'
-import i18n from '@/i18n'
+import i18n, { getActiveLanguage } from '@/i18n'
 import { useRevalidateOnLanguageChange } from '@/i18n/zod'
-import { ApiRequestError, isApiErrorDetail } from '@/lib/api'
+import { ApiRequestError, getApiErrorCode, isApiErrorDetail } from '@/lib/api'
 import { formatPreviewFileSize } from '@/lib/filePreview'
 import { cn } from '@/lib/utils'
 
@@ -74,6 +90,28 @@ function careersMessage(
 ): { error: () => string } {
   return { error: () => i18n.t(key, { ns: 'careers', ...params }) }
 }
+
+const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(500, careersMessage('validation.urlMax', { max: 500 }))
+  .refine((value) => !value || toSafeHttpUrl(value) !== null, careersMessage('validation.urlInvalid'))
+
+const educationItemSchema = z.object({
+  institution: z.string().nullable(),
+  degree: z.string().nullable(),
+  field: z.string().nullable(),
+  start_year: z.string().nullable(),
+  end_year: z.string().nullable(),
+})
+
+const experienceItemSchema = z.object({
+  company: z.string().nullable(),
+  title: z.string().nullable(),
+  start: z.string().nullable(),
+  end: z.string().nullable(),
+  description: z.string().nullable(),
+})
 
 const applyFormSchema = z.object({
   full_name: z
@@ -96,6 +134,38 @@ const applyFormSchema = z.object({
     .string()
     .trim()
     .max(1000, careersMessage('validation.notesMax', { max: 1000 })),
+  headline: z
+    .string()
+    .trim()
+    .max(150, careersMessage('validation.headlineMax', { max: 150 })),
+  location: z
+    .string()
+    .trim()
+    .max(150, careersMessage('validation.locationMax', { max: 150 })),
+  linkedin_url: optionalHttpUrlSchema,
+  github_url: optionalHttpUrlSchema,
+  portfolio_url: optionalHttpUrlSchema,
+  years_experience: z
+    .string()
+    .trim()
+    .refine((value) => {
+      if (!value) return true
+      const parsed = Number(value)
+      return Number.isFinite(parsed) && parsed >= 0 && parsed <= 70
+    }, careersMessage('validation.yearsExperienceInvalid')),
+  summary: z
+    .string()
+    .trim()
+    .max(1000, careersMessage('validation.summaryMax', { max: 1000 })),
+  skills: z
+    .array(z.string().trim().min(1).max(80, careersMessage('validation.skillMaxLen', { max: 80 })))
+    .max(30, careersMessage('validation.skillsMax', { max: 30 })),
+  education: z
+    .array(educationItemSchema)
+    .max(5, careersMessage('validation.educationMax', { max: 5 })),
+  experience: z
+    .array(experienceItemSchema)
+    .max(8, careersMessage('validation.experienceMax', { max: 8 })),
   resume: z
     .custom<File | null>(
       (value) => value instanceof File,
@@ -117,7 +187,79 @@ const applyFormSchema = z.object({
     ),
 })
 
-type ApplyFormValues = z.infer<typeof applyFormSchema>
+const EMPTY_APPLY_FORM_VALUES: Omit<ApplyFormValues, 'resume'> = {
+  full_name: '',
+  email: '',
+  phone: '',
+  notes: '',
+  headline: '',
+  location: '',
+  linkedin_url: '',
+  github_url: '',
+  portfolio_url: '',
+  years_experience: '',
+  summary: '',
+  skills: [],
+  education: [],
+  experience: [],
+}
+
+type AutofillStatus =
+  | { kind: 'idle' }
+  | { kind: 'success'; message: string }
+  | { kind: 'empty'; message: string }
+  | { kind: 'error'; message: string }
+
+function getCvAutofillErrorMessage(err: unknown, t: TFunction<'careers'>): string {
+  const code = getApiErrorCode(err)
+  const status = err instanceof ApiRequestError ? err.status : null
+  if (code === 'AI_RATE_LIMITED' || status === 429) {
+    const retrySeconds = err instanceof ApiRequestError ? err.retryAfterSeconds : null
+    const minutes = retrySeconds ? Math.max(1, Math.ceil(retrySeconds / 60)) : 5
+    return t('autofill.errors.rateLimited', { count: minutes })
+  }
+  if (code === 'AI_INPUT_TOO_LARGE' || status === 413) {
+    return t('autofill.errors.tooLarge')
+  }
+  if (code === 'INVALID_FILE_UPLOAD' || status === 415) {
+    return t('autofill.errors.unsupported')
+  }
+  if (code === 'AI_BAD_OUTPUT') {
+    return t('autofill.errors.badOutput')
+  }
+  return t('autofill.errors.unavailable')
+}
+
+function cleanEducationEntries(items: CVEducationItem[]): CVEducationItem[] {
+  return items
+    .map((item) => ({
+      institution: item.institution?.trim() || null,
+      degree: item.degree?.trim() || null,
+      field: item.field?.trim() || null,
+      start_year: item.start_year?.trim() || null,
+      end_year: item.end_year?.trim() || null,
+    }))
+    .filter(
+      (item) =>
+        item.institution !== null ||
+        item.degree !== null ||
+        item.field !== null ||
+        item.start_year !== null ||
+        item.end_year !== null,
+    )
+}
+
+function cleanExperienceEntries(items: CVExperienceItem[]): CVExperienceItem[] {
+  return items
+    .map((item) => ({
+      company: item.company?.trim() || null,
+      title: item.title?.trim() || null,
+      start: item.start?.trim() || null,
+      end: item.end?.trim() || null,
+      description: item.description?.trim() || null,
+    }))
+    .filter((item) => item.company !== null || item.title !== null)
+}
 
 interface ApplyJobDialogProps {
   companyCode: string
@@ -125,6 +267,7 @@ interface ApplyJobDialogProps {
   vacancy: PublicVacancy | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  isCvAutofillEnabled: boolean
 }
 
 function ApplyJobDialog({
@@ -133,40 +276,237 @@ function ApplyJobDialog({
   vacancy,
   open,
   onOpenChange,
+  isCvAutofillEnabled,
 }: ApplyJobDialogProps) {
   const { t } = useTranslation('careers')
   const { t: tCommon } = useTranslation('common')
   const { t: tRecruitment } = useTranslation('recruitment')
   const applyMutation = useApplyPublicJobMutation(companyCode)
+  const parseMutation = useParsePublicCVMutation(companyCode)
   const resumeInputRef = useRef<HTMLInputElement>(null)
+  const parseAbortRef = useRef<AbortController | null>(null)
   const [submittedApplicant, setSubmittedApplicant] = useState<Applicant | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
+  const [isMoreOpen, setIsMoreOpen] = useState(false)
+  const [prefilledFields, setPrefilledFields] = useState<Set<ProfileFieldKey>>(() => new Set())
+  const [pendingSuggestions, setPendingSuggestions] = useState<PendingCvSuggestions>({})
+  const [usedCvAutofill, setUsedCvAutofill] = useState(false)
+  const [autofillStatus, setAutofillStatus] = useState<AutofillStatus>({ kind: 'idle' })
 
   const form = useForm<ApplyFormValues>({
     resolver: zodResolver(applyFormSchema),
     defaultValues: {
-      full_name: '',
-      email: '',
-      phone: '',
-      notes: '',
-      resume: null as unknown as File,
+      ...EMPTY_APPLY_FORM_VALUES,
+      resume: null,
     },
   })
   useRevalidateOnLanguageChange(form.formState.errors, form.trigger)
 
   const selectedFile = useWatch({ control: form.control, name: 'resume' }) as File | null
 
+  const abortInFlightParse = () => {
+    if (parseAbortRef.current) {
+      parseAbortRef.current.abort()
+      parseAbortRef.current = null
+    }
+    parseMutation.reset()
+  }
+
+  const resetAutofillState = () => {
+    abortInFlightParse()
+    setIsMoreOpen(false)
+    setPrefilledFields(new Set())
+    setPendingSuggestions({})
+    setUsedCvAutofill(false)
+    setAutofillStatus({ kind: 'idle' })
+  }
+
+  const markFieldEdited = (field: ProfileFieldKey) => {
+    setPrefilledFields((prev) => {
+      if (!prev.has(field)) return prev
+      const next = new Set(prev)
+      next.delete(field)
+      return next
+    })
+  }
+
+  const handleAcceptSuggestion = (field: ProfileFieldKey) => {
+    const value = pendingSuggestions[field]
+    if (value === undefined) return
+    form.setValue(field, value as ApplyFormValues[typeof field], {
+      shouldValidate: form.formState.isSubmitted,
+    })
+    setPrefilledFields((prev) => {
+      const next = new Set(prev)
+      next.add(field)
+      return next
+    })
+    setPendingSuggestions((prev) => {
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
+
+  const handleDismissSuggestion = (field: ProfileFieldKey) => {
+    setPendingSuggestions((prev) => {
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
+
+  const applyExtractedProfile = (profile: CVProfile) => {
+    const nextPrefilled = new Set(prefilledFields)
+    const nextSuggestions: PendingCvSuggestions = { ...pendingSuggestions }
+    let appliedAny = false
+    let openedMoreSection = false
+
+    const applyString = (
+      field: Exclude<ProfileFieldKey, 'skills' | 'education' | 'experience'>,
+      extracted: string | null | undefined,
+      isMoreField: boolean,
+    ) => {
+      const clean = extracted?.trim() ?? ''
+      if (!clean) return
+      const current = String(form.getValues(field) ?? '').trim()
+      if (!current) {
+        form.setValue(field, clean, { shouldValidate: form.formState.isSubmitted })
+        nextPrefilled.add(field)
+        delete nextSuggestions[field]
+        appliedAny = true
+        if (isMoreField) openedMoreSection = true
+      } else if (current !== clean) {
+        nextSuggestions[field] = clean
+        appliedAny = true
+        if (isMoreField) openedMoreSection = true
+      }
+    }
+
+    applyString('full_name', profile.full_name, false)
+    applyString('email', profile.email, false)
+    applyString('phone', profile.phone, false)
+    applyString('headline', profile.headline, true)
+    applyString('location', profile.location, true)
+    applyString('linkedin_url', profile.linkedin_url, true)
+    applyString('github_url', profile.github_url, true)
+    applyString('portfolio_url', profile.portfolio_url, true)
+    applyString(
+      'years_experience',
+      profile.years_experience !== null && profile.years_experience !== undefined
+        ? String(profile.years_experience)
+        : null,
+      true,
+    )
+    applyString('summary', profile.summary, true)
+
+    if (profile.skills.length > 0) {
+      const currentSkills = form.getValues('skills')
+      if (currentSkills.length === 0) {
+        form.setValue('skills', profile.skills, { shouldValidate: form.formState.isSubmitted })
+        nextPrefilled.add('skills')
+        delete nextSuggestions.skills
+        appliedAny = true
+        openedMoreSection = true
+      } else if (JSON.stringify(currentSkills) !== JSON.stringify(profile.skills)) {
+        nextSuggestions.skills = profile.skills
+        appliedAny = true
+        openedMoreSection = true
+      }
+    }
+
+    if (profile.education.length > 0) {
+      const currentEdu = form.getValues('education')
+      if (currentEdu.length === 0) {
+        form.setValue('education', profile.education, { shouldValidate: form.formState.isSubmitted })
+        nextPrefilled.add('education')
+        delete nextSuggestions.education
+        appliedAny = true
+        openedMoreSection = true
+      } else if (JSON.stringify(currentEdu) !== JSON.stringify(profile.education)) {
+        nextSuggestions.education = profile.education
+        appliedAny = true
+        openedMoreSection = true
+      }
+    }
+
+    if (profile.experience.length > 0) {
+      const currentExp = form.getValues('experience')
+      if (currentExp.length === 0) {
+        form.setValue('experience', profile.experience, {
+          shouldValidate: form.formState.isSubmitted,
+        })
+        nextPrefilled.add('experience')
+        delete nextSuggestions.experience
+        appliedAny = true
+        openedMoreSection = true
+      } else if (JSON.stringify(currentExp) !== JSON.stringify(profile.experience)) {
+        nextSuggestions.experience = profile.experience
+        appliedAny = true
+        openedMoreSection = true
+      }
+    }
+
+    setPrefilledFields(nextPrefilled)
+    setPendingSuggestions(nextSuggestions)
+    if (openedMoreSection) {
+      setIsMoreOpen(true)
+    }
+    if (appliedAny) {
+      setUsedCvAutofill(true)
+      setAutofillStatus({ kind: 'success', message: t('autofill.success') })
+      return
+    }
+    if (!profile.text_extracted) {
+      setAutofillStatus({ kind: 'empty', message: t('autofill.noTextExtracted') })
+      return
+    }
+    setAutofillStatus({ kind: 'success', message: t('autofill.success') })
+  }
+
+  const handleAutofillClick = async () => {
+    if (!(selectedFile instanceof File) || parseMutation.isPending) {
+      return
+    }
+    abortInFlightParse()
+    const controller = new AbortController()
+    parseAbortRef.current = controller
+    setAutofillStatus({ kind: 'idle' })
+
+    try {
+      const profile = await parseMutation.mutateAsync({
+        file: selectedFile,
+        lang: getActiveLanguage(),
+        signal: controller.signal,
+      })
+      if (controller.signal.aborted) {
+        return
+      }
+      applyExtractedProfile(profile)
+    } catch (err) {
+      if (controller.signal.aborted || axios.isCancel(err)) {
+        return
+      }
+      setAutofillStatus({
+        kind: 'error',
+        message: getCvAutofillErrorMessage(err, t),
+      })
+    } finally {
+      if (parseAbortRef.current === controller) {
+        parseAbortRef.current = null
+      }
+    }
+  }
+
   const handleDialogOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       setIsPreviewOpen(false)
       setSubmittedApplicant(null)
       applyMutation.reset()
+      resetAutofillState()
       form.reset({
-        full_name: '',
-        email: '',
-        phone: '',
-        notes: '',
-        resume: null as unknown as File,
+        ...EMPTY_APPLY_FORM_VALUES,
+        resume: null,
       })
       if (resumeInputRef.current) {
         resumeInputRef.current.value = ''
@@ -177,7 +517,9 @@ function ApplyJobDialog({
 
   const clearResume = () => {
     setIsPreviewOpen(false)
-    form.setValue('resume', null as unknown as File, {
+    abortInFlightParse()
+    setAutofillStatus({ kind: 'idle' })
+    form.setValue('resume', null, {
       shouldValidate: form.formState.isSubmitted,
     })
     if (!form.formState.isSubmitted) {
@@ -188,44 +530,109 @@ function ApplyJobDialog({
     }
   }
 
-  const handleSubmit = form.handleSubmit(async (values) => {
-    if (!vacancy || !values.resume) {
-      return
-    }
-    try {
-      const created = await applyMutation.mutateAsync({
-        manpower_request_id: vacancy.id,
-        full_name: values.full_name,
-        email: values.email,
-        phone: values.phone,
-        notes: values.notes || null,
-        resume: values.resume,
-      })
-      setSubmittedApplicant(created)
-    } catch (err) {
-      if (err instanceof ApiRequestError && isApiErrorDetail(err.error) && err.error.fields) {
-        for (const [field, message] of Object.entries(err.error.fields)) {
-          if (
-            field === 'full_name' ||
-            field === 'email' ||
-            field === 'phone' ||
-            field === 'notes' ||
-            field === 'resume'
-          ) {
-            form.setError(field, { type: 'server', message })
+  const MORE_SECTION_FIELDS = new Set<string>([
+    'headline',
+    'location',
+    'linkedin_url',
+    'github_url',
+    'portfolio_url',
+    'years_experience',
+    'summary',
+    'skills',
+    'education',
+    'experience',
+  ])
+
+  const handleSubmit = form.handleSubmit(
+    async (values) => {
+      if (!vacancy || !values.resume) {
+        return
+      }
+      const yearsTrimmed = values.years_experience.trim()
+      const yearsNumber = yearsTrimmed ? Number(yearsTrimmed) : null
+      const cleanedEducation = cleanEducationEntries(values.education)
+      const cleanedExperience = cleanExperienceEntries(values.experience)
+
+      try {
+        const created = await applyMutation.mutateAsync({
+          manpower_request_id: vacancy.id,
+          full_name: values.full_name,
+          email: values.email,
+          phone: values.phone,
+          notes: values.notes || null,
+          headline: values.headline || null,
+          location: values.location || null,
+          linkedin_url: values.linkedin_url || null,
+          github_url: values.github_url || null,
+          portfolio_url: values.portfolio_url || null,
+          years_experience: yearsNumber,
+          skills: values.skills,
+          summary: values.summary || null,
+          education: cleanedEducation,
+          experience: cleanedExperience,
+          profile_source: usedCvAutofill ? 'CV_AI' : 'MANUAL',
+          resume: values.resume,
+        })
+        setSubmittedApplicant(created)
+      } catch (err) {
+        if (err instanceof ApiRequestError && isApiErrorDetail(err.error) && err.error.fields) {
+          const knownFields = new Set<keyof ApplyFormValues>([
+            'full_name',
+            'email',
+            'phone',
+            'notes',
+            'headline',
+            'location',
+            'linkedin_url',
+            'github_url',
+            'portfolio_url',
+            'years_experience',
+            'summary',
+            'skills',
+            'education',
+            'experience',
+            'resume',
+          ])
+          let hasMoreFieldError = false
+          for (const [field, message] of Object.entries(err.error.fields)) {
+            if (knownFields.has(field as keyof ApplyFormValues)) {
+              form.setError(field as keyof ApplyFormValues, { type: 'server', message })
+              if (MORE_SECTION_FIELDS.has(field)) {
+                hasMoreFieldError = true
+              }
+            }
+          }
+          if (hasMoreFieldError) {
+            setIsMoreOpen(true)
           }
         }
+        form.setError('root', {
+          message: getRecruitmentErrorMessage(err, t('error.submit')),
+        })
       }
-      form.setError('root', {
-        message: getRecruitmentErrorMessage(err, t('error.submit')),
-      })
+    },
+    (errors) => {
+      if (Object.keys(errors).some((field) => MORE_SECTION_FIELDS.has(field))) {
+        setIsMoreOpen(true)
+      }
+    },
+  )
+
+  const registerBasicField = (field: 'full_name' | 'email' | 'phone') => {
+    const reg = form.register(field)
+    return {
+      ...reg,
+      onChange: async (e: React.ChangeEvent<HTMLInputElement>) => {
+        await reg.onChange(e)
+        markFieldEdited(field)
+      },
     }
-  })
+  }
 
   return (
     <>
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         {submittedApplicant ? (
           <div className="flex flex-col items-center gap-4 py-4 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-success/15 text-success">
@@ -299,13 +706,24 @@ function ApplyJobDialog({
               ) : null}
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="apply-full-name">{t('apply.fullName')}</Label>
+                <FieldLabelWithVerify
+                  htmlFor="apply-full-name"
+                  label={t('apply.fullName')}
+                  isPrefilled={prefilledFields.has('full_name')}
+                />
                 <Input
                   id="apply-full-name"
                   placeholder={t('apply.fullNamePlaceholder')}
                   aria-invalid={Boolean(form.formState.errors.full_name)}
-                  {...form.register('full_name')}
+                  {...registerBasicField('full_name')}
                 />
+                {pendingSuggestions.full_name ? (
+                  <CvSuggestionNotice
+                    displayValue={pendingSuggestions.full_name}
+                    onAccept={() => handleAcceptSuggestion('full_name')}
+                    onDismiss={() => handleDismissSuggestion('full_name')}
+                  />
+                ) : null}
                 {form.formState.errors.full_name?.message ? (
                   <p className="text-xs text-destructive">{form.formState.errors.full_name.message}</p>
                 ) : null}
@@ -313,28 +731,50 @@ function ApplyJobDialog({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="apply-email">{t('apply.email')}</Label>
+                  <FieldLabelWithVerify
+                    htmlFor="apply-email"
+                    label={t('apply.email')}
+                    isPrefilled={prefilledFields.has('email')}
+                  />
                   <Input
                     id="apply-email"
                     type="email"
                     placeholder="nadia@example.com"
                     aria-invalid={Boolean(form.formState.errors.email)}
-                    {...form.register('email')}
+                    {...registerBasicField('email')}
                   />
+                  {pendingSuggestions.email ? (
+                    <CvSuggestionNotice
+                      displayValue={pendingSuggestions.email}
+                      onAccept={() => handleAcceptSuggestion('email')}
+                      onDismiss={() => handleDismissSuggestion('email')}
+                    />
+                  ) : null}
                   {form.formState.errors.email?.message ? (
                     <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
                   ) : null}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="apply-phone">{t('apply.phone')}</Label>
+                  <FieldLabelWithVerify
+                    htmlFor="apply-phone"
+                    label={t('apply.phone')}
+                    isPrefilled={prefilledFields.has('phone')}
+                  />
                   <Input
                     id="apply-phone"
                     type="tel"
                     placeholder="081234567890"
                     aria-invalid={Boolean(form.formState.errors.phone)}
-                    {...form.register('phone')}
+                    {...registerBasicField('phone')}
                   />
+                  {pendingSuggestions.phone ? (
+                    <CvSuggestionNotice
+                      displayValue={pendingSuggestions.phone}
+                      onAccept={() => handleAcceptSuggestion('phone')}
+                      onDismiss={() => handleDismissSuggestion('phone')}
+                    />
+                  ) : null}
                   {form.formState.errors.phone?.message ? (
                     <p className="text-xs text-destructive">{form.formState.errors.phone.message}</p>
                   ) : null}
@@ -410,13 +850,84 @@ function ApplyJobDialog({
                   className="sr-only"
                   onChange={(e) => {
                     const file = e.target.files?.[0] ?? null
+                    abortInFlightParse()
+                    setAutofillStatus({ kind: 'idle' })
                     form.setValue('resume', file as File, { shouldValidate: true })
                   }}
                 />
                 {form.formState.errors.resume?.message ? (
                   <p className="text-xs text-destructive">{form.formState.errors.resume.message}</p>
                 ) : null}
+
+                {isCvAutofillEnabled && selectedFile instanceof File ? (
+                  <div className="mt-1 flex flex-col gap-2 rounded-lg border border-border bg-muted/25 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void handleAutofillClick()}
+                          disabled={parseMutation.isPending || applyMutation.isPending}
+                        >
+                          {parseMutation.isPending ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                              {t('autofill.loading')}
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="h-4 w-4" aria-hidden="true" />
+                              {t('autofill.button')}
+                            </>
+                          )}
+                        </Button>
+                        {parseMutation.isPending ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={abortInFlightParse}
+                          >
+                            {t('autofill.cancel')}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      {t('autofill.consent')}
+                    </p>
+                    {autofillStatus.kind === 'error' ? (
+                      <InlineAlert>{autofillStatus.message}</InlineAlert>
+                    ) : autofillStatus.kind === 'success' ? (
+                      <div className="flex items-start gap-2 rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground">
+                        <CheckCircle2
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success"
+                          aria-hidden="true"
+                        />
+                        <span>{autofillStatus.message}</span>
+                      </div>
+                    ) : autofillStatus.kind === 'empty' ? (
+                      <div className="flex items-start gap-2 rounded-md border border-border bg-background px-2.5 py-2 text-xs text-muted-foreground">
+                        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{autofillStatus.message}</span>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
+
+              <CareersProfileSection
+                form={form}
+                isOpen={isMoreOpen}
+                onToggleOpen={() => setIsMoreOpen((prev) => !prev)}
+                prefilledFields={prefilledFields}
+                pendingSuggestions={pendingSuggestions}
+                onFieldEdited={markFieldEdited}
+                onAcceptSuggestion={handleAcceptSuggestion}
+                onDismissSuggestion={handleDismissSuggestion}
+                disabled={applyMutation.isPending}
+              />
 
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="apply-notes">{t('apply.notes')}</Label>
@@ -474,8 +985,11 @@ export function PublicCareersPage() {
   const { t } = useTranslation('careers')
   const { companyCode = '' } = useParams<{ companyCode: string }>()
   const careersQuery = usePublicCareersQuery(companyCode)
+  const aiStatusQuery = useAIStatusQuery()
   const [selectedVacancy, setSelectedVacancy] = useState<PublicVacancy | null>(null)
   const [isApplyOpen, setIsApplyOpen] = useState(false)
+
+  const isCvAutofillEnabled = Boolean(aiStatusQuery.data?.features.cv_autofill)
 
   const company = careersQuery.data?.company
   const vacancies = careersQuery.data?.vacancies ?? []
@@ -691,6 +1205,7 @@ export function PublicCareersPage() {
           vacancy={selectedVacancy}
           open={isApplyOpen}
           onOpenChange={setIsApplyOpen}
+          isCvAutofillEnabled={isCvAutofillEnabled}
         />
       ) : null}
     </div>

@@ -234,6 +234,7 @@
       "selectShift": "Pilih shift",
       "directManager": "Atasan Langsung (Opsional)",
       "noManager": "Tanpa atasan langsung",
+      "managerInactive": "nonaktif",
       "managerHint": "Wajib diisi sebelum karyawan ini dapat mengajukan cuti. Seseorang tidak dapat melapor kepada dirinya sendiri.",
       "accountStatus": "Status Akun"
     },

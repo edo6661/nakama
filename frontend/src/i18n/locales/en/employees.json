@@ -234,6 +234,7 @@
       "selectShift": "Select shift",
       "directManager": "Direct Manager (Optional)",
       "noManager": "No direct manager",
+      "managerInactive": "inactive",
       "managerHint": "Required before this employee can request leave. Nobody can report to themself.",
       "accountStatus": "Account Status"
     },

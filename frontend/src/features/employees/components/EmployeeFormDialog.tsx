@@ -297,10 +297,25 @@ export function EmployeeFormDialog({
     }
   }, [open, selectedDeptId, selectedPosId, filteredPositions, setValue])
 
+  // current manager is always an option so the native select can show it before the list loads
+  // (also when inactive or beyond the first page); same key keeps it stable once the list arrives
+  const currentManagerId = employee?.reports_to_id ?? null
+  const currentManagerName = employee?.reports_to_name ?? null
   const managerOptions = useMemo(() => {
     const list = managersQuery.data?.items ?? []
-    return list.filter((item) => item.id !== employee?.id && item.status === 'ACTIVE')
-  }, [managersQuery.data?.items, employee?.id])
+    const options = list
+      .filter((item) => item.id !== employee?.id && (item.status === 'ACTIVE' || item.id === currentManagerId))
+      .map((item) => ({
+        id: item.id,
+        label: `${item.full_name} (${item.nik} — ${item.position_name})${
+          item.status === 'ACTIVE' ? '' : ` (${t('form.fields.managerInactive')})`
+        }`,
+      }))
+    if (currentManagerId && currentManagerId !== employee?.id && !options.some((o) => o.id === currentManagerId)) {
+      options.unshift({ id: currentManagerId, label: currentManagerName ?? currentManagerId })
+    }
+    return options
+  }, [managersQuery.data?.items, employee?.id, currentManagerId, currentManagerName, t])
 
   const isPending = isSubmitting || createMutation.isPending || updateMutation.isPending
 
@@ -648,7 +663,7 @@ export function EmployeeFormDialog({
                 <option value="">{t('form.fields.noManager')}</option>
                 {managerOptions.map((mgr) => (
                   <option key={mgr.id} value={mgr.id}>
-                    {mgr.full_name} ({mgr.nik} — {mgr.position_name})
+                    {mgr.label}
                   </option>
                 ))}
               </Select>

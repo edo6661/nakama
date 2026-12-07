@@ -259,20 +259,6 @@ You can preview it in Swagger Editor, Postman, Insomnia, or Redocly.
 
 ---
 
-## Post-Smoke Fix Scopes & Remaining Checks
-
-After the core `prepare/01`–`26` build, portfolio follow-up tracks live in:
-- [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — micro-fix scopes `01`–`31` (`01`–`31` `DONE`; `21`, `24`, `25`, `28`, `30` still have user-run browser smoke pending)
-- [`prepare/i18n/00_INDEX.md`](prepare/i18n/00_INDEX.md) — internationalization (English default + Bahasa Indonesia), scopes `01`–`11` (`01`–`11` `DONE` in code; manual EN/ID smoke pending)
-- [`prepare/ai/00_INDEX.md`](prepare/ai/00_INDEX.md) — AI track (CV auto-fill, RAG, guarded chatbot + own-data tools, eval), scopes `01`–`08` (`01`–`08` `DONE` & eval `66/66`; manual UI smoke pending)
-- [`prepare/00_ROADMAP.md`](prepare/00_ROADMAP.md) — overall roadmap across Phases 1–11
-- [`prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md`](prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md) — **full** manual smoke by role & product flow
-- [`prepare/reminder/01_SMOKE_TEST_REMAINING.md`](prepare/reminder/01_SMOKE_TEST_REMAINING.md) — short leftovers (Cron Alpha, NUSANTARA, post-fix regression)
-- [`prepare/reminder/05_I18N_SMOKE_TEST.md`](prepare/reminder/05_I18N_SMOKE_TEST.md) — manual EN/ID UI & layout smoke checklist
-- [`prepare/reminder/06_AI_SMOKE_TEST.md`](prepare/reminder/06_AI_SMOKE_TEST.md) — manual AI UI smoke checklist (CV auto-fill & floating chatbot)
-
-Local Docker UI is typically **http://localhost:3001**.
-
 ## Testing & Verification
 
 Following the project's **Anti-Overtest Policy**, unit tests focus on the three critical business & security paths:

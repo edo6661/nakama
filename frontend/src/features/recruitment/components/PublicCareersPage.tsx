@@ -52,6 +52,7 @@ import {
   CareersProfileSection,
   CvSuggestionNotice,
   FieldLabelWithVerify,
+  MAX_PROFILE_SKILLS,
   type ApplyFormValues,
   type PendingCvSuggestions,
   type ProfileFieldKey,
@@ -97,13 +98,23 @@ const optionalHttpUrlSchema = z
   .max(500, careersMessage('validation.urlMax', { max: 500 }))
   .refine((value) => !value || toSafeHttpUrl(value) !== null, careersMessage('validation.urlInvalid'))
 
-const educationItemSchema = z.object({
-  institution: z.string().nullable(),
-  degree: z.string().nullable(),
-  field: z.string().nullable(),
-  start_year: z.string().nullable(),
-  end_year: z.string().nullable(),
-})
+const educationItemSchema = z
+  .object({
+    institution: z.string().nullable(),
+    degree: z.string().nullable(),
+    field: z.string().nullable(),
+    start_year: z.string().nullable(),
+    end_year: z.string().nullable(),
+  })
+  .refine(
+    (item) => {
+      const start = /^\d{4}$/.test(item.start_year ?? '') ? Number(item.start_year) : null
+      const end = /^\d{4}$/.test(item.end_year ?? '') ? Number(item.end_year) : null
+      // soft check: only compares when both years are well-formed
+      return start === null || end === null || end >= start
+    },
+    { ...careersMessage('validation.educationYearOrder'), path: ['end_year'] },
+  )
 
 const experienceItemSchema = z.object({
   company: z.string().nullable(),
@@ -159,7 +170,7 @@ const applyFormSchema = z.object({
     .max(1000, careersMessage('validation.summaryMax', { max: 1000 })),
   skills: z
     .array(z.string().trim().min(1).max(80, careersMessage('validation.skillMaxLen', { max: 80 })))
-    .max(30, careersMessage('validation.skillsMax', { max: 30 })),
+    .max(MAX_PROFILE_SKILLS, careersMessage('validation.skillsMax', { max: MAX_PROFILE_SKILLS })),
   education: z
     .array(educationItemSchema)
     .max(5, careersMessage('validation.educationMax', { max: 5 })),
@@ -786,6 +797,12 @@ function ApplyJobDialog({
 
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="apply-resume">{t('apply.resume')}</Label>
+                {isCvAutofillEnabled ? (
+                  <div className="flex items-start gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-2 text-xs text-muted-foreground">
+                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <p>{t('autofill.hint')}</p>
+                  </div>
+                ) : null}
                 {selectedFile instanceof File ? (
                   <div
                     className={cn(

@@ -73,6 +73,7 @@
     "addSkill": "Add",
     "removeSkill": "Remove {{skill}}",
     "skillsLimit": "Up to {{max}} skills",
+    "skillsLimitReached": "You've reached the limit of {{max}} skills. Remove one to add another.",
     "summary": "Professional Summary",
     "summaryPlaceholder": "Brief summary of your background and strengths...",
     "education": "Education",
@@ -88,8 +89,12 @@
     "addExperience": "Add Experience",
     "company": "Company",
     "roleTitle": "Job Title",
-    "startDate": "Start (YYYY-MM)",
-    "endDate": "End (YYYY-MM / Present)",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "month": "Month",
+    "year": "Year",
+    "currentlyWorking": "I currently work here",
+    "present": "Present",
     "expDescription": "Description",
     "editItem": "Edit",
     "doneEditing": "Done",
@@ -99,6 +104,7 @@
     "button": "Auto-fill from CV",
     "loading": "Analyzing CV...",
     "cancel": "Cancel",
+    "hint": "Tip: upload your CV (PDF or DOCX, max 5 MB) and use \"Auto-fill from CV\" to pre-fill this form. You can review and edit everything.",
     "consent": "Your CV will be analysed by an AI service to prefill this form. Nothing is saved until you submit.",
     "badge": "Filled from CV — please verify",
     "success": "Form prefilled from your CV. Please review all fields before submitting.",
@@ -147,7 +153,8 @@
     "skillsMax": "At most {{max}} skills are allowed",
     "skillMaxLen": "Each skill must be at most {{max}} characters",
     "educationMax": "At most {{max}} education entries are allowed",
-    "experienceMax": "At most {{max}} experience entries are allowed"
+    "experienceMax": "At most {{max}} experience entries are allowed",
+    "educationYearOrder": "End year must not be earlier than start year"
   },
   "toast": {
     "submitted": {

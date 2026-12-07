@@ -73,6 +73,7 @@
     "addSkill": "Tambah",
     "removeSkill": "Hapus {{skill}}",
     "skillsLimit": "Maksimal {{max}} keahlian",
+    "skillsLimitReached": "Anda telah mencapai batas {{max}} keahlian. Hapus satu untuk menambah yang lain.",
     "summary": "Ringkasan Profesional",
     "summaryPlaceholder": "Ringkasan singkat latar belakang dan keahlian Anda...",
     "education": "Pendidikan",
@@ -88,8 +89,12 @@
     "addExperience": "Tambah Pengalaman",
     "company": "Perusahaan",
     "roleTitle": "Jabatan",
-    "startDate": "Mulai (YYYY-MM)",
-    "endDate": "Selesai (YYYY-MM / Present)",
+    "startDate": "Tanggal mulai",
+    "endDate": "Tanggal selesai",
+    "month": "Bulan",
+    "year": "Tahun",
+    "currentlyWorking": "Saya masih bekerja di sini",
+    "present": "Sekarang",
     "expDescription": "Deskripsi",
     "editItem": "Ubah",
     "doneEditing": "Selesai",
@@ -99,6 +104,7 @@
     "button": "Isi otomatis dari CV",
     "loading": "Menganalisis CV...",
     "cancel": "Batal",
+    "hint": "Tips: unggah CV Anda (PDF atau DOCX, maks. 5 MB) lalu gunakan \"Isi otomatis dari CV\" untuk mengisi formulir ini. Anda tetap dapat memeriksa dan mengubah semuanya.",
     "consent": "CV Anda akan dianalisis oleh layanan AI untuk mengisi formulir ini secara otomatis. Tidak ada data yang disimpan sampai Anda mengirim lamaran.",
     "badge": "Diisi dari CV — harap periksa",
     "success": "Formulir telah diisi otomatis dari CV Anda. Harap periksa kembali semua kolom sebelum mengirim.",
@@ -147,7 +153,8 @@
     "skillsMax": "Maksimal {{max}} keahlian diperbolehkan",
     "skillMaxLen": "Setiap keahlian maksimal {{max}} karakter",
     "educationMax": "Maksimal {{max}} riwayat pendidikan diperbolehkan",
-    "experienceMax": "Maksimal {{max}} riwayat pengalaman diperbolehkan"
+    "experienceMax": "Maksimal {{max}} riwayat pengalaman diperbolehkan",
+    "educationYearOrder": "Tahun selesai tidak boleh lebih awal dari tahun mulai"
   },
   "toast": {
     "submitted": {

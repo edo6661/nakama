@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	maxApplicantSkills     = 30
+	maxApplicantSkills     = 50
 	maxApplicantEducation  = 5
 	maxApplicantExperience = 8
 )

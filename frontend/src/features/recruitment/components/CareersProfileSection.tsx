@@ -16,11 +16,23 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { MonthYearPicker } from '@/components/ui/month-year-picker'
+import { YearPicker } from '@/components/ui/year-picker'
 import type {
   CVEducationItem,
   CVExperienceItem,
 } from '@/features/recruitment/types/recruitment.types'
 import { cn } from '@/lib/utils'
+
+// mirrors backend maxApplicantSkills; ai extraction still returns at most 30
+export const MAX_PROFILE_SKILLS = 50
+const MAX_SKILL_LENGTH = 80
+// token shared with ai extraction and the backend for an ongoing job
+const PRESENT_TOKEN = 'Present'
+
+function isPresent(value: string | null | undefined): boolean {
+  return (value ?? '').trim().toLowerCase() === PRESENT_TOKEN.toLowerCase()
+}
 
 export interface ApplyFormValues {
   full_name: string
@@ -134,6 +146,7 @@ export function CareersProfileSection({
 }: CareersProfileSectionProps) {
   const { t } = useTranslation('careers')
   const [skillInput, setSkillInput] = useState('')
+  const [skillError, setSkillError] = useState<string | null>(null)
   const [editingEduIdx, setEditingEduIdx] = useState<number | null>(null)
   const [editingExpIdx, setEditingExpIdx] = useState<number | null>(null)
 
@@ -163,20 +176,31 @@ export function CareersProfileSection({
 
   const handleAddSkill = () => {
     const trimmed = skillInput.trim()
-    if (!trimmed || skills.length >= 30 || trimmed.length > 80) {
+    if (!trimmed) {
+      return
+    }
+    if (trimmed.length > MAX_SKILL_LENGTH) {
+      setSkillError(t('validation.skillMaxLen', { max: MAX_SKILL_LENGTH }))
       return
     }
     const exists = skills.some((item) => item.toLowerCase() === trimmed.toLowerCase())
     if (exists) {
       setSkillInput('')
+      setSkillError(null)
+      return
+    }
+    if (skills.length >= MAX_PROFILE_SKILLS) {
+      setSkillError(t('apply.skillsLimitReached', { max: MAX_PROFILE_SKILLS }))
       return
     }
     form.setValue('skills', [...skills, trimmed], { shouldValidate: true })
     onFieldEdited('skills')
     setSkillInput('')
+    setSkillError(null)
   }
 
   const handleRemoveSkill = (index: number) => {
+    setSkillError(null)
     form.setValue(
       'skills',
       skills.filter((_, idx) => idx !== index),
@@ -448,7 +472,10 @@ export function CareersProfileSection({
               <Input
                 id="apply-skills-input"
                 value={skillInput}
-                onChange={(e) => setSkillInput(e.target.value)}
+                onChange={(e) => {
+                  setSkillInput(e.target.value)
+                  setSkillError(null)
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault()
@@ -456,14 +483,15 @@ export function CareersProfileSection({
                   }
                 }}
                 placeholder={t('apply.skillsPlaceholder')}
-                disabled={disabled || skills.length >= 30}
+                disabled={disabled}
+                aria-invalid={skillError !== null}
               />
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={handleAddSkill}
-                disabled={disabled || !skillInput.trim() || skills.length >= 30}
+                disabled={disabled || !skillInput.trim()}
               >
                 {t('apply.addSkill')}
               </Button>
@@ -486,7 +514,14 @@ export function CareersProfileSection({
                 ))}
               </div>
             ) : null}
-            <p className="text-[11px] text-muted-foreground">{t('apply.skillsLimit', { max: 30 })}</p>
+            {skillError ? (
+              <p role="alert" className="text-xs text-destructive">
+                {skillError}
+              </p>
+            ) : null}
+            <p className="text-[11px] text-muted-foreground">
+              {t('apply.skillsLimit', { max: MAX_PROFILE_SKILLS })}
+            </p>
             {pendingSuggestions.skills && pendingSuggestions.skills.length > 0 ? (
               <CvSuggestionNotice
                 displayValue={pendingSuggestions.skills.join(', ')}
@@ -578,22 +613,46 @@ export function CareersProfileSection({
                                 handleUpdateExperience(idx, { company: e.target.value })
                               }
                             />
-                            <Input
-                              value={item.start ?? ''}
-                              placeholder={t('apply.startDate')}
-                              disabled={disabled}
-                              onChange={(e) =>
-                                handleUpdateExperience(idx, { start: e.target.value })
-                              }
-                            />
-                            <Input
-                              value={item.end ?? ''}
-                              placeholder={t('apply.endDate')}
-                              disabled={disabled}
-                              onChange={(e) =>
-                                handleUpdateExperience(idx, { end: e.target.value })
-                              }
-                            />
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[11px] text-muted-foreground">
+                                {t('apply.startDate')}
+                              </span>
+                              <MonthYearPicker
+                                value={item.start ?? ''}
+                                aria-label={t('apply.startDate')}
+                                monthPlaceholder={t('apply.month')}
+                                yearPlaceholder={t('apply.year')}
+                                disabled={disabled}
+                                onChange={(next) => handleUpdateExperience(idx, { start: next })}
+                              />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[11px] text-muted-foreground">
+                                {t('apply.endDate')}
+                              </span>
+                              <MonthYearPicker
+                                value={isPresent(item.end) ? '' : (item.end ?? '')}
+                                aria-label={t('apply.endDate')}
+                                monthPlaceholder={t('apply.month')}
+                                yearPlaceholder={t('apply.year')}
+                                disabled={disabled || isPresent(item.end)}
+                                onChange={(next) => handleUpdateExperience(idx, { end: next })}
+                              />
+                              <label className="flex cursor-pointer items-center gap-2 text-[11px] text-foreground">
+                                <input
+                                  type="checkbox"
+                                  checked={isPresent(item.end)}
+                                  disabled={disabled}
+                                  onChange={(e) =>
+                                    handleUpdateExperience(idx, {
+                                      end: e.target.checked ? PRESENT_TOKEN : '',
+                                    })
+                                  }
+                                  className="h-3.5 w-3.5 rounded border-input accent-primary"
+                                />
+                                {t('apply.currentlyWorking')}
+                              </label>
+                            </div>
                             <textarea
                               rows={2}
                               value={item.description ?? ''}
@@ -615,7 +674,9 @@ export function CareersProfileSection({
                             ) : null}
                             {item.start || item.end ? (
                               <p className="text-[11px] text-muted-foreground">
-                                {[item.start, item.end].filter(Boolean).join(' – ')}
+                                {[item.start, isPresent(item.end) ? t('apply.present') : item.end]
+                                  .filter(Boolean)
+                                  .join(' – ')}
                               </p>
                             ) : null}
                             {item.description ? (
@@ -732,21 +793,18 @@ export function CareersProfileSection({
                               }
                             />
                             <div className="grid grid-cols-2 gap-2">
-                              <Input
+                              <YearPicker
                                 value={item.start_year ?? ''}
                                 placeholder={t('apply.startYear')}
                                 disabled={disabled}
-                                onChange={(e) =>
-                                  handleUpdateEducation(idx, { start_year: e.target.value })
-                                }
+                                onChange={(next) => handleUpdateEducation(idx, { start_year: next })}
                               />
-                              <Input
+                              <YearPicker
                                 value={item.end_year ?? ''}
                                 placeholder={t('apply.endYear')}
                                 disabled={disabled}
-                                onChange={(e) =>
-                                  handleUpdateEducation(idx, { end_year: e.target.value })
-                                }
+                                invalid={Boolean(form.formState.errors.education?.[idx]?.end_year)}
+                                onChange={(next) => handleUpdateEducation(idx, { end_year: next })}
                               />
                             </div>
                           </div>
@@ -796,6 +854,11 @@ export function CareersProfileSection({
                           </Button>
                         </div>
                       </div>
+                      {form.formState.errors.education?.[idx]?.end_year?.message ? (
+                        <p className="pt-1.5 text-xs text-destructive">
+                          {form.formState.errors.education[idx]?.end_year?.message}
+                        </p>
+                      ) : null}
                     </div>
                   )
                 })}

@@ -19,12 +19,14 @@ import (
 type RecruitmentHandler struct {
 	recruitmentUsecase domain.RecruitmentUsecase
 	aiBudget           *middleware.DailyTokenBudget
+	aiUsage            *middleware.AIUsageTracker
 	aiTimeout          time.Duration
 }
 
 func NewRecruitmentHandler(
 	recruitmentUsecase domain.RecruitmentUsecase,
 	aiBudget *middleware.DailyTokenBudget,
+	aiUsage *middleware.AIUsageTracker,
 	aiTimeout time.Duration,
 ) *RecruitmentHandler {
 	if aiTimeout <= 0 {
@@ -33,6 +35,7 @@ func NewRecruitmentHandler(
 	return &RecruitmentHandler{
 		recruitmentUsecase: recruitmentUsecase,
 		aiBudget:           aiBudget,
+		aiUsage:            aiUsage,
 		aiTimeout:          aiTimeout,
 	}
 }
@@ -116,6 +119,7 @@ func (h *RecruitmentHandler) ApplyPublicJob(w http.ResponseWriter, r *http.Reque
 func (h *RecruitmentHandler) ParsePublicCV(w http.ResponseWriter, r *http.Request) {
 	companyCode := strings.TrimSpace(chi.URLParam(r, "companyCode"))
 	if err := h.recruitmentUsecase.VerifyPublicCareersOpen(r.Context(), companyCode); err != nil {
+		h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "NOT_FOUND")
 		h.handleRecruitmentError(w, err)
 		return
 	}
@@ -123,11 +127,13 @@ func (h *RecruitmentHandler) ParsePublicCV(w http.ResponseWriter, r *http.Reques
 	const maxRequestBytes = domain.MaxResumeBytes + (1 << 20)
 	if err := r.ParseMultipartForm(maxRequestBytes); err != nil {
 		if middleware.IsBodyTooLargeError(err) {
+			h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "AI_INPUT_TOO_LARGE")
 			response.Error(w, http.StatusRequestEntityTooLarge, "Uploaded CV exceeds 5MB limit", &response.ErrorDetail{
 				Code: "AI_INPUT_TOO_LARGE",
 			})
 			return
 		}
+		h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "INVALID_REQUEST")
 		response.Error(w, http.StatusBadRequest, "Invalid multipart form data", &response.ErrorDetail{
 			Code: "INVALID_REQUEST",
 		})
@@ -145,6 +151,7 @@ func (h *RecruitmentHandler) ParsePublicCV(w http.ResponseWriter, r *http.Reques
 		if errors.Is(fileErr, http.ErrMissingFile) {
 			msg = "CV file (PDF or DOCX) is required"
 		}
+		h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "VALIDATION_ERROR")
 		response.Error(w, http.StatusBadRequest, "Validation failed", &response.ErrorDetail{
 			Code:   "VALIDATION_ERROR",
 			Fields: map[string]string{"cv": msg},
@@ -154,6 +161,7 @@ func (h *RecruitmentHandler) ParsePublicCV(w http.ResponseWriter, r *http.Reques
 	defer func() { _ = file.Close() }()
 
 	if header.Size > domain.MaxResumeBytes {
+		h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "AI_INPUT_TOO_LARGE")
 		response.Error(w, http.StatusRequestEntityTooLarge, "Uploaded CV exceeds 5MB limit", &response.ErrorDetail{
 			Code: "AI_INPUT_TOO_LARGE",
 		})
@@ -163,18 +171,21 @@ func (h *RecruitmentHandler) ParsePublicCV(w http.ResponseWriter, r *http.Reques
 	// read in memory up to 5MB + 1 byte without trusting header.Size or storing the file
 	fileBytes, readErr := io.ReadAll(io.LimitReader(file, domain.MaxResumeBytes+1))
 	if readErr != nil {
+		h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "INVALID_FILE_UPLOAD")
 		response.Error(w, http.StatusBadRequest, "Failed to read uploaded CV", &response.ErrorDetail{
 			Code: "INVALID_FILE_UPLOAD",
 		})
 		return
 	}
 	if len(fileBytes) == 0 {
+		h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "INVALID_FILE_UPLOAD")
 		response.Error(w, http.StatusBadRequest, domain.ErrFileEmpty.Error(), &response.ErrorDetail{
 			Code: "INVALID_FILE_UPLOAD",
 		})
 		return
 	}
 	if len(fileBytes) > domain.MaxResumeBytes {
+		h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "AI_INPUT_TOO_LARGE")
 		response.Error(w, http.StatusRequestEntityTooLarge, "Uploaded CV exceeds 5MB limit", &response.ErrorDetail{
 			Code: "AI_INPUT_TOO_LARGE",
 		})
@@ -185,17 +196,20 @@ func (h *RecruitmentHandler) ParsePublicCV(w http.ResponseWriter, r *http.Reques
 	detectedType := detectResumeContentType(head, header)
 	if err := domain.ValidateFileUpload(detectedType, int64(len(fileBytes)), domain.AllowedResumeTypes, domain.MaxResumeBytes); err != nil {
 		if errors.Is(err, domain.ErrUnsupportedFileType) {
+			h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "INVALID_FILE_UPLOAD")
 			response.Error(w, http.StatusUnsupportedMediaType, "Only PDF and DOCX files up to 5MB are supported", &response.ErrorDetail{
 				Code: "INVALID_FILE_UPLOAD",
 			})
 			return
 		}
 		if errors.Is(err, domain.ErrFileTooLarge) {
+			h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "AI_INPUT_TOO_LARGE")
 			response.Error(w, http.StatusRequestEntityTooLarge, "Uploaded CV exceeds 5MB limit", &response.ErrorDetail{
 				Code: "AI_INPUT_TOO_LARGE",
 			})
 			return
 		}
+		h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, "INVALID_FILE_UPLOAD")
 		response.Error(w, http.StatusBadRequest, err.Error(), &response.ErrorDetail{
 			Code: "INVALID_FILE_UPLOAD",
 		})
@@ -216,6 +230,7 @@ func (h *RecruitmentHandler) ParsePublicCV(w http.ResponseWriter, r *http.Reques
 		Lang:        lang,
 	})
 	if err != nil {
+		h.aiUsage.RecordError(middleware.AIFeatureCVAutofill, 0, cvErrorCode(err))
 		h.handleCVParseError(w, err)
 		return
 	}
@@ -223,7 +238,24 @@ func (h *RecruitmentHandler) ParsePublicCV(w http.ResponseWriter, r *http.Reques
 	if h.aiBudget != nil {
 		h.aiBudget.Consume(res.Usage.TotalTokens)
 	}
+	h.aiUsage.RecordSuccess(middleware.AIFeatureCVAutofill, res.Usage.TotalTokens, false)
 	response.Success(w, http.StatusOK, "CV extracted successfully", res.Profile)
+}
+
+func cvErrorCode(err error) string {
+	switch {
+	case errors.Is(err, domain.ErrCompanyNotFound), errors.Is(err, domain.ErrVacancyNotAvailable):
+		return "NOT_FOUND"
+	case errors.Is(err, airepo.ErrAIInputTooLarge), errors.Is(err, domain.ErrFileTooLarge):
+		return "AI_INPUT_TOO_LARGE"
+	case errors.Is(err, airepo.ErrAIUnsupportedMedia), errors.Is(err, airepo.ErrAIInvalidFileUpload),
+		errors.Is(err, domain.ErrUnsupportedFileType), errors.Is(err, domain.ErrFileEmpty):
+		return "INVALID_FILE_UPLOAD"
+	case errors.Is(err, airepo.ErrAIBadOutput):
+		return "AI_BAD_OUTPUT"
+	default:
+		return "AI_UNAVAILABLE"
+	}
 }
 
 func (h *RecruitmentHandler) handleCVParseError(w http.ResponseWriter, err error) {

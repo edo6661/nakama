@@ -109,6 +109,27 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/ai/usage:
+    get:
+      tags: [AI]
+      summary: Get daily per-feature AI usage counts and budget remaining (ADMIN or SUPER_ADMIN only)
+      description: |
+        Returns aggregate daily counts (requests, tokens, refusals, rate_limited, errors) per AI feature
+        and global totals, resetting at 00:00 WIB. Never returns prompts, answers, filenames, or PII.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: AI usage fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAIUsage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/public/chat:
     post:
       tags: [AI]
@@ -5065,6 +5086,38 @@ components:
         success: { type: boolean }
         message: { type: string }
         data: { $ref: '#/components/schemas/AIAdminStatus' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    AIFeatureUsage:
+      type: object
+      required: [requests, tokens, refusals, rate_limited, errors]
+      properties:
+        requests: { type: integer }
+        tokens: { type: integer }
+        refusals: { type: integer }
+        rate_limited: { type: integer }
+        errors: { type: integer }
+
+    AIUsage:
+      type: object
+      required: [day_wib, daily_budget, budget_used, budget_remaining, totals, features]
+      properties:
+        day_wib: { type: string, example: '2026-12-07' }
+        daily_budget: { type: integer }
+        budget_used: { type: integer }
+        budget_remaining: { type: integer }
+        totals: { $ref: '#/components/schemas/AIFeatureUsage' }
+        features:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/AIFeatureUsage'
+
+    ApiSuccessAIUsage:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/AIUsage' }
         error: { $ref: '#/components/schemas/NullableErrorDetail' }
 
     AIErrorCode:

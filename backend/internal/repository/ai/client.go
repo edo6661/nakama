@@ -82,7 +82,14 @@ type sseDonePayload struct {
 	Usage struct {
 		TotalTokens int `json:"total_tokens"`
 	} `json:"usage"`
+	Flags struct {
+		Refused bool `json:"refused"`
+	} `json:"flags"`
 	Tools []ChatToolUse `json:"tools"`
+}
+
+type sseErrorPayload struct {
+	Code string `json:"code"`
 }
 
 // ChatToolUse is the audit-safe record of one read-only chatbot tool call (no content).
@@ -91,10 +98,12 @@ type ChatToolUse struct {
 	Status string `json:"status"`
 }
 
-// StreamSummary carries metadata parsed from the final `done` SSE frame.
+// StreamSummary carries metadata parsed from the final `done` or `error` SSE frame.
 type StreamSummary struct {
-	TotalTokens int
-	Tools       []ChatToolUse
+	TotalTokens     int
+	Refused         bool
+	StreamErrorCode string
+	Tools           []ChatToolUse
 }
 
 // Client calls the internal Python ai-service with shared-secret authentication.
@@ -355,7 +364,16 @@ func (c *Client) StreamChat(
 					if doneData.Usage.TotalTokens > 0 {
 						summary.TotalTokens = doneData.Usage.TotalTokens
 					}
+					summary.Refused = doneData.Flags.Refused
 					summary.Tools = doneData.Tools
+				}
+			} else if currentEvent == "error" && strings.HasPrefix(trimmed, "data:") {
+				rawJSON := strings.TrimSpace(strings.TrimPrefix(trimmed, "data:"))
+				var errData sseErrorPayload
+				if json.Unmarshal([]byte(rawJSON), &errData) == nil && errData.Code != "" {
+					summary.StreamErrorCode = errData.Code
+				} else {
+					summary.StreamErrorCode = "AI_UNAVAILABLE"
 				}
 			}
 

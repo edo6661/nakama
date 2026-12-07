@@ -95,7 +95,8 @@
     "kpis": "KPIs",
     "manpower_requests": "Manpower requests",
     "applicants": "Applicants",
-    "companies": "Companies"
+    "companies": "Companies",
+    "ai_chat": "AI assistant tools"
   },
   "action": {
     "CREATE_BRANCH": "Branch created",
@@ -153,6 +154,7 @@
     "DELETE_KPI": "KPI deleted",
     "CREATE_COMPANY": "Company created",
     "UPDATE_COMPANY": "Company updated",
-    "DELETE_COMPANY": "Company deleted"
+    "DELETE_COMPANY": "Company deleted",
+    "AI_CHAT_TOOL": "AI chat tool used"
   }
 }

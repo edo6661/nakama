@@ -144,6 +144,30 @@ func RequireSuperAdmin() func(http.Handler) http.Handler {
 	}
 }
 
+// RequireAdminOrSuperAdmin restricts routes to company Admin or platform Super Admin accounts
+func RequireAdminOrSuperAdmin() func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			claims, ok := domain.GetAuthContext(r.Context())
+			if !ok {
+				response.Error(w, http.StatusUnauthorized, "Authentication required", &response.ErrorDetail{
+					Code: "UNAUTHORIZED",
+				})
+				return
+			}
+
+			if !claims.IsSuperAdmin && claims.Role != domain.RoleAdmin {
+				response.Error(w, http.StatusForbidden, "Insufficient role permissions", &response.ErrorDetail{
+					Code: "FORBIDDEN_ROLE",
+				})
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 func RequireRoles(allowedRoles ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

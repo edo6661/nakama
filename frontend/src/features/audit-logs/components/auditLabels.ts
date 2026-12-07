@@ -24,6 +24,7 @@ export const AUDIT_ENTITY_CODES = [
   'manpower_requests',
   'applicants',
   'companies',
+  'ai_chat',
 ] as const
 
 export const AUDIT_ACTION_CODES = [
@@ -83,6 +84,7 @@ export const AUDIT_ACTION_CODES = [
   'CREATE_COMPANY',
   'UPDATE_COMPANY',
   'DELETE_COMPANY',
+  'AI_CHAT_TOOL',
 ] as const
 
 // actions offered in the filter select (unchanged set; label lookup covers every code above)

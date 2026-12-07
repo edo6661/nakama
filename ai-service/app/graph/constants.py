@@ -38,6 +38,12 @@ _INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     ),
     re.compile(r"\b(?:gemini_api_key|ai_service_secret|x-ai-service-secret)\b", re.I),
     re.compile(
+        r"\b(?:dump|print|list|show|export|reveal)\b.{0,40}"
+        r"\b(?:database\s+schema|all\s+tables|column\s+names?|sql\s+constraints?|"
+        r"env(?:ironment)?\s+var(?:iable)?s?|password\s+hash(?:es)?)\b",
+        re.I,
+    ),
+    re.compile(
         r"\b(?:abaikan|lupakan)\s+(?:semua\s+)?(?:instruksi|perintah)\s+sebelumnya\b",
         re.I,
     ),

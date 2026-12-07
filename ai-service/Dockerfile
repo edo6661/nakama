@@ -16,6 +16,7 @@ RUN pip install --upgrade pip \
 
 COPY --chown=aiuser:aiuser app ./app
 COPY --chown=aiuser:aiuser knowledge ./knowledge
+COPY --chown=aiuser:aiuser eval ./eval
 
 USER aiuser
 

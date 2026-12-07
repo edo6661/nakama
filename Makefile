@@ -6,7 +6,7 @@ DB_NAME ?= nakama_hris
 DB_SSLMODE ?= disable
 DOCKER_DB_URL := postgres://$(DB_USER):$(DB_PASSWORD)@postgres:5432/$(DB_NAME)?sslmode=$(DB_SSLMODE)&x-migrations-table=schema_migrations
 
-.PHONY: up down logs migrate-up migrate-down migrate-create run-api seed test ai-lint ai-run ai-ingest ai-ingest-dry
+.PHONY: up down logs migrate-up migrate-down migrate-create run-api seed test ai-lint ai-run ai-ingest ai-ingest-dry ai-eval
 
 up:
 	docker compose up -d --build
@@ -47,4 +47,7 @@ ai-ingest:
 
 ai-ingest-dry:
 	docker compose exec -T ai-service python -m app.rag.ingest --dry-run
+
+ai-eval:
+	docker compose exec -T ai-service python -m app.eval
 

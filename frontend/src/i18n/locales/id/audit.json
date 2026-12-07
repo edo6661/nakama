@@ -95,7 +95,8 @@
     "kpis": "KPI",
     "manpower_requests": "Permintaan tenaga kerja",
     "applicants": "Pelamar",
-    "companies": "Perusahaan"
+    "companies": "Perusahaan",
+    "ai_chat": "Tool asisten AI"
   },
   "action": {
     "CREATE_BRANCH": "Cabang kantor dibuat",
@@ -153,6 +154,7 @@
     "DELETE_KPI": "KPI dihapus",
     "CREATE_COMPANY": "Perusahaan dibuat",
     "UPDATE_COMPANY": "Perusahaan diperbarui",
-    "DELETE_COMPANY": "Perusahaan dihapus"
+    "DELETE_COMPANY": "Perusahaan dihapus",
+    "AI_CHAT_TOOL": "Tool chat AI digunakan"
   }
 }

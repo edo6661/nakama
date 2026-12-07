@@ -131,7 +131,8 @@ func main() {
 	defer bgCancel()
 
 	aiBudget := middleware.NewDailyTokenBudget(cfg.AIDailyTokenBudget)
-	recruitmentHandler := handler.NewRecruitmentHandler(recruitmentUsecase, aiBudget, cfg.AIRequestTimeout)
+	aiUsage := middleware.NewAIUsageTracker(aiBudget)
+	recruitmentHandler := handler.NewRecruitmentHandler(recruitmentUsecase, aiBudget, aiUsage, cfg.AIRequestTimeout)
 	kpiHandler := handler.NewKPIHandler(kpiUsecase)
 	dashboardHandler := handler.NewDashboardHandler(dashboardUsecase, reportExportUsecase)
 
@@ -145,7 +146,7 @@ func main() {
 	aiPublicHourLimiter.StartCleanup(bgCtx, 5*time.Minute)
 	aiUserLimiter := middleware.NewRateLimiter(cfg.AIUserRatePerMin, time.Minute, 10*time.Minute)
 	aiUserLimiter.StartCleanup(bgCtx, time.Minute)
-	aiHandler := handler.NewAIHandler(cfg, aiClient, aiBudget, auditService)
+	aiHandler := handler.NewAIHandler(cfg, aiClient, aiBudget, aiUsage, auditService)
 
 	router := httpdelivery.NewRouter(
 		cfg,
@@ -169,6 +170,7 @@ func main() {
 		aiPublicHourLimiter,
 		aiUserLimiter,
 		aiBudget,
+		aiUsage,
 	)
 
 	scheduler := cron.New(cron.WithLocation(jakartaLoc), cron.WithSeconds())

@@ -699,7 +699,22 @@ class GeminiService:
         temperature: float,
         timeout_s: float,
         max_output_tokens: int,
+        thinking_budget: int | None = None,
     ) -> ChatGoogleGenerativeAI:
+        lower_id = model_id.lower()
+        supports_thinking_budget = "flash" in lower_id and (
+            "gemini-2.5" in lower_id or "gemini-3" in lower_id
+        )
+        if thinking_budget is not None and supports_thinking_budget:
+            return ChatGoogleGenerativeAI(
+                model=model_id,
+                api_key=SecretStr(self._settings.gemini_api_key),
+                temperature=temperature,
+                max_output_tokens=max_output_tokens,
+                timeout=timeout_s,
+                max_retries=0,
+                thinking_budget=thinking_budget,
+            )
         return ChatGoogleGenerativeAI(
             model=model_id,
             api_key=SecretStr(self._settings.gemini_api_key),
@@ -880,6 +895,7 @@ class GeminiService:
                 temperature=temperature,
                 timeout_s=timeout_s,
                 max_output_tokens=token_cap,
+                thinking_budget=0,
             )
             msg = llm.invoke(
                 [
@@ -926,6 +942,7 @@ class GeminiService:
                 temperature=temperature,
                 timeout_s=timeout_s,
                 max_output_tokens=token_cap,
+                thinking_budget=128,
             )
             structured_llm = llm.with_structured_output(schema, include_raw=True)
             if inline_files:
@@ -1000,6 +1017,7 @@ class GeminiService:
                 temperature=0.0,
                 timeout_s=timeout_s,
                 max_output_tokens=token_cap,
+                thinking_budget=0,
             )
             msg = llm.bind_tools(list(tools)).invoke(list(messages))
             calls: list[ToolCallRequest] = []
@@ -1080,6 +1098,7 @@ class GeminiService:
                         temperature=temperature,
                         timeout_s=min(self._settings.ai_llm_per_model_timeout_s, remaining_s),
                         max_output_tokens=token_cap,
+                        thinking_budget=0,
                     )
                     async for chunk in llm.astream(list(messages)):
                         if time.monotonic() > deadline:

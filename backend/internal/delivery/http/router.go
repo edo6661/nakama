@@ -35,6 +35,7 @@ func NewRouter(
 	aiPublicHourLimiter *middleware.RateLimiter,
 	aiUserLimiter *middleware.RateLimiter,
 	aiBudget *middleware.DailyTokenBudget,
+	aiUsage *middleware.AIUsageTracker,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -82,21 +83,27 @@ func NewRouter(
 				r.Use(middleware.RequireSuperAdmin())
 				r.Get("/admin/status", aiHandler.GetAdminStatus)
 			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.Authenticate(cfg.JWTAccessSecret))
+				r.Use(middleware.RequireAdminOrSuperAdmin())
+				r.Get("/usage", aiHandler.GetUsage)
+			})
 		})
 
 		r.With(
 			middleware.RequireAIEnabled(cfg.AIEnabled),
-			aiPublicMinLimiter.Middleware(ipRateKey),
-			aiPublicHourLimiter.Middleware(ipRateKey),
-			aiBudget.RequireBudget(),
+			aiPublicMinLimiter.MiddlewareWithHook(ipRateKey, func() { aiUsage.RecordRateLimited(middleware.AIFeatureChatbotPublic) }),
+			aiPublicHourLimiter.MiddlewareWithHook(ipRateKey, func() { aiUsage.RecordRateLimited(middleware.AIFeatureChatbotPublic) }),
+			aiBudget.RequireBudgetFor(middleware.AIFeatureChatbotPublic, aiUsage),
 			middleware.LimitBody(maxChatBodyBytes),
 		).Post("/public/chat", aiHandler.PublicChat)
 
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.Authenticate(cfg.JWTAccessSecret))
 			r.Use(middleware.RequireAIEnabled(cfg.AIEnabled))
-			r.Use(aiUserLimiter.Middleware(userRateKey))
-			r.Use(aiBudget.RequireBudget())
+			r.Use(aiUserLimiter.MiddlewareWithHook(userRateKey, func() { aiUsage.RecordRateLimited(middleware.AIFeatureChatbotAuth) }))
+			r.Use(aiBudget.RequireBudgetFor(middleware.AIFeatureChatbotAuth, aiUsage))
 			r.Use(middleware.LimitBody(maxChatBodyBytes))
 			r.Post("/chat", aiHandler.AuthChat)
 		})
@@ -106,8 +113,8 @@ func NewRouter(
 			r.Post("/{companyCode}/apply", recruitmentHandler.ApplyPublicJob)
 			r.With(
 				middleware.RequireAIEnabled(cfg.AIEnabled),
-				aiCVLimiter.Middleware(ipRateKey),
-				aiBudget.RequireBudget(),
+				aiCVLimiter.MiddlewareWithHook(ipRateKey, func() { aiUsage.RecordRateLimited(middleware.AIFeatureCVAutofill) }),
+				aiBudget.RequireBudgetFor(middleware.AIFeatureCVAutofill, aiUsage),
 				middleware.LimitBody(domain.MaxResumeBytes+(1<<20)),
 			).Post("/{companyCode}/cv-parse", recruitmentHandler.ParsePublicCV)
 		})

@@ -40,6 +40,7 @@ type AIHandler struct {
 	cfg      *config.Config
 	aiClient *airepo.Client
 	budget   *middleware.DailyTokenBudget
+	usage    *middleware.AIUsageTracker
 	audit    domain.AuditService
 }
 
@@ -66,11 +67,12 @@ var allowedChatToolStatuses = map[string]struct{}{
 	"invalid_args": {},
 }
 
-func NewAIHandler(cfg *config.Config, aiClient *airepo.Client, budget *middleware.DailyTokenBudget, audit domain.AuditService) *AIHandler {
+func NewAIHandler(cfg *config.Config, aiClient *airepo.Client, budget *middleware.DailyTokenBudget, usage *middleware.AIUsageTracker, audit domain.AuditService) *AIHandler {
 	return &AIHandler{
 		cfg:      cfg,
 		aiClient: aiClient,
 		budget:   budget,
+		usage:    usage,
 		audit:    audit,
 	}
 }
@@ -141,12 +143,24 @@ func (h *AIHandler) GetAdminStatus(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, http.StatusOK, "AI admin status fetched", res)
 }
 
+// GetUsage exposes daily per-feature AI counts (without content or PII) to Admin and Super Admin.
+func (h *AIHandler) GetUsage(w http.ResponseWriter, r *http.Request) {
+	if h.usage == nil {
+		response.Success(w, http.StatusOK, "AI usage fetched", middleware.AIUsageSnapshot{
+			Features: map[string]middleware.AIFeatureUsage{},
+		})
+		return
+	}
+	response.Success(w, http.StatusOK, "AI usage fetched", h.usage.Snapshot())
+}
+
 // PublicChat streams public-scope Nakama answers over SSE with per-IP limits and strict caps.
 func (h *AIHandler) PublicChat(w http.ResponseWriter, r *http.Request) {
 	if secret := strings.TrimSpace(h.cfg.TurnstileSecret); secret != "" {
 		token := strings.TrimSpace(r.Header.Get("X-Turnstile-Token"))
 		remoteIP := middleware.ResolveClientIP(r, h.cfg.TrustedProxyPrefixes)
 		if !verifyTurnstileToken(r.Context(), secret, token, remoteIP) {
+			h.usage.RecordError(middleware.AIFeatureChatbotPublic, 0, "TURNSTILE_FAILED")
 			response.Error(w, http.StatusForbidden, "Human verification failed", &response.ErrorDetail{
 				Code: "TURNSTILE_FAILED",
 			})
@@ -205,14 +219,21 @@ func (h *AIHandler) recordToolAudit(reqCtx context.Context, claims *domain.AuthC
 
 // handleChat proxies one chat turn and returns the audit-safe tool uses reported by ai-service.
 func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode string, roles []string, userAuth string) []airepo.ChatToolUse {
+	feature := middleware.AIFeatureChatbotPublic
+	if mode == "auth" {
+		feature = middleware.AIFeatureChatbotAuth
+	}
+
 	var req domain.ChatRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		if middleware.IsBodyTooLargeError(err) {
+			h.usage.RecordError(feature, 0, "AI_INPUT_TOO_LARGE")
 			response.Error(w, http.StatusRequestEntityTooLarge, "Chat request exceeds maximum allowed size", &response.ErrorDetail{
 				Code: "AI_INPUT_TOO_LARGE",
 			})
 			return nil
 		}
+		h.usage.RecordError(feature, 0, "INVALID_REQUEST")
 		response.Error(w, http.StatusBadRequest, "Invalid JSON request body", &response.ErrorDetail{
 			Code: "INVALID_REQUEST",
 		})
@@ -220,6 +241,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 	}
 
 	if len(req.Messages) == 0 {
+		h.usage.RecordError(feature, 0, "VALIDATION_ERROR")
 		response.Error(w, http.StatusBadRequest, "Validation failed", &response.ErrorDetail{
 			Code:   "VALIDATION_ERROR",
 			Fields: map[string]string{"messages": "at least one message is required"},
@@ -229,6 +251,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 
 	maxMessages := h.cfg.AIMaxHistoryMessages + 1
 	if len(req.Messages) > maxMessages {
+		h.usage.RecordError(feature, 0, "AI_INPUT_TOO_LARGE")
 		response.Error(w, http.StatusRequestEntityTooLarge, "Chat history exceeds maximum allowed messages", &response.ErrorDetail{
 			Code: "AI_INPUT_TOO_LARGE",
 		})
@@ -239,6 +262,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 	for _, msg := range req.Messages {
 		role := strings.ToLower(strings.TrimSpace(msg.Role))
 		if role != "user" && role != "assistant" {
+			h.usage.RecordError(feature, 0, "VALIDATION_ERROR")
 			response.Error(w, http.StatusBadRequest, "Validation failed", &response.ErrorDetail{
 				Code:   "VALIDATION_ERROR",
 				Fields: map[string]string{"messages": "only user and assistant roles are allowed"},
@@ -247,6 +271,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 		}
 		content := strings.TrimSpace(msg.Content)
 		if content == "" {
+			h.usage.RecordError(feature, 0, "VALIDATION_ERROR")
 			response.Error(w, http.StatusBadRequest, "Validation failed", &response.ErrorDetail{
 				Code:   "VALIDATION_ERROR",
 				Fields: map[string]string{"messages": "message content cannot be empty"},
@@ -254,6 +279,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 			return nil
 		}
 		if utf8.RuneCountInString(content) > h.cfg.AIMaxInputChars {
+			h.usage.RecordError(feature, 0, "AI_INPUT_TOO_LARGE")
 			response.Error(w, http.StatusRequestEntityTooLarge, "Message exceeds maximum allowed length", &response.ErrorDetail{
 				Code: "AI_INPUT_TOO_LARGE",
 			})
@@ -266,6 +292,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 	}
 
 	if sanitized[len(sanitized)-1].Role != "user" {
+		h.usage.RecordError(feature, 0, "VALIDATION_ERROR")
 		response.Error(w, http.StatusBadRequest, "Validation failed", &response.ErrorDetail{
 			Code:   "VALIDATION_ERROR",
 			Fields: map[string]string{"messages": "latest message must be from user"},
@@ -299,30 +326,47 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 	if summary.TotalTokens > 0 && h.budget != nil {
 		h.budget.Consume(summary.TotalTokens)
 	}
-	if err != nil && !streamStarted {
+	if summary.StreamErrorCode != "" {
+		h.usage.RecordError(feature, summary.TotalTokens, summary.StreamErrorCode)
+		return summary.Tools
+	}
+	if err != nil {
 		if errors.Is(err, context.Canceled) {
+			h.usage.RecordSuccess(feature, summary.TotalTokens, summary.Refused)
 			return summary.Tools
 		}
-		var apiErr *airepo.APIError
+		errCode := "AI_UNAVAILABLE"
 		switch {
 		case errors.Is(err, airepo.ErrAIInputTooLarge):
-			msg := "Message exceeds maximum allowed size"
-			if errors.As(err, &apiErr) && strings.TrimSpace(apiErr.Message) != "" {
-				msg = apiErr.Message
-			}
-			response.Error(w, http.StatusRequestEntityTooLarge, msg, &response.ErrorDetail{
-				Code: "AI_INPUT_TOO_LARGE",
-			})
+			errCode = "AI_INPUT_TOO_LARGE"
 		case errors.Is(err, airepo.ErrAIBadOutput):
-			response.Error(w, http.StatusUnprocessableEntity, "Unable to generate a valid response", &response.ErrorDetail{
-				Code: "AI_BAD_OUTPUT",
-			})
-		default:
-			response.Error(w, http.StatusServiceUnavailable, "AI service is currently unavailable", &response.ErrorDetail{
-				Code: "AI_UNAVAILABLE",
-			})
+			errCode = "AI_BAD_OUTPUT"
 		}
+		h.usage.RecordError(feature, summary.TotalTokens, errCode)
+		if !streamStarted {
+			var apiErr *airepo.APIError
+			switch {
+			case errors.Is(err, airepo.ErrAIInputTooLarge):
+				msg := "Message exceeds maximum allowed size"
+				if errors.As(err, &apiErr) && strings.TrimSpace(apiErr.Message) != "" {
+					msg = apiErr.Message
+				}
+				response.Error(w, http.StatusRequestEntityTooLarge, msg, &response.ErrorDetail{
+					Code: "AI_INPUT_TOO_LARGE",
+				})
+			case errors.Is(err, airepo.ErrAIBadOutput):
+				response.Error(w, http.StatusUnprocessableEntity, "Unable to generate a valid response", &response.ErrorDetail{
+					Code: "AI_BAD_OUTPUT",
+				})
+			default:
+				response.Error(w, http.StatusServiceUnavailable, "AI service is currently unavailable", &response.ErrorDetail{
+					Code: "AI_UNAVAILABLE",
+				})
+			}
+		}
+		return summary.Tools
 	}
+	h.usage.RecordSuccess(feature, summary.TotalTokens, summary.Refused)
 	return summary.Tools
 }
 

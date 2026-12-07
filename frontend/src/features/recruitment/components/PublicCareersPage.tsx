@@ -213,6 +213,9 @@ type AutofillStatus =
 function getCvAutofillErrorMessage(err: unknown, t: TFunction<'careers'>): string {
   const code = getApiErrorCode(err)
   const status = err instanceof ApiRequestError ? err.status : null
+  if (code === 'AI_BUDGET_EXCEEDED' || code === 'AI_UNAVAILABLE' || code === 'AI_DISABLED') {
+    return t('autofill.errors.unavailable')
+  }
   if (code === 'AI_RATE_LIMITED' || status === 429) {
     const retrySeconds = err instanceof ApiRequestError ? err.retryAfterSeconds : null
     const minutes = retrySeconds ? Math.max(1, Math.ceil(retrySeconds / 60)) : 5

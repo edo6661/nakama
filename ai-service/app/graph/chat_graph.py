@@ -242,6 +242,16 @@ def build_chat_graph(
 
     async def classify_node(state: ChatGraphState) -> dict[str, object]:
         latest = state["latest_message"]
+        # pure emoji/punctuation has no words or numbers, so refuse deterministically as off-topic
+        if not any(ch.isalnum() for ch in latest):
+            return {
+                "intent": ChatIntent.OFF_TOPIC,
+                "language": state["lang_hint"],
+                "refusal_reason": "off_topic",
+                "retrieval_query": "",
+                "llm_called": False,
+            }
+
         prompt = build_classifier_prompt(
             latest_message=latest,
             history=state["history"],
@@ -454,11 +464,26 @@ def build_chat_graph(
         if state["mode"] == "public":
             chunks = [c for c in chunks if c.audience == "public"]
 
-        if state["intent"] == ChatIntent.AUTHOR:
+        wants_author = state["intent"] == ChatIntent.AUTHOR or any(
+            kw in state["latest_message"].lower()
+            for kw in ("author", "who built", "ridho", "linkedin", "github", "pencipta", "pembuat")
+        )
+        if wants_author:
             author_chunks = [c for c in chunks if c.doc_id == "public/author"]
+            if not author_chunks and chunks:
+                extra_author = await retrieve(
+                    "Muhammad Ridho author Nakama HRIS LinkedIn GitHub",
+                    audience_filter=audience,
+                    k=2,
+                    min_score=0.50,
+                    settings=settings,
+                    service=service,
+                )
+                author_chunks = [c for c in extra_author if c.doc_id == "public/author"]
             if author_chunks:
-                other_chunks = [c for c in chunks if c.doc_id != "public/author"]
-                chunks = [*author_chunks, *other_chunks]
+                seen_ids = {c.id for c in author_chunks}
+                other_chunks = [c for c in chunks if c.id not in seen_ids]
+                chunks = [*author_chunks, *other_chunks][: settings.ai_rag_top_k]
 
         return {
             "retrieved": chunks,
@@ -782,7 +807,10 @@ async def stream_chat_graph(
             initial_state, settings=settings, service=service, tool_client=tool_client
         )
     except AIError as exc:
-        yield _format_sse("error", {"code": exc.code, "message": exc.message})
+        safe_message = (
+            "AI service is currently unavailable" if exc.code == "AI_UNAVAILABLE" else exc.message
+        )
+        yield _format_sse("error", {"code": exc.code, "message": safe_message})
         return
     except asyncio.CancelledError:
         raise

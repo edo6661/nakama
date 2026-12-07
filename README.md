@@ -92,8 +92,26 @@ flowchart LR
   - **PPh 21 TER (PP 58/2023):** Maps employee PTKP (`TK/0`–`K/3`) to TER Categories `A`, `B`, or `C`, includes taxable employer benefit objects (BPJS Kes 4% + JKK + JKM) in taxable gross, looks up official brackets from `pph21_ter_rates`, and locks immutable payslip snapshots + PDFs in Cloudflare R2 / MinIO upon finalization.
 - **Real-Time In-App Notifications & Exports:**
   - Server-Sent Events (`GET /api/v1/notifications/stream`) with automatic reconnect and 25s heartbeats, plus Excel (`.xlsx` via `excelize`) and PDF (`go-pdf/fpdf`) exports for attendance and payroll reports.
-- **Optional AI Sidecar (`ai-service/`, disabled by default):**
-  - Internal Python 3.12 (`FastAPI`, `LangChain`, `LangGraph`, `Gemini`) sidecar behind the Go API gateway (`AI_ENABLED=false` by default; no Gemini key required to build or run the core HRIS). Protected by shared-secret auth (`X-AI-Service-Secret`), IP/user rate limits, daily token budgets, and ordered model fallback.
+- **AI Capabilities (`ai-service/`, disabled by default):**
+  - **CV Auto-Fill (Public Careers):** Optional PDF/DOCX extraction on `/careers/:companyCode` with explicit user consent, verification badges, no silent overwrite of user-typed text, and server-side re-validation on submit.
+  - **RAG Knowledge Base (`pgvector`):** Global-only `kb_chunks` table (`public` vs `auth` audience enforced in SQL) covering product documentation, payroll rules (`PPh 21 TER`, `BPJS` caps), leave policies, attendance, KPI, and recruitment.
+  - **Guarded Floating Chatbot (Public & Authenticated):** Streaming SSE widget across every route (`react-markdown` without raw HTML). Public mode answers project/features/demo/author questions only; authenticated mode adds HR policy RAG and 8 read-only own-data tools (`GET`-only, allow-listed, caller's own bearer token so RBAC stays enforced).
+  - **Security, Resilience & Cost Controls:** Off by default (`AI_ENABLED=false`; no Gemini key needed for core HRIS). Protected by shared-secret auth (`X-AI-Service-Secret`), per-IP/per-user rate limits, input/history/output caps, `AI_DAILY_TOKEN_BUDGET` (00:00 WIB reset), Admin/Super-Admin usage metrics (`GET /api/v1/ai/usage`, counts only), Super-Admin LLM diagnostics (`GET /api/v1/ai/admin/status`), ordered model fallback with provider cooldowns, zero server-side chat storage, and zero PII/content in logs. See [`docs/ai_security_checklist.md`](docs/ai_security_checklist.md).
+
+### Enabling & Evaluating AI Locally
+
+1. In `.env`, set `AI_ENABLED=true`, a random `AI_SERVICE_SECRET`, and a real `GEMINI_API_KEY` (never committed).
+2. Start the stack (`docker compose up -d --build`) and ingest the global knowledge base:
+   ```bash
+   make ai-ingest
+   ```
+3. Run the 66-case golden-prompt guardrails & grounding evaluation (requires `GEMINI_API_KEY`):
+   ```bash
+   make ai-eval
+   ```
+   Verified benchmark (`2026-12-07`): **66/66 (100.0%)**, **100%** pass rate on prompt injection & data exfiltration, **0.0%** on-topic false refusals.
+
+**Known AI limitations:** Rate limiters and `AI_DAILY_TOKEN_BUDGET` live in memory in the Go gateway (reset on API restart); knowledge docs are authored in English (chatbot translates/responds in EN or ID); chat history is ephemeral per browser session (`sessionStorage` cleared on logout/role switch).
 
 ---
 
@@ -125,7 +143,7 @@ flowchart LR
    docker compose up -d --build
    ```
 
-3. **Run database migrations (`000001`–`000015`, including PPh 21 TER seed rates):**
+3. **Run database migrations (`000001`–`000019`, including PPh 21 TER seed rates and `kb_chunks`):**
    ```bash
    make migrate-up
    ```
@@ -161,9 +179,22 @@ flowchart LR
    make seed
    ```
 
+4. **Run the Go API server (port `8080`):**
+   ```bash
+   make run-api
+   ```
+
+5. **Run the React frontend dev server (port `5173`):**
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   Open [http://localhost:5173](http://localhost:5173).
+
 ---
 
-### AI Knowledge Base (RAG) & Least-Privilege DB Roles
+## AI Knowledge Base (RAG) & Least-Privilege DB Roles
 
 When `AI_ENABLED=true`, the AI sidecar uses PostgreSQL `pgvector` (`kb_chunks`, `vector(768)` matching `AI_EMBEDDING_DIM=768`) to store embeddings for curated global docs under `ai-service/knowledge/{public,auth}/`.
 
@@ -185,19 +216,6 @@ When `AI_ENABLED=true`, the AI sidecar uses PostgreSQL `pgvector` (`kb_chunks`, 
   GRANT USAGE ON SCHEMA public TO ai_writer;
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE kb_chunks TO ai_writer;
   ```
-
-4. **Run the Go API server (port `8080`):**
-   ```bash
-   make run-api
-   ```
-
-5. **Run the React frontend dev server (port `5173`):**
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-   Open [http://localhost:5173](http://localhost:5173).
 
 ---
 
@@ -233,7 +251,7 @@ All demo accounts share the password: **`Password123!`**
 
 ## API Documentation
 
-The complete **OpenAPI 3.0.3** specification covering all 14 endpoint groups (`Health`, `Auth`, `SuperAdmin`, `MasterData`, `Employees`, `Attendance`, `Cron`, `Leaves`, `Notifications`, `Payroll`, `Recruitment`, `PublicCareers`, `KPI`, `DashboardAndReports`) is available at:
+The complete **OpenAPI 3.0.3** specification covering all 15 endpoint groups (`Health`, `Auth`, `SuperAdmin`, `MasterData`, `Employees`, `Attendance`, `Cron`, `Leaves`, `Notifications`, `Payroll`, `Recruitment`, `PublicCareers`, `KPI`, `DashboardAndReports`, `AI`) is available at:
 
 - [`docs/openapi.yaml`](docs/openapi.yaml)
 
@@ -243,13 +261,15 @@ You can preview it in Swagger Editor, Postman, Insomnia, or Redocly.
 
 ## Post-Smoke Fix Scopes & Remaining Checks
 
-After the core `prepare/01`–`26` build, portfolio smoke-test follow-ups live in:
-- [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — micro-fix prompts `01`–`31` (`01`–`25` DONE; `26`–`31` PENDING, from the 2026-12-06 full smoke)
-- [`prepare/i18n/00_INDEX.md`](prepare/i18n/00_INDEX.md) — internationalization (English default + Bahasa Indonesia), scopes `01`–`11` (`01` DONE; `02`–`11` PENDING)
-- [`prepare/ai/00_INDEX.md`](prepare/ai/00_INDEX.md) — planned AI track (CV auto-fill, RAG, guarded chatbot with LangChain/LangGraph on a Python sidecar), scopes `01`–`08`
-- [`prepare/00_ROADMAP.md`](prepare/00_ROADMAP.md) — overall roadmap incl. Fase 9–11 status
+After the core `prepare/01`–`26` build, portfolio follow-up tracks live in:
+- [`prepare/fixes/00_INDEX.md`](prepare/fixes/00_INDEX.md) — micro-fix scopes `01`–`31` (`01`–`31` `DONE`; `21`, `24`, `25`, `28`, `30` still have user-run browser smoke pending)
+- [`prepare/i18n/00_INDEX.md`](prepare/i18n/00_INDEX.md) — internationalization (English default + Bahasa Indonesia), scopes `01`–`11` (`01`–`11` `DONE` in code; manual EN/ID smoke pending)
+- [`prepare/ai/00_INDEX.md`](prepare/ai/00_INDEX.md) — AI track (CV auto-fill, RAG, guarded chatbot + own-data tools, eval), scopes `01`–`08` (`01`–`08` `DONE` & eval `66/66`; manual UI smoke pending)
+- [`prepare/00_ROADMAP.md`](prepare/00_ROADMAP.md) — overall roadmap across Phases 1–11
 - [`prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md`](prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md) — **full** manual smoke by role & product flow
 - [`prepare/reminder/01_SMOKE_TEST_REMAINING.md`](prepare/reminder/01_SMOKE_TEST_REMAINING.md) — short leftovers (Cron Alpha, NUSANTARA, post-fix regression)
+- [`prepare/reminder/05_I18N_SMOKE_TEST.md`](prepare/reminder/05_I18N_SMOKE_TEST.md) — manual EN/ID UI & layout smoke checklist
+- [`prepare/reminder/06_AI_SMOKE_TEST.md`](prepare/reminder/06_AI_SMOKE_TEST.md) — manual AI UI smoke checklist (CV auto-fill & floating chatbot)
 
 Local Docker UI is typically **http://localhost:3001**.
 
@@ -271,12 +291,20 @@ cd backend && go test -v ./...
 cd backend && go build ./...
 ```
 
-Run frontend typecheck, lint, and production bundle verification:
+Run frontend typecheck, lint, i18n guard rails, and production bundle verification:
 ```bash
 cd frontend
 npm run typecheck
 npm run lint
+npm run i18n:check
+npm run i18n:lint
 npm run build
+```
+
+Run AI sidecar lint/typecheck and golden-prompt guardrails evaluation (`AI_ENABLED=true` + `GEMINI_API_KEY` needed for `ai-eval`):
+```bash
+make ai-lint
+make ai-eval
 ```
 
 Validate Docker Compose configuration:

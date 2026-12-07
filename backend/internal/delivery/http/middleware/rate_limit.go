@@ -130,11 +130,19 @@ func (rl *RateLimiter) StartCleanup(ctx context.Context, interval time.Duration)
 
 // Middleware enforces the rate limit and returns 429 AI_RATE_LIMITED with Retry-After.
 func (rl *RateLimiter) Middleware(keyFunc func(*http.Request) string) func(http.Handler) http.Handler {
+	return rl.MiddlewareWithHook(keyFunc, nil)
+}
+
+// MiddlewareWithHook enforces the rate limit and invokes onLimited when a request is rejected.
+func (rl *RateLimiter) MiddlewareWithHook(keyFunc func(*http.Request) string, onLimited func()) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			key := keyFunc(r)
 			allowed, delay := rl.AllowAt(key, rl.now())
 			if !allowed {
+				if onLimited != nil {
+					onLimited()
+				}
 				retrySeconds := int(math.Ceil(delay.Seconds()))
 				if retrySeconds < 1 {
 					retrySeconds = 1

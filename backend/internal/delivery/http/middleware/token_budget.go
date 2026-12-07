@@ -55,24 +55,38 @@ func (b *DailyTokenBudget) Consume(tokens int) {
 
 // Remaining returns how many tokens remain before today's cap is reached.
 func (b *DailyTokenBudget) Remaining() int {
+	_, _, _, rem := b.Snapshot()
+	return rem
+}
+
+// Snapshot returns the WIB day key, daily limit, tokens used, and tokens remaining atomically.
+func (b *DailyTokenBudget) Snapshot() (dayKey string, dailyLimit int, used int, remaining int) {
 	if b == nil || b.dailyLimit <= 0 {
-		return 0
+		return "", 0, 0, 0
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.rollDayLocked(b.now())
 	rem := b.dailyLimit - b.used
 	if rem < 0 {
-		return 0
+		rem = 0
 	}
-	return rem
+	return b.dayKey, b.dailyLimit, b.used, rem
 }
 
 // RequireBudget blocks new AI calls once the daily token cap is exhausted.
 func (b *DailyTokenBudget) RequireBudget() func(http.Handler) http.Handler {
+	return b.RequireBudgetFor("", nil)
+}
+
+// RequireBudgetFor enforces the daily token cap and records budget-exceeded events for the feature.
+func (b *DailyTokenBudget) RequireBudgetFor(feature string, usage *AIUsageTracker) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if b.Remaining() <= 0 {
+				if usage != nil && feature != "" {
+					usage.RecordBudgetExceeded(feature)
+				}
 				response.Error(w, http.StatusTooManyRequests, "The assistant is unavailable right now, please try again later", &response.ErrorDetail{
 					Code: "AI_BUDGET_EXCEEDED",
 				})

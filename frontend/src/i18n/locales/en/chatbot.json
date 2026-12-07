@@ -1,0 +1,67 @@
+{
+  "launcher": {
+    "open": "Ask Nakama Assistant",
+    "close": "Close Nakama Assistant"
+  },
+  "panel": {
+    "title": "Nakama Assistant",
+    "close": "Close chat",
+    "clear": "Clear conversation",
+    "loading": "Loading assistant…"
+  },
+  "mode": {
+    "public": "Public demo",
+    "auth": "Signed in · {{role}}"
+  },
+  "welcome": {
+    "title": "Hi! How can I help?",
+    "public": "Ask me about Nakama HRIS: its features, tech stack, demo accounts, or who built it.",
+    "auth": "Ask about HR policies and how-tos, or about your own leave, attendance, payslips and KPI.",
+    "suggestionsLabel": "Suggested questions"
+  },
+  "suggestions": {
+    "public": {
+      "whatIs": "What is Nakama HRIS?",
+      "author": "Who built this project?",
+      "features": "Which features does it have?",
+      "demo": "How do I try the demo?"
+    },
+    "auth": {
+      "leaveBalance": "How many leave days do I have left?",
+      "clockIn": "Did I clock in today?",
+      "alpha": "How is alpha deducted?",
+      "approver": "Who approves my leave?"
+    }
+  },
+  "message": {
+    "you": "You",
+    "assistant": "Assistant",
+    "thinking": "Thinking…",
+    "stopped": "Response stopped.",
+    "retry": "Try again",
+    "sources": "Sources"
+  },
+  "input": {
+    "label": "Message",
+    "placeholder": "Type your question…",
+    "counter": "{{used}}/{{max}}",
+    "counterLabel": "{{used}} of {{max}} characters used",
+    "hint": "Enter to send, Shift+Enter for a new line",
+    "send": "Send message",
+    "stop": "Stop generating"
+  },
+  "disclaimer": {
+    "general": "AI can make mistakes. Don't share sensitive information.",
+    "public": "Demo assistant — answers only about this project."
+  },
+  "errors": {
+    "rateLimited": "You're sending messages too fast. Try again in {{seconds}} s.",
+    "rateLimitedGeneric": "You're sending messages too fast. Please wait a moment and try again.",
+    "unavailable": "The assistant is temporarily unavailable. Please try again later.",
+    "inputTooLarge": "Your message or conversation is too long. Shorten it or clear the chat.",
+    "badOutput": "The assistant couldn't produce a valid answer. Try rephrasing your question.",
+    "network": "The connection was interrupted. Check your network and try again.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "generic": "Something went wrong. Please try again."
+  }
+}

@@ -235,6 +235,11 @@ async function performSingleFlightRefresh(): Promise<string | null> {
   return refreshPromise
 }
 
+// for fetch-based streams that bypass axios interceptors but must share the same refresh/logout flow
+export function refreshAccessToken(): Promise<string | null> {
+  return performSingleFlightRefresh()
+}
+
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = getAccessToken()
   if (token && !config.headers.Authorization && !config.url?.includes('/public/')) {

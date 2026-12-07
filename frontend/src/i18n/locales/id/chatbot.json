@@ -1,0 +1,67 @@
+{
+  "launcher": {
+    "open": "Tanya Asisten Nakama",
+    "close": "Tutup Asisten Nakama"
+  },
+  "panel": {
+    "title": "Asisten Nakama",
+    "close": "Tutup obrolan",
+    "clear": "Hapus percakapan",
+    "loading": "Memuat asisten…"
+  },
+  "mode": {
+    "public": "Demo publik",
+    "auth": "Masuk sebagai · {{role}}"
+  },
+  "welcome": {
+    "title": "Halo! Ada yang bisa dibantu?",
+    "public": "Tanyakan tentang Nakama HRIS: fitur, tech stack, akun demo, atau siapa pembuatnya.",
+    "auth": "Tanyakan kebijakan dan panduan HR, atau data cuti, absensi, slip gaji, dan KPI milik Anda.",
+    "suggestionsLabel": "Pertanyaan yang disarankan"
+  },
+  "suggestions": {
+    "public": {
+      "whatIs": "Apa itu Nakama HRIS?",
+      "author": "Siapa yang membuat proyek ini?",
+      "features": "Fitur apa saja yang tersedia?",
+      "demo": "Bagaimana cara mencoba demonya?"
+    },
+    "auth": {
+      "leaveBalance": "Berapa sisa cuti saya?",
+      "clockIn": "Apakah saya sudah clock in hari ini?",
+      "alpha": "Bagaimana potongan alpha dihitung?",
+      "approver": "Siapa yang menyetujui cuti saya?"
+    }
+  },
+  "message": {
+    "you": "Anda",
+    "assistant": "Asisten",
+    "thinking": "Sedang berpikir…",
+    "stopped": "Jawaban dihentikan.",
+    "retry": "Coba lagi",
+    "sources": "Sumber"
+  },
+  "input": {
+    "label": "Pesan",
+    "placeholder": "Ketik pertanyaan Anda…",
+    "counter": "{{used}}/{{max}}",
+    "counterLabel": "{{used}} dari {{max}} karakter terpakai",
+    "hint": "Enter untuk kirim, Shift+Enter untuk baris baru",
+    "send": "Kirim pesan",
+    "stop": "Hentikan jawaban"
+  },
+  "disclaimer": {
+    "general": "AI bisa keliru. Jangan bagikan informasi sensitif.",
+    "public": "Asisten demo — hanya menjawab seputar proyek ini."
+  },
+  "errors": {
+    "rateLimited": "Anda mengirim pesan terlalu cepat. Coba lagi dalam {{seconds}} detik.",
+    "rateLimitedGeneric": "Anda mengirim pesan terlalu cepat. Tunggu sebentar lalu coba lagi.",
+    "unavailable": "Asisten sedang tidak tersedia. Silakan coba lagi nanti.",
+    "inputTooLarge": "Pesan atau percakapan terlalu panjang. Persingkat atau hapus percakapan.",
+    "badOutput": "Asisten tidak dapat menghasilkan jawaban yang valid. Coba ubah pertanyaan Anda.",
+    "network": "Koneksi terputus. Periksa jaringan Anda lalu coba lagi.",
+    "unauthorized": "Sesi Anda telah berakhir. Silakan masuk kembali.",
+    "generic": "Terjadi kesalahan. Silakan coba lagi."
+  }
+}

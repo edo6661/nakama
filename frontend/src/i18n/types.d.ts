@@ -4,6 +4,7 @@ import type attendance from './locales/en/attendance.json'
 import type audit from './locales/en/audit.json'
 import type auth from './locales/en/auth.json'
 import type careers from './locales/en/careers.json'
+import type chatbot from './locales/en/chatbot.json'
 import type common from './locales/en/common.json'
 import type dashboard from './locales/en/dashboard.json'
 import type employees from './locales/en/employees.json'
@@ -42,6 +43,7 @@ declare module 'i18next' {
       masterData: typeof masterData
       audit: typeof audit
       superadmin: typeof superadmin
+      chatbot: typeof chatbot
     }
   }
 }

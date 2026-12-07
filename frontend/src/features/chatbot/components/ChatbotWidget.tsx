@@ -1,0 +1,113 @@
+import { Loader2, MessageCircle, X } from 'lucide-react'
+import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useAIStatusQuery } from '@/features/ai/hooks/useAIStatus'
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import { setChatbotLayout } from '@/features/chatbot/hooks/useChatbotLayout'
+import { useChatConversation } from '@/features/chatbot/hooks/useChatConversation'
+import type { ChatMode } from '@/features/chatbot/types/chatbot.types'
+
+// panel + markdown renderer load on first intent so the launcher adds almost nothing to the main bundle
+const loadChatPanel = () => import('@/features/chatbot/components/ChatPanel')
+const ChatPanel = lazy(loadChatPanel)
+
+function PanelFallback() {
+  const { t } = useTranslation('chatbot')
+  return (
+    <div
+      role="status"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-card md:inset-auto md:right-6 md:bottom-21 md:h-40 md:w-95 md:rounded-xl md:border md:border-border md:shadow-2xl"
+    >
+      <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
+      <span className="sr-only">{t('panel.loading')}</span>
+    </div>
+  )
+}
+
+// mounted once at the root so it is available on shell pages and public routes (login, careers)
+export function ChatbotWidget() {
+  const { t } = useTranslation('chatbot')
+  const { user, isLoading } = useAuth()
+  const mode: ChatMode = user ? 'auth' : 'public'
+  // a new scope (logout, user, company or role switch) wipes the conversation
+  const scope = isLoading
+    ? null
+    : user
+      ? `auth:${user.id}:${user.active_company_id ?? 'none'}:${user.active_role}`
+      : 'public'
+
+  const statusQuery = useAIStatusQuery(!isLoading)
+  const status = statusQuery.data
+  const enabled =
+    scope !== null &&
+    Boolean(
+      status?.enabled &&
+        (mode === 'auth' ? status.features.chatbot_auth : status.features.chatbot_public),
+    )
+
+  const conversation = useChatConversation(mode, scope)
+  const [open, setOpen] = useState(false)
+  const panelOpen = open && enabled
+  const launcherRef = useRef<HTMLButtonElement>(null)
+  const panelId = useId()
+
+  useEffect(() => {
+    setChatbotLayout({ launcherVisible: enabled, panelOpen })
+  }, [enabled, panelOpen])
+
+  useEffect(() => () => setChatbotLayout({ launcherVisible: false, panelOpen: false }), [])
+
+  const closePanel = useCallback(() => {
+    setOpen(false)
+    launcherRef.current?.focus()
+  }, [])
+
+  const prefetchPanel = useCallback(() => {
+    void loadChatPanel()
+  }, [])
+
+  if (!enabled) {
+    return null
+  }
+
+  const launcherLabel = panelOpen ? t('launcher.close') : t('launcher.open')
+
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            ref={launcherRef}
+            size="icon"
+            aria-label={launcherLabel}
+            aria-haspopup="dialog"
+            aria-expanded={panelOpen}
+            aria-controls={panelOpen ? panelId : undefined}
+            onClick={() => (panelOpen ? closePanel() : setOpen(true))}
+            onPointerEnter={prefetchPanel}
+            onFocus={prefetchPanel}
+            className="fixed right-4 bottom-4 z-40 size-12 rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 min-[600px]:right-6 min-[600px]:bottom-6 [&_svg]:size-5"
+          >
+            {panelOpen ? <X aria-hidden="true" /> : <MessageCircle aria-hidden="true" />}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="left">{launcherLabel}</TooltipContent>
+      </Tooltip>
+
+      {panelOpen ? (
+        <Suspense fallback={<PanelFallback />}>
+          <ChatPanel
+            id={panelId}
+            mode={mode}
+            role={user?.active_role ?? null}
+            conversation={conversation}
+            onClose={closePanel}
+          />
+        </Suspense>
+      ) : null}
+    </>
+  )
+}

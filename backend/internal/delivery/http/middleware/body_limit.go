@@ -32,3 +32,18 @@ func IsBodyTooLargeError(err error) bool {
 	var maxErr *http.MaxBytesError
 	return errors.As(err, &maxErr)
 }
+
+// RequireAIEnabled hides AI feature routes when AI_ENABLED=false.
+func RequireAIEnabled(enabled bool) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !enabled {
+				response.Error(w, http.StatusNotFound, "Route not found", &response.ErrorDetail{
+					Code: "AI_DISABLED",
+				})
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}

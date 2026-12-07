@@ -11,16 +11,18 @@ import random
 import re
 import threading
 import time
+import types
 from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from functools import lru_cache
-from typing import TypeVar, cast
+from typing import TypeVar, Union, cast, get_args, get_origin
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from pydantic import BaseModel, SecretStr
+from pydantic_core import PydanticUndefined
 
 from app.config import FakeFailMode, Settings, get_settings
 from app.schemas.common import LLMStateResponse, TokenUsage
@@ -536,17 +538,58 @@ def _backoff_with_jitter(attempt: int, retry_after_s: float | None, remaining_s:
     return max(0.0, min(delay, max(0.0, remaining_s - 0.1)))
 
 
+_STUB_FIELD_VALUES: dict[str, object] = {
+    "reply": "OK",
+    "full_name": "Stub Candidate",
+    "email": "candidate@example.com",
+    "phone": "+62 812-0000-0000",
+    "location": "Jakarta, Indonesia",
+    "headline": "Software Engineer",
+    "summary": "Experienced software engineer specializing in backend and web systems.",
+    "years_experience": 3.0,
+    "linkedin_url": "https://www.linkedin.com/in/stub-candidate",
+    "github_url": "https://github.com/stub-candidate",
+    "portfolio_url": "https://example.com",
+    "start_year": "2018",
+    "end_year": "2022",
+    "start": "2022-01",
+    "end": "Present",
+    "overall": 0.85,
+}
+
+
+def _unwrap_optional(annotation: object) -> object:
+    origin = get_origin(annotation)
+    if origin in (types.UnionType, Union):
+        non_none = [arg for arg in get_args(annotation) if arg is not type(None)]
+        if non_none:
+            return non_none[0]
+    return annotation
+
+
 def _fake_value_for_annotation(annotation: object, field_name: str) -> object:
-    if annotation is str:
-        return "OK" if field_name == "reply" else f"stub_{field_name}"
-    if annotation is int:
+    if field_name in _STUB_FIELD_VALUES:
+        return _STUB_FIELD_VALUES[field_name]
+    unwrapped = _unwrap_optional(annotation)
+    if isinstance(unwrapped, type) and issubclass(unwrapped, BaseModel):
+        return _build_fake_structured(unwrapped)
+    if unwrapped is str:
+        return f"stub_{field_name}"
+    if unwrapped is int:
         return 1
-    if annotation is float:
+    if unwrapped is float:
         return 0.5
-    if annotation is bool:
+    if unwrapped is bool:
         return True
-    origin = getattr(annotation, "__origin__", None)
+    origin = get_origin(unwrapped)
     if origin is list:
+        args = get_args(unwrapped)
+        if args:
+            elem_type = _unwrap_optional(args[0])
+            if isinstance(elem_type, type) and issubclass(elem_type, BaseModel):
+                return [_build_fake_structured(elem_type)]
+            if elem_type is str:
+                return [f"stub_{field_name}_1"]
         return []
     return None
 
@@ -554,7 +597,12 @@ def _fake_value_for_annotation(annotation: object, field_name: str) -> object:
 def _build_fake_structured[SchemaT: BaseModel](schema: type[SchemaT]) -> SchemaT:
     values: dict[str, object] = {}
     for name, field_info in schema.model_fields.items():
-        if field_info.default is not None and field_info.is_required() is False:
+        has_concrete_default = (
+            field_info.default is not None
+            and field_info.default is not PydanticUndefined
+            and field_info.is_required() is False
+        )
+        if has_concrete_default and name not in _STUB_FIELD_VALUES:
             values[name] = field_info.default
         else:
             values[name] = _fake_value_for_annotation(field_info.annotation, name)
@@ -861,12 +909,27 @@ class GeminiService:
             else:
                 human_msg = HumanMessage(content=prompt)
 
-            raw_result = cast(
-                dict[str, object],
-                structured_llm.invoke([SystemMessage(content=system_prompt), human_msg]),
-            )
-            parsed = raw_result.get("parsed")
-            raw_msg = raw_result.get("raw")
+            parsed: object = None
+            raw_msg: object = None
+            # bad JSON / schema parse failure gets one retry before raising AI_BAD_OUTPUT
+            for parse_attempt in range(2):
+                raw_result = cast(
+                    dict[str, object],
+                    structured_llm.invoke([SystemMessage(content=system_prompt), human_msg]),
+                )
+                parsed = raw_result.get("parsed")
+                raw_msg = raw_result.get("raw")
+                if isinstance(parsed, schema):
+                    break
+                if parse_attempt == 0:
+                    logger.warning(
+                        "structured output parse failed; retrying once",
+                        extra={
+                            "event": "llm_parse_retry",
+                            "model_used": model_id,
+                            "status": "retry",
+                        },
+                    )
             if not isinstance(parsed, schema):
                 raise AIBadOutputError()
             usage = _extract_usage(raw_msg if isinstance(raw_msg, AIMessage) else None)

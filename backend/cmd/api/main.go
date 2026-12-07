@@ -107,7 +107,8 @@ func main() {
 
 	recruitmentRepo := postgres.NewRecruitmentRepository(pool)
 	offeringPDFGen := usecase.NewOfferingPDFGenerator()
-	recruitmentUsecase := usecase.NewRecruitmentUsecase(recruitmentRepo, employeeRepo, companyRepo, storageService, auditService, notificationUsecase, offeringPDFGen)
+	aiClient := airepo.NewClient(cfg.AIServiceURL, cfg.AIServiceSecret, cfg.AIRequestTimeout)
+	recruitmentUsecase := usecase.NewRecruitmentUsecase(recruitmentRepo, employeeRepo, companyRepo, storageService, auditService, notificationUsecase, offeringPDFGen, aiClient)
 
 	kpiRepo := postgres.NewKPIRepository(pool)
 	kpiUsecase := usecase.NewKPIUsecase(kpiRepo, employeeRepo, auditService, notificationUsecase)
@@ -126,17 +127,18 @@ func main() {
 	leaveHandler := handler.NewLeaveHandler(leaveUsecase)
 	notificationHandler := handler.NewNotificationHandler(notificationUsecase)
 	payrollHandler := handler.NewPayrollHandler(payrollUsecase)
-	recruitmentHandler := handler.NewRecruitmentHandler(recruitmentUsecase)
-	kpiHandler := handler.NewKPIHandler(kpiUsecase)
-	dashboardHandler := handler.NewDashboardHandler(dashboardUsecase, reportExportUsecase)
-
 	bgCtx, bgCancel := context.WithCancel(context.Background())
 	defer bgCancel()
 
-	aiClient := airepo.NewClient(cfg.AIServiceURL, cfg.AIServiceSecret, cfg.AIRequestTimeout)
 	aiBudget := middleware.NewDailyTokenBudget(cfg.AIDailyTokenBudget)
+	recruitmentHandler := handler.NewRecruitmentHandler(recruitmentUsecase, aiBudget, cfg.AIRequestTimeout)
+	kpiHandler := handler.NewKPIHandler(kpiUsecase)
+	dashboardHandler := handler.NewDashboardHandler(dashboardUsecase, reportExportUsecase)
+
 	aiStatusLimiter := middleware.NewRateLimiter(cfg.AIStatusRatePerMin, time.Minute, 10*time.Minute)
 	aiStatusLimiter.StartCleanup(bgCtx, time.Minute)
+	aiCVLimiter := middleware.NewRateLimiter(cfg.AICVRatePerHour, time.Hour, 2*time.Hour)
+	aiCVLimiter.StartCleanup(bgCtx, 5*time.Minute)
 	aiHandler := handler.NewAIHandler(cfg, aiClient, aiBudget)
 
 	router := httpdelivery.NewRouter(
@@ -156,6 +158,8 @@ func main() {
 		dashboardHandler,
 		aiHandler,
 		aiStatusLimiter,
+		aiCVLimiter,
+		aiBudget,
 	)
 
 	scheduler := cron.New(cron.WithLocation(jakartaLoc), cron.WithSeconds())

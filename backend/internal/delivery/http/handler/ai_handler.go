@@ -70,6 +70,7 @@ func (h *AIHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 		hasLLM := state.LLMConfigured || state.FakeMode
 		blocked := state.InCooldown || state.LLMState == "quota_exhausted" || state.LLMState == "key_invalid"
 		status.Available = hasLLM && !blocked
+		status.Features.CVAutofill = status.Available
 	}
 
 	response.Success(w, http.StatusOK, "AI status fetched", status)

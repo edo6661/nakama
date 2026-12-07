@@ -234,6 +234,69 @@ type PublishManpowerRequestInput struct {
 	JobDescription *string
 }
 
+type CVParseInput struct {
+	FileBytes   []byte
+	ContentType string
+	Lang        string
+}
+
+type CVEducationItem struct {
+	Institution *string `json:"institution"`
+	Degree      *string `json:"degree"`
+	Field       *string `json:"field"`
+	StartYear   *string `json:"start_year"`
+	EndYear     *string `json:"end_year"`
+}
+
+type CVExperienceItem struct {
+	Company     *string `json:"company"`
+	Title       *string `json:"title"`
+	Start       *string `json:"start"`
+	End         *string `json:"end"`
+	Description *string `json:"description"`
+}
+
+type CVConfidence struct {
+	Overall float64 `json:"overall"`
+}
+
+type CVProfile struct {
+	FullName        *string            `json:"full_name"`
+	Email           *string            `json:"email"`
+	Phone           *string            `json:"phone"`
+	Location        *string            `json:"location"`
+	Headline        *string            `json:"headline"`
+	Summary         *string            `json:"summary"`
+	YearsExperience *float64           `json:"years_experience"`
+	LinkedInURL     *string            `json:"linkedin_url"`
+	GitHubURL       *string            `json:"github_url"`
+	PortfolioURL    *string            `json:"portfolio_url"`
+	Skills          []string           `json:"skills"`
+	Education       []CVEducationItem  `json:"education"`
+	Experience      []CVExperienceItem `json:"experience"`
+	Languages       []string           `json:"languages"`
+	Confidence      CVConfidence       `json:"confidence"`
+	TextExtracted   bool               `json:"text_extracted"`
+	TextTruncated   bool               `json:"text_truncated"`
+}
+
+type AITokenUsage struct {
+	PromptTokens     int `json:"prompt_tokens"`
+	CompletionTokens int `json:"completion_tokens"`
+	TotalTokens      int `json:"total_tokens"`
+}
+
+type CVExtractResult struct {
+	Profile      CVProfile    `json:"profile"`
+	Usage        AITokenUsage `json:"usage"`
+	ModelUsed    string       `json:"model_used"`
+	FallbackUsed bool         `json:"fallback_used"`
+}
+
+type CVParserService interface {
+	ExtractCV(ctx context.Context, fileBytes []byte, contentType, lang string) (*CVExtractResult, error)
+}
+
 type ApplyPublicJobInput struct {
 	ManpowerRequestID uuid.UUID
 	FullName          string
@@ -311,6 +374,8 @@ type RecruitmentRepository interface {
 
 type RecruitmentUsecase interface {
 	GetPublicCareers(ctx context.Context, companyCode string) (*PublicCareersResponse, error)
+	VerifyPublicCareersOpen(ctx context.Context, companyCode string) error
+	ParsePublicCV(ctx context.Context, companyCode string, input CVParseInput) (*CVExtractResult, error)
 	ApplyPublicJob(ctx context.Context, companyCode string, input ApplyPublicJobInput) (*Applicant, error)
 
 	ListManpowerRequests(ctx context.Context, filter ManpowerRequestFilter) ([]ManpowerRequest, error)

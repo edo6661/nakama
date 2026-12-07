@@ -18,6 +18,12 @@ _RESERVED_EXTRA_KEYS: tuple[str, ...] = (
     "prompt_tokens",
     "completion_tokens",
     "total_tokens",
+    "file_type",
+    "file_bytes",
+    "page_count",
+    "text_chars",
+    "text_extracted",
+    "text_truncated",
 )
 
 

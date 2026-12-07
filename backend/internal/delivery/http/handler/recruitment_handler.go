@@ -1,23 +1,40 @@
 package handler
 
 import (
+	"context"
 	"errors"
-	"mime/multipart"
+	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/nakama-hris/backend/internal/delivery/http/middleware"
 	"github.com/nakama-hris/backend/internal/delivery/http/response"
 	"github.com/nakama-hris/backend/internal/domain"
+	airepo "github.com/nakama-hris/backend/internal/repository/ai"
 )
 
 type RecruitmentHandler struct {
 	recruitmentUsecase domain.RecruitmentUsecase
+	aiBudget           *middleware.DailyTokenBudget
+	aiTimeout          time.Duration
 }
 
-func NewRecruitmentHandler(recruitmentUsecase domain.RecruitmentUsecase) *RecruitmentHandler {
-	return &RecruitmentHandler{recruitmentUsecase: recruitmentUsecase}
+func NewRecruitmentHandler(
+	recruitmentUsecase domain.RecruitmentUsecase,
+	aiBudget *middleware.DailyTokenBudget,
+	aiTimeout time.Duration,
+) *RecruitmentHandler {
+	if aiTimeout <= 0 {
+		aiTimeout = 30 * time.Second
+	}
+	return &RecruitmentHandler{
+		recruitmentUsecase: recruitmentUsecase,
+		aiBudget:           aiBudget,
+		aiTimeout:          aiTimeout,
+	}
 }
 
 type createManpowerRequestBody struct {
@@ -94,6 +111,161 @@ func (h *RecruitmentHandler) ApplyPublicJob(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	response.Success(w, http.StatusCreated, "Application submitted successfully", created)
+}
+
+func (h *RecruitmentHandler) ParsePublicCV(w http.ResponseWriter, r *http.Request) {
+	companyCode := strings.TrimSpace(chi.URLParam(r, "companyCode"))
+	if err := h.recruitmentUsecase.VerifyPublicCareersOpen(r.Context(), companyCode); err != nil {
+		h.handleRecruitmentError(w, err)
+		return
+	}
+
+	const maxRequestBytes = domain.MaxResumeBytes + (1 << 20)
+	if err := r.ParseMultipartForm(maxRequestBytes); err != nil {
+		if middleware.IsBodyTooLargeError(err) {
+			response.Error(w, http.StatusRequestEntityTooLarge, "Uploaded CV exceeds 5MB limit", &response.ErrorDetail{
+				Code: "AI_INPUT_TOO_LARGE",
+			})
+			return
+		}
+		response.Error(w, http.StatusBadRequest, "Invalid multipart form data", &response.ErrorDetail{
+			Code: "INVALID_REQUEST",
+		})
+		return
+	}
+	defer func() {
+		if r.MultipartForm != nil {
+			_ = r.MultipartForm.RemoveAll()
+		}
+	}()
+
+	file, header, fileErr := openMultipartResumeFile(r, "cv", "resume")
+	if fileErr != nil {
+		msg := "invalid CV upload"
+		if errors.Is(fileErr, http.ErrMissingFile) {
+			msg = "CV file (PDF or DOCX) is required"
+		}
+		response.Error(w, http.StatusBadRequest, "Validation failed", &response.ErrorDetail{
+			Code:   "VALIDATION_ERROR",
+			Fields: map[string]string{"cv": msg},
+		})
+		return
+	}
+	defer func() { _ = file.Close() }()
+
+	if header.Size > domain.MaxResumeBytes {
+		response.Error(w, http.StatusRequestEntityTooLarge, "Uploaded CV exceeds 5MB limit", &response.ErrorDetail{
+			Code: "AI_INPUT_TOO_LARGE",
+		})
+		return
+	}
+
+	// read in memory up to 5MB + 1 byte without trusting header.Size or storing the file
+	fileBytes, readErr := io.ReadAll(io.LimitReader(file, domain.MaxResumeBytes+1))
+	if readErr != nil {
+		response.Error(w, http.StatusBadRequest, "Failed to read uploaded CV", &response.ErrorDetail{
+			Code: "INVALID_FILE_UPLOAD",
+		})
+		return
+	}
+	if len(fileBytes) == 0 {
+		response.Error(w, http.StatusBadRequest, domain.ErrFileEmpty.Error(), &response.ErrorDetail{
+			Code: "INVALID_FILE_UPLOAD",
+		})
+		return
+	}
+	if len(fileBytes) > domain.MaxResumeBytes {
+		response.Error(w, http.StatusRequestEntityTooLarge, "Uploaded CV exceeds 5MB limit", &response.ErrorDetail{
+			Code: "AI_INPUT_TOO_LARGE",
+		})
+		return
+	}
+
+	head := fileBytes[:min(512, len(fileBytes))]
+	detectedType := detectResumeContentType(head, header)
+	if err := domain.ValidateFileUpload(detectedType, int64(len(fileBytes)), domain.AllowedResumeTypes, domain.MaxResumeBytes); err != nil {
+		if errors.Is(err, domain.ErrUnsupportedFileType) {
+			response.Error(w, http.StatusUnsupportedMediaType, "Only PDF and DOCX files up to 5MB are supported", &response.ErrorDetail{
+				Code: "INVALID_FILE_UPLOAD",
+			})
+			return
+		}
+		if errors.Is(err, domain.ErrFileTooLarge) {
+			response.Error(w, http.StatusRequestEntityTooLarge, "Uploaded CV exceeds 5MB limit", &response.ErrorDetail{
+				Code: "AI_INPUT_TOO_LARGE",
+			})
+			return
+		}
+		response.Error(w, http.StatusBadRequest, err.Error(), &response.ErrorDetail{
+			Code: "INVALID_FILE_UPLOAD",
+		})
+		return
+	}
+
+	lang := strings.TrimSpace(r.FormValue("lang"))
+	if lang == "" {
+		lang = strings.TrimSpace(r.URL.Query().Get("lang"))
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), h.aiTimeout)
+	defer cancel()
+
+	res, err := h.recruitmentUsecase.ParsePublicCV(ctx, companyCode, domain.CVParseInput{
+		FileBytes:   fileBytes,
+		ContentType: detectedType,
+		Lang:        lang,
+	})
+	if err != nil {
+		h.handleCVParseError(w, err)
+		return
+	}
+
+	if h.aiBudget != nil {
+		h.aiBudget.Consume(res.Usage.TotalTokens)
+	}
+	response.Success(w, http.StatusOK, "CV extracted successfully", res.Profile)
+}
+
+func (h *RecruitmentHandler) handleCVParseError(w http.ResponseWriter, err error) {
+	var apiErr *airepo.APIError
+	switch {
+	case errors.Is(err, domain.ErrCompanyNotFound), errors.Is(err, domain.ErrVacancyNotAvailable):
+		h.handleRecruitmentError(w, err)
+	case errors.Is(err, airepo.ErrAIInputTooLarge):
+		msg := "Uploaded CV exceeds maximum allowed size or page limit"
+		if errors.As(err, &apiErr) && strings.TrimSpace(apiErr.Message) != "" {
+			msg = apiErr.Message
+		}
+		status := http.StatusRequestEntityTooLarge
+		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusUnprocessableEntity {
+			status = http.StatusUnprocessableEntity
+		}
+		response.Error(w, status, msg, &response.ErrorDetail{
+			Code: "AI_INPUT_TOO_LARGE",
+		})
+	case errors.Is(err, airepo.ErrAIUnsupportedMedia), errors.Is(err, domain.ErrUnsupportedFileType):
+		response.Error(w, http.StatusUnsupportedMediaType, "Only PDF and DOCX files up to 5MB are supported", &response.ErrorDetail{
+			Code: "INVALID_FILE_UPLOAD",
+		})
+	case errors.Is(err, airepo.ErrAIInvalidFileUpload):
+		msg := "Uploaded CV file is invalid or unsupported"
+		if errors.As(err, &apiErr) && strings.TrimSpace(apiErr.Message) != "" {
+			msg = apiErr.Message
+		}
+		response.Error(w, http.StatusUnprocessableEntity, msg, &response.ErrorDetail{
+			Code: "INVALID_FILE_UPLOAD",
+		})
+	case errors.Is(err, airepo.ErrAIBadOutput):
+		response.Error(w, http.StatusUnprocessableEntity, "Unable to extract structured data from this CV", &response.ErrorDetail{
+			Code: "AI_BAD_OUTPUT",
+		})
+	case errors.Is(err, domain.ErrFileEmpty), errors.Is(err, domain.ErrFileTooLarge):
+		h.handleRecruitmentError(w, err)
+	default:
+		response.Error(w, http.StatusServiceUnavailable, "AI service is currently unavailable", &response.ErrorDetail{
+			Code: "AI_UNAVAILABLE",
+		})
+	}
 }
 
 // --- Manpower Requests ---
@@ -489,10 +661,7 @@ func parsePublicApplyMultipart(w http.ResponseWriter, r *http.Request) (domain.A
 		notes = &n
 	}
 
-	file, header, fileErr := r.FormFile("resume")
-	if errors.Is(fileErr, http.ErrMissingFile) {
-		file, header, fileErr = r.FormFile("cv")
-	}
+	file, header, fileErr := openMultipartResumeFile(r, "resume", "cv")
 	if fileErr != nil {
 		cleanup()
 		msg := "invalid resume upload"
@@ -521,7 +690,7 @@ func parsePublicApplyMultipart(w http.ResponseWriter, r *http.Request) (domain.A
 		return domain.ApplyPublicJobInput{}, func() {}, false
 	}
 
-	head, readErr := sniffMultipartFileHead(file)
+	detectedType, readErr := sniffAndDetectResumeContentType(file, header)
 	if readErr != nil {
 		fullCleanup()
 		response.Error(w, http.StatusBadRequest, "Failed to read uploaded resume", &response.ErrorDetail{
@@ -529,8 +698,6 @@ func parsePublicApplyMultipart(w http.ResponseWriter, r *http.Request) (domain.A
 		})
 		return domain.ApplyPublicJobInput{}, func() {}, false
 	}
-
-	detectedType := detectResumeContentType(head, header)
 
 	return domain.ApplyPublicJobInput{
 		ManpowerRequestID: manpowerRequestID,
@@ -543,21 +710,4 @@ func parsePublicApplyMultipart(w http.ResponseWriter, r *http.Request) (domain.A
 		ContentType:       detectedType,
 		OriginalFilename:  header.Filename,
 	}, fullCleanup, true
-}
-
-func detectResumeContentType(head []byte, header *multipart.FileHeader) string {
-	detected := http.DetectContentType(head)
-	if strings.HasPrefix(string(head), "%PDF") {
-		return "application/pdf"
-	}
-	const docxMime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-	// docx files are zip containers, so http.DetectContentType sniffs application/zip
-	if len(head) >= 2 && head[0] == 'P' && head[1] == 'K' {
-		filenameLower := strings.ToLower(strings.TrimSpace(header.Filename))
-		declared := strings.ToLower(strings.TrimSpace(strings.Split(header.Header.Get("Content-Type"), ";")[0]))
-		if strings.HasSuffix(filenameLower, ".docx") || declared == docxMime {
-			return docxMime
-		}
-	}
-	return detected
 }

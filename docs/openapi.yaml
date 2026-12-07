@@ -180,6 +180,65 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/public/careers/{companyCode}/cv-parse:
+    post:
+      tags: [PublicCareers, AI]
+      summary: Extract structured candidate profile from a CV (PDF or DOCX)
+      description: |
+        Parses an uploaded CV (PDF or DOCX, max 5MB, PDF max 15 pages) in memory via the AI sidecar
+        and returns a nullable structured profile for pre-filling the careers application form.
+        Requires `AI_ENABLED=true`, an existing company code with at least one open vacancy, and
+        is rate-limited per client IP (`AI_CV_RATE_PER_HOUR`). Files and extracted content are never stored or logged.
+      parameters:
+        - name: companyCode
+          in: path
+          required: true
+          schema:
+            type: string
+            example: NAKAMA
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [cv]
+              properties:
+                cv:
+                  type: string
+                  format: binary
+                  description: CV file (PDF or DOCX, max 5MB). Alias field `resume` is also accepted.
+                lang:
+                  type: string
+                  enum: [en, id]
+                  default: en
+                  description: Optional summary language hint.
+      responses:
+        '200':
+          description: CV extracted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCVProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Company/open vacancy not found (`NOT_FOUND`) or AI features disabled (`AI_DISABLED`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '413':
+          $ref: '#/components/responses/AIInputTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/AIBadOutput'
+        '429':
+          $ref: '#/components/responses/AIRateLimited'
+        '503':
+          $ref: '#/components/responses/AIUnavailable'
+
   # ===========================================================================
   # Auth
   # ===========================================================================
@@ -3015,6 +3074,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
+    UnsupportedMediaType:
+      description: Uploaded file content type is not PDF or DOCX (`INVALID_FILE_UPLOAD`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
 
   schemas:
     # --- Uniform Envelope ---
@@ -4850,3 +4915,77 @@ components:
         - AI_INPUT_TOO_LARGE
         - AI_BUDGET_EXCEEDED
         - AI_BAD_OUTPUT
+
+    CVEducationItem:
+      type: object
+      properties:
+        institution: { type: string, nullable: true }
+        degree: { type: string, nullable: true }
+        field: { type: string, nullable: true }
+        start_year: { type: string, nullable: true }
+        end_year: { type: string, nullable: true }
+
+    CVExperienceItem:
+      type: object
+      properties:
+        company: { type: string, nullable: true }
+        title: { type: string, nullable: true }
+        start: { type: string, nullable: true }
+        end: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+
+    CVProfile:
+      type: object
+      required:
+        - skills
+        - education
+        - experience
+        - languages
+        - confidence
+        - text_extracted
+        - text_truncated
+      properties:
+        full_name: { type: string, nullable: true }
+        email: { type: string, format: email, nullable: true }
+        phone: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        headline: { type: string, nullable: true }
+        summary: { type: string, nullable: true }
+        years_experience: { type: number, nullable: true }
+        linkedin_url: { type: string, format: uri, nullable: true }
+        github_url: { type: string, format: uri, nullable: true }
+        portfolio_url: { type: string, format: uri, nullable: true }
+        skills:
+          type: array
+          maxItems: 30
+          items: { type: string }
+        education:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/CVEducationItem' }
+        experience:
+          type: array
+          maxItems: 8
+          items: { $ref: '#/components/schemas/CVExperienceItem' }
+        languages:
+          type: array
+          maxItems: 15
+          items: { type: string }
+        confidence:
+          type: object
+          required: [overall]
+          properties:
+            overall:
+              type: number
+              minimum: 0
+              maximum: 1
+        text_extracted: { type: boolean }
+        text_truncated: { type: boolean }
+
+    ApiSuccessCVProfile:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/CVProfile' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }

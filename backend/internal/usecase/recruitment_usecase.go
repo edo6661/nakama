@@ -29,6 +29,7 @@ type RecruitmentUsecase struct {
 	audit        domain.AuditService
 	notifier     domain.NotificationService
 	pdfGen       *OfferingPDFGenerator
+	cvParser     domain.CVParserService
 	wibLoc       *time.Location
 }
 
@@ -42,6 +43,7 @@ func NewRecruitmentUsecase(
 	audit domain.AuditService,
 	notifier domain.NotificationService,
 	pdfGen *OfferingPDFGenerator,
+	cvParser domain.CVParserService,
 ) *RecruitmentUsecase {
 	loc, err := time.LoadLocation(recruitmentTimezone)
 	if err != nil {
@@ -58,6 +60,7 @@ func NewRecruitmentUsecase(
 		audit:        audit,
 		notifier:     notifier,
 		pdfGen:       pdfGen,
+		cvParser:     cvParser,
 		wibLoc:       loc,
 	}
 }
@@ -95,6 +98,53 @@ func (u *RecruitmentUsecase) GetPublicCareers(ctx context.Context, companyCode s
 		},
 		Vacancies: vacancies,
 	}, nil
+}
+
+func (u *RecruitmentUsecase) VerifyPublicCareersOpen(ctx context.Context, companyCode string) error {
+	code := strings.TrimSpace(companyCode)
+	if code == "" {
+		return domain.ErrCompanyNotFound
+	}
+
+	company, err := u.repo.GetCompanyByCode(ctx, code)
+	if err != nil {
+		return err
+	}
+
+	vacancies, err := u.repo.ListPublicVacancies(ctx, company.ID)
+	if err != nil {
+		return err
+	}
+	for _, v := range vacancies {
+		if v.RemainingQuota > 0 {
+			return nil
+		}
+	}
+	return domain.ErrVacancyNotAvailable
+}
+
+func (u *RecruitmentUsecase) ParsePublicCV(
+	ctx context.Context,
+	companyCode string,
+	input domain.CVParseInput,
+) (*domain.CVExtractResult, error) {
+	if err := u.VerifyPublicCareersOpen(ctx, companyCode); err != nil {
+		return nil, err
+	}
+
+	if err := domain.ValidateFileUpload(
+		input.ContentType,
+		int64(len(input.FileBytes)),
+		domain.AllowedResumeTypes,
+		domain.MaxResumeBytes,
+	); err != nil {
+		return nil, err
+	}
+
+	if u.cvParser == nil {
+		return nil, fmt.Errorf("cv parser not configured")
+	}
+	return u.cvParser.ExtractCV(ctx, input.FileBytes, input.ContentType, input.Lang)
 }
 
 func (u *RecruitmentUsecase) ApplyPublicJob(

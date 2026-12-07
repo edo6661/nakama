@@ -30,6 +30,8 @@ func NewRouter(
 	dashboardHandler *handler.DashboardHandler,
 	aiHandler *handler.AIHandler,
 	aiStatusLimiter *middleware.RateLimiter,
+	aiCVLimiter *middleware.RateLimiter,
+	aiBudget *middleware.DailyTokenBudget,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -78,6 +80,12 @@ func NewRouter(
 		r.Route("/public/careers", func(r chi.Router) {
 			r.Get("/{companyCode}", recruitmentHandler.GetPublicCareers)
 			r.Post("/{companyCode}/apply", recruitmentHandler.ApplyPublicJob)
+			r.With(
+				middleware.RequireAIEnabled(cfg.AIEnabled),
+				aiCVLimiter.Middleware(middleware.IPRateKey(cfg.TrustedProxyPrefixes)),
+				aiBudget.RequireBudget(),
+				middleware.LimitBody(domain.MaxResumeBytes+(1<<20)),
+			).Post("/{companyCode}/cv-parse", recruitmentHandler.ParsePublicCV)
 		})
 
 		r.Route("/auth", func(r chi.Router) {

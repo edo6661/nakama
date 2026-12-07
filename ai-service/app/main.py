@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.llm import AIError
 from app.logging_config import configure_logging, request_id_ctx
-from app.routes import health_router
+from app.routes import cv_router, health_router
 from app.schemas.common import ServiceErrorDetail, ServiceErrorResponse
 
 logger = logging.getLogger("ai_service.http")
@@ -118,3 +118,4 @@ async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
 
 
 app.include_router(health_router)
+app.include_router(cv_router)

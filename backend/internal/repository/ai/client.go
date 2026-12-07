@@ -9,11 +9,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"strings"
 	"time"
 
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
+	"github.com/nakama-hris/backend/internal/domain"
 )
 
 const (
@@ -22,9 +25,12 @@ const (
 )
 
 var (
-	ErrAIUnavailable  = errors.New("ai service unavailable")
-	ErrAIBadOutput    = errors.New("ai bad output")
-	ErrAIUnauthorized = errors.New("ai service unauthorized")
+	ErrAIUnavailable       = errors.New("ai service unavailable")
+	ErrAIBadOutput         = errors.New("ai bad output")
+	ErrAIUnauthorized      = errors.New("ai service unauthorized")
+	ErrAIInputTooLarge     = errors.New("ai input too large")
+	ErrAIUnsupportedMedia  = errors.New("unsupported cv file type")
+	ErrAIInvalidFileUpload = errors.New("invalid cv file upload")
 )
 
 // APIError captures a typed error response from the internal ai-service.
@@ -42,6 +48,12 @@ func (e *APIError) Unwrap() error {
 	switch e.Code {
 	case "AI_BAD_OUTPUT":
 		return ErrAIBadOutput
+	case "AI_INPUT_TOO_LARGE":
+		return ErrAIInputTooLarge
+	case "UNSUPPORTED_MEDIA_TYPE":
+		return ErrAIUnsupportedMedia
+	case "INVALID_FILE_UPLOAD":
+		return ErrAIInvalidFileUpload
 	case "UNAUTHORIZED":
 		return ErrAIUnauthorized
 	default:
@@ -171,6 +183,78 @@ func (c *Client) PostJSON(ctx context.Context, path string, reqBody any, dst any
 	return nil
 }
 
+// ExtractCV forwards an in-memory PDF or DOCX CV to ai-service for structured extraction.
+func (c *Client) ExtractCV(ctx context.Context, fileBytes []byte, contentType, lang string) (*domain.CVExtractResult, error) {
+	if c == nil || c.baseURL == "" {
+		return nil, ErrAIUnavailable
+	}
+
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+
+	// use a synthetic filename so no user filename PII ever crosses to the sidecar or logs
+	ext := "pdf"
+	if strings.Contains(strings.ToLower(contentType), "wordprocessingml") {
+		ext = "docx"
+	}
+	partHeader := make(textproto.MIMEHeader)
+	partHeader.Set("Content-Disposition", fmt.Sprintf(`form-data; name="file"; filename="cv.%s"`, ext))
+	partHeader.Set("Content-Type", contentType)
+
+	part, err := writer.CreatePart(partHeader)
+	if err != nil {
+		return nil, fmt.Errorf("create cv multipart part: %w", err)
+	}
+	if _, err := part.Write(fileBytes); err != nil {
+		return nil, fmt.Errorf("write cv multipart bytes: %w", err)
+	}
+
+	normalizedLang := "en"
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(lang)), "id") {
+		normalizedLang = "id"
+	}
+	if err := writer.WriteField("lang", normalizedLang); err != nil {
+		return nil, fmt.Errorf("write cv lang field: %w", err)
+	}
+	if err := writer.Close(); err != nil {
+		return nil, fmt.Errorf("close cv multipart writer: %w", err)
+	}
+
+	req, err := c.newRequest(ctx, http.MethodPost, "/v1/cv/extract", &body, "application/json")
+	if err != nil {
+		return nil, ErrAIUnavailable
+	}
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrAIUnavailable, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, c.decodeError(resp)
+	}
+
+	var result domain.CVExtractResult
+	if err := json.NewDecoder(io.LimitReader(resp.Body, c.maxRespBytes)).Decode(&result); err != nil {
+		return nil, fmt.Errorf("%w: decode cv extraction response", ErrAIBadOutput)
+	}
+	if result.Profile.Skills == nil {
+		result.Profile.Skills = []string{}
+	}
+	if result.Profile.Education == nil {
+		result.Profile.Education = []domain.CVEducationItem{}
+	}
+	if result.Profile.Experience == nil {
+		result.Profile.Experience = []domain.CVExperienceItem{}
+	}
+	if result.Profile.Languages == nil {
+		result.Profile.Languages = []string{}
+	}
+	return &result, nil
+}
+
 // StreamSSE proxies an SSE response from ai-service, flushing promptly and canceling on disconnect.
 func (c *Client) StreamSSE(ctx context.Context, path string, reqBody any, w http.ResponseWriter) error {
 	if c == nil || c.baseURL == "" {
@@ -262,11 +346,20 @@ func (c *Client) decodeError(resp *http.Response) error {
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 16<<10))
 	var parsed sidecarErrorEnvelope
 	if err := json.Unmarshal(raw, &parsed); err == nil && parsed.Error != nil && parsed.Error.Code != "" {
+		msg := "AI service is currently unavailable"
+		switch parsed.Error.Code {
+		case "AI_INPUT_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "INVALID_FILE_UPLOAD":
+			if strings.TrimSpace(parsed.Error.Message) != "" {
+				msg = parsed.Error.Message
+			}
+		case "AI_BAD_OUTPUT":
+			msg = "Unable to extract structured data from this CV"
+		}
 		// never forward upstream provider details verbatim to public callers
 		return &APIError{
 			StatusCode: resp.StatusCode,
 			Code:       parsed.Error.Code,
-			Message:    "AI service is currently unavailable",
+			Message:    msg,
 		}
 	}
 	return &APIError{

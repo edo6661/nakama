@@ -126,6 +126,8 @@ services:
       AI_INGEST_DATABASE_URL: ${AI_INGEST_DATABASE_URL:-}
       AI_AUTO_INGEST: ${AI_AUTO_INGEST:-false}
       AI_RAG_MIN_SCORE: ${AI_RAG_MIN_SCORE:-0.62}
+      AI_FAKE_LLM: ${AI_FAKE_LLM:-false}
+      AI_FAKE_LLM_FAIL: ${AI_FAKE_LLM_FAIL:-none}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
       interval: 10s

@@ -25,6 +25,8 @@ mypy app
 - `GET /v1/state` — secret-protected LLM state snapshot for Go gateway status endpoints
 - `POST /v1/cv/extract` — secret-protected structured CV extraction
 - `POST /v1/rag/search` — secret-protected RAG vector search (disabled outside `APP_ENV=development`)
+- `POST /v1/chat` — secret-protected guarded LangGraph chatbot (non-stream)
+- `POST /v1/chat/stream` — secret-protected guarded LangGraph chatbot SSE stream (`token`, `sources`, `done`, `error`)
 
 ## Knowledge Base Ingestion
 

@@ -78,6 +78,12 @@ type sidecarErrorEnvelope struct {
 	} `json:"error"`
 }
 
+type sseDonePayload struct {
+	Usage struct {
+		TotalTokens int `json:"total_tokens"`
+	} `json:"usage"`
+}
+
 // Client calls the internal Python ai-service with shared-secret authentication.
 type Client struct {
 	baseURL      string
@@ -257,33 +263,53 @@ func (c *Client) ExtractCV(ctx context.Context, fileBytes []byte, contentType, l
 
 // StreamSSE proxies an SSE response from ai-service, flushing promptly and canceling on disconnect.
 func (c *Client) StreamSSE(ctx context.Context, path string, reqBody any, w http.ResponseWriter) error {
+	_, _, err := c.StreamChat(ctx, path, reqBody, nil, w)
+	return err
+}
+
+// StreamChat proxies an SSE chat stream from ai-service, returning total tokens consumed and whether SSE headers were written.
+func (c *Client) StreamChat(
+	ctx context.Context,
+	path string,
+	reqBody any,
+	extraHeaders map[string]string,
+	w http.ResponseWriter,
+) (int, bool, error) {
 	if c == nil || c.baseURL == "" {
-		return ErrAIUnavailable
+		return 0, false, ErrAIUnavailable
 	}
 	flusher, ok := w.(http.Flusher)
 	if !ok {
-		return fmt.Errorf("%w: streaming unsupported", ErrAIUnavailable)
+		return 0, false, fmt.Errorf("%w: streaming unsupported", ErrAIUnavailable)
 	}
 
 	payload, err := json.Marshal(reqBody)
 	if err != nil {
-		return fmt.Errorf("marshal ai stream request: %w", err)
+		return 0, false, fmt.Errorf("marshal ai stream request: %w", err)
 	}
 
 	req, err := c.newRequest(ctx, http.MethodPost, path, bytes.NewReader(payload), "text/event-stream")
 	if err != nil {
-		return ErrAIUnavailable
+		return 0, false, ErrAIUnavailable
 	}
 	req.Header.Set("Content-Type", "application/json")
+	for key, val := range extraHeaders {
+		if strings.TrimSpace(val) != "" {
+			req.Header.Set(key, val)
+		}
+	}
 
 	resp, err := c.streamClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrAIUnavailable, err)
+		if ctx.Err() != nil {
+			return 0, false, ctx.Err()
+		}
+		return 0, false, fmt.Errorf("%w: %v", ErrAIUnavailable, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return c.decodeError(resp)
+		return 0, false, c.decodeError(resp)
 	}
 
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -294,32 +320,50 @@ func (c *Client) StreamSSE(ctx context.Context, path string, reqBody any, w http
 	flusher.Flush()
 
 	reader := bufio.NewReader(resp.Body)
+	currentEvent := ""
+	totalTokens := 0
+
 	for {
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return totalTokens, true, ctx.Err()
 		default:
 		}
 
 		line, readErr := reader.ReadBytes('\n')
 		if len(line) > 0 {
-			if _, writeErr := w.Write(line); writeErr != nil {
-				return writeErr
+			trimmed := strings.TrimSpace(string(line))
+			if strings.HasPrefix(trimmed, "event:") {
+				currentEvent = strings.TrimSpace(strings.TrimPrefix(trimmed, "event:"))
+			} else if currentEvent == "done" && strings.HasPrefix(trimmed, "data:") {
+				rawJSON := strings.TrimSpace(strings.TrimPrefix(trimmed, "data:"))
+				var doneData sseDonePayload
+				if json.Unmarshal([]byte(rawJSON), &doneData) == nil && doneData.Usage.TotalTokens > 0 {
+					totalTokens = doneData.Usage.TotalTokens
+				}
 			}
-			// flush at event boundaries (blank line) or end of chunk so tokens arrive immediately
-			if len(bytes.TrimSpace(line)) == 0 {
+
+			if _, writeErr := w.Write(line); writeErr != nil {
+				return totalTokens, true, writeErr
+			}
+			// flush at event boundaries (blank line) so tokens arrive immediately
+			if trimmed == "" {
+				currentEvent = ""
 				flusher.Flush()
 			}
 		}
 		if readErr != nil {
 			flusher.Flush()
 			if errors.Is(readErr, io.EOF) {
-				return nil
+				return totalTokens, true, nil
 			}
 			if ctx.Err() != nil {
-				return ctx.Err()
+				return totalTokens, true, ctx.Err()
 			}
-			return fmt.Errorf("%w: stream interrupted", ErrAIUnavailable)
+			// emit a typed sse error frame when upstream drops mid-stream after headers were sent
+			_, _ = fmt.Fprint(w, "event: error\ndata: {\"code\":\"AI_UNAVAILABLE\",\"message\":\"AI service is currently unavailable\"}\n\n")
+			flusher.Flush()
+			return totalTokens, true, fmt.Errorf("%w: stream interrupted", ErrAIUnavailable)
 		}
 	}
 }

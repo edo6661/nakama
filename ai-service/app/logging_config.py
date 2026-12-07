@@ -24,6 +24,10 @@ _RESERVED_EXTRA_KEYS: tuple[str, ...] = (
     "text_chars",
     "text_extracted",
     "text_truncated",
+    "mode",
+    "intent",
+    "retrieved_count",
+    "outcome",
 )
 
 

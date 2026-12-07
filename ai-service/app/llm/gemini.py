@@ -15,9 +15,9 @@ import types
 from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from enum import StrEnum
+from enum import Enum, StrEnum
 from functools import lru_cache
-from typing import TypeVar, Union, cast, get_args, get_origin
+from typing import Literal, TypeVar, Union, cast, get_args, get_origin
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
@@ -529,6 +529,22 @@ def _extract_usage(msg: BaseMessage | None) -> TokenUsage:
     return TokenUsage()
 
 
+def _extract_text_content(content: object) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and block.get("type", "text") == "text":
+                text_val = block.get("text")
+                if isinstance(text_val, str) and text_val:
+                    parts.append(text_val)
+        return "".join(parts)
+    return ""
+
+
 def _backoff_with_jitter(attempt: int, retry_after_s: float | None, remaining_s: float) -> float:
     if retry_after_s is not None and retry_after_s > 0:
         delay = retry_after_s
@@ -571,6 +587,9 @@ def _fake_value_for_annotation(annotation: object, field_name: str) -> object:
     if field_name in _STUB_FIELD_VALUES:
         return _STUB_FIELD_VALUES[field_name]
     unwrapped = _unwrap_optional(annotation)
+    if isinstance(unwrapped, type) and issubclass(unwrapped, Enum):
+        first_member = next(iter(unwrapped), None)
+        return first_member.value if first_member is not None else None
     if isinstance(unwrapped, type) and issubclass(unwrapped, BaseModel):
         return _build_fake_structured(unwrapped)
     if unwrapped is str:
@@ -582,6 +601,9 @@ def _fake_value_for_annotation(annotation: object, field_name: str) -> object:
     if unwrapped is bool:
         return True
     origin = get_origin(unwrapped)
+    if origin is Literal:
+        lit_args = get_args(unwrapped)
+        return lit_args[0] if lit_args else None
     if origin is list:
         args = get_args(unwrapped)
         if args:
@@ -856,7 +878,9 @@ class GeminiService:
                     HumanMessage(content=prompt),
                 ]
             )
-            text = msg.content if isinstance(msg.content, str) else str(msg.content)
+            text = _extract_text_content(msg.content) or (
+                msg.content if isinstance(msg.content, str) else str(msg.content)
+            )
             return LLMResult(
                 data=text.strip(),
                 usage=_extract_usage(msg),
@@ -982,7 +1006,9 @@ class GeminiService:
                     return
 
                 emitted_any = False
-                usage = TokenUsage()
+                prompt_tokens = 0
+                completion_tokens = 0
+                total_tokens = 0
                 try:
                     if self._settings.ai_fake_llm:
                         self._simulate_fake_failure(idx)
@@ -1007,18 +1033,21 @@ class GeminiService:
                         if time.monotonic() > deadline:
                             raise TimeoutError("stream deadline exceeded")
                         chunk_usage = _extract_usage(chunk)
-                        if chunk_usage.total_tokens > 0:
-                            usage = chunk_usage
-                        chunk_text = (
-                            chunk.content if isinstance(chunk.content, str) else ""
-                        )
+                        prompt_tokens += chunk_usage.prompt_tokens
+                        completion_tokens += chunk_usage.completion_tokens
+                        total_tokens += chunk_usage.total_tokens
+                        chunk_text = _extract_text_content(chunk.content)
                         if chunk_text:
                             emitted_any = True
                             yield StreamToken(text=chunk_text)
 
                     self.state.record_success(model_id)
                     yield StreamDone(
-                        usage=usage,
+                        usage=TokenUsage(
+                            prompt_tokens=prompt_tokens,
+                            completion_tokens=completion_tokens,
+                            total_tokens=total_tokens or (prompt_tokens + completion_tokens),
+                        ),
                         model_used=model_id,
                         fallback_used=idx > 0,
                     )
@@ -1119,7 +1148,8 @@ class GeminiService:
                 per_call_timeout = min(self._settings.ai_llm_per_model_timeout_s, remaining_s)
                 try:
                     if self._settings.ai_fake_llm:
-                        self._simulate_fake_failure(idx)
+                        if self._settings.ai_fake_llm_fail != "primary" or len(models) > 1:
+                            self._simulate_fake_failure(idx)
                         self.state.record_success(model_id)
                         return [_deterministic_embedding(text, target_dim) for text in texts]
 

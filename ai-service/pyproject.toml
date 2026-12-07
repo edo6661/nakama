@@ -45,5 +45,5 @@ no_implicit_reexport = true
 packages = ["app"]
 
 [[tool.mypy.overrides]]
-module = ["langchain_google_genai.*"]
+module = ["langchain_google_genai.*", "langgraph.*"]
 ignore_missing_imports = true

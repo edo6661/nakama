@@ -31,6 +31,9 @@ func NewRouter(
 	aiHandler *handler.AIHandler,
 	aiStatusLimiter *middleware.RateLimiter,
 	aiCVLimiter *middleware.RateLimiter,
+	aiPublicMinLimiter *middleware.RateLimiter,
+	aiPublicHourLimiter *middleware.RateLimiter,
+	aiUserLimiter *middleware.RateLimiter,
 	aiBudget *middleware.DailyTokenBudget,
 ) http.Handler {
 	r := chi.NewRouter()
@@ -45,7 +48,7 @@ func NewRouter(
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   cfg.CORSAllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-Requested-With"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-Requested-With", "X-Turnstile-Token"},
 		ExposedHeaders:   []string{"Link", "Content-Disposition", "Retry-After"},
 		AllowCredentials: true,
 		MaxAge:           300,
@@ -63,11 +66,15 @@ func NewRouter(
 		})
 	})
 
+	maxChatBodyBytes := int64((cfg.AIMaxHistoryMessages+1)*cfg.AIMaxInputChars*4 + 4096)
+	ipRateKey := middleware.IPRateKey(cfg.TrustedProxyPrefixes)
+	userRateKey := middleware.UserRateKey(cfg.TrustedProxyPrefixes)
+
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", healthHandler.Check)
 
 		r.Route("/ai", func(r chi.Router) {
-			r.With(aiStatusLimiter.Middleware(middleware.IPRateKey(cfg.TrustedProxyPrefixes))).
+			r.With(aiStatusLimiter.Middleware(ipRateKey)).
 				Get("/status", aiHandler.GetStatus)
 
 			r.Group(func(r chi.Router) {
@@ -77,12 +84,29 @@ func NewRouter(
 			})
 		})
 
+		r.With(
+			middleware.RequireAIEnabled(cfg.AIEnabled),
+			aiPublicMinLimiter.Middleware(ipRateKey),
+			aiPublicHourLimiter.Middleware(ipRateKey),
+			aiBudget.RequireBudget(),
+			middleware.LimitBody(maxChatBodyBytes),
+		).Post("/public/chat", aiHandler.PublicChat)
+
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.Authenticate(cfg.JWTAccessSecret))
+			r.Use(middleware.RequireAIEnabled(cfg.AIEnabled))
+			r.Use(aiUserLimiter.Middleware(userRateKey))
+			r.Use(aiBudget.RequireBudget())
+			r.Use(middleware.LimitBody(maxChatBodyBytes))
+			r.Post("/chat", aiHandler.AuthChat)
+		})
+
 		r.Route("/public/careers", func(r chi.Router) {
 			r.Get("/{companyCode}", recruitmentHandler.GetPublicCareers)
 			r.Post("/{companyCode}/apply", recruitmentHandler.ApplyPublicJob)
 			r.With(
 				middleware.RequireAIEnabled(cfg.AIEnabled),
-				aiCVLimiter.Middleware(middleware.IPRateKey(cfg.TrustedProxyPrefixes)),
+				aiCVLimiter.Middleware(ipRateKey),
 				aiBudget.RequireBudget(),
 				middleware.LimitBody(domain.MaxResumeBytes+(1<<20)),
 			).Post("/{companyCode}/cv-parse", recruitmentHandler.ParsePublicCV)

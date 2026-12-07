@@ -109,6 +109,94 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/public/chat:
+    post:
+      tags: [AI]
+      summary: Public guarded chatbot SSE stream
+      description: |
+        Streams answers about Nakama HRIS (overview, features, tech stack, demo guide, and author) over Server-Sent Events (`text/event-stream`).
+        Unauthenticated endpoint protected by per-IP rate limits (`AI_PUBLIC_RATE_PER_MIN`, `AI_PUBLIC_RATE_PER_HOUR`), message/history caps, role allow-list (`user`/`assistant` only), and daily token budget.
+        SSE event types emitted:
+        - `token`: `{"text": "..."}`
+        - `sources`: `{"sources": [{"doc_id": "...", "source": "...", "heading": "..."}]}`
+        - `done`: `{"usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}, "intent": "...", "language": "en|id", "model_used": "...", "fallback_used": false, "flags": {...}}`
+        - `error`: `{"code": "AI_UNAVAILABLE|AI_BAD_OUTPUT|AI_INPUT_TOO_LARGE", "message": "..."}`
+      parameters:
+        - name: X-Turnstile-Token
+          in: header
+          required: false
+          description: Optional Cloudflare Turnstile token validated when `TURNSTILE_SECRET` is configured.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: SSE stream of `token`, `sources`, `done`, and `error` events
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/AIDisabled'
+        '413':
+          $ref: '#/components/responses/AIInputTooLarge'
+        '429':
+          description: Per-IP rate limit (`AI_RATE_LIMITED`) or daily token budget (`AI_BUDGET_EXCEEDED`) exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/AIUnavailable'
+
+  /api/v1/chat:
+    post:
+      tags: [AI]
+      summary: Authenticated guarded RAG chatbot SSE stream
+      description: |
+        Streams grounded answers over Nakama HRIS public and authenticated policy/how-to documentation (`text/event-stream`).
+        Protected by JWT authentication, per-user rate limit (`AI_USER_RATE_PER_MIN`), message/history caps, role allow-list (`user`/`assistant` only), and daily token budget.
+        Forwards only non-sensitive role names and language hint to the AI sidecar (never `company_id` or bearer tokens).
+        SSE event types emitted: `token`, `sources`, `done`, `error`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: SSE stream of `token`, `sources`, `done`, and `error` events
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/AIDisabled'
+        '413':
+          $ref: '#/components/responses/AIInputTooLarge'
+        '429':
+          description: Per-user rate limit (`AI_USER_RATE_PER_MIN`) or daily token budget (`AI_BUDGET_EXCEEDED`) exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/AIUnavailable'
+
   # ===========================================================================
   # PublicCareers
   # ===========================================================================
@@ -5057,3 +5145,26 @@ components:
         message: { type: string }
         data: { $ref: '#/components/schemas/CVProfile' }
         error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ChatMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          minLength: 1
+
+    ChatRequest:
+      type: object
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/ChatMessage' }
+        lang:
+          type: string
+          example: en

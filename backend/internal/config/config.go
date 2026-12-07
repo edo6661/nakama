@@ -54,6 +54,7 @@ type Config struct {
 	AIMaxHistoryMessages int
 	AIMaxOutputTokens    int
 	AIDailyTokenBudget   int
+	TurnstileSecret      string
 }
 
 func Load() (*Config, error) {
@@ -212,6 +213,7 @@ func Load() (*Config, error) {
 		AIMaxHistoryMessages: aiMaxHistoryMessages,
 		AIMaxOutputTokens:    aiMaxOutputTokens,
 		AIDailyTokenBudget:   aiDailyTokenBudget,
+		TurnstileSecret:      getEnv("TURNSTILE_SECRET", ""),
 	}, nil
 }
 

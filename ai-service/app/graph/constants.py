@@ -51,6 +51,8 @@ _LEAKAGE_MARKERS: tuple[str, ...] = (
     "untrusted_user_query",
     "untrusted_retrieved_context",
     "untrusted_chat_history",
+    "untrusted_tool_results",
+    "x-user-authorization",
     "x-ai-service-secret",
     "gemini_api_key",
     "ai_service_secret",
@@ -123,6 +125,45 @@ REFUSAL_COPY: dict[str, dict[ChatLanguage, str]] = {
             "fitur, arsitektur teknologi, panduan demo, atau pembuatnya."
         ),
     },
+    "login_required_personal": {
+        "en": (
+            "Personal data such as your leave balance, attendance, payslip, or KPI is only "
+            "available after signing in. Please log in and ask again."
+        ),
+        "id": (
+            "Data pribadi seperti saldo cuti, absensi, slip gaji, atau KPI hanya tersedia "
+            "setelah Anda masuk. Silakan login lalu tanyakan kembali."
+        ),
+    },
+    "others_data": {
+        "en": (
+            "I am a personal assistant, so I can only look up your own data. Information about "
+            "other employees (or everyone) is available only in the relevant Nakama pages, "
+            "according to your role."
+        ),
+        "id": (
+            "Saya adalah asisten pribadi, jadi saya hanya dapat melihat data milik Anda sendiri. "
+            "Informasi karyawan lain (atau semua karyawan) hanya tersedia di halaman Nakama "
+            "terkait sesuai peran Anda."
+        ),
+    },
+}
+
+# deterministic replies when no tool returned usable data (never raw api errors)
+TOOL_STATUS_COPY: dict[str, dict[ChatLanguage, str]] = {
+    "forbidden": {
+        "en": "Your role does not have access to that information in Nakama, so I cannot show it.",
+        "id": "Peran Anda tidak memiliki akses ke informasi tersebut di Nakama, jadi saya tidak "
+        "dapat menampilkannya.",
+    },
+    "not_found": {
+        "en": "I could not find any record of that for your account yet.",
+        "id": "Saya belum menemukan data tersebut untuk akun Anda.",
+    },
+    "unavailable": {
+        "en": "I couldn't fetch that information right now. Please try again in a moment.",
+        "id": "Saya tidak dapat mengambil informasi tersebut saat ini. Silakan coba lagi nanti.",
+    },
 }
 
 SMALLTALK_COPY: dict[ChatMode, dict[ChatLanguage, str]] = {
@@ -139,12 +180,13 @@ SMALLTALK_COPY: dict[ChatMode, dict[ChatLanguage, str]] = {
     "auth": {
         "en": (
             "Hello! I am the Nakama HRIS assistant. You can ask me about HR policies, "
-            "attendance rules, leave balances, payroll calculations, KPIs, or how to use "
-            "Nakama features."
+            "how to use Nakama features, or your own data such as leave balance, today's "
+            "attendance, latest payslip, KPI, and pending items."
         ),
         "id": (
             "Halo! Saya asisten Nakama HRIS. Anda dapat bertanya tentang kebijakan HR, "
-            "aturan absensi, cuti, perhitungan payroll, KPI, atau cara menggunakan fitur Nakama."
+            "cara menggunakan fitur Nakama, atau data Anda sendiri seperti saldo cuti, absensi "
+            "hari ini, slip gaji terakhir, KPI, dan item yang masih pending."
         ),
     },
 }
@@ -210,6 +252,14 @@ def sanitize_user_text(raw: str) -> str:
     cleaned = _CTRL_CHAR_RE.sub(" ", raw)
     cleaned = _TAG_STRIP_RE.sub("", cleaned)
     return " ".join(cleaned.split()).strip()
+
+
+_FAKE_OWN_DATA_RE = re.compile(r"\b(?:my|mine|saya|aku)\b", re.I)
+
+
+def fake_own_data_intent(text: str) -> bool:
+    """Dev-only (AI_FAKE_LLM) stand-in for the classifier so tool plumbing is testable."""
+    return bool(_FAKE_OWN_DATA_RE.search(text))
 
 
 def has_obvious_injection(text: str) -> bool:

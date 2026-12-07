@@ -16,6 +16,7 @@ from app.llm.gemini import (
     StreamError,
     StreamEvent,
     StreamToken,
+    ToolCallRequest,
     classify_llm_error,
     get_gemini_service,
 )
@@ -36,6 +37,7 @@ __all__ = [
     "StreamError",
     "StreamEvent",
     "StreamToken",
+    "ToolCallRequest",
     "classify_llm_error",
     "get_gemini_service",
 ]

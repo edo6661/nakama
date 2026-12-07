@@ -71,6 +71,15 @@ class Settings(BaseSettings):
     ai_rag_top_k: int = Field(default=6, alias="AI_RAG_TOP_K", ge=1, le=20)
     ai_rag_knowledge_dir: str = Field(default="knowledge", alias="AI_RAG_KNOWLEDGE_DIR")
 
+    ai_tool_api_base_url: str = Field(default="", alias="AI_TOOL_API_BASE_URL")
+    ai_tool_timeout_s: float = Field(default=5.0, alias="AI_TOOL_TIMEOUT_S", gt=0.0, le=30.0)
+    ai_tool_max_response_bytes: int = Field(
+        default=262144,
+        alias="AI_TOOL_MAX_RESPONSE_BYTES",
+        ge=1024,
+        le=2097152,
+    )
+
     ai_fake_llm: bool = Field(default=False, alias="AI_FAKE_LLM")
     ai_fake_llm_fail: FakeFailMode = Field(default="none", alias="AI_FAKE_LLM_FAIL")
 

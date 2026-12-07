@@ -28,6 +28,8 @@ _RESERVED_EXTRA_KEYS: tuple[str, ...] = (
     "intent",
     "retrieved_count",
     "outcome",
+    "tool",
+    "tool_calls",
 )
 
 

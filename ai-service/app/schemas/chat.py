@@ -19,6 +19,8 @@ class ChatIntent(StrEnum):
     AUTHOR = "author"
     APP_HOWTO = "app_howto"
     POLICY_QUESTION = "policy_question"
+    OWN_DATA = "own_data"
+    OTHERS_DATA = "others_data"
     SMALLTALK = "smalltalk"
     OFF_TOPIC = "off_topic"
     PROMPT_INJECTION = "prompt_injection"
@@ -58,6 +60,23 @@ class ChatFlags(BaseModel):
     llm_called: bool = False
 
 
+ChatToolStatus = Literal[
+    "ok",
+    "forbidden",
+    "not_found",
+    "unauthorized",
+    "unavailable",
+    "invalid_args",
+]
+
+
+class ChatToolUse(BaseModel):
+    """Audit-safe record of one tool invocation (name + status only, never content)."""
+
+    tool: str
+    status: ChatToolStatus
+
+
 class ChatResponse(BaseModel):
     """Non-streaming response payload for POST /v1/chat."""
 
@@ -69,3 +88,4 @@ class ChatResponse(BaseModel):
     model_used: str = ""
     fallback_used: bool = False
     flags: ChatFlags = Field(default_factory=ChatFlags)
+    tools: list[ChatToolUse] = Field(default_factory=list)

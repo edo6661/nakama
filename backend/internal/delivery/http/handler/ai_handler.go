@@ -40,13 +40,38 @@ type AIHandler struct {
 	cfg      *config.Config
 	aiClient *airepo.Client
 	budget   *middleware.DailyTokenBudget
+	audit    domain.AuditService
 }
 
-func NewAIHandler(cfg *config.Config, aiClient *airepo.Client, budget *middleware.DailyTokenBudget) *AIHandler {
+const auditActionAIChatTool = "AI_CHAT_TOOL"
+
+// only names known to ai-service are audited so the sidecar cannot inject arbitrary audit text
+var allowedChatTools = map[string]struct{}{
+	"get_my_profile":            {},
+	"get_my_leave_balance":      {},
+	"get_my_leave_requests":     {},
+	"get_my_attendance_today":   {},
+	"get_my_attendance_summary": {},
+	"get_my_latest_payslip":     {},
+	"get_my_kpi_summary":        {},
+	"get_my_pending_items":      {},
+}
+
+var allowedChatToolStatuses = map[string]struct{}{
+	"ok":           {},
+	"forbidden":    {},
+	"not_found":    {},
+	"unauthorized": {},
+	"unavailable":  {},
+	"invalid_args": {},
+}
+
+func NewAIHandler(cfg *config.Config, aiClient *airepo.Client, budget *middleware.DailyTokenBudget, audit domain.AuditService) *AIHandler {
 	return &AIHandler{
 		cfg:      cfg,
 		aiClient: aiClient,
 		budget:   budget,
+		audit:    audit,
 	}
 }
 
@@ -129,7 +154,7 @@ func (h *AIHandler) PublicChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	h.handleChat(w, r, "public", nil)
+	h.handleChat(w, r, "public", nil, "")
 }
 
 // AuthChat streams authenticated-scope Nakama RAG answers over SSE with per-user limits.
@@ -142,27 +167,56 @@ func (h *AIHandler) AuthChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// forward only non-sensitive role names; never company_id or bearer token
+	// forward only non-sensitive role names; never company_id
 	var roles []string
 	if strings.TrimSpace(claims.Role) != "" {
 		roles = []string{strings.TrimSpace(claims.Role)}
 	}
-	h.handleChat(w, r, "auth", roles)
+
+	// the caller's own (already validated) bearer lets read-only tools hit the api under the same rbac
+	userAuth := ""
+	if raw := strings.TrimSpace(r.Header.Get("Authorization")); strings.HasPrefix(raw, "Bearer ") {
+		userAuth = raw
+	}
+	tools := h.handleChat(w, r, "auth", roles, userAuth)
+	h.recordToolAudit(r.Context(), claims, tools)
 }
 
-func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode string, roles []string) {
+func (h *AIHandler) recordToolAudit(reqCtx context.Context, claims *domain.AuthClaims, tools []airepo.ChatToolUse) {
+	if h.audit == nil || len(tools) == 0 {
+		return
+	}
+	// detach from the request so a client disconnect does not drop the audit rows
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(reqCtx), 3*time.Second)
+	defer cancel()
+	for _, use := range tools {
+		if _, known := allowedChatTools[use.Tool]; !known {
+			continue
+		}
+		if _, known := allowedChatToolStatuses[use.Status]; !known {
+			continue
+		}
+		_ = h.audit.Record(ctx, auditActionAIChatTool, "ai_chat", claims.UserID, map[string]any{
+			"tool":   use.Tool,
+			"status": use.Status,
+		})
+	}
+}
+
+// handleChat proxies one chat turn and returns the audit-safe tool uses reported by ai-service.
+func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode string, roles []string, userAuth string) []airepo.ChatToolUse {
 	var req domain.ChatRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		if middleware.IsBodyTooLargeError(err) {
 			response.Error(w, http.StatusRequestEntityTooLarge, "Chat request exceeds maximum allowed size", &response.ErrorDetail{
 				Code: "AI_INPUT_TOO_LARGE",
 			})
-			return
+			return nil
 		}
 		response.Error(w, http.StatusBadRequest, "Invalid JSON request body", &response.ErrorDetail{
 			Code: "INVALID_REQUEST",
 		})
-		return
+		return nil
 	}
 
 	if len(req.Messages) == 0 {
@@ -170,7 +224,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 			Code:   "VALIDATION_ERROR",
 			Fields: map[string]string{"messages": "at least one message is required"},
 		})
-		return
+		return nil
 	}
 
 	maxMessages := h.cfg.AIMaxHistoryMessages + 1
@@ -178,7 +232,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 		response.Error(w, http.StatusRequestEntityTooLarge, "Chat history exceeds maximum allowed messages", &response.ErrorDetail{
 			Code: "AI_INPUT_TOO_LARGE",
 		})
-		return
+		return nil
 	}
 
 	sanitized := make([]domain.ChatMessage, 0, len(req.Messages))
@@ -189,7 +243,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 				Code:   "VALIDATION_ERROR",
 				Fields: map[string]string{"messages": "only user and assistant roles are allowed"},
 			})
-			return
+			return nil
 		}
 		content := strings.TrimSpace(msg.Content)
 		if content == "" {
@@ -197,13 +251,13 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 				Code:   "VALIDATION_ERROR",
 				Fields: map[string]string{"messages": "message content cannot be empty"},
 			})
-			return
+			return nil
 		}
 		if utf8.RuneCountInString(content) > h.cfg.AIMaxInputChars {
 			response.Error(w, http.StatusRequestEntityTooLarge, "Message exceeds maximum allowed length", &response.ErrorDetail{
 				Code: "AI_INPUT_TOO_LARGE",
 			})
-			return
+			return nil
 		}
 		sanitized = append(sanitized, domain.ChatMessage{
 			Role:    role,
@@ -216,7 +270,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 			Code:   "VALIDATION_ERROR",
 			Fields: map[string]string{"messages": "latest message must be from user"},
 		})
-		return
+		return nil
 	}
 
 	lang := normalizeChatLang(req.Lang, r.Header.Get("Accept-Language"))
@@ -232,18 +286,22 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 	if mode == "auth" && len(roles) > 0 {
 		extraHeaders["X-User-Roles"] = strings.Join(roles, ",")
 	}
+	// bearer pass-through is limited to the authenticated route; never logged
+	if mode == "auth" && userAuth != "" {
+		extraHeaders["X-User-Authorization"] = userAuth
+	}
 
 	streamTimeout := max(h.cfg.AIRequestTimeout*2, 60*time.Second)
 	ctx, cancel := context.WithTimeout(r.Context(), streamTimeout)
 	defer cancel()
 
-	totalTokens, streamStarted, err := h.aiClient.StreamChat(ctx, "/v1/chat/stream", proxyReq, extraHeaders, w)
-	if totalTokens > 0 && h.budget != nil {
-		h.budget.Consume(totalTokens)
+	summary, streamStarted, err := h.aiClient.StreamChat(ctx, "/v1/chat/stream", proxyReq, extraHeaders, w)
+	if summary.TotalTokens > 0 && h.budget != nil {
+		h.budget.Consume(summary.TotalTokens)
 	}
 	if err != nil && !streamStarted {
 		if errors.Is(err, context.Canceled) {
-			return
+			return summary.Tools
 		}
 		var apiErr *airepo.APIError
 		switch {
@@ -265,6 +323,7 @@ func (h *AIHandler) handleChat(w http.ResponseWriter, r *http.Request, mode stri
 			})
 		}
 	}
+	return summary.Tools
 }
 
 func normalizeChatLang(rawLang, acceptLanguage string) string {

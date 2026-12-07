@@ -82,6 +82,19 @@ type sseDonePayload struct {
 	Usage struct {
 		TotalTokens int `json:"total_tokens"`
 	} `json:"usage"`
+	Tools []ChatToolUse `json:"tools"`
+}
+
+// ChatToolUse is the audit-safe record of one read-only chatbot tool call (no content).
+type ChatToolUse struct {
+	Tool   string `json:"tool"`
+	Status string `json:"status"`
+}
+
+// StreamSummary carries metadata parsed from the final `done` SSE frame.
+type StreamSummary struct {
+	TotalTokens int
+	Tools       []ChatToolUse
 }
 
 // Client calls the internal Python ai-service with shared-secret authentication.
@@ -267,30 +280,31 @@ func (c *Client) StreamSSE(ctx context.Context, path string, reqBody any, w http
 	return err
 }
 
-// StreamChat proxies an SSE chat stream from ai-service, returning total tokens consumed and whether SSE headers were written.
+// StreamChat proxies an SSE chat stream from ai-service, returning the done-frame summary and whether SSE headers were written.
 func (c *Client) StreamChat(
 	ctx context.Context,
 	path string,
 	reqBody any,
 	extraHeaders map[string]string,
 	w http.ResponseWriter,
-) (int, bool, error) {
+) (StreamSummary, bool, error) {
+	var summary StreamSummary
 	if c == nil || c.baseURL == "" {
-		return 0, false, ErrAIUnavailable
+		return summary, false, ErrAIUnavailable
 	}
 	flusher, ok := w.(http.Flusher)
 	if !ok {
-		return 0, false, fmt.Errorf("%w: streaming unsupported", ErrAIUnavailable)
+		return summary, false, fmt.Errorf("%w: streaming unsupported", ErrAIUnavailable)
 	}
 
 	payload, err := json.Marshal(reqBody)
 	if err != nil {
-		return 0, false, fmt.Errorf("marshal ai stream request: %w", err)
+		return summary, false, fmt.Errorf("marshal ai stream request: %w", err)
 	}
 
 	req, err := c.newRequest(ctx, http.MethodPost, path, bytes.NewReader(payload), "text/event-stream")
 	if err != nil {
-		return 0, false, ErrAIUnavailable
+		return summary, false, ErrAIUnavailable
 	}
 	req.Header.Set("Content-Type", "application/json")
 	for key, val := range extraHeaders {
@@ -302,14 +316,14 @@ func (c *Client) StreamChat(
 	resp, err := c.streamClient.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
-			return 0, false, ctx.Err()
+			return summary, false, ctx.Err()
 		}
-		return 0, false, fmt.Errorf("%w: %v", ErrAIUnavailable, err)
+		return summary, false, fmt.Errorf("%w: %v", ErrAIUnavailable, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return 0, false, c.decodeError(resp)
+		return summary, false, c.decodeError(resp)
 	}
 
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -321,12 +335,11 @@ func (c *Client) StreamChat(
 
 	reader := bufio.NewReader(resp.Body)
 	currentEvent := ""
-	totalTokens := 0
 
 	for {
 		select {
 		case <-ctx.Done():
-			return totalTokens, true, ctx.Err()
+			return summary, true, ctx.Err()
 		default:
 		}
 
@@ -338,13 +351,16 @@ func (c *Client) StreamChat(
 			} else if currentEvent == "done" && strings.HasPrefix(trimmed, "data:") {
 				rawJSON := strings.TrimSpace(strings.TrimPrefix(trimmed, "data:"))
 				var doneData sseDonePayload
-				if json.Unmarshal([]byte(rawJSON), &doneData) == nil && doneData.Usage.TotalTokens > 0 {
-					totalTokens = doneData.Usage.TotalTokens
+				if json.Unmarshal([]byte(rawJSON), &doneData) == nil {
+					if doneData.Usage.TotalTokens > 0 {
+						summary.TotalTokens = doneData.Usage.TotalTokens
+					}
+					summary.Tools = doneData.Tools
 				}
 			}
 
 			if _, writeErr := w.Write(line); writeErr != nil {
-				return totalTokens, true, writeErr
+				return summary, true, writeErr
 			}
 			// flush at event boundaries (blank line) so tokens arrive immediately
 			if trimmed == "" {
@@ -355,15 +371,15 @@ func (c *Client) StreamChat(
 		if readErr != nil {
 			flusher.Flush()
 			if errors.Is(readErr, io.EOF) {
-				return totalTokens, true, nil
+				return summary, true, nil
 			}
 			if ctx.Err() != nil {
-				return totalTokens, true, ctx.Err()
+				return summary, true, ctx.Err()
 			}
 			// emit a typed sse error frame when upstream drops mid-stream after headers were sent
 			_, _ = fmt.Fprint(w, "event: error\ndata: {\"code\":\"AI_UNAVAILABLE\",\"message\":\"AI service is currently unavailable\"}\n\n")
 			flusher.Flush()
-			return totalTokens, true, fmt.Errorf("%w: stream interrupted", ErrAIUnavailable)
+			return summary, true, fmt.Errorf("%w: stream interrupted", ErrAIUnavailable)
 		}
 	}
 }

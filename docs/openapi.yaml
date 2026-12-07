@@ -161,10 +161,16 @@ paths:
       tags: [AI]
       summary: Authenticated guarded RAG chatbot SSE stream
       description: |
-        Streams grounded answers over Nakama HRIS public and authenticated policy/how-to documentation (`text/event-stream`).
+        Streams grounded answers over Nakama HRIS public and authenticated policy/how-to documentation (`text/event-stream`),
+        plus read-only answers about the caller's **own** data (profile/manager, leave balance/requests, attendance today/month,
+        latest payslip, KPI summary, pending items).
         Protected by JWT authentication, per-user rate limit (`AI_USER_RATE_PER_MIN`), message/history caps, role allow-list (`user`/`assistant` only), and daily token budget.
-        Forwards only non-sensitive role names and language hint to the AI sidecar (never `company_id` or bearer tokens).
-        SSE event types emitted: `token`, `sources`, `done`, `error`.
+        Forwards role names, language hint and, **only on this route**, the caller's own bearer token (`X-User-Authorization`, internal network, never logged) to the AI sidecar (never `company_id`).
+        The sidecar uses that token for at most 3 `GET` calls per turn against an allow-list of user-scoped endpoints on `AI_TOOL_API_BASE_URL`
+        (`/employees/me`, `/leaves/balances/me`, `/leaves/requests/me`, `/attendance/today`, `/attendance/my-history`, `/payroll/my-payslips`, `/kpis/me`, `/dashboard/summary`, `/attendance/corrections`),
+        so RBAC/tenant rules apply unchanged (e.g. Admin → payroll 403 → the bot says it cannot access it). Questions about other employees' data are refused for every role.
+        Each tool use is audited as `AI_CHAT_TOOL` (entity `ai_chat`, payload `{tool, status}` only; no content).
+        SSE event types emitted: `token`, `sources`, `done`, `error`. The `done` payload additionally carries `tools: [{"tool": "get_my_leave_balance", "status": "ok|forbidden|not_found|unauthorized|unavailable|invalid_args"}]`.
       security:
         - bearerAuth: []
       requestBody:

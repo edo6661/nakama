@@ -145,7 +145,7 @@ func main() {
 	aiPublicHourLimiter.StartCleanup(bgCtx, 5*time.Minute)
 	aiUserLimiter := middleware.NewRateLimiter(cfg.AIUserRatePerMin, time.Minute, 10*time.Minute)
 	aiUserLimiter.StartCleanup(bgCtx, time.Minute)
-	aiHandler := handler.NewAIHandler(cfg, aiClient, aiBudget)
+	aiHandler := handler.NewAIHandler(cfg, aiClient, aiBudget, auditService)
 
 	router := httpdelivery.NewRouter(
 		cfg,

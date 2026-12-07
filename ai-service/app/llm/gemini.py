@@ -20,6 +20,7 @@ from functools import lru_cache
 from typing import Literal, TypeVar, Union, cast, get_args, get_origin
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
+from langchain_core.tools import BaseTool
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from pydantic import BaseModel, SecretStr
 from pydantic_core import PydanticUndefined
@@ -124,6 +125,14 @@ class LLMResult[ResultT]:
     usage: TokenUsage
     model_used: str
     fallback_used: bool
+
+
+@dataclass(frozen=True)
+class ToolCallRequest:
+    """Tool name + raw args proposed by the model; validated by the caller before use."""
+
+    name: str
+    args: dict[str, object]
 
 
 @dataclass(frozen=True)
@@ -960,6 +969,49 @@ class GeminiService:
             return LLMResult(
                 data=parsed,
                 usage=usage,
+                model_used=model_id,
+                fallback_used=idx > 0,
+            )
+
+        return await self.invoke_with_fallback(_run)
+
+    async def select_tool_calls(
+        self,
+        messages: Sequence[BaseMessage],
+        tools: Sequence[BaseTool],
+        *,
+        max_calls: int,
+        fake_calls: Sequence[ToolCallRequest] = (),
+        max_output_tokens: int | None = None,
+    ) -> LLMResult[list[ToolCallRequest]]:
+        """Ask the model which bound tools to call; never executes them itself."""
+        token_cap = max_output_tokens or self._settings.ai_max_output_tokens
+
+        def _run(model_id: str, timeout_s: float, idx: int) -> LLMResult[list[ToolCallRequest]]:
+            if self._settings.ai_fake_llm:
+                return LLMResult(
+                    data=list(fake_calls)[:max_calls],
+                    usage=TokenUsage(prompt_tokens=8, completion_tokens=4, total_tokens=12),
+                    model_used=model_id,
+                    fallback_used=idx > 0,
+                )
+            llm = self._build_chat_model(
+                model_id,
+                temperature=0.0,
+                timeout_s=timeout_s,
+                max_output_tokens=token_cap,
+            )
+            msg = llm.bind_tools(list(tools)).invoke(list(messages))
+            calls: list[ToolCallRequest] = []
+            if isinstance(msg, AIMessage):
+                for call in msg.tool_calls:
+                    name = call.get("name")
+                    args = call.get("args")
+                    if isinstance(name, str) and isinstance(args, dict):
+                        calls.append(ToolCallRequest(name=name, args=dict(args)))
+            return LLMResult(
+                data=calls[:max_calls],
+                usage=_extract_usage(msg),
                 model_used=model_id,
                 fallback_used=idx > 0,
             )

@@ -14,7 +14,10 @@ export function Table({ className, wrapperClassName, ...props }: TableProps) {
       tabIndex={0}
       role="region"
       aria-label={props['aria-label'] ?? t('labels.dataTable')}
-      className={cn('relative w-full overflow-x-auto rounded-md border border-border', wrapperClassName)}
+      className={cn(
+        'relative w-full overflow-x-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        wrapperClassName,
+      )}
     >
       <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>
@@ -22,7 +25,7 @@ export function Table({ className, wrapperClassName, ...props }: TableProps) {
 }
 
 export function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
-  return <thead className={cn('bg-muted/50 [&_tr]:border-b', className)} {...props} />
+  return <thead className={cn('sticky top-0 z-10 bg-muted [&_tr]:border-b', className)} {...props} />
 }
 
 export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {

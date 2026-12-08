@@ -159,7 +159,13 @@ export function ReasonDialog({
               {...registration}
             />
             <div id={`${fieldId}-meta`} className="flex items-start justify-between gap-3">
-              <p className="text-xs text-destructive">{fieldMessage ?? ''}</p>
+              {fieldMessage ? (
+                <p role="alert" className="text-xs text-destructive">
+                  {fieldMessage}
+                </p>
+              ) : (
+                <span aria-hidden="true" />
+              )}
               <span
                 className={cn(
                   'shrink-0 text-xs tabular-nums text-muted-foreground',

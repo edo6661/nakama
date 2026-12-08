@@ -10,6 +10,7 @@ import {
 
 import { Input } from '@/components/ui/input'
 import { formatIdrInput, parseIdrInput, sanitizeIdrDigits } from '@/lib/money'
+import { cn } from '@/lib/utils'
 
 export interface MoneyInputProps
   extends Omit<
@@ -47,7 +48,7 @@ function caretAfterDigits(formatted: string, digitCount: number): number {
   return formatted.length
 }
 
-export function MoneyInput({ value, onChange, onBlur, ref, ...props }: MoneyInputProps) {
+export function MoneyInput({ value, onChange, onBlur, className, ref, ...props }: MoneyInputProps) {
   const numericValue = toNumber(value)
   const [text, setText] = useState(() => formatIdrInput(numericValue))
   const inputRef = useRef<HTMLInputElement | null>(null)
@@ -117,6 +118,7 @@ export function MoneyInput({ value, onChange, onBlur, ref, ...props }: MoneyInpu
       type="text"
       inputMode="numeric"
       autoComplete="off"
+      className={cn('tabular-nums', className)}
       value={text}
       onChange={handleChange}
       onBlur={handleBlur}

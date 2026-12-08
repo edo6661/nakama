@@ -8,7 +8,6 @@ export function Toaster(props: ToasterProps) {
   return (
     <SonnerToaster
       theme={resolvedTheme}
-      richColors
       closeButton
       toastOptions={{
         classNames: {
@@ -16,6 +15,9 @@ export function Toaster(props: ToasterProps) {
           description: 'text-muted-foreground',
           actionButton: 'bg-primary text-primary-foreground',
           cancelButton: 'bg-secondary text-secondary-foreground',
+          success: 'border-success/40 [&_[data-icon]]:text-success',
+          error: 'border-destructive/40 [&_[data-icon]]:text-destructive',
+          warning: 'border-warning/40 [&_[data-icon]]:text-warning',
         },
       }}
       {...props}

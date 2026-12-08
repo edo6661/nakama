@@ -19,6 +19,8 @@ interface DialogContextValue {
   setOpen: (next: boolean) => void
   titleId: string
   descriptionId: string
+  hasDescription: boolean
+  setHasDescription: (has: boolean) => void
 }
 
 const DialogContext = createContext<DialogContextValue | null>(null)
@@ -45,6 +47,7 @@ export function Dialog({
   children,
 }: DialogProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
+  const [hasDescription, setHasDescription] = useState(false)
   const titleId = useId()
   const descriptionId = useId()
 
@@ -59,7 +62,9 @@ export function Dialog({
   }
 
   return (
-    <DialogContext.Provider value={{ open, setOpen, titleId, descriptionId }}>
+    <DialogContext.Provider
+      value={{ open, setOpen, titleId, descriptionId, hasDescription, setHasDescription }}
+    >
       {children}
     </DialogContext.Provider>
   )
@@ -104,7 +109,7 @@ export function DialogContent({
   ...props
 }: DialogContentProps) {
   const { t } = useTranslation('common')
-  const { open, setOpen, titleId, descriptionId } = useDialogContext()
+  const { open, setOpen, titleId, descriptionId, hasDescription } = useDialogContext()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const pressedOutsideRef = useRef(false)
 
@@ -153,7 +158,7 @@ export function DialogContent({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      aria-describedby={descriptionId}
+      aria-describedby={hasDescription ? descriptionId : undefined}
       onPointerDown={(e) => {
         e.stopPropagation()
         if (!closeOnOutsideClick || !dialogRef.current) {
@@ -173,7 +178,7 @@ export function DialogContent({
         pressedOutsideRef.current = false
       }}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] max-w-lg rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg backdrop:bg-scrim',
+        'm-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg backdrop:bg-scrim',
         className,
       )}
       {...props}
@@ -184,7 +189,7 @@ export function DialogContent({
             type="button"
             onClick={() => setOpen(false)}
             aria-label={t('actions.closeDialog')}
-            className="absolute -top-1 -right-1 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            className="absolute -top-1 -right-1 inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer pointer-coarse:h-11 pointer-coarse:w-11"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -220,7 +225,11 @@ export function DialogTitle({ className, ...props }: ComponentProps<'h1'>) {
 }
 
 export function DialogDescription({ className, ...props }: ComponentProps<'p'>) {
-  const { descriptionId } = useDialogContext()
+  const { descriptionId, setHasDescription } = useDialogContext()
+  useEffect(() => {
+    setHasDescription(true)
+    return () => setHasDescription(false)
+  }, [setHasDescription])
   return (
     <p id={descriptionId} className={cn('text-sm text-muted-foreground', className)} {...props} />
   )

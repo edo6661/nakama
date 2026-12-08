@@ -25,7 +25,7 @@ export function ReasonText({ text, label, className }: ReasonTextProps) {
   const isLong = value.length > EXPAND_THRESHOLD
 
   return (
-    <div className={cn('max-w-56 text-[11px] text-muted-foreground', className)}>
+    <div className={cn('max-w-56 text-xs text-muted-foreground', className)}>
       <p
         title={value}
         className={cn('wrap-break-word whitespace-normal', !expanded && 'line-clamp-2')}
@@ -37,7 +37,7 @@ export function ReasonText({ text, label, className }: ReasonTextProps) {
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((prev) => !prev)}
-          className="mt-0.5 cursor-pointer text-[11px] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-0.5 inline-flex min-h-7 cursor-pointer items-center py-0.5 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
         >
           {expanded ? t('labels.showLess') : t('labels.showMore')}
         </button>

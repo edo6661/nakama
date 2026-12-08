@@ -90,7 +90,7 @@ export function LoginPage() {
           <div className="flex flex-col gap-5 lg:col-span-5">
             <Card>
               <CardHeader>
-                <CardTitle className="text-xl font-bold tracking-tight">
+                <CardTitle as="h1" className="text-xl font-bold tracking-tight">
                   {t('login.title')}
                 </CardTitle>
                 <CardDescription className="text-pretty">{t('login.description')}</CardDescription>

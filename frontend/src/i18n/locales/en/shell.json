@@ -1,7 +1,9 @@
 {
   "brand": {
+    "appName": "Nakama HRIS",
     "tagline": "Enterprise Platform"
   },
+  "titleFormat": "{{title}} — Nakama HRIS",
   "nav": {
     "dashboard": "Dashboard",
     "tenantCompanies": "Tenant Companies",

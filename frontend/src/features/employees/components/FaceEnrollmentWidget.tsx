@@ -394,7 +394,7 @@ export function FaceEnrollmentWidget({
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <ScanFace className="h-5 w-5 text-primary" aria-hidden="true" />
               {title ?? t('widget.title')}
             </CardTitle>

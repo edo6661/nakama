@@ -460,7 +460,7 @@ export function BranchesTab() {
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg">{t('branches.title')}</CardTitle>
+          <CardTitle as="h2" className="text-lg">{t('branches.title')}</CardTitle>
           <CardDescription>{t('branches.description')}</CardDescription>
         </div>
         <Button onClick={handleOpenCreate}>

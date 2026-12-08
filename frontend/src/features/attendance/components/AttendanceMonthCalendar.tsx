@@ -287,7 +287,7 @@ export function AttendanceMonthCalendar() {
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <CalendarRange className="h-5 w-5 text-primary" aria-hidden="true" />
               {t('calendar.title')}
             </CardTitle>

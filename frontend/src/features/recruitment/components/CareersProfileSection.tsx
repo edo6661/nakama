@@ -354,6 +354,7 @@ export function CareersProfileSection({
                 placeholder={t('apply.headlinePlaceholder')}
                 disabled={disabled}
                 aria-invalid={Boolean(form.formState.errors.headline)}
+                aria-describedby={form.formState.errors.headline ? 'apply-headline-error' : undefined}
                 {...registerText('headline')}
               />
               {pendingSuggestions.headline ? (
@@ -364,7 +365,9 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.headline?.message ? (
-                <p className="text-xs text-destructive-text">{form.formState.errors.headline.message}</p>
+                <p id="apply-headline-error" role="alert" className="text-xs text-destructive-text">
+                  {form.formState.errors.headline.message}
+                </p>
               ) : null}
             </div>
 
@@ -379,6 +382,7 @@ export function CareersProfileSection({
                 placeholder={t('apply.locationPlaceholder')}
                 disabled={disabled}
                 aria-invalid={Boolean(form.formState.errors.location)}
+                aria-describedby={form.formState.errors.location ? 'apply-location-error' : undefined}
                 {...registerText('location')}
               />
               {pendingSuggestions.location ? (
@@ -389,7 +393,9 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.location?.message ? (
-                <p className="text-xs text-destructive-text">{form.formState.errors.location.message}</p>
+                <p id="apply-location-error" role="alert" className="text-xs text-destructive-text">
+                  {form.formState.errors.location.message}
+                </p>
               ) : null}
             </div>
           </div>
@@ -407,6 +413,9 @@ export function CareersProfileSection({
                 placeholder={t('apply.yearsExperiencePlaceholder')}
                 disabled={disabled}
                 aria-invalid={Boolean(form.formState.errors.years_experience)}
+                aria-describedby={
+                  form.formState.errors.years_experience ? 'apply-years-experience-error' : undefined
+                }
                 {...registerText('years_experience')}
               />
               {pendingSuggestions.years_experience ? (
@@ -417,7 +426,11 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.years_experience?.message ? (
-                <p className="text-xs text-destructive-text">
+                <p
+                  id="apply-years-experience-error"
+                  role="alert"
+                  className="text-xs text-destructive-text"
+                >
                   {form.formState.errors.years_experience.message}
                 </p>
               ) : null}
@@ -435,6 +448,9 @@ export function CareersProfileSection({
                 placeholder={t('apply.linkedinPlaceholder')}
                 disabled={disabled}
                 aria-invalid={Boolean(form.formState.errors.linkedin_url)}
+                aria-describedby={
+                  form.formState.errors.linkedin_url ? 'apply-linkedin-url-error' : undefined
+                }
                 {...registerText('linkedin_url')}
               />
               {pendingSuggestions.linkedin_url ? (
@@ -445,7 +461,11 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.linkedin_url?.message ? (
-                <p className="text-xs text-destructive-text">
+                <p
+                  id="apply-linkedin-url-error"
+                  role="alert"
+                  className="text-xs text-destructive-text"
+                >
                   {form.formState.errors.linkedin_url.message}
                 </p>
               ) : null}
@@ -465,6 +485,9 @@ export function CareersProfileSection({
                 placeholder={t('apply.githubPlaceholder')}
                 disabled={disabled}
                 aria-invalid={Boolean(form.formState.errors.github_url)}
+                aria-describedby={
+                  form.formState.errors.github_url ? 'apply-github-url-error' : undefined
+                }
                 {...registerText('github_url')}
               />
               {pendingSuggestions.github_url ? (
@@ -475,7 +498,11 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.github_url?.message ? (
-                <p className="text-xs text-destructive-text">
+                <p
+                  id="apply-github-url-error"
+                  role="alert"
+                  className="text-xs text-destructive-text"
+                >
                   {form.formState.errors.github_url.message}
                 </p>
               ) : null}
@@ -493,6 +520,9 @@ export function CareersProfileSection({
                 placeholder={t('apply.portfolioPlaceholder')}
                 disabled={disabled}
                 aria-invalid={Boolean(form.formState.errors.portfolio_url)}
+                aria-describedby={
+                  form.formState.errors.portfolio_url ? 'apply-portfolio-url-error' : undefined
+                }
                 {...registerText('portfolio_url')}
               />
               {pendingSuggestions.portfolio_url ? (
@@ -503,7 +533,11 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.portfolio_url?.message ? (
-                <p className="text-xs text-destructive-text">
+                <p
+                  id="apply-portfolio-url-error"
+                  role="alert"
+                  className="text-xs text-destructive-text"
+                >
                   {form.formState.errors.portfolio_url.message}
                 </p>
               ) : null}
@@ -593,6 +627,8 @@ export function CareersProfileSection({
               rows={3}
               disabled={disabled}
               placeholder={t('apply.summaryPlaceholder')}
+              aria-invalid={Boolean(form.formState.errors.summary)}
+              aria-describedby={form.formState.errors.summary ? 'apply-summary-error' : undefined}
               className={cn(
                 'flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
                 form.formState.errors.summary && 'border-destructive',
@@ -607,7 +643,9 @@ export function CareersProfileSection({
               />
             ) : null}
             {form.formState.errors.summary?.message ? (
-              <p className="text-xs text-destructive-text">{form.formState.errors.summary.message}</p>
+              <p id="apply-summary-error" role="alert" className="text-xs text-destructive-text">
+                {form.formState.errors.summary.message}
+              </p>
             ) : null}
           </div>
 

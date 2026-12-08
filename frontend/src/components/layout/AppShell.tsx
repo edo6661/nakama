@@ -626,7 +626,7 @@ export function AppShell({
             }
             pressedOutsideDrawerRef.current = false
           }}
-          className="m-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground backdrop:bg-scrim"
+          className="m-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground backdrop:bg-scrim open:animate-in open:fade-in-0 open:slide-in-from-left-4 duration-150 ease-out"
         >
           <SidebarContent
             groups={resolvedNavGroups}

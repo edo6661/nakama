@@ -477,7 +477,7 @@ export function RecruitmentPipelinePage() {
       ) : applicantsQuery.isError ? (
         <Card className="border-destructive/30">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-destructive-text">
+            <CardTitle as="h2" className="flex items-center gap-2 text-destructive-text">
               <AlertCircle className="h-5 w-5" aria-hidden="true" />
               {t('pipeline.error.title')}
             </CardTitle>

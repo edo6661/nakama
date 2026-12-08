@@ -155,7 +155,7 @@ export function AttendancePage() {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle className="flex items-center gap-2 text-lg">
+              <CardTitle as="h2" className="flex items-center gap-2 text-lg">
                 <CalendarDays className="h-5 w-5 text-primary" aria-hidden="true" />
                 {t('page.history.title')}
               </CardTitle>
@@ -467,7 +467,7 @@ function SummaryCard({
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+        <CardTitle as="h2" className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (

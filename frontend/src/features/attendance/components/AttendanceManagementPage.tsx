@@ -436,7 +436,7 @@ function RecapTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">{t('monitor.recap.title')}</CardTitle>
+        <CardTitle as="h2" className="text-lg">{t('monitor.recap.title')}</CardTitle>
         <CardDescription>{t('monitor.recap.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -788,7 +788,7 @@ function CorrectionsTab() {
       <CardHeader>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <CardTitle className="text-lg">{t('monitor.corrections.title')}</CardTitle>
+            <CardTitle as="h2" className="text-lg">{t('monitor.corrections.title')}</CardTitle>
             <CardDescription>{t('monitor.corrections.description')}</CardDescription>
           </div>
           <div className="w-full max-w-xs space-y-2">

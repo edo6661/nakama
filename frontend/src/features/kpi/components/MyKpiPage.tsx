@@ -407,14 +407,14 @@ export function MyKpiPage() {
                 <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     className={cn(
-                      'h-full rounded-full transition-all',
+                      'h-full w-full origin-left rounded-full transition-transform duration-200 ease-out',
                       totalWeight === 100
                         ? 'bg-success'
                         : totalWeight > 0
                           ? 'bg-warning'
                           : 'bg-muted-foreground/30',
                     )}
-                    style={{ width: `${Math.min(totalWeight, 100)}%` }}
+                    style={{ transform: `scaleX(${Math.min(Math.max(totalWeight, 0), 100) / 100})` }}
                   />
                 </div>
               </CardContent>

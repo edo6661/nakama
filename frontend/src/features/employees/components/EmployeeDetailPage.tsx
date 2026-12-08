@@ -130,7 +130,7 @@ function ProfileTabPanel({
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <User className="h-5 w-5 text-primary" aria-hidden="true" />
               {t('detail.personal.title')}
             </CardTitle>
@@ -298,7 +298,7 @@ function BankTaxTabPanel({
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <Landmark className="h-5 w-5 text-primary" aria-hidden="true" />
               {t('detail.bankTax.title')}
             </CardTitle>
@@ -545,7 +545,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <Wallet className="h-5 w-5 text-primary" aria-hidden="true" />
               {t('detail.salary.title')}
             </CardTitle>

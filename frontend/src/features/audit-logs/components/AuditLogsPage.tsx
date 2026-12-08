@@ -403,7 +403,7 @@ export function AuditLogsPage() {
         <CardHeader className="gap-4">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div>
-              <CardTitle className="text-lg">{t('card.title')}</CardTitle>
+              <CardTitle as="h2" className="text-lg">{t('card.title')}</CardTitle>
               <CardDescription>{t('card.description')}</CardDescription>
             </div>
             {hasActiveFilters ? (

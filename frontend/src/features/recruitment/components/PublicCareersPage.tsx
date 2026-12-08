@@ -857,6 +857,8 @@ function ApplyJobDialog({
                   type="file"
                   accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                   disabled={applyMutation.isPending}
+                  aria-invalid={Boolean(form.formState.errors.resume)}
+                  aria-describedby={form.formState.errors.resume ? 'apply-resume-error' : undefined}
                   className="sr-only"
                   onChange={(e) => {
                     const file = e.target.files?.[0] ?? null
@@ -866,7 +868,9 @@ function ApplyJobDialog({
                   }}
                 />
                 {form.formState.errors.resume?.message ? (
-                  <p className="text-xs text-destructive-text">{form.formState.errors.resume.message}</p>
+                  <p id="apply-resume-error" role="alert" className="text-xs text-destructive-text">
+                    {form.formState.errors.resume.message}
+                  </p>
                 ) : null}
 
                 {isCvAutofillEnabled && selectedFile instanceof File ? (
@@ -939,6 +943,9 @@ function ApplyJobDialog({
                   disabled={applyMutation.isPending}
                   placeholder={t('apply.fullNamePlaceholder')}
                   aria-invalid={Boolean(form.formState.errors.full_name)}
+                  aria-describedby={
+                    form.formState.errors.full_name ? 'apply-full-name-error' : undefined
+                  }
                   {...registerBasicField('full_name')}
                 />
                 {pendingSuggestions.full_name ? (
@@ -949,7 +956,13 @@ function ApplyJobDialog({
                   />
                 ) : null}
                 {form.formState.errors.full_name?.message ? (
-                  <p className="text-xs text-destructive-text">{form.formState.errors.full_name.message}</p>
+                  <p
+                    id="apply-full-name-error"
+                    role="alert"
+                    className="text-xs text-destructive-text"
+                  >
+                    {form.formState.errors.full_name.message}
+                  </p>
                 ) : null}
               </div>
 
@@ -967,6 +980,7 @@ function ApplyJobDialog({
                     disabled={applyMutation.isPending}
                     placeholder={t('apply.emailPlaceholder')}
                     aria-invalid={Boolean(form.formState.errors.email)}
+                    aria-describedby={form.formState.errors.email ? 'apply-email-error' : undefined}
                     {...registerBasicField('email')}
                   />
                   {pendingSuggestions.email ? (
@@ -977,7 +991,9 @@ function ApplyJobDialog({
                     />
                   ) : null}
                   {form.formState.errors.email?.message ? (
-                    <p className="text-xs text-destructive-text">{form.formState.errors.email.message}</p>
+                    <p id="apply-email-error" role="alert" className="text-xs text-destructive-text">
+                      {form.formState.errors.email.message}
+                    </p>
                   ) : null}
                 </div>
 
@@ -994,6 +1010,7 @@ function ApplyJobDialog({
                     disabled={applyMutation.isPending}
                     placeholder={t('apply.phonePlaceholder')}
                     aria-invalid={Boolean(form.formState.errors.phone)}
+                    aria-describedby={form.formState.errors.phone ? 'apply-phone-error' : undefined}
                     {...registerBasicField('phone')}
                   />
                   {pendingSuggestions.phone ? (
@@ -1004,7 +1021,9 @@ function ApplyJobDialog({
                     />
                   ) : null}
                   {form.formState.errors.phone?.message ? (
-                    <p className="text-xs text-destructive-text">{form.formState.errors.phone.message}</p>
+                    <p id="apply-phone-error" role="alert" className="text-xs text-destructive-text">
+                      {form.formState.errors.phone.message}
+                    </p>
                   ) : null}
                 </div>
               </div>
@@ -1028,11 +1047,15 @@ function ApplyJobDialog({
                   rows={3}
                   disabled={applyMutation.isPending}
                   placeholder={t('apply.notesPlaceholder')}
+                  aria-invalid={Boolean(form.formState.errors.notes)}
+                  aria-describedby={form.formState.errors.notes ? 'apply-notes-error' : undefined}
                   className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                   {...form.register('notes')}
                 />
                 {form.formState.errors.notes?.message ? (
-                  <p className="text-xs text-destructive-text">{form.formState.errors.notes.message}</p>
+                  <p id="apply-notes-error" role="alert" className="text-xs text-destructive-text">
+                    {form.formState.errors.notes.message}
+                  </p>
                 ) : null}
               </div>
 
@@ -1184,7 +1207,7 @@ export function PublicCareersPage() {
               <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <BriefcaseBusiness className="h-6 w-6" aria-hidden="true" />
               </div>
-              <CardTitle>{t('notFound.title')}</CardTitle>
+              <CardTitle as="h2">{t('notFound.title')}</CardTitle>
               <CardDescription>
                 <Trans
                   t={t}
@@ -1207,7 +1230,7 @@ export function PublicCareersPage() {
         ) : careersQuery.isError ? (
           <Card className="mx-auto max-w-lg">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-destructive-text">
+              <CardTitle as="h2" className="flex items-center gap-2 text-destructive-text">
                 <AlertCircle className="h-5 w-5" aria-hidden="true" />
                 {t('loadFailed.title')}
               </CardTitle>

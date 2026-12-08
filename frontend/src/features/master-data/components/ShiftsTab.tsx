@@ -323,7 +323,7 @@ export function ShiftsTab() {
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg">{t('shifts.title')}</CardTitle>
+          <CardTitle as="h2" className="text-lg">{t('shifts.title')}</CardTitle>
           <CardDescription>
             {t('shifts.description')}
           </CardDescription>

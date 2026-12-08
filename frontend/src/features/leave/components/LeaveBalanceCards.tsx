@@ -105,7 +105,7 @@ export function LeaveBalanceCards({
           <Card key={item.id} className="flex flex-col justify-between">
             <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
               <div className="min-w-0">
-                <CardTitle className="truncate text-sm font-medium text-muted-foreground">
+                <CardTitle as="h2" className="truncate text-sm font-medium text-muted-foreground">
                   {typeName}
                 </CardTitle>
               </div>
@@ -168,10 +168,10 @@ export function LeaveBalanceCards({
               >
                 <div
                   className={cn(
-                    'h-full rounded-full transition-all',
+                    'h-full w-full origin-left rounded-full transition-transform duration-200 ease-out',
                     isExhausted ? 'bg-destructive' : isLow ? 'bg-warning' : 'bg-primary',
                   )}
-                  style={{ width: `${usedPercent}%` }}
+                  style={{ transform: `scaleX(${Math.min(Math.max(usedPercent, 0), 100) / 100})` }}
                 />
               </div>
 

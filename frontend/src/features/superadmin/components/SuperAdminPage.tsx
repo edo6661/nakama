@@ -217,7 +217,7 @@ export function SuperAdminPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="h2" className="text-sm font-medium text-muted-foreground">
               {t('stats.totalTenants')}
             </CardTitle>
             <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -238,7 +238,7 @@ export function SuperAdminPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="h2" className="text-sm font-medium text-muted-foreground">
               {t('stats.totalAccounts')}
             </CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -259,7 +259,7 @@ export function SuperAdminPage() {
       <Card>
         <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-lg">{t('directory.title')}</CardTitle>
+            <CardTitle as="h2" className="text-lg">{t('directory.title')}</CardTitle>
             <CardDescription>{t('directory.description')}</CardDescription>
           </div>
 

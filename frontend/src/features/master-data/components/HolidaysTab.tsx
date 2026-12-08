@@ -286,7 +286,7 @@ export function HolidaysTab() {
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg">{t('holidays.title')}</CardTitle>
+          <CardTitle as="h2" className="text-lg">{t('holidays.title')}</CardTitle>
           <CardDescription>{t('holidays.description')}</CardDescription>
         </div>
 

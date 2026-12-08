@@ -164,7 +164,7 @@ export function MyPayslipsPage() {
                     period: formatPeriodLabel(latestPayslip.period_month, latestPayslip.period_year),
                   })}
                 </p>
-                <CardTitle className="mt-0.5 text-2xl font-bold text-foreground tabular-nums">
+                <CardTitle as="h2" className="mt-0.5 text-2xl font-bold text-foreground tabular-nums">
                   {formatIDR(latestPayslip.take_home_pay)}
                 </CardTitle>
                 <CardDescription className="text-xs">

@@ -53,7 +53,7 @@ export function DirectReportsCard({
     <Card>
       <CardHeader className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
         <div>
-          <CardTitle className="flex items-center gap-2 text-lg">
+          <CardTitle as="h2" className="flex items-center gap-2 text-lg">
             <Users className="h-5 w-5 text-primary" aria-hidden="true" />
             {t('directReports.title')}
           </CardTitle>

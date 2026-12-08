@@ -728,7 +728,7 @@ export function ManpowerRequestsPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <CardTitle as="h2" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {t('manpower.summary.total')}
             </CardTitle>
           </CardHeader>
@@ -738,7 +738,7 @@ export function ManpowerRequestsPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <CardTitle as="h2" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {t('manpower.summary.pending')}
             </CardTitle>
           </CardHeader>
@@ -748,7 +748,7 @@ export function ManpowerRequestsPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <CardTitle as="h2" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {t('manpower.summary.approved')}
             </CardTitle>
           </CardHeader>
@@ -758,7 +758,7 @@ export function ManpowerRequestsPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <CardTitle as="h2" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {t('manpower.summary.published')}
             </CardTitle>
           </CardHeader>
@@ -771,7 +771,7 @@ export function ManpowerRequestsPage() {
       <Card>
         <CardHeader className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <CardTitle>{t('manpower.queue.title')}</CardTitle>
+            <CardTitle as="h2">{t('manpower.queue.title')}</CardTitle>
             <CardDescription>{t('manpower.queue.description')}</CardDescription>
             <p className="mt-1 text-xs text-muted-foreground">{t('manpower.queue.policyHint')}</p>
           </div>

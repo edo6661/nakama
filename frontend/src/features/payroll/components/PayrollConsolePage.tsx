@@ -388,7 +388,7 @@ export function PayrollConsolePage() {
             <Card className="sticky top-22 overflow-hidden">
               <CardHeader className="border-b border-border pb-3">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-sm">{t('console.sidebar.title')}</CardTitle>
+                  <CardTitle as="h2" className="text-sm">{t('console.sidebar.title')}</CardTitle>
                   <Badge variant="secondary">{periods.length}</Badge>
                 </div>
                 <CardDescription className="text-xs">
@@ -578,7 +578,7 @@ export function PayrollConsolePage() {
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                      <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      <CardTitle as="h2" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                         {t('console.summary.employees.label')}
                       </CardTitle>
                       <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -599,7 +599,7 @@ export function PayrollConsolePage() {
 
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                      <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      <CardTitle as="h2" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                         {t('console.summary.gross.label')}
                       </CardTitle>
                       <Wallet className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -620,7 +620,7 @@ export function PayrollConsolePage() {
 
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                      <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      <CardTitle as="h2" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                         {t('console.summary.deductions.label')}
                       </CardTitle>
                       <AlertTriangle
@@ -644,7 +644,7 @@ export function PayrollConsolePage() {
 
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                      <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      <CardTitle as="h2" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                         {t('console.summary.net.label')}
                       </CardTitle>
                       <Banknote className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -668,7 +668,7 @@ export function PayrollConsolePage() {
                 <Card>
                   <CardHeader className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
-                      <CardTitle className="text-base">{t('console.payslips.title')}</CardTitle>
+                      <CardTitle as="h2" className="text-base">{t('console.payslips.title')}</CardTitle>
                       <CardDescription>{t('console.payslips.description')}</CardDescription>
                     </div>
 

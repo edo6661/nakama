@@ -184,7 +184,7 @@ export function DialogContent({
         pressedOutsideRef.current = false
       }}
       className={cn(
-        'm-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg backdrop:bg-scrim',
+        'm-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg backdrop:bg-scrim open:animate-in open:fade-in-0 open:zoom-in-95 duration-150 ease-out',
         className,
       )}
       {...props}

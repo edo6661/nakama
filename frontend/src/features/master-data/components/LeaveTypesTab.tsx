@@ -259,7 +259,7 @@ export function LeaveTypesTab() {
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg">{t('leaveTypes.title')}</CardTitle>
+          <CardTitle as="h2" className="text-lg">{t('leaveTypes.title')}</CardTitle>
           <CardDescription>{t('leaveTypes.description')}</CardDescription>
         </div>
         <Button

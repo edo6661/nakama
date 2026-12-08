@@ -325,7 +325,7 @@ export function UserRolesTab() {
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg">{t('users.title')}</CardTitle>
+          <CardTitle as="h2" className="text-lg">{t('users.title')}</CardTitle>
           <CardDescription>{t('users.description')}</CardDescription>
         </div>
         <Button onClick={() => setAssignOpen(true)}>

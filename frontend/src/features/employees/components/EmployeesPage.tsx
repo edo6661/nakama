@@ -205,7 +205,7 @@ export function EmployeesPage() {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="text-base">{t('list.filters.title')}</CardTitle>
+          <CardTitle as="h2" className="text-base">{t('list.filters.title')}</CardTitle>
           <CardDescription>{t('list.filters.description')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

@@ -296,7 +296,7 @@ export function LeaveApprovalPage() {
         <CardHeader className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="text-base">
+              <CardTitle as="h2" className="text-base">
                 {statusFilter === 'ALL' ? t('approvals.cardTitleAll') : t('approvals.cardTitle')}
               </CardTitle>
               {!approvalsQuery.isLoading ? (

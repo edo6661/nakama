@@ -475,7 +475,7 @@ export function WebcamClockWidget() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{t('clock.loadErrorTitle')}</CardTitle>
+          <CardTitle as="h2">{t('clock.loadErrorTitle')}</CardTitle>
           <CardDescription>{t('clock.loadErrorDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -512,7 +512,7 @@ export function WebcamClockWidget() {
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle className="flex items-center gap-2 text-xl">
+            <CardTitle as="h2" className="flex items-center gap-2 text-xl">
               <Clock3 className="h-5 w-5 text-primary" aria-hidden="true" />
               {t('clock.title')}
             </CardTitle>

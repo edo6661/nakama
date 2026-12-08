@@ -1,5 +1,6 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
@@ -91,9 +92,51 @@ function TeamKpiGate() {
   return <ForbiddenView activeRole={user?.active_role} isManager={user?.is_manager} />
 }
 
+function RouteDocumentTitle() {
+  const { pathname } = useLocation()
+  const { t, i18n } = useTranslation(['shell', 'auth'])
+
+  useEffect(() => {
+    // public careers sets its own company-specific title
+    if (pathname.startsWith('/careers/')) return
+
+    let pageTitle: string | null = null
+    if (pathname === '/login') pageTitle = t('auth:login.title')
+    else if (pathname === '/unauthorized') pageTitle = t('auth:forbidden.title')
+    else if (pathname === '/' || pathname === '/dashboard') pageTitle = t('shell:nav.dashboard')
+    else if (pathname === '/superadmin/companies') pageTitle = t('shell:nav.tenantCompanies')
+    else if (pathname === '/master-data') pageTitle = t('shell:nav.organizationMaster')
+    else if (pathname === '/audit-logs') pageTitle = t('shell:nav.auditLogs')
+    else if (pathname === '/employees' || pathname.startsWith('/employees/')) {
+      pageTitle = t('shell:nav.employees')
+    } else if (pathname === '/profile' || pathname === '/profile/face-enrollment') {
+      pageTitle = t('shell:nav.myProfile')
+    } else if (pathname === '/attendance') pageTitle = t('shell:nav.attendance')
+    else if (pathname === '/attendance/manage') pageTitle = t('shell:nav.attendanceMonitor')
+    else if (pathname === '/leaves') pageTitle = t('shell:nav.leave')
+    else if (pathname === '/leaves/approvals') pageTitle = t('shell:nav.leaveApprovals')
+    else if (pathname === '/payroll') pageTitle = t('shell:nav.payroll')
+    else if (pathname === '/my-payslips' || pathname === '/payroll/my-payslips') {
+      pageTitle = t('shell:nav.myPayslips')
+    } else if (pathname === '/kpi') pageTitle = t('shell:nav.myKpis')
+    else if (pathname === '/kpi/team') pageTitle = t('shell:nav.teamKpis')
+    else if (pathname === '/recruitment/manpower') pageTitle = t('shell:nav.manpowerRequests')
+    else if (pathname === '/recruitment/pipeline') pageTitle = t('shell:nav.recruitment')
+    else pageTitle = t('auth:notFound.title')
+
+    document.title = pageTitle
+      ? t('shell:titleFormat', { title: pageTitle })
+      : t('shell:brand.appName')
+  }, [pathname, i18n.language, t])
+
+  return null
+}
+
 export function App() {
   return (
-    <Routes>
+    <>
+      <RouteDocumentTitle />
+      <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/unauthorized" element={<ForbiddenPage />} />
       <Route path="/careers/:companyCode" element={<PublicCareersPage />} />
@@ -150,6 +193,7 @@ export function App() {
         </Route>
       </Route>
     </Routes>
+    </>
   )
 }
 

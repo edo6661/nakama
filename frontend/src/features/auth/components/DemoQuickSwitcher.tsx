@@ -96,7 +96,7 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
     <Card className="border-border bg-card">
       <CardHeader className="pb-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <CardTitle className="text-xl">{t('demo.title')}</CardTitle>
+          <CardTitle as="h2" className="text-xl">{t('demo.title')}</CardTitle>
           <span className="text-xs font-medium text-muted-foreground">{t('demo.hint')}</span>
         </div>
         <CardDescription className="text-pretty">{t('demo.description')}</CardDescription>
@@ -119,7 +119,6 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
                 key={account.id}
                 type="button"
                 disabled={isLoggingIn}
-                aria-label={personaLabel}
                 aria-busy={isThisLoading}
                 onClick={() => {
                   void handleQuickLogin(account)

@@ -435,7 +435,7 @@ export function OrgStructureTab() {
       <Card className="lg:col-span-5">
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-lg">{t('org.department.title')}</CardTitle>
+            <CardTitle as="h2" className="text-lg">{t('org.department.title')}</CardTitle>
             <CardDescription>{t('org.department.description')}</CardDescription>
           </div>
           <Button
@@ -552,7 +552,7 @@ export function OrgStructureTab() {
       <Card className="lg:col-span-7">
         <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-lg">{t('org.position.title')}</CardTitle>
+            <CardTitle as="h2" className="text-lg">{t('org.position.title')}</CardTitle>
             <CardDescription>
               {t('org.position.description')}
             </CardDescription>

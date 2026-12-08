@@ -11,14 +11,18 @@
     "matchingSearch": "Matching search query \"{{query}}\"",
     "activeTenants": "Active registered tenant companies",
     "totalAccounts": "Total Registered Accounts",
-    "combinedAccounts": "Combined user memberships across listed tenants"
+    "combinedAccounts": "Combined user memberships calculated from loaded tenants",
+    "combinedAccountsPartial": "Calculated from {{shown}} of {{total}} loaded tenants",
+    "combinedAccountsSearch": "Calculated from {{count}} matching loaded tenants"
   },
   "directory": {
     "title": "Registered Organizations",
     "description": "Review tenant policy parameters or update company settings per organization.",
     "searchLabel": "Search tenant companies",
     "searchPlaceholder": "Search by name or code...",
-    "clearSearchLabel": "Clear search"
+    "clearSearchLabel": "Clear search",
+    "showingPartial": "Showing {{shown}} of {{total}} tenants (display limit reached). Refine your search to view others.",
+    "showingAll": "Showing {{shown}} of {{total}} tenants"
   },
   "error": {
     "title": "Failed to Load Tenant Companies",
@@ -39,12 +43,12 @@
     "company": "Company",
     "accounts": "Accounts",
     "schedule": "Schedule & Cutoff",
-    "biometric": "Biometric & Manpower",
+    "faceThreshold": "Face threshold",
+    "manpowerPolicy": "Manpower Policy",
     "actions": "Actions",
     "created": "Created {{date}}",
     "workDays": "{{days}} Work Days / Week",
     "cutoff": "Payroll cutoff: Day {{day}}",
-    "threshold": "Threshold",
     "editTenant": "Edit tenant",
     "editTenantNamed": "Edit {{name}}",
     "deleteTenant": "Delete tenant",
@@ -55,7 +59,6 @@
       "DIRECT_MANAGER": "Direct Manager",
       "HC_DEPARTMENT": "HC Department"
     },
-    "option": "{{label}} ({{code}})",
     "help": {
       "DIRECT_MANAGER": "Direct Manager: the requester's direct manager or HC can approve or reject manpower requests.",
       "HC_DEPARTMENT": "HC Department: only HC can approve or reject manpower requests."
@@ -70,7 +73,7 @@
     "cutoffDay": "Payroll Cutoff Day (1 - 28)",
     "faceThreshold": "Face Similarity Threshold",
     "faceThresholdSlider": "Face similarity threshold slider",
-    "faceThresholdHelp": "Minimum cosine similarity score (0.50 - 0.99) required for webcam clock-in verification.",
+    "faceThresholdHelp": "Minimum face match score (0.50 - 0.99) required for webcam clock-in verification. Higher values require a closer match.",
     "manpowerPolicy": "Manpower Approval Policy"
   },
   "form": {

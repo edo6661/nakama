@@ -11,14 +11,18 @@
     "matchingSearch": "Sesuai kata kunci pencarian \"{{query}}\"",
     "activeTenants": "Perusahaan tenant yang terdaftar aktif",
     "totalAccounts": "Total Akun Terdaftar",
-    "combinedAccounts": "Gabungan keanggotaan pengguna di seluruh tenant yang ditampilkan"
+    "combinedAccounts": "Gabungan keanggotaan pengguna dihitung dari tenant yang dimuat",
+    "combinedAccountsPartial": "Dihitung dari {{shown}} dari {{total}} tenant yang dimuat",
+    "combinedAccountsSearch": "Dihitung dari {{count}} tenant yang cocok dan dimuat"
   },
   "directory": {
     "title": "Organisasi Terdaftar",
     "description": "Tinjau parameter kebijakan tenant atau ubah pengaturan perusahaan per organisasi.",
     "searchLabel": "Cari perusahaan tenant",
     "searchPlaceholder": "Cari berdasarkan nama atau kode...",
-    "clearSearchLabel": "Hapus pencarian"
+    "clearSearchLabel": "Hapus pencarian",
+    "showingPartial": "Menampilkan {{shown}} dari {{total}} tenant (batas tampilan tercapai). Persempit pencarian untuk melihat lainnya.",
+    "showingAll": "Menampilkan {{shown}} dari {{total}} tenant"
   },
   "error": {
     "title": "Gagal Memuat Perusahaan Tenant",
@@ -39,12 +43,12 @@
     "company": "Perusahaan",
     "accounts": "Akun",
     "schedule": "Jadwal & Cutoff",
-    "biometric": "Biometrik & Tenaga Kerja",
+    "faceThreshold": "Ambang batas wajah",
+    "manpowerPolicy": "Kebijakan Tenaga Kerja",
     "actions": "Aksi",
     "created": "Dibuat {{date}}",
     "workDays": "{{days}} Hari Kerja / Minggu",
     "cutoff": "Cutoff payroll: Tanggal {{day}}",
-    "threshold": "Ambang batas",
     "editTenant": "Ubah tenant",
     "editTenantNamed": "Ubah {{name}}",
     "deleteTenant": "Hapus tenant",
@@ -55,7 +59,6 @@
       "DIRECT_MANAGER": "Atasan Langsung",
       "HC_DEPARTMENT": "Departemen HC"
     },
-    "option": "{{label}} ({{code}})",
     "help": {
       "DIRECT_MANAGER": "Atasan Langsung: atasan langsung pemohon atau HC dapat menyetujui atau menolak permintaan tenaga kerja.",
       "HC_DEPARTMENT": "Departemen HC: hanya HC yang dapat menyetujui atau menolak permintaan tenaga kerja."
@@ -70,7 +73,7 @@
     "cutoffDay": "Tanggal Cutoff Payroll (1 - 28)",
     "faceThreshold": "Ambang Batas Kemiripan Wajah",
     "faceThresholdSlider": "Penggeser ambang batas kemiripan wajah",
-    "faceThresholdHelp": "Skor kemiripan kosinus minimum (0.50 - 0.99) yang diperlukan untuk verifikasi absen masuk lewat webcam.",
+    "faceThresholdHelp": "Skor kecocokan wajah minimum (0.50 - 0.99) yang diperlukan untuk verifikasi absen masuk lewat webcam. Nilai lebih tinggi menuntut kecocokan lebih ketat.",
     "manpowerPolicy": "Kebijakan Persetujuan Tenaga Kerja"
   },
   "form": {

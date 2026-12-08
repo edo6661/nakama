@@ -45,7 +45,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
     clearErrors,
     trigger,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<EditCompanyFormValues>({
     resolver: zodResolver(editCompanyFormSchema),
     mode: 'onBlur',
@@ -116,7 +116,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        closeOnOutsideClick={!isPending}
+        closeOnOutsideClick={!isPending && !isDirty}
         className="max-h-[90dvh] max-w-xl overflow-y-auto"
       >
         <DialogHeader>
@@ -175,8 +175,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
                 aria-invalid={Boolean(errors.code)}
                 aria-describedby={errors.code ? 'edit-company-code-error' : undefined}
                 {...register('code', {
-                  onChange: (e) => {
-                    e.target.value = String(e.target.value).toUpperCase()
+                  onChange: () => {
                     if (errors.root) clearErrors('root')
                   },
                 })}
@@ -196,6 +195,9 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
             errors={errors}
             thresholdValue={thresholdValue}
             disabled={isPending}
+            onFieldChange={() => {
+              if (errors.root) clearErrors('root')
+            }}
           />
 
           <DialogFooter className="pt-2">

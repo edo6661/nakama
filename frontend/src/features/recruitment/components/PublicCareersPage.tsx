@@ -787,7 +787,7 @@ function ApplyJobDialog({
               className="flex min-h-0 flex-1 flex-col gap-4"
               noValidate
             >
-              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 -mr-1">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 -mx-1 py-0.5">
                 {form.formState.errors.root?.message ? (
                   <InlineAlert>{form.formState.errors.root.message}</InlineAlert>
                 ) : null}
@@ -1424,7 +1424,7 @@ export function PublicCareersPage() {
                                   type="button"
                                   onClick={() => toggleExpandVacancy(vacancy.id)}
                                   aria-expanded={isExpanded}
-                                  className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
                                 >
                                   {isExpanded ? t('card.showLess') : t('card.readMore')}
                                 </button>
@@ -1455,7 +1455,7 @@ export function PublicCareersPage() {
       </main>
 
       <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-5xl items-center justify-start px-4 py-5 pr-20 sm:justify-end sm:px-6">
+        <div className="mx-auto flex max-w-5xl items-center justify-start px-4 py-5 pr-20 sm:justify-end sm:pl-6 sm:pr-20 lg:pr-6">
           <Link
             to="/login"
             className="inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:px-0"

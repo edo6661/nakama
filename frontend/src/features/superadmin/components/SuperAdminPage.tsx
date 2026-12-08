@@ -70,11 +70,11 @@ function CompaniesTableSkeleton() {
 
   return (
     <>
-      <div className="flex flex-col gap-3 md:hidden" aria-label={t('table.loadingAriaLabel')}>
+      <div className="divide-y divide-border md:hidden" aria-label={t('table.loadingAriaLabel')}>
         {Array.from({ length: 3 }).map((_, index) => (
           <div
             key={index}
-            className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4"
+            className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col gap-2">
@@ -104,7 +104,8 @@ function CompaniesTableSkeleton() {
               <TableHead>{t('table.company')}</TableHead>
               <TableHead>{t('table.accounts')}</TableHead>
               <TableHead>{t('table.schedule')}</TableHead>
-              <TableHead>{t('table.biometric')}</TableHead>
+              <TableHead>{t('table.faceThreshold')}</TableHead>
+              <TableHead>{t('table.manpowerPolicy')}</TableHead>
               <TableHead className="text-right">{t('table.actions')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -127,10 +128,10 @@ function CompaniesTableSkeleton() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <div className="flex flex-col gap-2">
-                    <Skeleton className="h-4 w-24" />
-                    <Skeleton className="h-5 w-28" />
-                  </div>
+                  <Skeleton className="h-4 w-16" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-28" />
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
@@ -179,6 +180,7 @@ export function SuperAdminPage() {
   const queryErrorMessage = getApiErrorMessage(companiesQuery.error, t('error.fallback'))
 
   const hasActiveSearch = debouncedSearch.length > 0
+  const isTruncated = companies.length < totalTenants
 
   return (
     <div className="flex flex-col gap-6">
@@ -250,7 +252,14 @@ export function SuperAdminPage() {
               <div className="text-2xl font-bold tabular-nums text-foreground">{totalAccounts}</div>
             )}
             <p className="mt-1 text-xs text-muted-foreground">
-              {t('stats.combinedAccounts')}
+              {isTruncated
+                ? t('stats.combinedAccountsPartial', {
+                    shown: companies.length,
+                    total: totalTenants,
+                  })
+                : hasActiveSearch
+                  ? t('stats.combinedAccountsSearch', { count: companies.length })
+                  : t('stats.combinedAccounts')}
             </p>
           </CardContent>
         </Card>
@@ -405,7 +414,7 @@ export function SuperAdminPage() {
                         <div className="flex items-center gap-1.5 text-foreground">
                           <ScanFace className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                           <span>
-                            {t('table.threshold')}{' '}
+                            {t('table.faceThreshold')}:{' '}
                             <span className="font-mono font-medium">
                               {faceThreshold.toFixed(2)}
                             </span>
@@ -438,7 +447,8 @@ export function SuperAdminPage() {
                       <TableHead>{t('table.company')}</TableHead>
                       <TableHead>{t('table.accounts')}</TableHead>
                       <TableHead>{t('table.schedule')}</TableHead>
-                      <TableHead>{t('table.biometric')}</TableHead>
+                      <TableHead>{t('table.faceThreshold')}</TableHead>
+                      <TableHead>{t('table.manpowerPolicy')}</TableHead>
                       <TableHead className="text-right">{t('table.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -492,22 +502,22 @@ export function SuperAdminPage() {
                           </TableCell>
 
                           <TableCell>
-                            <div className="flex flex-col items-start gap-1.5">
-                              <span className="flex items-center gap-1.5 text-xs text-foreground">
-                                <ScanFace
-                                  className="h-3.5 w-3.5 text-muted-foreground"
-                                  aria-hidden="true"
-                                />
-                                {t('table.threshold')}{' '}
-                                <span className="font-mono font-medium">
-                                  {faceThreshold.toFixed(2)}
-                                </span>
+                            <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
+                              <ScanFace
+                                className="h-3.5 w-3.5 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                              <span className="font-mono font-medium">
+                                {faceThreshold.toFixed(2)}
                               </span>
-                              <Badge variant={policyBadge.variant}>
-                                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                                {policyBadge.label}
-                              </Badge>
-                            </div>
+                            </span>
+                          </TableCell>
+
+                          <TableCell>
+                            <Badge variant={policyBadge.variant}>
+                              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                              {policyBadge.label}
+                            </Badge>
                           </TableCell>
 
                           <TableCell className="text-right">
@@ -532,6 +542,20 @@ export function SuperAdminPage() {
                     })}
                   </TableBody>
                 </Table>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+                <span>
+                  {isTruncated
+                    ? t('directory.showingPartial', {
+                        shown: companies.length,
+                        total: totalTenants,
+                      })
+                    : t('directory.showingAll', {
+                        shown: companies.length,
+                        total: totalTenants,
+                      })}
+                </span>
               </div>
             </>
           )}

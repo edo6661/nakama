@@ -11,7 +11,7 @@ import {
   RefreshCw,
   ScrollText,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Badge, type BadgeProps } from '@/components/ui/badge'
@@ -187,11 +187,6 @@ function AuditPayloadDialog({
   const { t } = useTranslation('audit')
   const [copied, setCopied] = useState(false)
   const [showRawJson, setShowRawJson] = useState(false)
-
-  useEffect(() => {
-    setCopied(false)
-    setShowRawJson(false)
-  }, [log?.id, open])
 
   const payloadEntries = useMemo(
     () => (log?.payload ? Object.entries(log.payload) : []),
@@ -856,6 +851,7 @@ export function AuditLogsPage() {
       </Card>
 
       <AuditPayloadDialog
+        key={inspectingLog?.id ?? 'closed'}
         log={inspectingLog}
         open={Boolean(inspectingLog)}
         onOpenChange={(nextOpen) => {

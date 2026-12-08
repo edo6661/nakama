@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { getManpowerPolicyLabel } from '@/features/superadmin/components/companyFormSchema'
 import type { ManpowerApprovalPolicy } from '@/features/superadmin/types/superadmin.types'
+import { cn } from '@/lib/utils'
 
 interface CompanyPolicyFieldShape {
   work_days_per_week: number
@@ -21,6 +22,7 @@ export interface CompanyPolicyFieldsProps<TFormValues extends CompanyPolicyField
   errors: FieldErrors<TFormValues>
   thresholdValue: number
   disabled?: boolean
+  onFieldChange?: () => void
 }
 
 export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>({
@@ -30,17 +32,33 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
   errors,
   thresholdValue,
   disabled = false,
+  onFieldChange,
 }: CompanyPolicyFieldsProps<TFormValues>) {
   const { t } = useTranslation('superadmin')
-  const safeThreshold = Number.isFinite(thresholdValue)
+  const hasNumericThreshold = Number.isFinite(thresholdValue)
+  const safeThreshold = hasNumericThreshold
     ? Math.min(0.99, Math.max(0.5, thresholdValue))
     : 0.8
 
   // cast field names once so shared component works cleanly with both create & edit form types
-  const workDaysRegister = register('work_days_per_week' as never, { valueAsNumber: true })
-  const thresholdRegister = register('face_similarity_threshold' as never, { valueAsNumber: true })
-  const cutoffRegister = register('payroll_cutoff_day' as never, { valueAsNumber: true })
-  const policyRegister = register('manpower_approval_policy' as never)
+  const handleFieldChange = () => {
+    onFieldChange?.()
+  }
+  const workDaysRegister = register('work_days_per_week' as never, {
+    valueAsNumber: true,
+    onChange: handleFieldChange,
+  })
+  const thresholdRegister = register('face_similarity_threshold' as never, {
+    valueAsNumber: true,
+    onChange: handleFieldChange,
+  })
+  const cutoffRegister = register('payroll_cutoff_day' as never, {
+    valueAsNumber: true,
+    onChange: handleFieldChange,
+  })
+  const policyRegister = register('manpower_approval_policy' as never, {
+    onChange: handleFieldChange,
+  })
 
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
@@ -91,12 +109,7 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
       </div>
 
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <Label htmlFor={`${idPrefix}-face-threshold`}>{t('policyFields.faceThreshold')}</Label>
-          <span className="rounded-md border border-border bg-card px-2 py-0.5 font-mono text-xs font-medium text-foreground">
-            {safeThreshold.toFixed(2)}
-          </span>
-        </div>
+        <Label htmlFor={`${idPrefix}-face-threshold`}>{t('policyFields.faceThreshold')}</Label>
         <div className="flex items-center gap-3">
           <input
             aria-label={t('policyFields.faceThresholdSlider')}
@@ -112,8 +125,12 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
                 shouldValidate: true,
                 shouldDirty: true,
               })
+              handleFieldChange()
             }}
-            className="h-2 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className={cn(
+              'h-2 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50',
+              !hasNumericThreshold && 'opacity-60',
+            )}
           />
           <Input
             id={`${idPrefix}-face-threshold`}
@@ -153,18 +170,8 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
           }
           {...policyRegister}
         >
-          <option value="DIRECT_MANAGER">
-            {t('policy.option', {
-              label: getManpowerPolicyLabel(t, 'DIRECT_MANAGER'),
-              code: 'DIRECT_MANAGER',
-            })}
-          </option>
-          <option value="HC_DEPARTMENT">
-            {t('policy.option', {
-              label: getManpowerPolicyLabel(t, 'HC_DEPARTMENT'),
-              code: 'HC_DEPARTMENT',
-            })}
-          </option>
+          <option value="DIRECT_MANAGER">{getManpowerPolicyLabel(t, 'DIRECT_MANAGER')}</option>
+          <option value="HC_DEPARTMENT">{getManpowerPolicyLabel(t, 'HC_DEPARTMENT')}</option>
         </Select>
         <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
           <li>{t('policy.help.DIRECT_MANAGER')}</li>

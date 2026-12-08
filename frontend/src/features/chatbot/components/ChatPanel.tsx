@@ -376,7 +376,7 @@ export default function ChatPanel({ id, mode, role, conversation, onClose }: Cha
           </span>
           <span
             aria-hidden="true"
-            className={cn('ml-auto tabular-nums', charCount >= CHAT_MAX_INPUT_CHARS && 'text-destructive')}
+            className={cn('ml-auto tabular-nums', charCount >= CHAT_MAX_INPUT_CHARS && 'text-destructive-text')}
           >
             {t('input.counter', { used: charCount, max: CHAT_MAX_INPUT_CHARS })}
           </span>

@@ -129,7 +129,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="create-company-name">
-                {t('form.companyName')} <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.companyName')} <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <Input
                 id="create-company-name"
@@ -152,7 +152,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="create-company-code">
-                {t('form.companyCode')} <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.companyCode')} <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <Input
                 id="create-company-code"
@@ -181,7 +181,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="create-admin-email">
-                {t('form.adminEmail')} <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.adminEmail')} <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <Input
                 id="create-admin-email"
@@ -207,7 +207,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="create-admin-password">
-                {t('form.adminPassword')} <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.adminPassword')} <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <div className="relative">
                 <Input

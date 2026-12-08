@@ -16,7 +16,7 @@ export function Toaster(props: ToasterProps) {
           actionButton: 'bg-primary text-primary-foreground',
           cancelButton: 'bg-secondary text-secondary-foreground',
           success: 'border-success/40 [&_[data-icon]]:text-success',
-          error: 'border-destructive/40 [&_[data-icon]]:text-destructive',
+          error: 'border-destructive/40 [&_[data-icon]]:text-destructive-text',
           warning: 'border-warning/40 [&_[data-icon]]:text-warning',
         },
       }}

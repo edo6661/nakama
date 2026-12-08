@@ -158,7 +158,7 @@ function DepartmentFormDialog({
           {errors.root?.message ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errors.root.message}</span>
@@ -168,7 +168,7 @@ function DepartmentFormDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="dept-name">
               {t('org.department.form.name')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Input
               id="dept-name"
@@ -179,7 +179,7 @@ function DepartmentFormDialog({
               {...register('name')}
             />
             {errors.name?.message ? (
-              <p id="dept-name-error" role="alert" className="text-xs text-destructive">
+              <p id="dept-name-error" role="alert" className="text-xs text-destructive-text">
                 {errors.name.message}
               </p>
             ) : null}
@@ -303,7 +303,7 @@ function PositionFormDialog({
           {errors.root?.message ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errors.root.message}</span>
@@ -313,7 +313,7 @@ function PositionFormDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="pos-department">
               {t('org.position.form.department')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Select
               id="pos-department"
@@ -330,7 +330,7 @@ function PositionFormDialog({
               ))}
             </Select>
             {errors.department_id?.message ? (
-              <p id="pos-department-error" role="alert" className="text-xs text-destructive">
+              <p id="pos-department-error" role="alert" className="text-xs text-destructive-text">
                 {errors.department_id.message}
               </p>
             ) : null}
@@ -339,7 +339,7 @@ function PositionFormDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="pos-name">
               {t('org.position.form.name')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Input
               id="pos-name"
@@ -350,7 +350,7 @@ function PositionFormDialog({
               {...register('name')}
             />
             {errors.name?.message ? (
-              <p id="pos-name-error" role="alert" className="text-xs text-destructive">
+              <p id="pos-name-error" role="alert" className="text-xs text-destructive-text">
                 {errors.name.message}
               </p>
             ) : null}

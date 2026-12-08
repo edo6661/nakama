@@ -364,7 +364,7 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.headline?.message ? (
-                <p className="text-xs text-destructive">{form.formState.errors.headline.message}</p>
+                <p className="text-xs text-destructive-text">{form.formState.errors.headline.message}</p>
               ) : null}
             </div>
 
@@ -389,7 +389,7 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.location?.message ? (
-                <p className="text-xs text-destructive">{form.formState.errors.location.message}</p>
+                <p className="text-xs text-destructive-text">{form.formState.errors.location.message}</p>
               ) : null}
             </div>
           </div>
@@ -417,7 +417,7 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.years_experience?.message ? (
-                <p className="text-xs text-destructive">
+                <p className="text-xs text-destructive-text">
                   {form.formState.errors.years_experience.message}
                 </p>
               ) : null}
@@ -445,7 +445,7 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.linkedin_url?.message ? (
-                <p className="text-xs text-destructive">
+                <p className="text-xs text-destructive-text">
                   {form.formState.errors.linkedin_url.message}
                 </p>
               ) : null}
@@ -475,7 +475,7 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.github_url?.message ? (
-                <p className="text-xs text-destructive">
+                <p className="text-xs text-destructive-text">
                   {form.formState.errors.github_url.message}
                 </p>
               ) : null}
@@ -503,7 +503,7 @@ export function CareersProfileSection({
                 />
               ) : null}
               {form.formState.errors.portfolio_url?.message ? (
-                <p className="text-xs text-destructive">
+                <p className="text-xs text-destructive-text">
                   {form.formState.errors.portfolio_url.message}
                 </p>
               ) : null}
@@ -563,7 +563,7 @@ export function CareersProfileSection({
               </div>
             ) : null}
             {skillError ? (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="text-xs text-destructive-text">
                 {skillError}
               </p>
             ) : null}
@@ -578,7 +578,7 @@ export function CareersProfileSection({
               />
             ) : null}
             {form.formState.errors.skills?.message ? (
-              <p className="text-xs text-destructive">{form.formState.errors.skills.message}</p>
+              <p className="text-xs text-destructive-text">{form.formState.errors.skills.message}</p>
             ) : null}
           </div>
 
@@ -607,7 +607,7 @@ export function CareersProfileSection({
               />
             ) : null}
             {form.formState.errors.summary?.message ? (
-              <p className="text-xs text-destructive">{form.formState.errors.summary.message}</p>
+              <p className="text-xs text-destructive-text">{form.formState.errors.summary.message}</p>
             ) : null}
           </div>
 
@@ -761,7 +761,7 @@ export function CareersProfileSection({
                             type="button"
                             size="sm"
                             variant="ghost"
-                            className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                            className="h-7 px-2 text-xs text-destructive-text hover:text-destructive-text"
                             aria-label={
                               itemLabel
                                 ? t('apply.removeNamedItem', { name: itemLabel })
@@ -789,7 +789,7 @@ export function CareersProfileSection({
               />
             ) : null}
             {form.formState.errors.experience?.message ? (
-              <p className="text-xs text-destructive">{form.formState.errors.experience.message}</p>
+              <p className="text-xs text-destructive-text">{form.formState.errors.experience.message}</p>
             ) : null}
           </div>
 
@@ -911,7 +911,7 @@ export function CareersProfileSection({
                             type="button"
                             size="sm"
                             variant="ghost"
-                            className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                            className="h-7 px-2 text-xs text-destructive-text hover:text-destructive-text"
                             aria-label={
                               itemLabel
                                 ? t('apply.removeNamedItem', { name: itemLabel })
@@ -925,7 +925,7 @@ export function CareersProfileSection({
                         </div>
                       </div>
                       {form.formState.errors.education?.[idx]?.end_year?.message ? (
-                        <p className="pt-1.5 text-xs text-destructive">
+                        <p className="pt-1.5 text-xs text-destructive-text">
                           {form.formState.errors.education[idx]?.end_year?.message}
                         </p>
                       ) : null}
@@ -944,7 +944,7 @@ export function CareersProfileSection({
               />
             ) : null}
             {form.formState.errors.education?.message ? (
-              <p className="text-xs text-destructive">{form.formState.errors.education.message}</p>
+              <p className="text-xs text-destructive-text">{form.formState.errors.education.message}</p>
             ) : null}
           </div>
         </div>

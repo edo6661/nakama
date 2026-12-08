@@ -866,7 +866,7 @@ function ApplyJobDialog({
                   }}
                 />
                 {form.formState.errors.resume?.message ? (
-                  <p className="text-xs text-destructive">{form.formState.errors.resume.message}</p>
+                  <p className="text-xs text-destructive-text">{form.formState.errors.resume.message}</p>
                 ) : null}
 
                 {isCvAutofillEnabled && selectedFile instanceof File ? (
@@ -949,7 +949,7 @@ function ApplyJobDialog({
                   />
                 ) : null}
                 {form.formState.errors.full_name?.message ? (
-                  <p className="text-xs text-destructive">{form.formState.errors.full_name.message}</p>
+                  <p className="text-xs text-destructive-text">{form.formState.errors.full_name.message}</p>
                 ) : null}
               </div>
 
@@ -977,7 +977,7 @@ function ApplyJobDialog({
                     />
                   ) : null}
                   {form.formState.errors.email?.message ? (
-                    <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
+                    <p className="text-xs text-destructive-text">{form.formState.errors.email.message}</p>
                   ) : null}
                 </div>
 
@@ -1004,7 +1004,7 @@ function ApplyJobDialog({
                     />
                   ) : null}
                   {form.formState.errors.phone?.message ? (
-                    <p className="text-xs text-destructive">{form.formState.errors.phone.message}</p>
+                    <p className="text-xs text-destructive-text">{form.formState.errors.phone.message}</p>
                   ) : null}
                 </div>
               </div>
@@ -1032,7 +1032,7 @@ function ApplyJobDialog({
                   {...form.register('notes')}
                 />
                 {form.formState.errors.notes?.message ? (
-                  <p className="text-xs text-destructive">{form.formState.errors.notes.message}</p>
+                  <p className="text-xs text-destructive-text">{form.formState.errors.notes.message}</p>
                 ) : null}
               </div>
 
@@ -1207,7 +1207,7 @@ export function PublicCareersPage() {
         ) : careersQuery.isError ? (
           <Card className="mx-auto max-w-lg">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-destructive">
+              <CardTitle className="flex items-center gap-2 text-destructive-text">
                 <AlertCircle className="h-5 w-5" aria-hidden="true" />
                 {t('loadFailed.title')}
               </CardTitle>

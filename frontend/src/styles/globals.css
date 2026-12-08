@@ -104,11 +104,13 @@
   --success: oklch(0.52 0.148 162.48);
   --success-foreground: oklch(0.985 0.004 160);
 
-  --warning: oklch(0.681 0.162 75.834);
+  /* l 0.65 keeps warning icons >= 3:1 on light surfaces and warning-foreground >= 4.5:1 */
+  --warning: oklch(0.65 0.162 75.834);
   --warning-foreground: oklch(0.205 0.025 75);
 
   --border: oklch(0.896 0.013 255.508);
-  --input: oklch(0.896 0.013 255.508);
+  /* wcag 1.4.11 >= 3:1 for interactive input boundaries on background and card */
+  --input: oklch(0.64 0.013 255.508);
   --ring: oklch(0.457 0.195 264.052);
 
   /* solid dim behind native dialogs; foreground hue so it stays on-palette (no blur) */
@@ -166,7 +168,8 @@
   --warning-foreground: oklch(0.165 0.025 75);
 
   --border: oklch(0.285 0.022 257.417);
-  --input: oklch(0.295 0.022 257.417);
+  /* wcag 1.4.11 >= 3:1 for interactive input boundaries on background and card */
+  --input: oklch(0.5 0.022 257.417);
   --ring: oklch(0.623 0.185 262.881);
 
   /* dark theme needs a darker dim; foreground is light here so it cannot be reused */

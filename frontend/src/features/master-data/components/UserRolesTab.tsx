@@ -166,7 +166,7 @@ function AssignUserDialog({
           {errors.root?.message ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errors.root.message}</span>
@@ -176,7 +176,7 @@ function AssignUserDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="assign-user-email">
               {t('users.form.email')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Input
               id="assign-user-email"
@@ -190,7 +190,7 @@ function AssignUserDialog({
               {...register('email')}
             />
             {errors.email?.message ? (
-              <p id="assign-user-email-error" role="alert" className="text-xs text-destructive">
+              <p id="assign-user-email-error" role="alert" className="text-xs text-destructive-text">
                 {errors.email.message}
               </p>
             ) : null}
@@ -199,7 +199,7 @@ function AssignUserDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="assign-user-role">
               {t('users.form.role')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Select
               id="assign-user-role"
@@ -215,7 +215,7 @@ function AssignUserDialog({
               </option>
             </Select>
             {errors.role?.message ? (
-              <p id="assign-user-role-error" role="alert" className="text-xs text-destructive">
+              <p id="assign-user-role-error" role="alert" className="text-xs text-destructive-text">
                 {errors.role.message}
               </p>
             ) : null}
@@ -253,7 +253,7 @@ function AssignUserDialog({
               {t('users.form.passwordHint')}
             </p>
             {errors.password?.message ? (
-              <p id="assign-user-password-error" role="alert" className="text-xs text-destructive">
+              <p id="assign-user-password-error" role="alert" className="text-xs text-destructive-text">
                 {errors.password.message}
               </p>
             ) : null}

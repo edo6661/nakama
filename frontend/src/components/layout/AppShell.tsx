@@ -329,7 +329,7 @@ function SidebarContent({
                       <li key={item.labelKey}>
                         <span
                           aria-disabled="true"
-                          className="flex items-center justify-between gap-2 rounded-md px-3 py-2 pointer-coarse:min-h-11 text-sm text-muted-foreground/70"
+                          className="flex items-center justify-between gap-2 rounded-md px-3 py-2 pointer-coarse:min-h-11 text-sm text-muted-foreground"
                         >
                           <span className="flex min-w-0 flex-1 items-center gap-3">
                             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

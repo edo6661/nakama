@@ -152,7 +152,7 @@ function LeaveTypeFormDialog({
           {errors.root?.message ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errors.root.message}</span>
@@ -162,7 +162,7 @@ function LeaveTypeFormDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="leave-type-name">
               {t('leaveTypes.form.name')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Input
               id="leave-type-name"
@@ -173,7 +173,7 @@ function LeaveTypeFormDialog({
               {...register('name')}
             />
             {errors.name?.message ? (
-              <p id="leave-type-name-error" role="alert" className="text-xs text-destructive">
+              <p id="leave-type-name-error" role="alert" className="text-xs text-destructive-text">
                 {errors.name.message}
               </p>
             ) : null}
@@ -182,7 +182,7 @@ function LeaveTypeFormDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="leave-type-quota">
               {t('leaveTypes.form.quota')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Input
               id="leave-type-quota"
@@ -199,7 +199,7 @@ function LeaveTypeFormDialog({
               {t('leaveTypes.form.quotaHint')}
             </p>
             {errors.default_quota?.message ? (
-              <p id="leave-type-quota-error" role="alert" className="text-xs text-destructive">
+              <p id="leave-type-quota-error" role="alert" className="text-xs text-destructive-text">
                 {errors.default_quota.message}
               </p>
             ) : null}

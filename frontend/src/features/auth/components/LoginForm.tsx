@@ -98,7 +98,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="login-email">
           {tValidation('fields.email')}{' '}
-          <span aria-hidden="true" className="text-destructive">
+          <span aria-hidden="true" className="text-destructive-text">
             *
           </span>
         </Label>
@@ -131,7 +131,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="login-password">
           {tValidation('fields.password')}{' '}
-          <span aria-hidden="true" className="text-destructive">
+          <span aria-hidden="true" className="text-destructive-text">
             *
           </span>
         </Label>

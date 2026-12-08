@@ -142,7 +142,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="edit-company-name">
-                {t('form.companyName')} <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.companyName')} <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <Input
                 id="edit-company-name"
@@ -164,7 +164,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="edit-company-code">
-                {t('form.companyCode')} <span aria-hidden="true" className="text-destructive">*</span>
+                {t('form.companyCode')} <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <Input
                 id="edit-company-code"

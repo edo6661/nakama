@@ -299,7 +299,7 @@ export function SuperAdminPage() {
               role="alert"
               className="flex flex-col items-center justify-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-6 py-10 text-center"
             >
-              <AlertCircle className="h-8 w-8 text-destructive" aria-hidden="true" />
+              <AlertCircle className="h-8 w-8 text-destructive-text" aria-hidden="true" />
               <div className="max-w-md space-y-1">
                 <p className="text-sm font-semibold text-destructive-text">{t('error.title')}</p>
                 <p className="text-xs text-muted-foreground">{queryErrorMessage}</p>

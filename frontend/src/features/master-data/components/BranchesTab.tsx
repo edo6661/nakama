@@ -242,7 +242,7 @@ function BranchFormDialog({
           {errors.root?.message ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errors.root.message}</span>
@@ -273,7 +273,7 @@ function BranchFormDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="branch-name">
               {t('branches.form.name')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Input
               id="branch-name"
@@ -284,7 +284,7 @@ function BranchFormDialog({
               {...register('name')}
             />
             {errors.name?.message ? (
-              <p id="branch-name-error" role="alert" className="text-xs text-destructive">
+              <p id="branch-name-error" role="alert" className="text-xs text-destructive-text">
                 {errors.name.message}
               </p>
             ) : null}
@@ -301,7 +301,7 @@ function BranchFormDialog({
               {...register('address')}
             />
             {errors.address?.message ? (
-              <p id="branch-address-error" role="alert" className="text-xs text-destructive">
+              <p id="branch-address-error" role="alert" className="text-xs text-destructive-text">
                 {errors.address.message}
               </p>
             ) : null}
@@ -311,7 +311,7 @@ function BranchFormDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="branch-latitude">
                 {t('branches.form.latitude')}{' '}
-                <span aria-hidden="true" className="text-destructive">*</span>
+                <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <Input
                 id="branch-latitude"
@@ -324,7 +324,7 @@ function BranchFormDialog({
                 {...register('latitude', { valueAsNumber: true })}
               />
               {errors.latitude?.message ? (
-                <p id="branch-latitude-error" role="alert" className="text-xs text-destructive">
+                <p id="branch-latitude-error" role="alert" className="text-xs text-destructive-text">
                   {errors.latitude.message}
                 </p>
               ) : null}
@@ -333,7 +333,7 @@ function BranchFormDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="branch-longitude">
                 {t('branches.form.longitude')}{' '}
-                <span aria-hidden="true" className="text-destructive">*</span>
+                <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <Input
                 id="branch-longitude"
@@ -346,7 +346,7 @@ function BranchFormDialog({
                 {...register('longitude', { valueAsNumber: true })}
               />
               {errors.longitude?.message ? (
-                <p id="branch-longitude-error" role="alert" className="text-xs text-destructive">
+                <p id="branch-longitude-error" role="alert" className="text-xs text-destructive-text">
                   {errors.longitude.message}
                 </p>
               ) : null}
@@ -355,7 +355,7 @@ function BranchFormDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="branch-radius">
                 {t('branches.form.radius')}{' '}
-                <span aria-hidden="true" className="text-destructive">*</span>
+                <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <Input
                 id="branch-radius"
@@ -369,7 +369,7 @@ function BranchFormDialog({
                 {...register('radius_meters', { valueAsNumber: true })}
               />
               {errors.radius_meters?.message ? (
-                <p id="branch-radius-error" role="alert" className="text-xs text-destructive">
+                <p id="branch-radius-error" role="alert" className="text-xs text-destructive-text">
                   {errors.radius_meters.message}
                 </p>
               ) : null}

@@ -160,7 +160,7 @@ function HolidayFormDialog({
           {errors.root?.message ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errors.root.message}</span>
@@ -170,7 +170,7 @@ function HolidayFormDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="holiday-date">
               {t('holidays.form.date')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Input
               id="holiday-date"
@@ -182,7 +182,7 @@ function HolidayFormDialog({
               {...register('holiday_date')}
             />
             {errors.holiday_date?.message ? (
-              <p id="holiday-date-error" role="alert" className="text-xs text-destructive">
+              <p id="holiday-date-error" role="alert" className="text-xs text-destructive-text">
                 {errors.holiday_date.message}
               </p>
             ) : null}
@@ -191,7 +191,7 @@ function HolidayFormDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="holiday-name">
               {t('holidays.form.name')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Input
               id="holiday-name"
@@ -202,7 +202,7 @@ function HolidayFormDialog({
               {...register('name')}
             />
             {errors.name?.message ? (
-              <p id="holiday-name-error" role="alert" className="text-xs text-destructive">
+              <p id="holiday-name-error" role="alert" className="text-xs text-destructive-text">
                 {errors.name.message}
               </p>
             ) : null}

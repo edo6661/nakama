@@ -170,7 +170,7 @@ function ShiftFormDialog({
           {errors.root?.message ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errors.root.message}</span>
@@ -180,7 +180,7 @@ function ShiftFormDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="shift-name">
               {t('shifts.form.name')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Input
               id="shift-name"
@@ -191,7 +191,7 @@ function ShiftFormDialog({
               {...register('name')}
             />
             {errors.name?.message ? (
-              <p id="shift-name-error" role="alert" className="text-xs text-destructive">
+              <p id="shift-name-error" role="alert" className="text-xs text-destructive-text">
                 {errors.name.message}
               </p>
             ) : null}
@@ -201,7 +201,7 @@ function ShiftFormDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="shift-start">
                 {t('shifts.form.startTime')}{' '}
-                <span aria-hidden="true" className="text-destructive">*</span>
+                <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <Input
                 id="shift-start"
@@ -213,7 +213,7 @@ function ShiftFormDialog({
                 {...register('start_time')}
               />
               {errors.start_time?.message ? (
-                <p id="shift-start-error" role="alert" className="text-xs text-destructive">
+                <p id="shift-start-error" role="alert" className="text-xs text-destructive-text">
                   {errors.start_time.message}
                 </p>
               ) : null}
@@ -222,7 +222,7 @@ function ShiftFormDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="shift-end">
                 {t('shifts.form.endTime')}{' '}
-                <span aria-hidden="true" className="text-destructive">*</span>
+                <span aria-hidden="true" className="text-destructive-text">*</span>
               </Label>
               <Input
                 id="shift-end"
@@ -234,7 +234,7 @@ function ShiftFormDialog({
                 {...register('end_time')}
               />
               {errors.end_time?.message ? (
-                <p id="shift-end-error" role="alert" className="text-xs text-destructive">
+                <p id="shift-end-error" role="alert" className="text-xs text-destructive-text">
                   {errors.end_time.message}
                 </p>
               ) : null}
@@ -244,7 +244,7 @@ function ShiftFormDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="shift-tolerance">
               {t('shifts.form.tolerance')}{' '}
-              <span aria-hidden="true" className="text-destructive">*</span>
+              <span aria-hidden="true" className="text-destructive-text">*</span>
             </Label>
             <Input
               id="shift-tolerance"
@@ -263,7 +263,7 @@ function ShiftFormDialog({
               {t('shifts.form.toleranceHint')}
             </p>
             {errors.late_tolerance_minutes?.message ? (
-              <p id="shift-tolerance-error" role="alert" className="text-xs text-destructive">
+              <p id="shift-tolerance-error" role="alert" className="text-xs text-destructive-text">
                 {errors.late_tolerance_minutes.message}
               </p>
             ) : null}

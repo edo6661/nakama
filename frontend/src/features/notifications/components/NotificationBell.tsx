@@ -180,7 +180,7 @@ export function NotificationBell() {
               </div>
             ) : notificationsQuery.isError ? (
               <div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
-                <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
+                <AlertCircle className="h-6 w-6 text-destructive-text" aria-hidden="true" />
                 <p className="text-sm font-medium text-foreground">{t('loadErrorTitle')}</p>
                 <p className="text-xs text-muted-foreground">{t('loadErrorDescription')}</p>
                 <Button

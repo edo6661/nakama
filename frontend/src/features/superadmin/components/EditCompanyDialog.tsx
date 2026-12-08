@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, Loader2, SlidersHorizontal } from 'lucide-react'
+import { Loader2, SlidersHorizontal } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -135,13 +136,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
           {errors.root?.message ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{errors.root.message}</span>
-            </div>
+            <InlineAlert variant="destructive">{errors.root.message}</InlineAlert>
           ) : null}
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -161,7 +156,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
                 })}
               />
               {errors.name?.message ? (
-                <p id="edit-company-name-error" role="alert" className="text-xs text-destructive">
+                <p id="edit-company-name-error" role="alert" className="text-xs text-destructive-text">
                   {errors.name.message}
                 </p>
               ) : null}
@@ -187,7 +182,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
                 })}
               />
               {errors.code?.message ? (
-                <p id="edit-company-code-error" role="alert" className="text-xs text-destructive">
+                <p id="edit-company-code-error" role="alert" className="text-xs text-destructive-text">
                   {errors.code.message}
                 </p>
               ) : null}

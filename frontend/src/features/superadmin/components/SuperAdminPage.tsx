@@ -69,50 +69,81 @@ function CompaniesTableSkeleton() {
   const { t } = useTranslation('superadmin')
 
   return (
-    <Table aria-label={t('table.loadingAriaLabel')}>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t('table.company')}</TableHead>
-          <TableHead>{t('table.accounts')}</TableHead>
-          <TableHead>{t('table.schedule')}</TableHead>
-          <TableHead>{t('table.biometric')}</TableHead>
-          <TableHead className="text-right">{t('table.actions')}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {Array.from({ length: 4 }).map((_, index) => (
-          <TableRow key={index}>
-            <TableCell>
+    <>
+      <div className="flex flex-col gap-3 md:hidden" aria-label={t('table.loadingAriaLabel')}>
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div
+            key={index}
+            className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4"
+          >
+            <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col gap-2">
                 <Skeleton className="h-4 w-40" />
                 <Skeleton className="h-3 w-28" />
               </div>
-            </TableCell>
-            <TableCell>
-              <Skeleton className="h-5 w-16" />
-            </TableCell>
-            <TableCell>
-              <div className="flex flex-col gap-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-3 w-28" />
-              </div>
-            </TableCell>
-            <TableCell>
-              <div className="flex flex-col gap-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-5 w-28" />
-              </div>
-            </TableCell>
-            <TableCell className="text-right">
-              <div className="flex justify-end gap-2">
+              <div className="flex gap-1">
                 <Skeleton className="h-8 w-8" />
                 <Skeleton className="h-8 w-8" />
               </div>
-            </TableCell>
-          </TableRow>
+            </div>
+            <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+            <Skeleton className="h-5 w-28" />
+          </div>
         ))}
-      </TableBody>
-    </Table>
+      </div>
+
+      <div className="hidden md:block">
+        <Table aria-label={t('table.loadingAriaLabel')}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('table.company')}</TableHead>
+              <TableHead>{t('table.accounts')}</TableHead>
+              <TableHead>{t('table.schedule')}</TableHead>
+              <TableHead>{t('table.biometric')}</TableHead>
+              <TableHead className="text-right">{t('table.actions')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: 4 }).map((_, index) => (
+              <TableRow key={index}>
+                <TableCell>
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-16" />
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-5 w-28" />
+                  </div>
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Skeleton className="h-8 w-8" />
+                    <Skeleton className="h-8 w-8" />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </>
   )
 }
 
@@ -195,7 +226,7 @@ export function SuperAdminPage() {
             {companiesQuery.isLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
-              <div className="text-2xl font-bold text-foreground">{totalTenants}</div>
+              <div className="text-2xl font-bold tabular-nums text-foreground">{totalTenants}</div>
             )}
             <p className="mt-1 text-xs text-muted-foreground">
               {hasActiveSearch
@@ -216,7 +247,7 @@ export function SuperAdminPage() {
             {companiesQuery.isLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
-              <div className="text-2xl font-bold text-foreground">{totalAccounts}</div>
+              <div className="text-2xl font-bold tabular-nums text-foreground">{totalAccounts}</div>
             )}
             <p className="mt-1 text-xs text-muted-foreground">
               {t('stats.combinedAccounts')}
@@ -242,7 +273,7 @@ export function SuperAdminPage() {
               placeholder={t('directory.searchPlaceholder')}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="pr-9 pl-9"
+              className="pr-11 pl-9 sm:pr-9"
             />
             {searchInput ? (
               <button
@@ -252,7 +283,7 @@ export function SuperAdminPage() {
                   setSearchInput('')
                   setDebouncedSearch('')
                 }}
-                className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-9"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -270,7 +301,7 @@ export function SuperAdminPage() {
             >
               <AlertCircle className="h-8 w-8 text-destructive" aria-hidden="true" />
               <div className="max-w-md space-y-1">
-                <p className="text-sm font-semibold text-destructive">{t('error.title')}</p>
+                <p className="text-sm font-semibold text-destructive-text">{t('error.title')}</p>
                 <p className="text-xs text-muted-foreground">{queryErrorMessage}</p>
               </div>
               <Button
@@ -317,17 +348,8 @@ export function SuperAdminPage() {
               )}
             </div>
           ) : (
-            <Table aria-label={t('table.ariaLabel')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('table.company')}</TableHead>
-                  <TableHead>{t('table.accounts')}</TableHead>
-                  <TableHead>{t('table.schedule')}</TableHead>
-                  <TableHead>{t('table.biometric')}</TableHead>
-                  <TableHead className="text-right">{t('table.actions')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              <div className="flex flex-col gap-3 md:hidden">
                 {companies.map((company) => {
                   const settings = company.settings
                   const policyBadge = formatManpowerPolicy(
@@ -339,64 +361,24 @@ export function SuperAdminPage() {
                   const faceThreshold = settings?.face_similarity_threshold ?? 0.8
 
                   return (
-                    <TableRow key={company.id}>
-                      <TableCell>
-                        <div className="flex flex-col gap-1">
+                    <div
+                      key={company.id}
+                      className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-semibold text-foreground">{company.name}</span>
-                            <Badge variant="outline" className="font-mono text-[11px]">
+                            <Badge variant="outline" className="font-mono text-xs">
                               {company.code}
                             </Badge>
                           </div>
-                          <span className="text-xs text-muted-foreground">
+                          <p className="mt-0.5 text-xs text-muted-foreground">
                             {t('table.created', { date: formatShortDate(company.created_at) })}
-                          </span>
+                          </p>
                         </div>
-                      </TableCell>
 
-                      <TableCell>
-                        <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary/60 px-2.5 py-1 text-xs font-medium text-secondary-foreground">
-                          <Users className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                          <span>{company.user_count}</span>
-                        </div>
-                      </TableCell>
-
-                      <TableCell>
-                        <div className="flex flex-col gap-1 text-xs">
-                          <span className="flex items-center gap-1.5 font-medium text-foreground">
-                            <CalendarDays
-                              className="h-3.5 w-3.5 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                            {t('table.workDays', { days: workDays })}
-                          </span>
-                          <span className="text-muted-foreground">
-                            {t('table.cutoff', { day: cutoffDay })}
-                          </span>
-                        </div>
-                      </TableCell>
-
-                      <TableCell>
-                        <div className="flex flex-col items-start gap-1.5">
-                          <span className="flex items-center gap-1.5 text-xs text-foreground">
-                            <ScanFace
-                              className="h-3.5 w-3.5 text-primary"
-                              aria-hidden="true"
-                            />
-                            {t('table.threshold')}{' '}
-                            <span className="font-mono font-medium">
-                              {faceThreshold.toFixed(2)}
-                            </span>
-                          </span>
-                          <Badge variant={policyBadge.variant}>
-                            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                            {policyBadge.label}
-                          </Badge>
-                        </div>
-                      </TableCell>
-
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="flex shrink-0 items-center gap-1">
                           <IconButton
                             label={t('table.editTenant')}
                             aria-label={t('table.editTenantNamed', { name: company.name })}
@@ -411,12 +393,147 @@ export function SuperAdminPage() {
                             onClick={() => setDeletingCompany(company)}
                           />
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 border-t border-border pt-3 text-xs">
+                        <div className="flex items-center gap-1.5 text-foreground">
+                          <Users className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                          <span className="font-medium tabular-nums">
+                            {company.user_count} {t('table.accounts')}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-foreground">
+                          <ScanFace className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                          <span>
+                            {t('table.threshold')}{' '}
+                            <span className="font-mono font-medium">
+                              {faceThreshold.toFixed(2)}
+                            </span>
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-muted-foreground">
+                          <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{t('table.workDays', { days: workDays })}</span>
+                        </div>
+                        <div className="text-muted-foreground">
+                          {t('table.cutoff', { day: cutoffDay })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <Badge variant={policyBadge.variant}>
+                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                          {policyBadge.label}
+                        </Badge>
+                      </div>
+                    </div>
                   )
                 })}
-              </TableBody>
-            </Table>
+              </div>
+
+              <div className="hidden md:block">
+                <Table aria-label={t('table.ariaLabel')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('table.company')}</TableHead>
+                      <TableHead>{t('table.accounts')}</TableHead>
+                      <TableHead>{t('table.schedule')}</TableHead>
+                      <TableHead>{t('table.biometric')}</TableHead>
+                      <TableHead className="text-right">{t('table.actions')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {companies.map((company) => {
+                      const settings = company.settings
+                      const policyBadge = formatManpowerPolicy(
+                        t,
+                        settings?.manpower_approval_policy ?? 'DIRECT_MANAGER',
+                      )
+                      const workDays = settings?.work_days_per_week ?? 5
+                      const cutoffDay = settings?.payroll_cutoff_day ?? 25
+                      const faceThreshold = settings?.face_similarity_threshold ?? 0.8
+
+                      return (
+                        <TableRow key={company.id}>
+                          <TableCell>
+                            <div className="flex flex-col gap-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold text-foreground">{company.name}</span>
+                                <Badge variant="outline" className="font-mono text-xs">
+                                  {company.code}
+                                </Badge>
+                              </div>
+                              <span className="text-xs text-muted-foreground">
+                                {t('table.created', { date: formatShortDate(company.created_at) })}
+                              </span>
+                            </div>
+                          </TableCell>
+
+                          <TableCell>
+                            <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary/60 px-2.5 py-1 text-xs font-medium text-secondary-foreground">
+                              <Users className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                              <span className="tabular-nums">{company.user_count}</span>
+                            </div>
+                          </TableCell>
+
+                          <TableCell>
+                            <div className="flex flex-col gap-1 text-xs">
+                              <span className="flex items-center gap-1.5 font-medium text-foreground">
+                                <CalendarDays
+                                  className="h-3.5 w-3.5 text-muted-foreground"
+                                  aria-hidden="true"
+                                />
+                                {t('table.workDays', { days: workDays })}
+                              </span>
+                              <span className="text-muted-foreground">
+                                {t('table.cutoff', { day: cutoffDay })}
+                              </span>
+                            </div>
+                          </TableCell>
+
+                          <TableCell>
+                            <div className="flex flex-col items-start gap-1.5">
+                              <span className="flex items-center gap-1.5 text-xs text-foreground">
+                                <ScanFace
+                                  className="h-3.5 w-3.5 text-primary"
+                                  aria-hidden="true"
+                                />
+                                {t('table.threshold')}{' '}
+                                <span className="font-mono font-medium">
+                                  {faceThreshold.toFixed(2)}
+                                </span>
+                              </span>
+                              <Badge variant={policyBadge.variant}>
+                                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                                {policyBadge.label}
+                              </Badge>
+                            </div>
+                          </TableCell>
+
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <IconButton
+                                label={t('table.editTenant')}
+                                aria-label={t('table.editTenantNamed', { name: company.name })}
+                                icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
+                                onClick={() => setEditingCompany(company)}
+                              />
+                              <IconButton
+                                label={t('table.deleteTenant')}
+                                aria-label={t('table.deleteTenantNamed', { name: company.name })}
+                                destructive
+                                icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+                                onClick={() => setDeletingCompany(company)}
+                              />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

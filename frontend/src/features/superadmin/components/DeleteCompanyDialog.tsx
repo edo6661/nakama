@@ -11,10 +11,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useDeleteCompanyMutation } from '@/features/superadmin/hooks/useCompanies'
 import type { Company } from '@/features/superadmin/types/superadmin.types'
+import { getApiErrorMessage } from '@/lib/api'
 
 export interface DeleteCompanyDialogProps {
   company: Company | null
@@ -34,6 +36,7 @@ function DeleteCompanyForm({
   const { t } = useTranslation('superadmin')
   const deleteMutation = useDeleteCompanyMutation()
   const [confirmationCode, setConfirmationCode] = useState('')
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const expectedCode = company?.code ?? ''
   const isConfirmed = Boolean(company) && confirmationCode.trim().toUpperCase() === expectedCode
@@ -44,19 +47,22 @@ function DeleteCompanyForm({
     if (!company || !isConfirmed || isPending) {
       return
     }
+    setSubmitError(null)
     try {
       await deleteMutation.mutateAsync(company.id)
       onDeleted()
-    } catch {
-      // error toast is handled inside useDeleteCompanyMutation
+    } catch (err) {
+      setSubmitError(getApiErrorMessage(err, t('toast.deleteFallback')))
     }
   }
 
   return (
     <form onSubmit={handleConfirmDelete} className="flex flex-col gap-4">
+      {submitError ? <InlineAlert variant="destructive">{submitError}</InlineAlert> : null}
+
       <div
         role="alert"
-        className="rounded-md border border-destructive/40 bg-destructive/10 p-3.5 text-xs leading-relaxed text-destructive"
+        className="rounded-md border border-destructive/40 bg-destructive/10 p-3.5 text-xs leading-relaxed text-destructive-text"
       >
         <p className="font-semibold">{t('delete.warningTitle')}</p>
         <p className="mt-1">
@@ -83,7 +89,10 @@ function DeleteCompanyForm({
         <Input
           id="delete-confirm-code"
           value={confirmationCode}
-          onChange={(e) => setConfirmationCode(e.target.value.toUpperCase())}
+          onChange={(e) => {
+            setConfirmationCode(e.target.value.toUpperCase())
+            if (submitError) setSubmitError(null)
+          }}
           placeholder={expectedCode}
           autoComplete="off"
           spellCheck={false}
@@ -93,7 +102,7 @@ function DeleteCompanyForm({
       </div>
 
       <DialogFooter className="pt-1">
-        <Button type="button" variant="outline" disabled={isPending} onClick={onCancel}>
+        <Button type="button" variant="outline" autoFocus disabled={isPending} onClick={onCancel}>
           {t('delete.cancel')}
         </Button>
         <Button type="submit" variant="destructive" disabled={!isConfirmed || isPending}>
@@ -121,7 +130,7 @@ export function DeleteCompanyDialog({ company, open, onOpenChange }: DeleteCompa
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
+          <DialogTitle className="flex items-center gap-2 text-destructive-text">
             <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
             {t('delete.title')}
           </DialogTitle>

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, Building2, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Building2, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -122,13 +123,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
           {errors.root?.message ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{errors.root.message}</span>
-            </div>
+            <InlineAlert variant="destructive">{errors.root.message}</InlineAlert>
           ) : null}
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -149,7 +144,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
                 })}
               />
               {errors.name?.message ? (
-                <p id="create-company-name-error" role="alert" className="text-xs text-destructive">
+                <p id="create-company-name-error" role="alert" className="text-xs text-destructive-text">
                   {errors.name.message}
                 </p>
               ) : null}
@@ -176,7 +171,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
                 })}
               />
               {errors.code?.message ? (
-                <p id="create-company-code-error" role="alert" className="text-xs text-destructive">
+                <p id="create-company-code-error" role="alert" className="text-xs text-destructive-text">
                   {errors.code.message}
                 </p>
               ) : null}
@@ -204,7 +199,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
                 })}
               />
               {errors.admin_email?.message ? (
-                <p id="create-admin-email-error" role="alert" className="text-xs text-destructive">
+                <p id="create-admin-email-error" role="alert" className="text-xs text-destructive-text">
                   {errors.admin_email.message}
                 </p>
               ) : null}
@@ -221,7 +216,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
                   autoComplete="new-password"
                   placeholder={t('form.passwordPlaceholder')}
                   disabled={isPending}
-                  className="pr-10"
+                  className="pr-11 sm:pr-10"
                   aria-invalid={Boolean(errors.admin_password)}
                   aria-describedby={
                     errors.admin_password ? 'create-admin-password-error' : undefined
@@ -237,7 +232,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
                   aria-pressed={showPassword}
                   aria-label={showPassword ? t('form.hidePassword') : t('form.showPassword')}
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-10"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -250,7 +245,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
                 <p
                   id="create-admin-password-error"
                   role="alert"
-                  className="text-xs text-destructive"
+                  className="text-xs text-destructive-text"
                 >
                   {errors.admin_password.message}
                 </p>

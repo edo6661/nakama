@@ -137,7 +137,7 @@ export function ReasonDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg" closeOnOutsideClick={!isPending}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
@@ -147,7 +147,12 @@ export function ReasonDialog({
           {children}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={fieldId}>{displayLabel} *</Label>
+            <Label htmlFor={fieldId}>
+              {displayLabel}{' '}
+              <span aria-hidden="true" className="text-destructive-text">
+                *
+              </span>
+            </Label>
             <textarea
               id={fieldId}
               rows={4}
@@ -155,12 +160,12 @@ export function ReasonDialog({
               disabled={isPending}
               aria-invalid={Boolean(fieldMessage)}
               aria-describedby={`${fieldId}-meta`}
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/30"
               {...registration}
             />
             <div id={`${fieldId}-meta`} className="flex items-start justify-between gap-3">
               {fieldMessage ? (
-                <p role="alert" className="text-xs text-destructive">
+                <p role="alert" className="text-xs text-destructive-text">
                   {fieldMessage}
                 </p>
               ) : (
@@ -169,7 +174,7 @@ export function ReasonDialog({
               <span
                 className={cn(
                   'shrink-0 text-xs tabular-nums text-muted-foreground',
-                  isOverLimit && 'text-destructive',
+                  isOverLimit && 'text-destructive-text',
                 )}
               >
                 {currentLength}/{maxLength}

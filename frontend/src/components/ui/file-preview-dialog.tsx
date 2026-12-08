@@ -117,7 +117,7 @@ export function FilePreviewDialog({
         <div className="min-w-0">
           {isLoading || isPreparingLocalUrl ? (
             <div className="space-y-3" aria-busy="true" aria-label={t('file.loadingPreview')}>
-              <Skeleton className="h-[55vh] w-full rounded-md" />
+              <Skeleton className="h-[55dvh] w-full rounded-md" />
               <p className="text-center text-xs text-muted-foreground">{t('file.generating')}</p>
             </div>
           ) : errorMessage ? (
@@ -156,7 +156,7 @@ export function FilePreviewDialog({
                   src={resolvedUrl}
                   alt={displayName}
                   onError={() => setFailedImageUrl(resolvedUrl)}
-                  className="mx-auto max-h-[70vh] w-full object-contain"
+                  className="mx-auto max-h-[70dvh] w-full object-contain"
                 />
               </div>
             )
@@ -165,7 +165,7 @@ export function FilePreviewDialog({
             <iframe
               title={displayName}
               src={resolvedUrl}
-              className="h-[70vh] w-full rounded-md border border-border bg-background sm:h-[75vh]"
+              className="h-[70dvh] w-full rounded-md border border-border bg-background sm:h-[75dvh]"
             />
           ) : (
             <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted/30 px-6 py-12 text-center">

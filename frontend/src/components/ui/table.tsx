@@ -5,9 +5,11 @@ import { cn } from '@/lib/utils'
 
 export interface TableProps extends ComponentProps<'table'> {
   wrapperClassName?: string
+  // sticky header requires a vertically bounded scroll container to take effect
+  stickyHeader?: boolean
 }
 
-export function Table({ className, wrapperClassName, ...props }: TableProps) {
+export function Table({ className, wrapperClassName, stickyHeader = false, ...props }: TableProps) {
   const { t } = useTranslation('common')
   return (
     <div
@@ -16,6 +18,7 @@ export function Table({ className, wrapperClassName, ...props }: TableProps) {
       aria-label={props['aria-label'] ?? t('labels.dataTable')}
       className={cn(
         'relative w-full overflow-x-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        stickyHeader && 'max-h-[70dvh] overflow-y-auto',
         wrapperClassName,
       )}
     >
@@ -24,8 +27,21 @@ export function Table({ className, wrapperClassName, ...props }: TableProps) {
   )
 }
 
-export function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
-  return <thead className={cn('sticky top-0 z-10 bg-muted [&_tr]:border-b', className)} {...props} />
+export interface TableHeaderProps extends ComponentProps<'thead'> {
+  sticky?: boolean
+}
+
+export function TableHeader({ className, sticky = false, ...props }: TableHeaderProps) {
+  return (
+    <thead
+      className={cn(
+        'bg-muted/50 [&_tr]:border-b',
+        sticky && 'sticky top-0 z-10 bg-muted',
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {

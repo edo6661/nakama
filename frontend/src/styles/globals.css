@@ -97,6 +97,8 @@
 
   --destructive: oklch(0.577 0.215 27.325);
   --destructive-foreground: oklch(0.985 0.004 247.858);
+  /* accessible text red on light card/alert surfaces (>= 4.5:1) */
+  --destructive-text: oklch(0.5 0.21 27.325);
 
   /* l 0.52 keeps success-foreground on success at 4.7:1 (wcag aa for 12px badge text) */
   --success: oklch(0.52 0.148 162.48);
@@ -154,6 +156,8 @@
   /* darkened so white destructive-foreground meets wcag aa 4.5:1 on badges and buttons */
   --destructive: oklch(0.49 0.205 25.331);
   --destructive-foreground: oklch(0.985 0.004 247.858);
+  /* lighter red for text/icons on dark surfaces (>= 4.5:1) */
+  --destructive-text: oklch(0.72 0.19 25.331);
 
   --success: oklch(0.665 0.148 162.48);
   --success-foreground: oklch(0.145 0.02 160);
@@ -194,6 +198,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-text: var(--destructive-text);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);

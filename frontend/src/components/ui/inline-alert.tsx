@@ -29,7 +29,7 @@ export function InlineAlert({
       role="alert"
       data-variant={variant}
       className={cn(
-        'flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive',
+        'flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive-text',
         className,
       )}
       {...props}

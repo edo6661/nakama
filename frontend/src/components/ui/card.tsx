@@ -18,9 +18,13 @@ export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('flex flex-col gap-1.5 p-6', className)} {...props} />
 }
 
-export function CardTitle({ className, ...props }: ComponentProps<'h3'>) {
+export interface CardTitleProps extends ComponentProps<'h3'> {
+  as?: 'h2' | 'h3' | 'h4'
+}
+
+export function CardTitle({ as: Heading = 'h3', className, ...props }: CardTitleProps) {
   return (
-    <h3
+    <Heading
       className={cn('text-lg font-semibold leading-none tracking-tight', className)}
       {...props}
     />

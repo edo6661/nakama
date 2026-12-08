@@ -38,7 +38,7 @@ export function IconButton({
         // 44px touch target on coarse pointers for mobile ergonomics
         'pointer-coarse:h-11 pointer-coarse:w-11',
         resolvedTone === 'destructive' &&
-          'text-destructive hover:bg-destructive/10 hover:text-destructive',
+          'text-destructive-text hover:bg-destructive/10 hover:text-destructive-text',
         resolvedTone === 'success' && 'text-success hover:bg-success/10 hover:text-success',
         className,
       )}

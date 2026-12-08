@@ -159,6 +159,12 @@ export function DialogContent({
       ref={dialogRef}
       aria-labelledby={titleId}
       aria-describedby={hasDescription ? descriptionId : undefined}
+      onCancel={(e) => {
+        if (!closeOnOutsideClick) {
+          e.preventDefault()
+        }
+        props.onCancel?.(e)
+      }}
       onPointerDown={(e) => {
         e.stopPropagation()
         if (!closeOnOutsideClick || !dialogRef.current) {
@@ -189,7 +195,7 @@ export function DialogContent({
             type="button"
             onClick={() => setOpen(false)}
             aria-label={t('actions.closeDialog')}
-            className="absolute -top-1 -right-1 inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer pointer-coarse:h-11 pointer-coarse:w-11"
+            className="sticky top-0 z-10 -mt-1 -mr-1 -mb-10 self-end inline-flex h-9 w-9 items-center justify-center rounded-md bg-card/95 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer pointer-coarse:h-11 pointer-coarse:w-11"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -213,10 +219,10 @@ export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
   )
 }
 
-export function DialogTitle({ className, ...props }: ComponentProps<'h1'>) {
+export function DialogTitle({ className, ...props }: ComponentProps<'h2'>) {
   const { titleId } = useDialogContext()
   return (
-    <h1
+    <h2
       id={titleId}
       className={cn('text-lg font-semibold leading-none tracking-tight', className)}
       {...props}

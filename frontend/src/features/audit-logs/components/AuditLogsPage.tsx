@@ -177,11 +177,11 @@ function AuditPayloadDialog({
     }
   }
 
-  const handleCopyUserId = async (userId: string | null) => {
-    if (!userId) return
+  const handleCopyText = async (value: string | null | undefined, successKey: string) => {
+    if (!value) return
     try {
-      await navigator.clipboard.writeText(userId)
-      notify.success('audit:toast.userIdCopied')
+      await navigator.clipboard.writeText(value)
+      notify.success(successKey)
     } catch {
       notify.error('audit:toast.copyFailed')
     }
@@ -189,8 +189,8 @@ function AuditPayloadDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[90dvh] max-w-2xl flex-col overflow-hidden">
+        <DialogHeader className="shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <FileJson className="h-5 w-5 text-primary" aria-hidden="true" />
             {t('dialog.title')}
@@ -199,88 +199,103 @@ function AuditPayloadDialog({
         </DialogHeader>
 
         {log ? (
-          <div className="flex flex-col gap-4">
-            <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3.5 text-xs sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground">{t('dialog.action')}</span>
-                <AuditCodeBadge
-                  label={getAuditActionLabel(t, log.action)}
-                  code={log.action}
-                  variant={getActionBadgeVariant(log.action)}
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground">{t('dialog.entity')}</span>
-                <AuditCodeBadge
-                  label={getAuditEntityLabel(t, log.entity)}
-                  code={log.entity}
-                  variant="outline"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground">{t('dialog.timestamp')}</span>
-                <span className="font-medium text-foreground">
-                  {formatAuditTimestamp(log.created_at)}
-                </span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground">{t('dialog.entityId')}</span>
-                <span className="truncate font-mono text-foreground" title={log.entity_id}>
-                  {log.entity_id}
-                </span>
-              </div>
-              <div className="flex flex-col gap-1 sm:col-span-2">
-                <span className="text-muted-foreground">{t('dialog.actor')}</span>
-                <AuditActorCell log={log} />
-                {log.user_id ? (
-                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <span className="shrink-0">{t('dialog.userId')}</span>
-                    <span className="truncate font-mono" title={log.user_id}>
-                      {log.user_id}
+          <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+            <div className="flex flex-col gap-4">
+              <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3.5 text-xs sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground">{t('dialog.action')}</span>
+                  <AuditCodeBadge
+                    label={getAuditActionLabel(t, log.action)}
+                    code={log.action}
+                    variant={getActionBadgeVariant(log.action)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground">{t('dialog.entity')}</span>
+                  <AuditCodeBadge
+                    label={getAuditEntityLabel(t, log.entity)}
+                    code={log.entity}
+                    variant="outline"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground">{t('dialog.timestamp')}</span>
+                  <span className="font-medium text-foreground">
+                    {formatAuditTimestamp(log.created_at)}
+                  </span>
+                </div>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="text-muted-foreground">{t('dialog.entityId')}</span>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate font-mono text-foreground" title={log.entity_id}>
+                      {log.entity_id}
                     </span>
                     {/* plain button: tooltips don't render inside native dialog */}
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      className="h-6 w-6"
-                      aria-label={t('dialog.copyUserId')}
-                      onClick={() => void handleCopyUserId(log.user_id)}
+                      className="h-7 w-7 shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                      aria-label={t('dialog.copyEntityId')}
+                      onClick={() => void handleCopyText(log.entity_id, 'audit:toast.entityIdCopied')}
                     >
                       <Copy className="h-3 w-3" aria-hidden="true" />
                     </Button>
                   </div>
-                ) : null}
+                </div>
+                <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
+                  <span className="text-muted-foreground">{t('dialog.actor')}</span>
+                  <AuditActorCell log={log} />
+                  {log.user_id ? (
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <span className="shrink-0">{t('dialog.userId')}</span>
+                      <span className="truncate font-mono" title={log.user_id}>
+                        {log.user_id}
+                      </span>
+                      {/* plain button: tooltips don't render inside native dialog */}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="h-7 w-7 shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                        aria-label={t('dialog.copyUserId')}
+                        onClick={() => void handleCopyText(log.user_id, 'audit:toast.userIdCopied')}
+                      >
+                        <Copy className="h-3 w-3" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
               </div>
-            </div>
 
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  {t('dialog.jsonPayload')}
-                </span>
-                <Button variant="outline" size="sm" onClick={() => void handleCopyJson()}>
-                  {copied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t('dialog.copied')}
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t('dialog.copyJson')}
-                    </>
-                  )}
-                </Button>
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    {t('dialog.jsonPayload')}
+                  </span>
+                  <Button variant="outline" size="sm" onClick={() => void handleCopyJson()}>
+                    {copied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('dialog.copied')}
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('dialog.copyJson')}
+                      </>
+                    )}
+                  </Button>
+                </div>
+                <pre className="max-h-80 overflow-auto rounded-md border border-border bg-muted p-4 font-mono text-xs leading-relaxed text-foreground">
+                  <code>{formattedJson}</code>
+                </pre>
               </div>
-              <pre className="max-h-80 overflow-auto rounded-md border border-border bg-muted p-4 font-mono text-xs leading-relaxed text-foreground">
-                <code>{formattedJson}</code>
-              </pre>
             </div>
           </div>
         ) : null}
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t('dialog.close')}
           </Button>
@@ -341,6 +356,15 @@ export function AuditLogsPage() {
     setPageIndex(0)
   }
 
+  const handleCopyEntityId = async (entityId: string) => {
+    try {
+      await navigator.clipboard.writeText(entityId)
+      notify.success('audit:toast.entityIdCopied')
+    } catch {
+      notify.error('audit:toast.copyFailed')
+    }
+  }
+
   const showingFrom = total === 0 ? 0 : offset + 1
   const showingTo = Math.min(offset + items.length, total)
 
@@ -396,6 +420,7 @@ export function AuditLogsPage() {
               <Select
                 id="audit-entity-filter"
                 value={entityFilter}
+                className="truncate pr-8"
                 onChange={(e) => {
                   setEntityFilter(e.target.value)
                   setPageIndex(0)
@@ -415,6 +440,7 @@ export function AuditLogsPage() {
               <Select
                 id="audit-action-filter"
                 value={actionFilter}
+                className="truncate pr-8"
                 onChange={(e) => {
                   setActionFilter(e.target.value)
                   setPageIndex(0)
@@ -465,9 +491,9 @@ export function AuditLogsPage() {
               role="alert"
               className="flex flex-col items-center justify-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-6 py-10 text-center"
             >
-              <AlertCircle className="h-8 w-8 text-destructive" aria-hidden="true" />
+              <AlertCircle className="h-8 w-8 text-destructive-text" aria-hidden="true" />
               <div className="max-w-md space-y-1">
-                <p className="text-sm font-semibold text-destructive">{t('error.title')}</p>
+                <p className="text-sm font-semibold text-destructive-text">{t('error.title')}</p>
                 <p className="text-xs text-muted-foreground">
                   {getApiErrorMessage(auditQuery.error, t('error.fallback'))}
                 </p>
@@ -503,59 +529,119 @@ export function AuditLogsPage() {
             </div>
           ) : (
             <>
-              <Table aria-label={t('table.ariaLabel')}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('table.timestamp')}</TableHead>
-                    <TableHead>{t('table.action')}</TableHead>
-                    <TableHead>{t('table.entity')}</TableHead>
-                    <TableHead>{t('table.entityId')}</TableHead>
-                    <TableHead>{t('table.actor')}</TableHead>
-                    <TableHead className="text-right">{t('table.payload')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((log) => (
-                    <TableRow key={log.id}>
-                      <TableCell className="whitespace-nowrap text-xs text-foreground">
+              <div className="divide-y divide-border rounded-md border border-border md:hidden">
+                {items.map((log) => (
+                  <div key={log.id} className="space-y-2.5 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-foreground">
                         {formatAuditTimestamp(log.created_at)}
-                      </TableCell>
-                      <TableCell>
-                        <AuditCodeBadge
-                          label={getAuditActionLabel(t, log.action)}
-                          code={log.action}
-                          variant={getActionBadgeVariant(log.action)}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <AuditCodeBadge
-                          label={getAuditEntityLabel(t, log.entity)}
-                          code={log.entity}
-                          variant="outline"
-                        />
-                      </TableCell>
-                      <TableCell>
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setInspectingLog(log)}
+                      >
+                        <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('table.inspect')}
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap items-start gap-2">
+                      <AuditCodeBadge
+                        label={getAuditActionLabel(t, log.action)}
+                        code={log.action}
+                        variant={getActionBadgeVariant(log.action)}
+                      />
+                      <AuditCodeBadge
+                        label={getAuditEntityLabel(t, log.entity)}
+                        code={log.entity}
+                        variant="outline"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="min-w-0 flex-1">
+                        <AuditActorCell log={log} />
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
                         <span
                           className="font-mono text-xs text-muted-foreground"
                           title={log.entity_id}
                         >
                           {shortenUuid(log.entity_id)}
                         </span>
-                      </TableCell>
-                      <TableCell>
-                        <AuditActorCell log={log} />
-                      </TableCell>
-                      <TableCell className="text-right">
                         <IconButton
-                          label={t('table.inspect')}
-                          icon={<Code2 className="h-4 w-4" aria-hidden="true" />}
-                          onClick={() => setInspectingLog(log)}
+                          label={t('table.copyEntityId')}
+                          icon={<Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                          onClick={() => void handleCopyEntityId(log.entity_id)}
                         />
-                      </TableCell>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block">
+                <Table aria-label={t('table.ariaLabel')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('table.timestamp')}</TableHead>
+                      <TableHead>{t('table.action')}</TableHead>
+                      <TableHead>{t('table.entity')}</TableHead>
+                      <TableHead>{t('table.entityId')}</TableHead>
+                      <TableHead>{t('table.actor')}</TableHead>
+                      <TableHead className="text-right">{t('table.payload')}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((log) => (
+                      <TableRow key={log.id}>
+                        <TableCell className="whitespace-nowrap text-xs text-foreground">
+                          {formatAuditTimestamp(log.created_at)}
+                        </TableCell>
+                        <TableCell>
+                          <AuditCodeBadge
+                            label={getAuditActionLabel(t, log.action)}
+                            code={log.action}
+                            variant={getActionBadgeVariant(log.action)}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <AuditCodeBadge
+                            label={getAuditEntityLabel(t, log.entity)}
+                            code={log.entity}
+                            variant="outline"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            <span
+                              className="font-mono text-xs text-muted-foreground"
+                              title={log.entity_id}
+                            >
+                              {shortenUuid(log.entity_id)}
+                            </span>
+                            <IconButton
+                              label={t('table.copyEntityId')}
+                              icon={<Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                              onClick={() => void handleCopyEntityId(log.entity_id)}
+                            />
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <AuditActorCell log={log} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <IconButton
+                            label={t('table.inspect')}
+                            icon={<Code2 className="h-4 w-4" aria-hidden="true" />}
+                            onClick={() => setInspectingLog(log)}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
 
               <div className="flex flex-col items-center justify-between gap-3 border-t border-border pt-4 sm:flex-row">
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -569,6 +655,8 @@ export function AuditLogsPage() {
                   </span>
                   <div className="w-32">
                     <Select
+                      id="audit-rows-per-page"
+                      name="rowsPerPage"
                       aria-label={t('pagination.rowsPerPage')}
                       value={String(pageSize)}
                       onChange={(e) => {

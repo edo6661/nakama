@@ -2,7 +2,7 @@
   "header": {
     "scope": "Lingkup Admin Perusahaan",
     "title": "Log Audit",
-    "description": "Tinjau catatan aktivitas permanen per tenant untuk perubahan data master dan penetapan peran.",
+    "description": "Tinjau catatan aktivitas permanen per tenant untuk data master, alur kerja HR, dan penetapan peran.",
     "refresh": "Muat Ulang"
   },
   "card": {
@@ -28,15 +28,16 @@
     "filteredTitle": "Tidak Ada Kejadian Audit yang Cocok",
     "filteredDescription": "Coba hapus atau ubah filter entitas, aksi, atau tanggal Anda.",
     "title": "Belum Ada Kejadian Audit",
-    "description": "Perubahan administratif pada cabang, departemen, shift, hari libur, dan peran pengguna akan muncul di sini.",
+    "description": "Aktivitas administratif dan alur kerja HR pada cabang, karyawan, absensi, cuti, payroll, dan peran pengguna akan muncul di sini.",
     "clearFilters": "Hapus Filter"
   },
   "table": {
     "ariaLabel": "Log audit perusahaan",
-    "timestamp": "Waktu",
+    "timestamp": "Waktu (WIB)",
     "action": "Aksi",
     "entity": "Entitas",
     "entityId": "ID Entitas",
+    "copyEntityId": "Salin ID entitas",
     "actor": "Pelaku",
     "payload": "Payload",
     "inspect": "Periksa JSON"
@@ -60,8 +61,9 @@
     "description": "Catatan kejadian permanen yang tercatat saat perubahan administratif.",
     "action": "Aksi",
     "entity": "Entitas",
-    "timestamp": "Waktu",
+    "timestamp": "Waktu (WIB)",
     "entityId": "ID Entitas",
+    "copyEntityId": "Salin ID entitas",
     "actor": "Pelaku",
     "userId": "ID Pengguna:",
     "copyUserId": "Salin ID pengguna",
@@ -73,6 +75,7 @@
   "toast": {
     "payloadCopied": "Payload JSON disalin",
     "userIdCopied": "ID pengguna disalin",
+    "entityIdCopied": "ID entitas disalin",
     "copyFailed": "Tidak dapat menyalin ke papan klip"
   },
   "entity": {

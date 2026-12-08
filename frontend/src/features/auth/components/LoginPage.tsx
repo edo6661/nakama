@@ -115,6 +115,9 @@ export function LoginPage() {
                     }}
                   />
                   <span className="mt-1 block">{t('login.careersEmployees')}</span>
+                  <span className="mt-1 block text-[11px] text-muted-foreground/80">
+                    {t('login.careersTenantHint')}
+                  </span>
                 </p>
               </CardContent>
             </Card>

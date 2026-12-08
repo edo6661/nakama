@@ -199,6 +199,8 @@
       "title": "Alur Rekrutmen",
       "description": "Pantau kandidat di setiap tahap rekrutmen, terbitkan surat penawaran PDF, dan jadikan kandidat yang diterima sebagai karyawan aktif.",
       "openCareers": "Buka Karier Publik",
+      "copyCareersLink": "Salin Link Karier",
+      "careersLinkCopied": "Link karier disalin",
       "manpower": "Permintaan Tenaga Kerja"
     },
     "filters": {

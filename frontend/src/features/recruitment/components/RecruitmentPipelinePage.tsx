@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowUpRight,
   ClipboardList,
+  Copy,
   ExternalLink,
   FileCheck2,
   FileSignature,
@@ -71,6 +72,7 @@ import {
 import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { getFileExtension } from '@/lib/filePreview'
 import { formatIDR } from '@/lib/money'
+import { notify } from '@/lib/notify'
 import { parseEnumParam, useSearchParamState } from '@/lib/searchParams'
 import { usePresignedFilePreview } from '@/lib/usePresignedFilePreview'
 import { cn } from '@/lib/utils'
@@ -348,15 +350,29 @@ export function RecruitmentPipelinePage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {activeCompany?.company_code ? (
-            <a
-              href={`/careers/${encodeURIComponent(activeCompany.company_code)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            >
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              {t('pipeline.page.openCareers')}
-            </a>
+            <>
+              <a
+                href={`/careers/${encodeURIComponent(activeCompany.company_code)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                {t('pipeline.page.openCareers')}
+              </a>
+              <IconButton
+                label={t('pipeline.page.copyCareersLink')}
+                variant="outline"
+                onClick={() => {
+                  const url = `${window.location.origin}/careers/${encodeURIComponent(activeCompany.company_code)}`
+                  void navigator.clipboard.writeText(url).then(() => {
+                    notify.success(t('pipeline.page.careersLinkCopied'))
+                  })
+                }}
+              >
+                <Copy className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+            </>
           ) : null}
 
           <Link

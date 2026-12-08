@@ -199,6 +199,8 @@
       "title": "Recruitment Pipeline",
       "description": "Track candidates across hiring stages, issue PDF offering letters, and onboard hired talent into active employees.",
       "openCareers": "Open Public Careers",
+      "copyCareersLink": "Copy Careers Link",
+      "careersLinkCopied": "Careers link copied",
       "manpower": "Manpower Requests"
     },
     "filters": {

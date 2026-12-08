@@ -3,11 +3,10 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
 
 /**
- * stat card whose title link stretches over the whole card; inner DashboardMiniLink
- * elements sit above the overlay (z-10) so anchors are never nested.
+ * stat card with an optional header title link; inner DashboardMiniLink elements
+ * in CardContent remain independently clickable without an overlapping overlay.
  */
 export function DashboardStatCard({
   title,
@@ -25,36 +24,26 @@ export function DashboardStatCard({
   children: ReactNode
 }) {
   return (
-    <Card
-      className={cn(
-        href &&
-          'group relative transition-colors hover:border-primary/40 hover:bg-accent/20 has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-2 has-[[data-card-link]:focus-visible]:ring-offset-background',
-      )}
-    >
+    <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle as="h2" className="text-sm font-medium text-muted-foreground">
           {href ? (
             <Link
               to={href}
-              data-card-link=""
-              className="outline-none after:absolute after:inset-0 after:rounded-lg"
+              className="group/link inline-flex items-center gap-1 rounded-sm text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
-              {title}
+              <span>{title}</span>
               {linkHint ? <span className="sr-only">, {linkHint}</span> : null}
+              <ChevronRight
+                className="h-3.5 w-3.5 text-muted-foreground/70 transition-[color,translate] group-hover/link:translate-x-0.5 group-hover/link:text-primary"
+                aria-hidden="true"
+              />
             </Link>
           ) : (
             title
           )}
         </CardTitle>
-        <span className="flex items-center gap-1 text-muted-foreground">
-          <Icon className="h-4 w-4" aria-hidden="true" />
-          {href ? (
-            <ChevronRight
-              className="h-4 w-4 text-muted-foreground/60 transition-[color,translate] group-hover:translate-x-0.5 group-hover:text-foreground"
-              aria-hidden="true"
-            />
-          ) : null}
-        </span>
+        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
@@ -78,7 +67,7 @@ export function DashboardMiniLink({
   return (
     <Link
       to={href}
-      className="relative z-10 rounded-sm font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-primary hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-block rounded-sm py-0.5 font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-primary hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {children}
       {linkHint ? <span className="sr-only">, {linkHint}</span> : null}

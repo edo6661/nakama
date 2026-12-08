@@ -388,6 +388,12 @@ function SidebarContent({
       <Separator className="bg-sidebar-border" />
 
       <div className="p-4">
+        {onClose ? (
+          <div className="mb-3 flex items-center justify-between gap-2 sm:hidden">
+            <LanguageSwitcher />
+            <ThemeToggle />
+          </div>
+        ) : null}
         {footer ?? (
           <div className="flex flex-col gap-3 rounded-md border border-sidebar-border bg-card p-3 text-xs">
             {user && roleBadge && roleLabel ? (
@@ -570,7 +576,7 @@ export function AppShell({
           void handleCompanyChange(companyId)
         }}
         roleName={(role) => tCommon(getRoleLabelKey(role))}
-        className="h-8 pointer-coarse:h-11 text-xs"
+        className="h-9 pointer-coarse:h-11 text-xs"
       />
     ) : null
 
@@ -674,8 +680,10 @@ export function AppShell({
 
                 {headerActions}
                 {user ? <NotificationBell /> : null}
-                <LanguageSwitcher />
-                <ThemeToggle compactMobile />
+                <div className="hidden items-center gap-3 sm:flex">
+                  <LanguageSwitcher />
+                  <ThemeToggle />
+                </div>
               </div>
             </div>
 

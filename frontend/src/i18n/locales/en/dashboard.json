@@ -253,6 +253,7 @@
       "period": "Payroll Period",
       "loadingPeriods": "Loading payroll periods...",
       "noPeriods": "No payroll periods available",
+      "loadError": "Unable to load payroll periods.",
       "periodOption": "{{period}} — {{status}}",
       "excel": "Export Payroll Excel (.xlsx)"
     },

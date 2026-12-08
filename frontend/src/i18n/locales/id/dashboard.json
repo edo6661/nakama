@@ -253,6 +253,7 @@
       "period": "Periode Penggajian",
       "loadingPeriods": "Memuat periode penggajian...",
       "noPeriods": "Belum ada periode penggajian",
+      "loadError": "Gagal memuat daftar periode penggajian.",
       "periodOption": "{{period}} — {{status}}",
       "excel": "Ekspor Excel Penggajian (.xlsx)"
     },

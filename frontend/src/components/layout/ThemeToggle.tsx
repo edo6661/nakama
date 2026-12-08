@@ -46,7 +46,7 @@ export function ThemeToggle({ compactMobile = false }: ThemeToggleProps) {
         role="group"
         aria-label={t('theme.group')}
         className={cn(
-          'inline-flex items-center rounded-md border border-border bg-muted/60 p-0.5',
+          'inline-flex h-9 pointer-coarse:h-auto items-center rounded-md border border-border bg-muted/60 p-0.5',
           compactMobile && 'hidden sm:inline-flex',
         )}
       >
@@ -63,7 +63,7 @@ export function ThemeToggle({ compactMobile = false }: ThemeToggleProps) {
               title={t(option.labelKey)}
               onClick={() => setTheme(option.value)}
               className={cn(
-                'inline-flex h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-sm text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
+                'inline-flex h-full w-8 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-sm text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
                 isActive && 'bg-background text-foreground shadow-xs',
                 !isActive && 'hover:text-foreground',
               )}

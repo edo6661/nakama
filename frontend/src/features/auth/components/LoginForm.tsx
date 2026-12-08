@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from 'lucide-react'
+import { Eye, EyeOff, Loader2, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/features/auth/hooks/useAuth'
@@ -83,16 +84,10 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
       {rootErrorMessage ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <div className="min-w-0">
-            <p>{rootErrorMessage}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t('form.forgotPasswordHint')}</p>
-          </div>
-        </div>
+        <InlineAlert>
+          <p className="text-sm">{rootErrorMessage}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t('form.forgotPasswordHint')}</p>
+        </InlineAlert>
       ) : null}
 
       <div className="flex flex-col gap-1.5">

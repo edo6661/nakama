@@ -29,6 +29,11 @@ import { formatCompactIDR, formatIDR } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
 const ATTENDANCE_RANGE_OPTIONS = [14, 30] as const
+// keep screen-reader drill-down buttons hidden until a keyboard user tabs into them
+const CHART_A11Y_LIST_CLASS =
+  'sr-only focus-within:not-sr-only focus-within:mt-2 focus-within:flex focus-within:flex-wrap focus-within:gap-1.5'
+const CHART_A11Y_BUTTON_CLASS =
+  'rounded-sm border border-border bg-background px-2 py-1 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 // chart-level click resolves the hovered category, so zero-height bars stay clickable
 function getActiveIndex(state: MouseHandlerDataParam): number | null {
@@ -289,13 +294,13 @@ export function AttendanceTrendChart({
                 />
               </AreaChart>
             </ResponsiveContainer>
-            <ul className="sr-only">
+            <ul className={CHART_A11Y_LIST_CLASS}>
               {chartData.map((item) => {
                 const summaryText = `${fullDateByShortDate.get(item.shortDate) ?? item.date}: ${t('attendanceStatus.present')} ${item.present}, ${t('attendanceStatus.late')} ${item.late}, ${t('attendanceStatus.alpha')} ${item.alpha}`
                 return (
                   <li key={item.date}>
                     {onDateSelect ? (
-                      <button type="button" onClick={() => onDateSelect(item.date)}>
+                      <button type="button" onClick={() => onDateSelect(item.date)} className={CHART_A11Y_BUTTON_CLASS}>
                         {summaryText}
                       </button>
                     ) : (
@@ -382,13 +387,13 @@ export function DepartmentBreakdownChart({
                 />
               </BarChart>
             </ResponsiveContainer>
-            <ul className="sr-only">
+            <ul className={CHART_A11Y_LIST_CLASS}>
               {data.map((item) => {
                 const summaryText = `${item.department_name}: ${t('charts.department.value', { count: item.employee_count })}`
                 return (
                   <li key={item.department_id}>
                     {onDepartmentSelect ? (
-                      <button type="button" onClick={() => onDepartmentSelect(item)}>
+                      <button type="button" onClick={() => onDepartmentSelect(item)} className={CHART_A11Y_BUTTON_CLASS}>
                         {summaryText}
                       </button>
                     ) : (
@@ -492,13 +497,13 @@ export function RecruitmentFunnelChart({
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-            <ul className="sr-only">
+            <ul className={CHART_A11Y_LIST_CLASS}>
               {chartData.map((item) => {
                 const summaryText = `${item.stageLabel}: ${t('charts.funnel.value', { count: item.count })}`
                 return (
                   <li key={item.stage}>
                     {onStageSelect ? (
-                      <button type="button" onClick={() => onStageSelect(item.stage)}>
+                      <button type="button" onClick={() => onStageSelect(item.stage)} className={CHART_A11Y_BUTTON_CLASS}>
                         {summaryText}
                       </button>
                     ) : (
@@ -596,13 +601,13 @@ export function PayrollTrendChart({
                 />
               </BarChart>
             </ResponsiveContainer>
-            <ul className="sr-only">
+            <ul className={CHART_A11Y_LIST_CLASS}>
               {chartData.map((item) => {
                 const summaryText = `${item.periodLabel}: ${t('charts.payrollTrend.gross')} ${formatIDR(item.total_gross)}, ${t('charts.payrollTrend.net')} ${formatIDR(item.total_net)}`
                 return (
                   <li key={item.period_id}>
                     {onPeriodSelect ? (
-                      <button type="button" onClick={() => onPeriodSelect(item)}>
+                      <button type="button" onClick={() => onPeriodSelect(item)} className={CHART_A11Y_BUTTON_CLASS}>
                         {summaryText}
                       </button>
                     ) : (
@@ -699,13 +704,13 @@ export function PersonalMonthlyAttendanceChart({
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-            <ul className="sr-only">
+            <ul className={CHART_A11Y_LIST_CLASS}>
               {data.map((item) => {
                 const summaryText = `${item.label}: ${t('charts.personal.value', { count: item.count })}`
                 return (
                   <li key={item.key}>
                     {onSelect ? (
-                      <button type="button" onClick={onSelect}>
+                      <button type="button" onClick={onSelect} className={CHART_A11Y_BUTTON_CLASS}>
                         {summaryText}
                       </button>
                     ) : (

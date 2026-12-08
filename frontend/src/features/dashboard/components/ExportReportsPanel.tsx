@@ -1,9 +1,10 @@
-import { Download, FileSpreadsheet, FileText, Loader2 } from 'lucide-react'
+import { Download, FileSpreadsheet, FileText, Loader2, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import {
@@ -154,30 +155,61 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="export-payroll-period">{t('exports.payroll.period')}</Label>
-                <Select
-                  id="export-payroll-period"
-                  value={effectivePeriodId}
-                  disabled={periodsQuery.isLoading || periods.length === 0}
-                  onChange={(e) => setSelectedPeriodId(e.target.value)}
-                >
-                  {periods.length === 0 ? (
-                    <option value="">
-                      {periodsQuery.isLoading
-                        ? t('exports.payroll.loadingPeriods')
-                        : t('exports.payroll.noPeriods')}
-                    </option>
-                  ) : (
-                    periods.map((period) => (
-                      <option key={period.id} value={period.id}>
-                        {t('exports.payroll.periodOption', {
-                          period: formatPeriodLabel(period.period_month, period.period_year),
-                          status: getPayrollStatusLabel((key) => t(`payroll:${key}`), period.status),
-                        })}
-                      </option>
-                    ))
-                  )}
-                </Select>
+                {periodsQuery.isError ? (
+                  <>
+                    <span className="text-sm font-medium leading-none">
+                      {t('exports.payroll.period')}
+                    </span>
+                    <InlineAlert className="items-center [&>div]:flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>{t('exports.payroll.loadError')}</span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={periodsQuery.isFetching}
+                          onClick={() => void periodsQuery.refetch()}
+                          className="shrink-0"
+                        >
+                          <RefreshCw
+                            className={
+                              periodsQuery.isFetching ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'
+                            }
+                            aria-hidden="true"
+                          />
+                          {t('common:actions.retry')}
+                        </Button>
+                      </div>
+                    </InlineAlert>
+                  </>
+                ) : (
+                  <>
+                    <Label htmlFor="export-payroll-period">{t('exports.payroll.period')}</Label>
+                    <Select
+                      id="export-payroll-period"
+                      value={effectivePeriodId}
+                      disabled={periodsQuery.isLoading || periods.length === 0}
+                      onChange={(e) => setSelectedPeriodId(e.target.value)}
+                    >
+                      {periods.length === 0 ? (
+                        <option value="">
+                          {periodsQuery.isLoading
+                            ? t('exports.payroll.loadingPeriods')
+                            : t('exports.payroll.noPeriods')}
+                        </option>
+                      ) : (
+                        periods.map((period) => (
+                          <option key={period.id} value={period.id}>
+                            {t('exports.payroll.periodOption', {
+                              period: formatPeriodLabel(period.period_month, period.period_year),
+                              status: getPayrollStatusLabel((key) => t(`payroll:${key}`), period.status),
+                            })}
+                          </option>
+                        ))
+                      )}
+                    </Select>
+                  </>
+                )}
               </div>
 
               <div>

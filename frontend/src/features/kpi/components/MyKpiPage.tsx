@@ -4,6 +4,7 @@ import {
   Award,
   CheckCircle2,
   ClipboardCheck,
+  Eye,
   Inbox,
   Info,
   Loader2,
@@ -35,6 +36,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -49,12 +51,18 @@ import {
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { useMyProfileQuery } from '@/features/employees/hooks/useEmployees'
+import { KpiDetailDialog } from '@/features/kpi/components/KpiDetailDialog'
 import {
+  formatKpiPeriod,
   formatWeightedScore,
   getCurrentWibPeriod,
   getKpiCategoryLabel,
   getKpiQuarterOptions,
+  getKpiScoreCategory,
+  getPerformanceBadgeClassName,
   getPerformanceBadgeVariant,
+  hasAnyReviewedKpi,
+  isKpiItemReviewed,
 } from '@/features/kpi/components/kpiUtils'
 import {
   getKpiErrorMessage,
@@ -64,6 +72,7 @@ import {
 import type { KpiItem } from '@/features/kpi/types/kpi.types'
 import i18n from '@/i18n'
 import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
+import { formatNumber } from '@/lib/format'
 import { parseIntParam, useSearchParamState } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
@@ -144,6 +153,7 @@ function UpdateActualDialog({
         {kpi ? (
           <form
             onSubmit={handleSubmit}
+            noValidate
             onChange={() => {
               if (form.formState.errors.root) form.clearErrors('root')
             }}
@@ -152,11 +162,11 @@ function UpdateActualDialog({
             <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-foreground">{kpi.title}</span>
-                <Badge variant="secondary">
-                  {t('weightBadge', { percent: kpi.weight_percentage })}
+                <Badge variant="secondary" className="tabular-nums">
+                  {t('weightBadge', { percent: formatNumber(kpi.weight_percentage) })}
                 </Badge>
               </div>
-              <p className="mt-1.5 text-xs text-muted-foreground">
+              <p className="mt-1.5 text-sm text-muted-foreground">
                 <span className="font-medium text-foreground">{t('my.dialog.targetMetric')}</span>{' '}
                 {kpi.target_metric}
               </p>
@@ -173,7 +183,7 @@ function UpdateActualDialog({
                 {...form.register('actual_metric')}
               />
               {form.formState.errors.actual_metric ? (
-                <p className="text-xs text-destructive">
+                <p className="text-xs text-destructive-text">
                   {form.formState.errors.actual_metric.message}
                 </p>
               ) : null}
@@ -220,6 +230,7 @@ export function MyKpiPage() {
   )
   const [year, setYear] = useSearchParamState('year', parseYearParam, initialPeriod.year)
   const [editingKpi, setEditingKpi] = useState<KpiItem | null>(null)
+  const [detailKpi, setDetailKpi] = useState<KpiItem | null>(null)
 
   // a deep-linked older year (e.g. latest scored kpi) must stay selectable
   const yearOptions = useMemo(() => {
@@ -245,11 +256,13 @@ export function MyKpiPage() {
     () => items.filter((item) => Boolean(item.actual_metric?.trim())).length,
     [items],
   )
+  const isAnyReviewed = useMemo(() => hasAnyReviewedKpi(items), [items])
+  const isCurrentPeriod = quarter === initialPeriod.quarter && year === initialPeriod.year
 
   const canManageTeamKpi = user?.active_role === 'HC' || user?.is_manager === true
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 pb-20">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -263,7 +276,7 @@ export function MyKpiPage() {
           <p className="mt-1 text-sm text-muted-foreground">{t('my.description')}</p>
           {profile ? (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Info className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span>
                 {reviewerName ? (
                   <Trans
@@ -357,7 +370,7 @@ export function MyKpiPage() {
         <Card className="border-destructive/50">
           <CardContent className="flex flex-col items-start gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive-text" aria-hidden="true" />
               <div>
                 <p className="text-sm font-semibold text-foreground">{t('my.loadFailedTitle')}</p>
                 <p className="text-xs text-muted-foreground">
@@ -381,19 +394,25 @@ export function MyKpiPage() {
                 <Target className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
               <CardContent>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-bold text-foreground">{totalWeight}% / 100%</span>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-2xl font-bold tabular-nums text-foreground">
+                    {formatNumber(totalWeight)}% / 100%
+                  </span>
                   <Badge variant={totalWeight === 100 ? 'success' : 'secondary'}>
                     {remainingWeight === 0
                       ? t('my.cards.complete')
-                      : t('my.cards.remaining', { percent: remainingWeight })}
+                      : t('my.cards.remaining', { percent: formatNumber(remainingWeight) })}
                   </Badge>
                 </div>
                 <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     className={cn(
                       'h-full rounded-full transition-all',
-                      totalWeight === 100 ? 'bg-success' : 'bg-primary',
+                      totalWeight === 100
+                        ? 'bg-success'
+                        : totalWeight > 0
+                          ? 'bg-warning'
+                          : 'bg-muted-foreground/30',
                     )}
                     style={{ width: `${Math.min(totalWeight, 100)}%` }}
                   />
@@ -402,24 +421,38 @@ export function MyKpiPage() {
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {t('my.cards.weightedScore')}
-                </CardTitle>
-                <Award className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {t('my.cards.weightedScore')}
+                  </CardTitle>
+                  <Badge variant="outline" className="text-[11px]">
+                    {formatKpiPeriod(t, quarter, year)}
+                  </Badge>
+                </div>
+                <Award className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-2xl font-bold text-foreground">
-                    {formatWeightedScore(weightedScore)}
+                  <span className="text-2xl font-bold tabular-nums text-foreground">
+                    {items.length > 0 && !isAnyReviewed ? '—' : formatWeightedScore(weightedScore)}
                     <span className="text-sm font-normal text-muted-foreground"> / 100</span>
                   </span>
-                  <Badge variant={getPerformanceBadgeVariant(performanceCategory)}>
-                    {getKpiCategoryLabel(t, performanceCategory)}
-                  </Badge>
+                  {items.length > 0 && !isAnyReviewed ? (
+                    <Badge variant="secondary">{t('categories.pendingReview')}</Badge>
+                  ) : (
+                    <Badge
+                      variant={getPerformanceBadgeVariant(performanceCategory)}
+                      className={getPerformanceBadgeClassName(performanceCategory)}
+                    >
+                      {getKpiCategoryLabel(t, performanceCategory)}
+                    </Badge>
+                  )}
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {t('my.cards.formula', { quarter, year })}
+                  {items.length > 0 && !isAnyReviewed
+                    ? t('my.cards.pendingFormula', { quarter, year })
+                    : t('my.cards.formula', { quarter, year })}
                 </p>
               </CardContent>
             </Card>
@@ -432,9 +465,9 @@ export function MyKpiPage() {
                 <ClipboardCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
               <CardContent>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-bold text-foreground">
-                    {submittedCount} / {items.length}
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-2xl font-bold tabular-nums text-foreground">
+                    {formatNumber(submittedCount)} / {formatNumber(items.length)}
                   </span>
                   <Badge variant="outline">{t('my.cards.progressBadge')}</Badge>
                 </div>
@@ -457,7 +490,7 @@ export function MyKpiPage() {
             </CardHeader>
             <CardContent>
               {items.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-12 text-center">
+                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border px-4 py-12 text-center">
                   <Inbox className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
                   <h2 className="mt-3 text-base font-semibold text-foreground">
                     {t('my.table.emptyTitle')}
@@ -476,56 +509,80 @@ export function MyKpiPage() {
                           })
                         : t('my.table.emptyNoProfile', { quarter, year })}
                   </p>
+                  {!isCurrentPeriod ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-4"
+                      onClick={() => {
+                        setQuarter(initialPeriod.quarter)
+                        setYear(initialPeriod.year)
+                      }}
+                    >
+                      {t('my.table.jumpToCurrent', {
+                        quarter: initialPeriod.quarter,
+                        year: initialPeriod.year,
+                      })}
+                    </Button>
+                  ) : null}
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="min-w-48">{t('common.kpiTitle')}</TableHead>
-                        <TableHead className="w-24">{t('common.weight')}</TableHead>
-                        <TableHead className="min-w-52">{t('common.targetMetric')}</TableHead>
-                        <TableHead className="min-w-52">{t('common.actualRealization')}</TableHead>
-                        <TableHead className="w-24">{t('common.score')}</TableHead>
-                        <TableHead className="min-w-48">{t('my.table.managerFeedback')}</TableHead>
-                        <TableHead className="w-40 text-right">{t('my.table.action')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {items.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="align-top font-medium text-foreground">
-                            {item.title}
-                          </TableCell>
-                          <TableCell className="align-top">
-                            <Badge variant="secondary">{item.weight_percentage}%</Badge>
-                          </TableCell>
-                          <TableCell className="align-top whitespace-pre-wrap text-sm text-muted-foreground">
+                <>
+                  <div className="divide-y divide-border md:hidden">
+                    {items.map((item) => {
+                      const reviewed = isKpiItemReviewed(item)
+                      const scoreCategory = getKpiScoreCategory(item.score)
+                      return (
+                        <div key={item.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setDetailKpi(item)}
+                              className="text-left text-sm font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {item.title}
+                            </button>
+                            <Badge variant="secondary" className="shrink-0 tabular-nums">
+                              {formatNumber(item.weight_percentage)}%
+                            </Badge>
+                          </div>
+
+                          <p className="line-clamp-2 text-sm text-muted-foreground">
                             {item.target_metric}
-                          </TableCell>
-                          <TableCell className="align-top whitespace-pre-wrap text-sm">
-                            {item.actual_metric ? (
-                              <span className="text-foreground">{item.actual_metric}</span>
+                          </p>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <span className="text-xs text-muted-foreground">
+                              {item.actual_metric ? (
+                                <span className="line-clamp-1 text-foreground">
+                                  {item.actual_metric}
+                                </span>
+                              ) : (
+                                <span className="italic">{t('common.notSubmitted')}</span>
+                              )}
+                            </span>
+                            {reviewed ? (
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-semibold tabular-nums text-foreground">
+                                  {formatWeightedScore(item.score)}
+                                </span>
+                                <Badge
+                                  variant={getPerformanceBadgeVariant(scoreCategory)}
+                                  className={getPerformanceBadgeClassName(scoreCategory)}
+                                >
+                                  {getKpiCategoryLabel(t, scoreCategory)}
+                                </Badge>
+                              </div>
                             ) : (
-                              <span className="italic text-muted-foreground">
-                                {t('common.notSubmitted')}
-                              </span>
+                              <Badge variant="secondary">{t('my.table.pendingReview')}</Badge>
                             )}
-                          </TableCell>
-                          <TableCell className="align-top font-semibold text-foreground">
-                            {formatWeightedScore(item.score)}
-                          </TableCell>
-                          <TableCell className="align-top whitespace-pre-wrap text-sm text-muted-foreground">
-                            {item.feedback ? (
-                              <span className="text-foreground">{item.feedback}</span>
-                            ) : (
-                              <span className="italic">{t('my.table.pendingReview')}</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="align-top text-right">
+                          </div>
+
+                          <div className="flex items-center gap-2 pt-1">
                             <Button
                               variant="outline"
                               size="sm"
+                              className="flex-1"
                               onClick={() => setEditingKpi(item)}
                             >
                               <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -533,17 +590,145 @@ export function MyKpiPage() {
                                 ? t('my.table.editRealization')
                                 : t('my.table.submitRealization')}
                             </Button>
-                          </TableCell>
+                            <IconButton
+                              label={t('common.viewDetails')}
+                              onClick={() => setDetailKpi(item)}
+                              icon={<Eye aria-hidden="true" />}
+                            />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  <div className="hidden md:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="min-w-52">{t('common.kpiTitle')}</TableHead>
+                          <TableHead className="w-24">{t('common.weight')}</TableHead>
+                          <TableHead className="min-w-44">{t('common.actualRealization')}</TableHead>
+                          <TableHead className="w-40">{t('common.score')}</TableHead>
+                          <TableHead className="w-48 text-right">{t('my.table.action')}</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                      </TableHeader>
+                      <TableBody>
+                        {items.map((item) => {
+                          const reviewed = isKpiItemReviewed(item)
+                          const scoreCategory = getKpiScoreCategory(item.score)
+                          return (
+                            <TableRow
+                              key={item.id}
+                              onClick={(e) => {
+                                if ((e.target as HTMLElement).closest('button, a')) return
+                                setDetailKpi(item)
+                              }}
+                              className="cursor-pointer hover:bg-muted/40"
+                            >
+                              <TableCell className="align-top">
+                                <p className="font-medium text-foreground">{item.title}</p>
+                                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                                  {item.target_metric}
+                                </p>
+                              </TableCell>
+                              <TableCell className="align-top">
+                                <Badge variant="secondary" className="tabular-nums">
+                                  {formatNumber(item.weight_percentage)}%
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="align-top text-sm">
+                                {item.actual_metric ? (
+                                  <p className="line-clamp-2 text-foreground">
+                                    {item.actual_metric}
+                                  </p>
+                                ) : (
+                                  <span className="italic text-muted-foreground">
+                                    {t('common.notSubmitted')}
+                                  </span>
+                                )}
+                              </TableCell>
+                              <TableCell className="align-top">
+                                {reviewed ? (
+                                  <div className="flex flex-col items-start gap-1">
+                                    <span className="font-semibold tabular-nums text-foreground">
+                                      {formatWeightedScore(item.score)}
+                                    </span>
+                                    <Badge
+                                      variant={getPerformanceBadgeVariant(scoreCategory)}
+                                      className={getPerformanceBadgeClassName(scoreCategory)}
+                                    >
+                                      {getKpiCategoryLabel(t, scoreCategory)}
+                                    </Badge>
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-col items-start gap-1">
+                                    <span className="font-semibold tabular-nums text-muted-foreground">
+                                      —
+                                    </span>
+                                    <span className="text-xs text-muted-foreground">
+                                      {t('my.table.pendingReview')}
+                                    </span>
+                                  </div>
+                                )}
+                              </TableCell>
+                              <TableCell className="align-top text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <IconButton
+                                    label={t('common.viewDetails')}
+                                    onClick={() => setDetailKpi(item)}
+                                    icon={<Eye aria-hidden="true" />}
+                                  />
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setEditingKpi(item)}
+                                  >
+                                    <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {item.actual_metric
+                                      ? t('my.table.editRealization')
+                                      : t('my.table.submitRealization')}
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>
         </>
       )}
+
+      <KpiDetailDialog
+        kpi={detailKpi}
+        open={Boolean(detailKpi)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setDetailKpi(null)
+          }
+        }}
+        feedbackLabel={t('my.table.managerFeedback')}
+        actionSlot={
+          detailKpi ? (
+            <Button
+              onClick={() => {
+                const target = detailKpi
+                setDetailKpi(null)
+                setEditingKpi(target)
+              }}
+            >
+              <PencilLine className="h-4 w-4" aria-hidden="true" />
+              {detailKpi.actual_metric
+                ? t('my.table.editRealization')
+                : t('my.table.submitRealization')}
+            </Button>
+          ) : null
+        }
+      />
 
       <UpdateActualDialog
         kpi={editingKpi}

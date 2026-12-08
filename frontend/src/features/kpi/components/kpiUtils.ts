@@ -1,7 +1,8 @@
 import type { ParseKeys, TFunction } from 'i18next'
 
 import type { BadgeProps } from '@/components/ui/badge'
-import { formatNumber } from '@/lib/format'
+import type { KpiItem } from '@/features/kpi/types/kpi.types'
+import { formatNumber, WIB_TIME_ZONE } from '@/lib/format'
 
 export type KpiTranslator = TFunction<'kpi'>
 
@@ -27,7 +28,7 @@ export function formatKpiPeriod(t: KpiTranslator, quarter: number, year: number)
 export function getCurrentWibPeriod(): { quarter: number; year: number } {
   const now = new Date()
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jakarta',
+    timeZone: WIB_TIME_ZONE,
     year: 'numeric',
     month: 'numeric',
   }).formatToParts(now)
@@ -117,8 +118,24 @@ export function getAddTargetState(
   }
   return {
     disabled: false,
-    reason: t('addTarget.available', { percent: remainingWeight }),
+    reason: t('addTarget.available', { percent: formatNumber(remainingWeight) }),
   }
+}
+
+// score 0 without feedback means the manager has not reviewed the item yet
+export function isKpiItemReviewed(item: Pick<KpiItem, 'score' | 'feedback'>): boolean {
+  return item.score > 0 || Boolean(item.feedback?.trim())
+}
+
+export function hasAnyReviewedKpi(items: ReadonlyArray<Pick<KpiItem, 'score' | 'feedback'>>): boolean {
+  return items.some(isKpiItemReviewed)
+}
+
+export function getKpiScoreCategory(score: number): KpiPerformanceCategory {
+  if (score >= 90) return 'Exceeds Expectations'
+  if (score >= 75) return 'Meets Expectations'
+  if (score >= 60) return 'Needs Improvement'
+  return 'Below Expectations'
 }
 
 export function getPerformanceBadgeVariant(
@@ -128,7 +145,7 @@ export function getPerformanceBadgeVariant(
     case 'Exceeds Expectations':
       return 'success'
     case 'Meets Expectations':
-      return 'default'
+      return 'outline'
     case 'Needs Improvement':
       return 'warning'
     case 'Below Expectations':
@@ -136,6 +153,14 @@ export function getPerformanceBadgeVariant(
     default:
       return 'secondary'
   }
+}
+
+// distinguishes Meets Expectations (outline + success border/text) from No Targets (secondary)
+export function getPerformanceBadgeClassName(category: string): string | undefined {
+  if (category === 'Meets Expectations') {
+    return 'border-success/50 text-success'
+  }
+  return undefined
 }
 
 // locale decimal separator (85.50 / 85,50); formatNumber falls back to 0 on non-finite

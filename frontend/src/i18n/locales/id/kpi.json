@@ -4,7 +4,8 @@
     "meets": "Memenuhi Ekspektasi",
     "needsImprovement": "Perlu Peningkatan",
     "below": "Di Bawah Ekspektasi",
-    "noTargets": "Belum Ada Target"
+    "noTargets": "Belum Ada Target",
+    "pendingReview": "Menunggu Ditinjau"
   },
   "quarters": {
     "q1": "Q1 (Jan - Mar)",
@@ -30,7 +31,9 @@
     "actualRealization": "Realisasi Aktual",
     "score": "Skor",
     "notSubmitted": "Belum diisi",
-    "myKpis": "KPI Saya"
+    "myKpis": "KPI Saya",
+    "viewDetails": "Lihat detail",
+    "detailsDescription": "Detail lengkap target, realisasi, dan tinjauan KPI untuk Q{{quarter}} {{year}}."
   },
   "addTarget": {
     "selectEmployee": "Pilih karyawan terlebih dahulu.",
@@ -57,7 +60,8 @@
       "complete": "Lengkap",
       "remaining": "Sisa {{percent}}%",
       "weightedScore": "Skor Akhir Tertimbang",
-      "formula": "Dihitung sebagai SUM(skor × bobot / 100) untuk seluruh target Q{{quarter}} {{year}}.",
+      "formula": "Dihitung sebagai Σ(skor × bobot / 100) untuk seluruh target Q{{quarter}} {{year}}.",
+      "pendingFormula": "Menunggu tinjauan atasan untuk target Q{{quarter}} {{year}}.",
       "progress": "Progres Realisasi",
       "progressBadge": "Target KPI",
       "progressEmpty": "Belum ada target KPI yang ditetapkan untuk kuartal ini.",
@@ -77,7 +81,8 @@
       "action": "Aksi",
       "pendingReview": "Menunggu ditinjau",
       "editRealization": "Ubah Realisasi",
-      "submitRealization": "Isi Realisasi"
+      "submitRealization": "Isi Realisasi",
+      "jumpToCurrent": "Ke Q{{quarter}} {{year}}"
     },
     "dialog": {
       "title": "Isi Realisasi KPI",
@@ -101,6 +106,8 @@
     "noEligibleEmployees": "Tidak ada karyawan yang memenuhi syarat",
     "note": {
       "title": "Cara kerja KPI",
+      "toggleShow": "Lihat panduan penilaian",
+      "toggleHide": "Sembunyikan panduan penilaian",
       "targets": "HC atau atasan langsung karyawan membuat target kuartalan (total bobot 100%); <b>tidak ada yang menetapkan target untuk dirinya sendiri</b>.",
       "scoring": "Karyawan mengisi realisasi aktual; atasan langsung atau HC meninjau dan menilai setiap KPI (0–100). Skor tertimbang = Σ(skor × bobot / 100).",
       "categories": "Kategori:"
@@ -109,6 +116,7 @@
     "membersLoadFailed": "Gagal memuat daftar karyawan.",
     "noEmployeesTitle": "Tidak ada karyawan untuk ditinjau",
     "noEmployeesHc": "Belum ada karyawan aktif di perusahaan ini.",
+    "manageEmployees": "Kelola Karyawan",
     "noEmployeesManager": "Saat ini Anda tidak memiliki bawahan langsung di bawah pengelolaan Anda.",
     "loadFailedTitle": "Tidak dapat memuat KPI tim",
     "loadFailed": "Gagal mengambil KPI karyawan.",
@@ -116,8 +124,9 @@
       "weightAllocation": "Alokasi Bobot",
       "allocated": "100% Teralokasi",
       "weightedScore": "Skor Tertimbang",
-      "weightedTotal_one": "Total tertimbang dari {{count}} target KPI.",
-      "weightedTotal_other": "Total tertimbang dari {{count}} target KPI.",
+      "weightedTotal_one": "Total tertimbang dari {{count}} target KPI ({{period}}).",
+      "weightedTotal_other": "Total tertimbang dari {{count}} target KPI ({{period}}).",
+      "pendingFormula": "Menunggu tinjauan untuk {{count}} target KPI ({{period}}).",
       "selectedEmployee": "Karyawan Terpilih"
     },
     "table": {
@@ -127,7 +136,6 @@
       "emptyDescription": "Tambahkan target KPI kuartalan untuk {{name}} hingga total bobot 100%.",
       "feedback": "Umpan Balik",
       "actions": "Aksi",
-      "noFeedback": "Belum ada umpan balik",
       "editLabel": "Ubah KPI {{title}}",
       "reviewLabel": "Tinjau KPI {{title}}",
       "deleteLabel": "Hapus KPI {{title}}",

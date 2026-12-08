@@ -11,7 +11,7 @@ export function Toaster(props: ToasterProps) {
       closeButton
       toastOptions={{
         classNames: {
-          toast: 'border border-border bg-card text-card-foreground shadow-md rounded-lg',
+          toast: 'border border-border bg-card text-card-foreground shadow-xs rounded-lg',
           description: 'text-muted-foreground',
           actionButton: 'bg-primary text-primary-foreground',
           cancelButton: 'bg-secondary text-secondary-foreground',

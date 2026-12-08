@@ -25,7 +25,7 @@ import { z } from 'zod'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -1192,12 +1192,17 @@ export function PublicCareersPage() {
                   values={{ code: companyCode }}
                   components={{
                     code: (
-                      <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground" />
+                      <code className="rounded bg-muted px-0.5 py-0.5 font-mono text-xs text-foreground" />
                     ),
                   }}
                 />
               </CardDescription>
             </CardHeader>
+            <CardFooter className="justify-center">
+              <Link to="/login" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                {t('footer.employeeSignIn')}
+              </Link>
+            </CardFooter>
           </Card>
         ) : careersQuery.isError ? (
           <Card className="mx-auto max-w-lg">

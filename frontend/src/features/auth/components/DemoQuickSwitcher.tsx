@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import {
   DEMO_ACCOUNT_PASSWORD,
   DEMO_ACCOUNTS,
@@ -26,7 +27,7 @@ import {
 } from '@/features/auth/constants/demoAccounts'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { AuthUser } from '@/features/auth/types/auth.types'
-import { ApiRequestError } from '@/lib/api'
+import { ApiRequestError, getApiErrorMessage } from '@/lib/api'
 import { notify } from '@/lib/notify'
 import { cn } from '@/lib/utils'
 
@@ -48,9 +49,11 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
   const { t } = useTranslation('auth')
   const { login, isLoggingIn } = useAuth()
   const [activePersonaId, setActivePersonaId] = useState<DemoAccount['id'] | null>(null)
+  const [quickError, setQuickError] = useState<string | null>(null)
 
   const handleQuickLogin = async (account: DemoAccount) => {
     onStart?.()
+    setQuickError(null)
     setActivePersonaId(account.id)
     try {
       const response = await login({
@@ -66,18 +69,22 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
       onError?.()
       if (err instanceof ApiRequestError) {
         if (err.status === null) {
+          setQuickError(t('demo.unreachableHint'))
           notify.error('auth:demo.unreachable', {
             description: 'auth:demo.unreachableHint',
           })
         } else if (err.status === 401 || err.status === 404) {
+          setQuickError(t('demo.notSeededHint', { email: account.email }))
           notify.error('auth:demo.notSeeded', {
             description: 'auth:demo.notSeededHint',
             descriptionValues: { email: account.email },
           })
         } else {
+          setQuickError(getApiErrorMessage(err, t('demo.failed')))
           notify.error('auth:demo.failed', { error: err })
         }
       } else {
+        setQuickError(t('demo.failed'))
         notify.error('auth:demo.failed', { description: 'errors:generic' })
       }
     } finally {
@@ -96,6 +103,11 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
       </CardHeader>
 
       <CardContent className="p-0">
+        {quickError ? (
+          <div className="border-t border-border px-6 py-3">
+            <InlineAlert>{quickError}</InlineAlert>
+          </div>
+        ) : null}
         <div className="divide-y divide-border border-t border-border">
           {DEMO_ACCOUNTS.map((account) => {
             const Icon = PERSONA_ICONS[account.id]

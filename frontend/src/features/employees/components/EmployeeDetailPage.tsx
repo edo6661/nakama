@@ -62,7 +62,7 @@ import {
   PTKP_STATUSES,
   type EmployeeDetail,
 } from '@/features/employees/types/employee.types'
-import { MasterErrorState } from '@/features/master-data/components/MasterStateViews'
+import { ErrorState } from '@/components/ui/state-views'
 import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -505,7 +505,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
 
   if (salaryQuery.isError) {
     return (
-      <MasterErrorState
+      <ErrorState
         title={t('detail.salary.loadErrorTitle')}
         message={getApiErrorMessage(salaryQuery.error, t('detail.salary.loadErrorFallback'))}
         onRetry={() => {
@@ -739,7 +739,7 @@ export function EmployeeDetailPage() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {t('detail.back')}
         </Link>
-        <MasterErrorState
+        <ErrorState
           title={t('detail.loadErrorTitle')}
           message={getApiErrorMessage(detailQuery.error, t('detail.loadErrorFallback'))}
           onRetry={() => {

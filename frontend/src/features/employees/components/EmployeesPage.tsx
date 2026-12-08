@@ -6,6 +6,7 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  RotateCcw,
   ScanFace,
   Search,
   Trash2,
@@ -56,11 +57,7 @@ import {
   type Employee,
   type EmployeeStatus,
 } from '@/features/employees/types/employee.types'
-import {
-  MasterEmptyState,
-  MasterErrorState,
-  MasterRowsSkeleton,
-} from '@/features/master-data/components/MasterStateViews'
+import { EmptyState, ErrorState, RowsSkeleton } from '@/components/ui/state-views'
 import { useBranchesQuery, useDepartmentsQuery } from '@/features/master-data/hooks/useMasterData'
 import { getApiErrorMessage } from '@/lib/api'
 import {
@@ -322,9 +319,11 @@ export function EmployeesPage() {
           {hasActiveFilters ? (
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>{t('list.filters.matching', { count: total })}</span>
-              <Button variant="ghost" size="sm" onClick={handleResetFilters}>
-                {t('list.filters.clear')}
-              </Button>
+              {items.length > 0 || employeesQuery.isLoading || employeesQuery.isError ? (
+                <Button variant="ghost" size="sm" onClick={handleResetFilters}>
+                  {t('list.filters.clear')}
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </CardContent>
@@ -333,9 +332,9 @@ export function EmployeesPage() {
       <Card>
         <CardContent className="p-4 sm:p-6">
           {employeesQuery.isLoading ? (
-            <MasterRowsSkeleton rows={6} columns={7} />
+            <RowsSkeleton rows={6} columns={7} />
           ) : employeesQuery.isError ? (
-            <MasterErrorState
+            <ErrorState
               title={t('list.error.title')}
               message={getApiErrorMessage(employeesQuery.error, t('list.error.fallback'))}
               onRetry={() => {
@@ -343,7 +342,7 @@ export function EmployeesPage() {
               }}
             />
           ) : items.length === 0 ? (
-            <MasterEmptyState
+            <EmptyState
               icon={<Users className="h-6 w-6" aria-hidden="true" />}
               title={
                 hasActiveFilters ? t('list.empty.noMatchTitle') : t('list.empty.noEmployeesTitle')
@@ -362,6 +361,14 @@ export function EmployeesPage() {
                     ? t('list.actions.add')
                     : undefined
               }
+              actionIcon={
+                hasActiveFilters ? (
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                ) : isHC ? (
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                ) : undefined
+              }
+              actionVariant={hasActiveFilters ? 'outline' : 'default'}
               onAction={
                 hasActiveFilters
                   ? handleResetFilters

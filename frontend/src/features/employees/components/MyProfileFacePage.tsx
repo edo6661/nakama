@@ -22,7 +22,7 @@ import {
   useEnrollMyFaceMutation,
   useMyProfileQuery,
 } from '@/features/employees/hooks/useEmployees'
-import { MasterEmptyState, MasterErrorState } from '@/features/master-data/components/MasterStateViews'
+import { EmptyState, ErrorState } from '@/components/ui/state-views'
 import { ApiRequestError, getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -73,7 +73,7 @@ export function MyProfileFacePage() {
               {t('profile.notLinked.pageSubtitle')}
             </p>
           </div>
-          <MasterEmptyState
+          <EmptyState
             icon={<UserCheck className="h-6 w-6" aria-hidden="true" />}
             title={t('profile.notLinked.title')}
             description={t('profile.notLinked.description')}
@@ -83,7 +83,7 @@ export function MyProfileFacePage() {
     }
 
     return (
-      <MasterErrorState
+      <ErrorState
         title={t('profile.loadErrorTitle')}
         message={getApiErrorMessage(profileQuery.error, t('profile.loadErrorFallback'))}
         onRetry={() => {

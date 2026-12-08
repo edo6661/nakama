@@ -74,6 +74,19 @@ export interface ApplyFormValues {
 
 export type ProfileFieldKey = Exclude<keyof ApplyFormValues, 'notes' | 'resume'>
 
+const OPTIONAL_PROFILE_FIELDS: readonly ProfileFieldKey[] = [
+  'headline',
+  'location',
+  'years_experience',
+  'linkedin_url',
+  'github_url',
+  'portfolio_url',
+  'skills',
+  'summary',
+  'experience',
+  'education',
+]
+
 export interface PendingCvSuggestions {
   full_name?: string
   email?: string
@@ -173,6 +186,9 @@ export function CareersProfileSection({
   const skills = useWatch({ control: form.control, name: 'skills' }) ?? []
   const education = useWatch({ control: form.control, name: 'education' }) ?? []
   const experience = useWatch({ control: form.control, name: 'experience' }) ?? []
+  const prefilledOptionalCount = OPTIONAL_PROFILE_FIELDS.filter((field) =>
+    prefilledFields.has(field),
+  ).length
 
   const registerText = (
     field:
@@ -322,15 +338,23 @@ export function CareersProfileSection({
   }
 
   return (
-    <div className="rounded-lg border border-border bg-muted/20">
+    <div className="border-t border-border pt-3">
       <button
         type="button"
         onClick={onToggleOpen}
         aria-expanded={isOpen}
-        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/40"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md py-1 text-left text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <div className="min-w-0">
-          <span>{t('apply.moreAboutYou')}</span>
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>{t('apply.moreAboutYou')}</span>
+            {prefilledOptionalCount > 0 ? (
+              <Badge variant="outline" className="gap-1 text-[10px] font-medium text-muted-foreground">
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                {t('autofill.prefilledSummary', { count: prefilledOptionalCount })}
+              </Badge>
+            ) : null}
+          </div>
           <p className="text-xs font-normal text-muted-foreground">{t('apply.moreAboutYouHint')}</p>
         </div>
         {isOpen ? (
@@ -341,8 +365,12 @@ export function CareersProfileSection({
       </button>
 
       {isOpen ? (
-        <div className="flex flex-col gap-4 border-t border-border p-3.5">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <div className="mt-3 flex flex-col gap-5 border-t border-border pt-4">
+          <div className="flex flex-col gap-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t('apply.sectionProfileLinks')}
+            </h3>
+            <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <FieldLabelWithVerify
                 htmlFor="apply-headline"
@@ -543,8 +571,13 @@ export function CareersProfileSection({
               ) : null}
             </div>
           </div>
+          </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-4 border-t border-border pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t('apply.sectionSkillsSummary')}
+            </h3>
+            <div className="flex flex-col gap-1.5">
             <FieldLabelWithVerify
               htmlFor="apply-skills-input"
               label={t('apply.skills')}
@@ -648,8 +681,13 @@ export function CareersProfileSection({
               </p>
             ) : null}
           </div>
+          </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-4 border-t border-border pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t('apply.sectionHistory')}
+            </h3>
+            <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <FieldLabelWithVerify
                 label={t('apply.experience')}
@@ -984,6 +1022,7 @@ export function CareersProfileSection({
             {form.formState.errors.education?.message ? (
               <p className="text-xs text-destructive-text">{form.formState.errors.education.message}</p>
             ) : null}
+          </div>
           </div>
         </div>
       ) : null}

@@ -115,7 +115,7 @@ export function CreateCompanyDialog({ open, onOpenChange }: CreateCompanyDialogP
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
+            <Building2 className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             {t('create.title')}
           </DialogTitle>
           <DialogDescription>{t('create.description')}</DialogDescription>

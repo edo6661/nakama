@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 
 export type AuditTranslator = TFunction<'audit'>
 
-// codes mirror backend recordAudit calls; unknown codes fall back to the raw value
+// codes mirror backend recordAudit calls within company admin scope (payroll excluded per rbac)
 export const AUDIT_ENTITY_CODES = [
   'branches',
   'departments',
@@ -12,14 +12,11 @@ export const AUDIT_ENTITY_CODES = [
   'leave_types',
   'user_companies',
   'employees',
-  'employee_bank_tax',
-  'employee_salaries',
   'attendances',
   'attendance_corrections',
   'employee_schedules',
   'leave_requests',
   'leave_balances',
-  'payroll_periods',
   'kpis',
   'manpower_requests',
   'applicants',
@@ -52,8 +49,6 @@ export const AUDIT_ACTION_CODES = [
   'CREATE_EMPLOYEE',
   'UPDATE_EMPLOYEE',
   'DELETE_EMPLOYEE',
-  'UPSERT_EMPLOYEE_BANK_TAX',
-  'UPSERT_EMPLOYEE_SALARY',
   'ENROLL_FACE',
   'DELETE_FACE',
   'CLOCK_IN',
@@ -65,11 +60,6 @@ export const AUDIT_ACTION_CODES = [
   'SUBMIT_LEAVE_REQUEST',
   'REVIEW_LEAVE_REQUEST',
   'CANCEL_LEAVE_REQUEST',
-  'CREATE_PAYROLL_PERIOD',
-  'CALCULATE_PAYROLL_PERIOD',
-  'REVIEW_PAYROLL_PERIOD',
-  'FINALIZE_PAYROLL_PERIOD',
-  'DELETE_PAYROLL_PERIOD',
   'CREATE_MANPOWER_REQUEST',
   'REVIEW_MANPOWER_REQUEST',
   'PUBLISH_MANPOWER_REQUEST',
@@ -87,15 +77,40 @@ export const AUDIT_ACTION_CODES = [
   'AI_CHAT_TOOL',
 ] as const
 
-// actions offered in the filter select (unchanged set; label lookup covers every code above)
-export const AUDIT_FILTER_ACTION_CODES = AUDIT_ACTION_CODES.filter(
-  (code) => code !== 'DELETE_FACE' && code !== 'DELETE_COMPANY',
-)
-
 export type AuditEntityCode = (typeof AUDIT_ENTITY_CODES)[number]
 export type AuditActionCode = (typeof AUDIT_ACTION_CODES)[number]
 
-function isAuditEntityCode(code: string): code is AuditEntityCode {
+// entity-to-action map for grouped and entity-scoped action filtering
+export const AUDIT_ENTITY_ACTIONS: Record<AuditEntityCode, readonly AuditActionCode[]> = {
+  branches: ['CREATE_BRANCH', 'UPDATE_BRANCH', 'DELETE_BRANCH'],
+  departments: ['CREATE_DEPARTMENT', 'UPDATE_DEPARTMENT', 'DELETE_DEPARTMENT'],
+  positions: ['CREATE_POSITION', 'UPDATE_POSITION', 'DELETE_POSITION'],
+  shifts: ['CREATE_SHIFT', 'UPDATE_SHIFT', 'DELETE_SHIFT'],
+  holidays: ['CREATE_HOLIDAY', 'UPDATE_HOLIDAY', 'DELETE_HOLIDAY'],
+  leave_types: ['CREATE_LEAVE_TYPE', 'UPDATE_LEAVE_TYPE', 'DELETE_LEAVE_TYPE'],
+  user_companies: ['ASSIGN_USER_ROLE', 'UPDATE_USER_ROLE', 'REMOVE_USER_ROLE'],
+  employees: ['CREATE_EMPLOYEE', 'UPDATE_EMPLOYEE', 'DELETE_EMPLOYEE', 'ENROLL_FACE'],
+  attendances: ['CLOCK_IN', 'CLOCK_OUT'],
+  attendance_corrections: ['CREATE_ATTENDANCE_CORRECTION', 'REVIEW_ATTENDANCE_CORRECTION'],
+  employee_schedules: ['UPSERT_ATTENDANCE_SCHEDULES'],
+  leave_requests: ['SUBMIT_LEAVE_REQUEST', 'REVIEW_LEAVE_REQUEST', 'CANCEL_LEAVE_REQUEST'],
+  leave_balances: ['ALLOCATE_LEAVE_BALANCES'],
+  kpis: ['CREATE_KPI', 'UPDATE_KPI', 'UPDATE_KPI_ACTUAL', 'REVIEW_KPI', 'DELETE_KPI'],
+  manpower_requests: [
+    'CREATE_MANPOWER_REQUEST',
+    'REVIEW_MANPOWER_REQUEST',
+    'PUBLISH_MANPOWER_REQUEST',
+  ],
+  applicants: [
+    'UPDATE_APPLICANT_STAGE',
+    'GENERATE_OFFERING_LETTER',
+    'CONVERT_APPLICANT_TO_EMPLOYEE',
+  ],
+  companies: ['CREATE_COMPANY', 'UPDATE_COMPANY'],
+  ai_chat: ['AI_CHAT_TOOL'],
+}
+
+export function isAuditEntityCode(code: string): code is AuditEntityCode {
   return (AUDIT_ENTITY_CODES as readonly string[]).includes(code)
 }
 

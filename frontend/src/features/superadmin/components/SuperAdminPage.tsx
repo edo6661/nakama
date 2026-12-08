@@ -349,7 +349,7 @@ export function SuperAdminPage() {
             </div>
           ) : (
             <>
-              <div className="flex flex-col gap-3 md:hidden">
+              <div className="divide-y divide-border md:hidden">
                 {companies.map((company) => {
                   const settings = company.settings
                   const policyBadge = formatManpowerPolicy(
@@ -363,7 +363,7 @@ export function SuperAdminPage() {
                   return (
                     <div
                       key={company.id}
-                      className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4"
+                      className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
@@ -403,7 +403,7 @@ export function SuperAdminPage() {
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 text-foreground">
-                          <ScanFace className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                          <ScanFace className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                           <span>
                             {t('table.threshold')}{' '}
                             <span className="font-mono font-medium">
@@ -495,7 +495,7 @@ export function SuperAdminPage() {
                             <div className="flex flex-col items-start gap-1.5">
                               <span className="flex items-center gap-1.5 text-xs text-foreground">
                                 <ScanFace
-                                  className="h-3.5 w-3.5 text-primary"
+                                  className="h-3.5 w-3.5 text-muted-foreground"
                                   aria-hidden="true"
                                 />
                                 {t('table.threshold')}{' '}

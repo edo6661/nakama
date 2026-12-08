@@ -11,7 +11,11 @@
   },
   "notFound": {
     "title": "Company Careers Not Found",
-    "description": "No organization matches the career code <code>{{code}}</code>. Please verify the career link with the hiring team."
+    "description": "No organization matches the career code <code>{{code}}</code>. Please verify the career link with the hiring team.",
+    "codeLabel": "Company career code",
+    "codePlaceholder": "Enter company code (e.g. NAKAMA)",
+    "tryCode": "View Careers",
+    "goBack": "Go Back"
   },
   "loadFailed": {
     "title": "Unable to Load Open Positions",
@@ -34,7 +38,9 @@
     "posted": "Posted {{date}}",
     "defaultDescription": "We are looking for a dedicated {{position}} to join our {{department}} team.",
     "apply": "Apply for This Role",
-    "filled": "This position has been filled"
+    "filled": "This position has been filled",
+    "readMore": "Read full description",
+    "showLess": "Show less"
   },
   "apply": {
     "discard": {
@@ -45,6 +51,7 @@
     },
     "title": "Apply for {{title}}",
     "description": "{{department}} · {{company}}. Complete your application below.",
+    "roleSummary": "Role description",
     "fullName": "Full Name *",
     "fullNamePlaceholder": "e.g. Nadia Kusuma",
     "email": "Email Address *",
@@ -63,6 +70,9 @@
     "cvPreview": "CV Preview",
     "moreAboutYou": "More about you (Optional)",
     "moreAboutYouHint": "Optional profile details to help our hiring team get to know you faster.",
+    "sectionProfileLinks": "Profile & links",
+    "sectionSkillsSummary": "Skills & summary",
+    "sectionHistory": "Work & education",
     "headline": "Current Title / Headline",
     "headlinePlaceholder": "e.g. Senior Backend Engineer",
     "location": "Location",
@@ -116,6 +126,8 @@
     "hint": "Tip: upload your CV first and use \"Auto-fill from CV\" to pre-fill this form. You can review and edit everything.",
     "consent": "Your CV will be analysed by an AI service to prefill this form. Nothing is saved until you submit.",
     "badge": "Filled from CV — please verify",
+    "prefilledSummary_one": "{{count}} field prefilled — review",
+    "prefilledSummary_other": "{{count}} fields prefilled — review",
     "success": "Form prefilled from your CV. Please review all fields before submitting.",
     "noTextExtracted": "Could not read selectable text from this file. Please fill in your details manually.",
     "suggestionLabel": "CV suggestion:",

@@ -1,5 +1,5 @@
 import { AlertTriangle, Loader2, Trash2 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -28,10 +28,12 @@ function DeleteCompanyForm({
   company,
   onCancel,
   onDeleted,
+  onPendingChange,
 }: {
   company: Company | null
   onCancel: () => void
   onDeleted: () => void
+  onPendingChange: (pending: boolean) => void
 }) {
   const { t } = useTranslation('superadmin')
   const deleteMutation = useDeleteCompanyMutation()
@@ -41,6 +43,10 @@ function DeleteCompanyForm({
   const expectedCode = company?.code ?? ''
   const isConfirmed = Boolean(company) && confirmationCode.trim().toUpperCase() === expectedCode
   const isPending = deleteMutation.isPending
+
+  useEffect(() => {
+    onPendingChange(isPending)
+  }, [isPending, onPendingChange])
 
   const handleConfirmDelete = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -125,10 +131,15 @@ function DeleteCompanyForm({
 
 export function DeleteCompanyDialog({ company, open, onOpenChange }: DeleteCompanyDialogProps) {
   const { t } = useTranslation('superadmin')
+  const [isPending, setIsPending] = useState(false)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent
+        closeOnOutsideClick={!isPending}
+        closeOnEscape={!isPending}
+        className="max-w-md"
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive-text">
             <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -149,6 +160,7 @@ export function DeleteCompanyDialog({ company, open, onOpenChange }: DeleteCompa
           company={company}
           onCancel={() => onOpenChange(false)}
           onDeleted={() => onOpenChange(false)}
+          onPendingChange={setIsPending}
         />
       </DialogContent>
     </Dialog>

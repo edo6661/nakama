@@ -5,6 +5,7 @@ import {
   BriefcaseBusiness,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Eye,
   FileText,
@@ -19,13 +20,13 @@ import type { ParseKeys, TFunction } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -302,6 +303,7 @@ function ApplyJobDialog({
   const [submittedApplicant, setSubmittedApplicant] = useState<Applicant | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [isMoreOpen, setIsMoreOpen] = useState(false)
+  const [isJobSummaryOpen, setIsJobSummaryOpen] = useState(false)
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
   const [copiedRef, setCopiedRef] = useState(false)
   const [prefilledFields, setPrefilledFields] = useState<Set<ProfileFieldKey>>(() => new Set())
@@ -332,11 +334,21 @@ function ApplyJobDialog({
   const resetAutofillState = () => {
     abortInFlightParse()
     setIsMoreOpen(false)
+    setIsJobSummaryOpen(false)
     setPrefilledFields(new Set())
     setPendingSuggestions({})
     setUsedCvAutofill(false)
     setAutofillStatus({ kind: 'idle' })
   }
+
+  const jobSummaryText =
+    vacancy?.job_description ||
+    (vacancy
+      ? t('card.defaultDescription', {
+          position: vacancy.position_name,
+          department: vacancy.department_name,
+        })
+      : '')
 
   const markFieldEdited = (field: ProfileFieldKey) => {
     setPrefilledFields((prev) => {
@@ -671,7 +683,7 @@ function ApplyJobDialog({
     <>
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent
-        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        className="max-w-2xl max-h-[90dvh] open:flex open:flex-col overflow-hidden"
         closeOnOutsideClick={!hasDraft}
         onCancel={(e) => {
           // esc fires a native cancel; block it so the confirmation decides
@@ -682,7 +694,7 @@ function ApplyJobDialog({
         }}
       >
         {submittedApplicant ? (
-          <div className="flex flex-col items-center gap-4 py-4 text-center">
+          <div className="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto py-4 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-success/15 text-success">
               <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
             </div>
@@ -755,7 +767,7 @@ function ApplyJobDialog({
           </div>
         ) : (
           <>
-            <DialogHeader>
+            <DialogHeader className="shrink-0">
               <DialogTitle>
                 {t('apply.title', { title: vacancy?.job_title ?? vacancy?.position_name ?? '' })}
               </DialogTitle>
@@ -772,12 +784,38 @@ function ApplyJobDialog({
               onChange={() => {
                 if (form.formState.errors.root) form.clearErrors('root')
               }}
-              className="flex flex-col gap-4"
+              className="flex min-h-0 flex-1 flex-col gap-4"
               noValidate
             >
-              {form.formState.errors.root?.message ? (
-                <InlineAlert>{form.formState.errors.root.message}</InlineAlert>
-              ) : null}
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 -mr-1">
+                {form.formState.errors.root?.message ? (
+                  <InlineAlert>{form.formState.errors.root.message}</InlineAlert>
+                ) : null}
+
+                {jobSummaryText ? (
+                  <div className="border-b border-border pb-3">
+                    <button
+                      type="button"
+                      onClick={() => setIsJobSummaryOpen((prev) => !prev)}
+                      aria-expanded={isJobSummaryOpen}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm text-left text-xs font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span>{t('apply.roleSummary')}</span>
+                      <ChevronDown
+                        className={cn(
+                          'h-4 w-4 shrink-0 text-muted-foreground transition-transform',
+                          isJobSummaryOpen && 'rotate-180',
+                        )}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {isJobSummaryOpen ? (
+                      <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+                        {jobSummaryText}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
 
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="apply-resume">{t('apply.resume')}</Label>
@@ -1059,7 +1097,9 @@ function ApplyJobDialog({
                 ) : null}
               </div>
 
-              <DialogFooter>
+              </div>
+
+              <DialogFooter className="shrink-0 border-t border-border pt-4">
                 <Button
                   type="button"
                   variant="outline"
@@ -1123,10 +1163,25 @@ function getCompanyInitials(name: string): string {
 export function PublicCareersPage() {
   const { t } = useTranslation('careers')
   const { companyCode = '' } = useParams<{ companyCode: string }>()
+  const navigate = useNavigate()
   const careersQuery = usePublicCareersQuery(companyCode)
   const aiStatusQuery = useAIStatusQuery()
   const [selectedVacancy, setSelectedVacancy] = useState<PublicVacancy | null>(null)
   const [isApplyOpen, setIsApplyOpen] = useState(false)
+  const [codeInput, setCodeInput] = useState('')
+  const [expandedVacancyIds, setExpandedVacancyIds] = useState<Set<string>>(() => new Set())
+
+  const toggleExpandVacancy = (id: string) => {
+    setExpandedVacancyIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
 
   const isCvAutofillEnabled = Boolean(aiStatusQuery.data?.features.cv_autofill)
 
@@ -1215,16 +1270,39 @@ export function PublicCareersPage() {
                   values={{ code: companyCode }}
                   components={{
                     code: (
-                      <code className="rounded bg-muted px-0.5 py-0.5 font-mono text-xs text-foreground" />
+                      <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground" />
                     ),
                   }}
                 />
               </CardDescription>
             </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const next = codeInput.trim()
+                  if (next) {
+                    navigate(`/careers/${encodeURIComponent(next)}`)
+                  }
+                }}
+                className="flex flex-col gap-2 sm:flex-row"
+              >
+                <Input
+                  value={codeInput}
+                  onChange={(e) => setCodeInput(e.target.value)}
+                  placeholder={t('notFound.codePlaceholder')}
+                  aria-label={t('notFound.codeLabel')}
+                  className="flex-1"
+                />
+                <Button type="submit" disabled={!codeInput.trim()}>
+                  {t('notFound.tryCode')}
+                </Button>
+              </form>
+            </CardContent>
             <CardFooter className="justify-center">
-              <Link to="/login" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                {t('footer.employeeSignIn')}
-              </Link>
+              <Button type="button" variant="outline" size="sm" onClick={() => navigate(-1)}>
+                {t('notFound.goBack')}
+              </Button>
             </CardFooter>
           </Card>
         ) : careersQuery.isError ? (
@@ -1321,13 +1399,39 @@ export function PublicCareersPage() {
                       </CardHeader>
 
                       <CardContent>
-                        <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">
-                          {vacancy.job_description ||
+                        {(() => {
+                          const descriptionText =
+                            vacancy.job_description ||
                             t('card.defaultDescription', {
                               position: vacancy.position_name,
                               department: vacancy.department_name,
-                            })}
-                        </p>
+                            })
+                          const isLongDescription =
+                            descriptionText.length > 180 || descriptionText.split('\n').length > 3
+                          const isExpanded = expandedVacancyIds.has(vacancy.id)
+                          return (
+                            <>
+                              <p
+                                className={cn(
+                                  'whitespace-pre-line text-sm text-muted-foreground',
+                                  !isExpanded && 'line-clamp-4',
+                                )}
+                              >
+                                {descriptionText}
+                              </p>
+                              {isLongDescription ? (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleExpandVacancy(vacancy.id)}
+                                  aria-expanded={isExpanded}
+                                  className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  {isExpanded ? t('card.showLess') : t('card.readMore')}
+                                </button>
+                              ) : null}
+                            </>
+                          )
+                        })()}
                       </CardContent>
 
                       <CardFooter className="border-t border-border pt-4">
@@ -1351,7 +1455,7 @@ export function PublicCareersPage() {
       </main>
 
       <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-5xl items-center justify-end px-4 py-5 sm:px-6">
+        <div className="mx-auto flex max-w-5xl items-center justify-start px-4 py-5 pr-20 sm:justify-end sm:px-6">
           <Link
             to="/login"
             className="inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:px-0"

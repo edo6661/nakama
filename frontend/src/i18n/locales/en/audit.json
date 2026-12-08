@@ -7,7 +7,7 @@
   },
   "card": {
     "title": "Activity Trail",
-    "description": "Filter by entity, action, or date range and inspect raw JSON event payloads.",
+    "description": "Filter by entity, action, or date range and inspect event details.",
     "resetFilters": "Reset Filters"
   },
   "filters": {
@@ -17,7 +17,7 @@
     "allActions": "All Actions",
     "fromDate": "From Date",
     "toDate": "To Date",
-    "option": "{{label}} ({{code}})"
+    "invalidDateRange": "From Date cannot be later than To Date."
   },
   "error": {
     "title": "Failed to Load Audit Logs",
@@ -28,7 +28,7 @@
     "filteredTitle": "No Matching Audit Events",
     "filteredDescription": "Try clearing or adjusting your entity, action, or date filters.",
     "title": "No Audit Events Recorded Yet",
-    "description": "Administrative and HR workflow activity across branches, employees, attendance, leave, payroll, and user roles will appear here.",
+    "description": "Administrative and HR workflow activity across branches, employees, attendance, leave, and user roles will appear here.",
     "clearFilters": "Clear Filters"
   },
   "table": {
@@ -40,7 +40,7 @@
     "copyEntityId": "Copy entity ID",
     "actor": "Actor",
     "payload": "Payload",
-    "inspect": "Inspect JSON"
+    "inspect": "Inspect Details"
   },
   "pagination": {
     "showing": "Showing <b>{{from}}</b>–<b>{{to}}</b> of <b>{{total}}</b> events",
@@ -67,6 +67,11 @@
     "actor": "Actor",
     "userId": "User ID:",
     "copyUserId": "Copy user ID",
+    "payloadSummary": "Event Details",
+    "noPayload": "No additional payload details were recorded for this event.",
+    "emptyValue": "-",
+    "showRawJson": "Show raw JSON",
+    "hideRawJson": "Hide raw JSON",
     "jsonPayload": "JSON Payload",
     "copyJson": "Copy JSON",
     "copied": "Copied",
@@ -87,14 +92,11 @@
     "leave_types": "Leave types",
     "user_companies": "Company user roles",
     "employees": "Employees",
-    "employee_bank_tax": "Employee bank & tax",
-    "employee_salaries": "Employee salaries",
     "attendances": "Attendance records",
     "attendance_corrections": "Attendance corrections",
     "employee_schedules": "Employee schedules",
     "leave_requests": "Leave requests",
     "leave_balances": "Leave balances",
-    "payroll_periods": "Payroll periods",
     "kpis": "KPIs",
     "manpower_requests": "Manpower requests",
     "applicants": "Applicants",
@@ -126,8 +128,6 @@
     "CREATE_EMPLOYEE": "Employee created",
     "UPDATE_EMPLOYEE": "Employee updated",
     "DELETE_EMPLOYEE": "Employee deleted",
-    "UPSERT_EMPLOYEE_BANK_TAX": "Employee bank & tax saved",
-    "UPSERT_EMPLOYEE_SALARY": "Employee salary saved",
     "ENROLL_FACE": "Face enrolled",
     "DELETE_FACE": "Face data deleted",
     "CLOCK_IN": "Clocked in",
@@ -139,11 +139,6 @@
     "SUBMIT_LEAVE_REQUEST": "Leave request submitted",
     "REVIEW_LEAVE_REQUEST": "Leave request reviewed",
     "CANCEL_LEAVE_REQUEST": "Leave request cancelled",
-    "CREATE_PAYROLL_PERIOD": "Payroll period created",
-    "CALCULATE_PAYROLL_PERIOD": "Payroll period calculated",
-    "REVIEW_PAYROLL_PERIOD": "Payroll period reviewed",
-    "FINALIZE_PAYROLL_PERIOD": "Payroll period finalized",
-    "DELETE_PAYROLL_PERIOD": "Payroll period deleted",
     "CREATE_MANPOWER_REQUEST": "Manpower request created",
     "REVIEW_MANPOWER_REQUEST": "Manpower request reviewed",
     "PUBLISH_MANPOWER_REQUEST": "Manpower request published",

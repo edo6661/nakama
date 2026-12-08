@@ -98,6 +98,7 @@ export function DialogTrigger({
 export interface DialogContentProps extends ComponentProps<'dialog'> {
   children: ReactNode
   closeOnOutsideClick?: boolean
+  closeOnEscape?: boolean
   showCloseButton?: boolean
 }
 
@@ -105,6 +106,7 @@ export function DialogContent({
   children,
   className,
   closeOnOutsideClick = true,
+  closeOnEscape = true,
   showCloseButton = true,
   ...props
 }: DialogContentProps) {
@@ -160,7 +162,7 @@ export function DialogContent({
       aria-labelledby={titleId}
       aria-describedby={hasDescription ? descriptionId : undefined}
       onCancel={(e) => {
-        if (!closeOnOutsideClick) {
+        if (!closeOnEscape) {
           e.preventDefault()
         }
         props.onCancel?.(e)
@@ -189,7 +191,7 @@ export function DialogContent({
       )}
       {...props}
     >
-      <div className="relative flex flex-col gap-4">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-4">
         {showCloseButton ? (
           <button
             type="button"
@@ -207,7 +209,12 @@ export function DialogContent({
 }
 
 export function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('flex flex-col gap-1.5 pr-8 text-left', className)} {...props} />
+  return (
+    <div
+      className={cn('flex flex-col gap-1.5 pr-8 pointer-coarse:pr-12 text-left', className)}
+      {...props}
+    />
+  )
 }
 
 export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {

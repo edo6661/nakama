@@ -121,7 +121,7 @@ export function EditCompanyDialog({ company, open, onOpenChange }: EditCompanyDi
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SlidersHorizontal className="h-5 w-5 text-primary" aria-hidden="true" />
+            <SlidersHorizontal className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             {t('edit.title')}
           </DialogTitle>
           <DialogDescription>

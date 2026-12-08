@@ -11,7 +11,11 @@
   },
   "notFound": {
     "title": "Halaman Karier Perusahaan Tidak Ditemukan",
-    "description": "Tidak ada perusahaan dengan kode karier <code>{{code}}</code>. Mohon periksa tautan karier ke tim rekrutmen."
+    "description": "Tidak ada perusahaan dengan kode karier <code>{{code}}</code>. Mohon periksa tautan karier ke tim rekrutmen.",
+    "codeLabel": "Kode karier perusahaan",
+    "codePlaceholder": "Masukkan kode perusahaan (mis. NAKAMA)",
+    "tryCode": "Lihat Karier",
+    "goBack": "Kembali"
   },
   "loadFailed": {
     "title": "Tidak Dapat Memuat Lowongan",
@@ -34,7 +38,9 @@
     "posted": "Diposting {{date}}",
     "defaultDescription": "Kami mencari {{position}} yang berdedikasi untuk bergabung dengan tim {{department}}.",
     "apply": "Lamar Posisi Ini",
-    "filled": "Posisi ini sudah terisi"
+    "filled": "Posisi ini sudah terisi",
+    "readMore": "Baca deskripsi lengkap",
+    "showLess": "Tampilkan ringkas"
   },
   "apply": {
     "discard": {
@@ -45,6 +51,7 @@
     },
     "title": "Lamar Posisi {{title}}",
     "description": "{{department}} · {{company}}. Lengkapi lamaran Anda di bawah ini.",
+    "roleSummary": "Deskripsi posisi",
     "fullName": "Nama Lengkap *",
     "fullNamePlaceholder": "mis. Nadia Kusuma",
     "email": "Alamat Email *",
@@ -63,6 +70,9 @@
     "cvPreview": "Pratinjau CV",
     "moreAboutYou": "Informasi tambahan (Opsional)",
     "moreAboutYouHint": "Detail profil opsional untuk membantu tim rekrutmen mengenal Anda lebih cepat.",
+    "sectionProfileLinks": "Profil & tautan",
+    "sectionSkillsSummary": "Keahlian & ringkasan",
+    "sectionHistory": "Pengalaman & pendidikan",
     "headline": "Jabatan / Ringkasan Profil Saat Ini",
     "headlinePlaceholder": "mis. Senior Backend Engineer",
     "location": "Lokasi",
@@ -116,6 +126,8 @@
     "hint": "Tips: unggah CV Anda terlebih dahulu lalu gunakan \"Isi otomatis dari CV\" untuk mengisi formulir ini. Anda tetap dapat memeriksa dan mengubah semuanya.",
     "consent": "CV Anda akan dianalisis oleh layanan AI untuk mengisi formulir ini secara otomatis. Tidak ada data yang disimpan sampai Anda mengirim lamaran.",
     "badge": "Diisi dari CV — harap periksa",
+    "prefilledSummary_one": "{{count}} kolom terisi dari CV — periksa",
+    "prefilledSummary_other": "{{count}} kolom terisi dari CV — periksa",
     "success": "Formulir telah diisi otomatis dari CV Anda. Harap periksa kembali semua kolom sebelum mengirim.",
     "noTextExtracted": "Teks tidak dapat dibaca dari berkas ini. Silakan isi detail Anda secara manual.",
     "suggestionLabel": "Saran dari CV:",

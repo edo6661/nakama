@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Code2,
@@ -10,7 +11,7 @@ import {
   RefreshCw,
   ScrollText,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Badge, type BadgeProps } from '@/components/ui/badge'
@@ -44,10 +45,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import {
+  AUDIT_ENTITY_ACTIONS,
   AUDIT_ENTITY_CODES,
-  AUDIT_FILTER_ACTION_CODES,
   getAuditActionLabel,
   getAuditEntityLabel,
+  isAuditEntityCode,
   type AuditTranslator,
 } from '@/features/audit-logs/components/auditLabels'
 import { useAuditLogsQuery } from '@/features/audit-logs/hooks/useAuditLogs'
@@ -74,7 +76,7 @@ function getActionBadgeVariant(action: string): BadgeVariant {
 }
 
 function formatAuditTimestamp(isoDate: string): string {
-  return formatDateTime(isoDate, { withSeconds: true, fallback: '-', englishLocale: 'en-US' })
+  return formatDateTime(isoDate, { withSeconds: true, fallback: '-' })
 }
 
 function shortenUuid(id: string | null | undefined): string {
@@ -97,23 +99,25 @@ function resolveActorLabel(
   return { primary: t('actor.system'), secondary: null }
 }
 
-// human label first, raw code muted underneath for support; raw code alone when unmapped
+// human label in table; raw code shown only when requested (e.g. inside detail dialog)
 function AuditCodeBadge({
   label,
   code,
   variant,
+  showCode = false,
 }: {
   label: string | null
   code: string
   variant: BadgeVariant
+  showCode?: boolean
 }) {
   return (
     <div className="flex min-w-0 flex-col items-start gap-0.5">
-      <Badge variant={variant} className={cn('text-[11px]', label ? null : 'font-mono')}>
+      <Badge variant={variant} className={label ? undefined : 'font-mono'}>
         {label ?? code}
       </Badge>
-      {label ? (
-        <span className="font-mono text-[10px] text-muted-foreground">{code}</span>
+      {showCode && label ? (
+        <span className="font-mono text-xs text-muted-foreground">{code}</span>
       ) : null}
     </div>
   )
@@ -130,21 +134,45 @@ function AuditActorCell({ log }: { log: AuditLog }) {
       <div className="flex items-center gap-1.5">
         <span
           className={cn(
-            'truncate text-xs font-medium',
+            'truncate text-sm font-medium',
             log.user_id ? 'text-foreground' : 'text-muted-foreground',
           )}
         >
           {primary}
         </span>
         {log.actor_is_super_admin ? (
-          <Badge variant="secondary" className="text-[10px]">
-            {t('actor.superAdmin')}
-          </Badge>
+          <Badge variant="secondary">{t('actor.superAdmin')}</Badge>
         ) : null}
       </div>
-      {secondary ? <span className="truncate text-[11px] text-muted-foreground">{secondary}</span> : null}
+      {secondary ? <span className="truncate text-xs text-muted-foreground">{secondary}</span> : null}
     </div>
   )
+}
+
+const PAYLOAD_ACRONYMS = new Set(['id', 'nik', 'npwp', 'ptkp', 'bpjs', 'kpi', 'wib', 'ip', 'url'])
+
+function formatPayloadKey(key: string): string {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((word) => {
+      const lower = word.toLowerCase()
+      if (PAYLOAD_ACRONYMS.has(lower)) return lower.toUpperCase()
+      return lower.charAt(0).toUpperCase() + lower.slice(1)
+    })
+    .join(' ')
+}
+
+function formatPayloadValue(value: unknown, emptyValue: string): string {
+  if (value === null || value === undefined) return emptyValue
+  if (typeof value === 'string') return value.trim() ? value : emptyValue
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  try {
+    return JSON.stringify(value)
+  } catch {
+    return String(value)
+  }
 }
 
 function AuditPayloadDialog({
@@ -158,11 +186,21 @@ function AuditPayloadDialog({
 }) {
   const { t } = useTranslation('audit')
   const [copied, setCopied] = useState(false)
+  const [showRawJson, setShowRawJson] = useState(false)
+
+  useEffect(() => {
+    setCopied(false)
+    setShowRawJson(false)
+  }, [log?.id, open])
+
+  const payloadEntries = useMemo(
+    () => (log?.payload ? Object.entries(log.payload) : []),
+    [log],
+  )
+  const hasPayload = payloadEntries.length > 0
 
   const formattedJson = useMemo(() => {
-    if (!log?.payload) {
-      return 'null'
-    }
+    if (!log?.payload) return '{}'
     return JSON.stringify(log.payload, null, 2)
   }, [log])
 
@@ -189,10 +227,10 @@ function AuditPayloadDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] max-w-2xl flex-col overflow-hidden">
+      <DialogContent className="max-h-[90dvh] max-w-2xl flex-col overflow-hidden open:flex">
         <DialogHeader className="shrink-0">
           <DialogTitle className="flex items-center gap-2">
-            <FileJson className="h-5 w-5 text-primary" aria-hidden="true" />
+            <FileJson className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             {t('dialog.title')}
           </DialogTitle>
           <DialogDescription>{t('dialog.description')}</DialogDescription>
@@ -208,6 +246,7 @@ function AuditPayloadDialog({
                     label={getAuditActionLabel(t, log.action)}
                     code={log.action}
                     variant={getActionBadgeVariant(log.action)}
+                    showCode
                   />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -216,6 +255,7 @@ function AuditPayloadDialog({
                     label={getAuditEntityLabel(t, log.entity)}
                     code={log.entity}
                     variant="outline"
+                    showCode
                   />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -247,7 +287,7 @@ function AuditPayloadDialog({
                   <span className="text-muted-foreground">{t('dialog.actor')}</span>
                   <AuditActorCell log={log} />
                   {log.user_id ? (
-                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <span className="shrink-0">{t('dialog.userId')}</span>
                       <span className="truncate font-mono" title={log.user_id}>
                         {log.user_id}
@@ -269,27 +309,82 @@ function AuditPayloadDialog({
               </div>
 
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    {t('dialog.jsonPayload')}
+                    {t('dialog.payloadSummary')}
                   </span>
-                  <Button variant="outline" size="sm" onClick={() => void handleCopyJson()}>
-                    {copied ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('dialog.copied')}
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('dialog.copyJson')}
-                      </>
-                    )}
-                  </Button>
+                  {hasPayload ? (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={showRawJson}
+                        onClick={() => setShowRawJson((prev) => !prev)}
+                      >
+                        <ChevronDown
+                          className={cn(
+                            'h-3.5 w-3.5 transition-transform duration-150',
+                            showRawJson ? 'rotate-180' : '',
+                          )}
+                          aria-hidden="true"
+                        />
+                        {showRawJson ? t('dialog.hideRawJson') : t('dialog.showRawJson')}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleCopyJson()}
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t('dialog.copied')}
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t('dialog.copyJson')}
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
-                <pre className="max-h-80 overflow-auto rounded-md border border-border bg-muted p-4 font-mono text-xs leading-relaxed text-foreground">
-                  <code>{formattedJson}</code>
-                </pre>
+
+                {hasPayload ? (
+                  <dl className="divide-y divide-border rounded-md border border-border bg-background">
+                    {payloadEntries.map(([key, value]) => (
+                      <div
+                        key={key}
+                        className="grid gap-1 px-3.5 py-2.5 sm:grid-cols-[minmax(0,180px)_1fr] sm:gap-3"
+                      >
+                        <dt className="text-xs font-medium text-muted-foreground">
+                          {formatPayloadKey(key)}
+                        </dt>
+                        <dd className="break-words text-sm text-foreground">
+                          {formatPayloadValue(value, t('dialog.emptyValue'))}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="rounded-md border border-dashed border-border bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">
+                    {t('dialog.noPayload')}
+                  </p>
+                )}
+
+                {hasPayload && showRawJson ? (
+                  <div className="flex flex-col gap-1.5 pt-1">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {t('dialog.jsonPayload')}
+                    </span>
+                    <pre className="max-h-72 overflow-auto rounded-md border border-border bg-muted p-4 font-mono text-xs leading-relaxed text-foreground">
+                      <code>{formattedJson}</code>
+                    </pre>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>
@@ -307,16 +402,38 @@ function AuditPayloadDialog({
 
 function AuditLogsSkeleton() {
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border p-4" aria-busy="true">
-      {Array.from({ length: 6 }).map((_, idx) => (
-        <div key={idx} className="grid grid-cols-5 gap-4">
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-full" />
-        </div>
-      ))}
+    <div aria-busy="true">
+      <div className="divide-y divide-border rounded-md border border-border md:hidden">
+        {Array.from({ length: 5 }).map((_, idx) => (
+          <div key={idx} className="space-y-2.5 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="h-8 w-28" />
+            </div>
+            <div className="flex gap-2">
+              <Skeleton className="h-5 w-28" />
+              <Skeleton className="h-5 w-24" />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden flex-col gap-3 rounded-md border border-border p-4 md:flex">
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <div key={idx} className="grid grid-cols-6 items-center gap-4">
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="ml-auto h-5 w-8" />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -332,12 +449,13 @@ export function AuditLogsPage() {
   const [inspectingLog, setInspectingLog] = useState<AuditLog | null>(null)
 
   const offset = pageIndex * pageSize
+  const isDateRangeInvalid = Boolean(fromFilter && toFilter && fromFilter > toFilter)
 
   const auditQuery = useAuditLogsQuery({
     entity: entityFilter || undefined,
     action: actionFilter || undefined,
-    from: fromFilter || undefined,
-    to: toFilter || undefined,
+    from: isDateRangeInvalid ? undefined : fromFilter || undefined,
+    to: isDateRangeInvalid ? undefined : toFilter || undefined,
     limit: pageSize,
     offset,
   })
@@ -422,14 +540,23 @@ export function AuditLogsPage() {
                 value={entityFilter}
                 className="truncate pr-8"
                 onChange={(e) => {
-                  setEntityFilter(e.target.value)
+                  const nextEntity = e.target.value
+                  setEntityFilter(nextEntity)
+                  if (
+                    nextEntity &&
+                    isAuditEntityCode(nextEntity) &&
+                    actionFilter &&
+                    !(AUDIT_ENTITY_ACTIONS[nextEntity] as readonly string[]).includes(actionFilter)
+                  ) {
+                    setActionFilter('')
+                  }
                   setPageIndex(0)
                 }}
               >
                 <option value="">{t('filters.allEntities')}</option>
                 {AUDIT_ENTITY_CODES.map((code) => (
                   <option key={code} value={code}>
-                    {t('filters.option', { label: getAuditEntityLabel(t, code) ?? code, code })}
+                    {getAuditEntityLabel(t, code) ?? code}
                   </option>
                 ))}
               </Select>
@@ -447,11 +574,21 @@ export function AuditLogsPage() {
                 }}
               >
                 <option value="">{t('filters.allActions')}</option>
-                {AUDIT_FILTER_ACTION_CODES.map((code) => (
-                  <option key={code} value={code}>
-                    {t('filters.option', { label: getAuditActionLabel(t, code) ?? code, code })}
-                  </option>
-                ))}
+                {entityFilter && isAuditEntityCode(entityFilter)
+                  ? AUDIT_ENTITY_ACTIONS[entityFilter].map((code) => (
+                      <option key={code} value={code}>
+                        {getAuditActionLabel(t, code) ?? code}
+                      </option>
+                    ))
+                  : AUDIT_ENTITY_CODES.map((entity) => (
+                      <optgroup key={entity} label={getAuditEntityLabel(t, entity) ?? entity}>
+                        {AUDIT_ENTITY_ACTIONS[entity].map((code) => (
+                          <option key={code} value={code}>
+                            {getAuditActionLabel(t, code) ?? code}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
               </Select>
             </div>
 
@@ -461,6 +598,9 @@ export function AuditLogsPage() {
                 id="audit-from-filter"
                 type="date"
                 value={fromFilter}
+                max={toFilter || undefined}
+                aria-invalid={isDateRangeInvalid || undefined}
+                aria-describedby={isDateRangeInvalid ? 'audit-date-range-error' : undefined}
                 onChange={(e) => {
                   setFromFilter(e.target.value)
                   setPageIndex(0)
@@ -474,6 +614,9 @@ export function AuditLogsPage() {
                 id="audit-to-filter"
                 type="date"
                 value={toFilter}
+                min={fromFilter || undefined}
+                aria-invalid={isDateRangeInvalid || undefined}
+                aria-describedby={isDateRangeInvalid ? 'audit-date-range-error' : undefined}
                 onChange={(e) => {
                   setToFilter(e.target.value)
                   setPageIndex(0)
@@ -481,6 +624,12 @@ export function AuditLogsPage() {
               />
             </div>
           </div>
+
+          {isDateRangeInvalid ? (
+            <p id="audit-date-range-error" role="alert" className="text-xs text-destructive-text">
+              {t('filters.invalidDateRange')}
+            </p>
+          ) : null}
         </CardHeader>
 
         <CardContent className="flex flex-col gap-4">
@@ -533,7 +682,7 @@ export function AuditLogsPage() {
                 {items.map((log) => (
                   <div key={log.id} className="space-y-2.5 p-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-foreground">
+                      <span className="text-sm font-medium text-foreground">
                         {formatAuditTimestamp(log.created_at)}
                       </span>
                       <Button
@@ -564,7 +713,7 @@ export function AuditLogsPage() {
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
                         <span
-                          className="font-mono text-xs text-muted-foreground"
+                          className="font-mono text-sm text-muted-foreground"
                           title={log.entity_id}
                         >
                           {shortenUuid(log.entity_id)}
@@ -595,7 +744,7 @@ export function AuditLogsPage() {
                   <TableBody>
                     {items.map((log) => (
                       <TableRow key={log.id}>
-                        <TableCell className="whitespace-nowrap text-xs text-foreground">
+                        <TableCell className="whitespace-nowrap text-sm text-foreground">
                           {formatAuditTimestamp(log.created_at)}
                         </TableCell>
                         <TableCell>
@@ -615,7 +764,7 @@ export function AuditLogsPage() {
                         <TableCell>
                           <div className="flex items-center gap-1">
                             <span
-                              className="font-mono text-xs text-muted-foreground"
+                              className="font-mono text-sm text-muted-foreground"
                               title={log.entity_id}
                             >
                               {shortenUuid(log.entity_id)}

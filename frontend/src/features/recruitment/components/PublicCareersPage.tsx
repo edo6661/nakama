@@ -1164,7 +1164,7 @@ export function PublicCareersPage() {
 
           <div className="flex shrink-0 items-center gap-2.5">
             <LanguageSwitcher />
-            <ThemeToggle />
+            <ThemeToggle compactMobile />
           </div>
         </div>
       </header>
@@ -1192,7 +1192,7 @@ export function PublicCareersPage() {
                   values={{ code: companyCode }}
                   components={{
                     code: (
-                      <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground" />
+                      <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground" />
                     ),
                   }}
                 />
@@ -1262,12 +1262,23 @@ export function PublicCareersPage() {
                   return (
                     <Card
                       key={vacancy.id}
-                      className={cn('flex flex-col justify-between', !hasQuota && 'opacity-60')}
+                      className={cn(
+                        'flex flex-col justify-between',
+                        !hasQuota && 'bg-muted/30',
+                      )}
                     >
                       <CardHeader>
                         <div className="space-y-1">
-                          <Badge variant="outline">{vacancy.department_name}</Badge>
-                          <CardTitle as="h2" className="pt-1 text-lg">
+                          <Badge
+                            variant="outline"
+                            className={cn(!hasQuota && 'text-muted-foreground')}
+                          >
+                            {vacancy.department_name}
+                          </Badge>
+                          <CardTitle
+                            as="h2"
+                            className={cn('pt-1 text-lg', !hasQuota && 'text-muted-foreground')}
+                          >
                             {vacancy.job_title}
                           </CardTitle>
                           <CardDescription className="text-xs">

@@ -81,6 +81,13 @@ type PipelineFilePreviewTarget =
 
 const parseFocusedStage = parseEnumParam<ApplicantStage | ''>(APPLICANT_STAGES)
 
+function canTransitionStage(from: ApplicantStage, to: ApplicantStage): boolean {
+  if (from === to) return false
+  if (from === 'HIRED' || from === 'REJECTED') return false
+  if ((from === 'APPLIED' || from === 'SCREENING') && to === 'HIRED') return false
+  return true
+}
+
 const notesSchema = z.object({
   notes: z
     .string()
@@ -164,11 +171,11 @@ function ApplicantNotesDialog({
               id="candidate-notes"
               rows={4}
               placeholder={t('pipeline.notes.placeholder')}
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               {...form.register('notes')}
             />
             {form.formState.errors.notes?.message ? (
-              <p className="text-xs text-destructive">{form.formState.errors.notes.message}</p>
+              <p className="text-xs text-destructive-text">{form.formState.errors.notes.message}</p>
             ) : null}
           </div>
           {form.formState.errors.root?.message ? (
@@ -212,6 +219,8 @@ export function RecruitmentPipelinePage() {
   const [notesTarget, setNotesTarget] = useState<Applicant | null>(null)
   const [profileTarget, setProfileTarget] = useState<Applicant | null>(null)
   const [updatingStageId, setUpdatingStageId] = useState<string | null>(null)
+  const [draggedApplicantId, setDraggedApplicantId] = useState<string | null>(null)
+  const [dragOverStage, setDragOverStage] = useState<ApplicantStage | null>(null)
   const [focusedStage, setFocusedStage] = useSearchParamState('stage', parseFocusedStage, '')
   const stageColumnRefs = useRef<Partial<Record<ApplicantStage, HTMLElement | null>>>({})
 
@@ -468,7 +477,7 @@ export function RecruitmentPipelinePage() {
       ) : applicantsQuery.isError ? (
         <Card className="border-destructive/30">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-destructive">
+            <CardTitle className="flex items-center gap-2 text-destructive-text">
               <AlertCircle className="h-5 w-5" aria-hidden="true" />
               {t('pipeline.error.title')}
             </CardTitle>
@@ -487,6 +496,14 @@ export function RecruitmentPipelinePage() {
           {APPLICANT_STAGES.map((stage) => {
             const stageItems = groupedByStage[stage]
             const isFocused = focusedStage === stage
+            const draggedApplicant = draggedApplicantId
+              ? applicants.find((a) => a.id === draggedApplicantId) ?? null
+              : null
+            const isValidDropTarget =
+              Boolean(draggedApplicant) &&
+              !draggedApplicant?.converted_employee_id &&
+              canTransitionStage(draggedApplicant!.stage, stage)
+            const isDragOver = dragOverStage === stage && isValidDropTarget
             return (
               <section
                 key={stage}
@@ -497,10 +514,36 @@ export function RecruitmentPipelinePage() {
                   stage: getApplicantStageLabel(t, stage),
                 })}
                 aria-current={isFocused ? 'true' : undefined}
+                onDragOver={(e) => {
+                  if (!isValidDropTarget) return
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'move'
+                  if (dragOverStage !== stage) setDragOverStage(stage)
+                }}
+                onDragLeave={(e) => {
+                  if (
+                    dragOverStage === stage &&
+                    !e.currentTarget.contains(e.relatedTarget as Node | null)
+                  ) {
+                    setDragOverStage(null)
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setDragOverStage(null)
+                  setDraggedApplicantId(null)
+                  if (draggedApplicant && isValidDropTarget) {
+                    void handleStageChange(draggedApplicant, stage)
+                  }
+                }}
                 className={cn(
-                  'flex w-76 shrink-0 flex-col rounded-xl border bg-muted/35 transition-[border-color,box-shadow]',
+                  'flex w-76 shrink-0 flex-col rounded-xl border bg-muted/35 transition-colors',
                   // inset ring: the board's overflow-x container would clip an outer ring
-                  isFocused ? 'border-primary ring-2 ring-inset ring-primary/30' : 'border-border',
+                  isDragOver
+                    ? 'border-primary bg-primary/5 ring-2 ring-inset ring-primary/40'
+                    : isFocused
+                      ? 'border-primary ring-2 ring-inset ring-primary/30'
+                      : 'border-border',
                 )}
               >
                 <div className="flex items-center justify-between border-b border-border px-3.5 py-3">
@@ -511,7 +554,7 @@ export function RecruitmentPipelinePage() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     {stage === 'HIRED' && hiddenOnboardedCount > 0 ? (
-                      <span className="text-[11px] font-medium text-muted-foreground">
+                      <span className="text-xs font-medium text-muted-foreground">
                         {t('pipeline.column.hiddenCount', { count: hiddenOnboardedCount })}
                       </span>
                     ) : null}
@@ -543,9 +586,31 @@ export function RecruitmentPipelinePage() {
                         !isConverted &&
                         (candidate.stage === 'INTERVIEW' || candidate.stage === 'OFFERING')
                       const canConvert = !isConverted && candidate.stage === 'HIRED'
+                      const isDraggable =
+                        !isConverted &&
+                        !isStageUpdating &&
+                        candidate.stage !== 'HIRED' &&
+                        candidate.stage !== 'REJECTED'
 
                       return (
-                        <Card key={candidate.id} className="shadow-xs">
+                        <Card
+                          key={candidate.id}
+                          draggable={isDraggable}
+                          onDragStart={(e) => {
+                            if (!isDraggable) return
+                            e.dataTransfer.effectAllowed = 'move'
+                            e.dataTransfer.setData('text/plain', candidate.id)
+                            setDraggedApplicantId(candidate.id)
+                          }}
+                          onDragEnd={() => {
+                            setDraggedApplicantId(null)
+                            setDragOverStage(null)
+                          }}
+                          className={cn(
+                            isDraggable && 'cursor-grab active:cursor-grabbing',
+                            draggedApplicantId === candidate.id && 'opacity-60',
+                          )}
+                        >
                           <CardContent className="flex flex-col gap-3 p-3.5">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
@@ -566,7 +631,7 @@ export function RecruitmentPipelinePage() {
                                   </Badge>
                                   {candidate.converted_at ? (
                                     <span
-                                      className="text-[11px] text-muted-foreground"
+                                      className="text-xs text-muted-foreground"
                                       title={formatRecruitmentDate(candidate.converted_at)}
                                     >
                                       {t('pipeline.card.onboardedWhen', {
@@ -587,13 +652,13 @@ export function RecruitmentPipelinePage() {
                                 <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 <span>{candidate.phone}</span>
                               </p>
-                              <p className="text-[11px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 {t('pipeline.card.applied', {
                                   date: formatRecruitmentDate(candidate.created_at),
                                 })}
                               </p>
                               {candidate.offer ? (
-                                <p className="truncate text-[11px] font-medium text-foreground">
+                                <p className="truncate text-xs font-medium text-foreground">
                                   {candidate.offer.fixed_allowance > 0
                                     ? t('pipeline.card.offerWithAllowance', {
                                         salary: formatIDR(candidate.offer.basic_salary),
@@ -604,6 +669,13 @@ export function RecruitmentPipelinePage() {
                                         salary: formatIDR(candidate.offer.basic_salary),
                                         start: formatRecruitmentDate(candidate.offer.start_date),
                                       })}
+                                </p>
+                              ) : null}
+                              {candidate.stage === 'OFFERING' ? (
+                                <p className="text-xs text-muted-foreground">
+                                  {candidate.offering_letter_url
+                                    ? t('pipeline.card.offerStatusGenerated')
+                                    : t('pipeline.card.offerStatusPending')}
                                 </p>
                               ) : null}
                             </div>
@@ -673,7 +745,7 @@ export function RecruitmentPipelinePage() {
                               <div className="flex flex-col gap-1">
                                 <label
                                   htmlFor={`stage-${candidate.id}`}
-                                  className="text-[11px] font-medium text-muted-foreground"
+                                  className="text-xs font-medium text-muted-foreground"
                                 >
                                   {t('pipeline.card.moveStage')}
                                 </label>
@@ -692,11 +764,7 @@ export function RecruitmentPipelinePage() {
                                   {APPLICANT_STAGES.map((option) => {
                                     const isOptionDisabled =
                                       option !== candidate.stage &&
-                                      (candidate.stage === 'HIRED' ||
-                                        candidate.stage === 'REJECTED' ||
-                                        ((candidate.stage === 'APPLIED' ||
-                                          candidate.stage === 'SCREENING') &&
-                                          option === 'HIRED'))
+                                      !canTransitionStage(candidate.stage, option)
                                     return (
                                       <option key={option} value={option} disabled={isOptionDisabled}>
                                         {getApplicantStageLabel(t, option)}
@@ -715,7 +783,9 @@ export function RecruitmentPipelinePage() {
                                   onClick={() => setOfferingTarget(candidate)}
                                 >
                                   <FileSignature className="h-3.5 w-3.5" aria-hidden="true" />
-                                  {t('pipeline.card.offeringLetter')}
+                                  {candidate.offering_letter_url
+                                    ? t('pipeline.card.regenerateOffering')
+                                    : t('pipeline.card.offeringLetter')}
                                 </Button>
                               ) : null}
 
@@ -752,7 +822,7 @@ export function RecruitmentPipelinePage() {
                   )}
                 </div>
                 {stage === 'HIRED' && !trimmedSearch && (hiddenOnboardedCount > 0 || showAllOnboarded) ? (
-                  <div className="flex items-center justify-between gap-2 border-t border-border px-3.5 py-2 text-[11px] text-muted-foreground">
+                  <div className="flex items-center justify-between gap-2 border-t border-border px-3.5 py-2 text-xs text-muted-foreground">
                     <span>
                       {showAllOnboarded
                         ? t('pipeline.column.showingAllOnboarded')
@@ -764,7 +834,7 @@ export function RecruitmentPipelinePage() {
                     <button
                       type="button"
                       onClick={() => setShowAllOnboarded((prev) => !prev)}
-                      className="font-medium text-primary hover:underline"
+                      className="-my-1 rounded px-1.5 py-1 font-medium text-primary hover:underline"
                     >
                       {showAllOnboarded
                         ? t('pipeline.column.hideAfterDays', { days: ONBOARDED_GRACE_DAYS })

@@ -74,7 +74,7 @@ export function ApplicantProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <div className="flex flex-wrap items-start justify-between gap-2 pr-6">
             <div className="min-w-0 space-y-1">
@@ -213,7 +213,7 @@ export function ApplicantProfileDialog({
                       <p className="text-muted-foreground">{item.company}</p>
                     ) : null}
                     {item.start || item.end ? (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {[item.start, item.end].filter(Boolean).join(' – ')}
                       </p>
                     ) : null}
@@ -249,7 +249,7 @@ export function ApplicantProfileDialog({
                       </p>
                     ) : null}
                     {item.start_year || item.end_year ? (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {[item.start_year, item.end_year].filter(Boolean).join(' – ')}
                       </p>
                     ) : null}

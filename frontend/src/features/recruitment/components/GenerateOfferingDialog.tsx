@@ -152,7 +152,7 @@ export function GenerateOfferingDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('offering.title')}</DialogTitle>
           <DialogDescription>
@@ -185,7 +185,7 @@ export function GenerateOfferingDialog({
               {...form.register('position_title')}
             />
             {form.formState.errors.position_title?.message ? (
-              <p className="text-xs text-destructive">
+              <p className="text-xs text-destructive-text">
                 {form.formState.errors.position_title.message}
               </p>
             ) : null}
@@ -210,7 +210,7 @@ export function GenerateOfferingDialog({
                 )}
               />
               {form.formState.errors.basic_salary?.message ? (
-                <p className="text-xs text-destructive">
+                <p className="text-xs text-destructive-text">
                   {form.formState.errors.basic_salary.message}
                 </p>
               ) : null}
@@ -234,7 +234,7 @@ export function GenerateOfferingDialog({
                 )}
               />
               {form.formState.errors.fixed_allowance?.message ? (
-                <p className="text-xs text-destructive">
+                <p className="text-xs text-destructive-text">
                   {form.formState.errors.fixed_allowance.message}
                 </p>
               ) : null}
@@ -251,7 +251,7 @@ export function GenerateOfferingDialog({
                 {...form.register('start_date')}
               />
               {form.formState.errors.start_date?.message ? (
-                <p className="text-xs text-destructive">
+                <p className="text-xs text-destructive-text">
                   {form.formState.errors.start_date.message}
                 </p>
               ) : null}
@@ -266,7 +266,7 @@ export function GenerateOfferingDialog({
                 {...form.register('confirmation_deadline')}
               />
               {form.formState.errors.confirmation_deadline?.message ? (
-                <p className="text-xs text-destructive">
+                <p className="text-xs text-destructive-text">
                   {form.formState.errors.confirmation_deadline.message}
                 </p>
               ) : null}
@@ -279,11 +279,11 @@ export function GenerateOfferingDialog({
               id="offer-notes"
               rows={3}
               placeholder={t('offering.notesPlaceholder')}
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               {...form.register('notes')}
             />
             {form.formState.errors.notes?.message ? (
-              <p className="text-xs text-destructive">{form.formState.errors.notes.message}</p>
+              <p className="text-xs text-destructive-text">{form.formState.errors.notes.message}</p>
             ) : null}
           </div>
 

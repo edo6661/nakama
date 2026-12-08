@@ -240,6 +240,9 @@
       "addNotes": "Tambah catatan",
       "moveStage": "Pindahkan Tahap",
       "offeringLetter": "Surat Penawaran",
+      "regenerateOffering": "Buat Ulang Surat Penawaran",
+      "offerStatusGenerated": "Surat penawaran dibuat — lihat PDF atau pindah ke Diterima",
+      "offerStatusPending": "Surat penawaran belum dibuat — buat PDF di bawah",
       "convert": "Jadikan Karyawan",
       "viewEmployee": "Lihat Profil Karyawan"
     },

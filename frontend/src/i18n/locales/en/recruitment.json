@@ -240,6 +240,9 @@
       "addNotes": "Add notes",
       "moveStage": "Move Stage",
       "offeringLetter": "Offering Letter",
+      "regenerateOffering": "Regenerate Offering Letter",
+      "offerStatusGenerated": "Offering letter generated — view PDF or move to Hired",
+      "offerStatusPending": "Offering letter pending — generate PDF below",
       "convert": "Convert to Employee",
       "viewEmployee": "View Employee Profile"
     },

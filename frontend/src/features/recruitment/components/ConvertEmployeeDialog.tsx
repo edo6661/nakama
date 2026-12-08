@@ -299,7 +299,7 @@ export function ConvertEmployeeDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
         {convertedResult ? (
           <div className="flex flex-col items-center gap-4 py-4 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-success/15 text-success">
@@ -425,7 +425,7 @@ export function ConvertEmployeeDialog({
                     {...form.register('nik')}
                   />
                   {form.formState.errors.nik?.message ? (
-                    <p className="text-xs text-destructive">{form.formState.errors.nik.message}</p>
+                    <p className="text-xs text-destructive-text">{form.formState.errors.nik.message}</p>
                   ) : null}
                 </div>
 
@@ -438,7 +438,7 @@ export function ConvertEmployeeDialog({
                     {...form.register('join_date')}
                   />
                   {form.formState.errors.join_date?.message ? (
-                    <p className="text-xs text-destructive">
+                    <p className="text-xs text-destructive-text">
                       {form.formState.errors.join_date.message}
                     </p>
                   ) : null}
@@ -461,7 +461,7 @@ export function ConvertEmployeeDialog({
                     ))}
                   </Select>
                   {form.formState.errors.branch_id?.message ? (
-                    <p className="text-xs text-destructive">
+                    <p className="text-xs text-destructive-text">
                       {form.formState.errors.branch_id.message}
                     </p>
                   ) : null}
@@ -482,7 +482,7 @@ export function ConvertEmployeeDialog({
                     ))}
                   </Select>
                   {form.formState.errors.shift_id?.message ? (
-                    <p className="text-xs text-destructive">
+                    <p className="text-xs text-destructive-text">
                       {form.formState.errors.shift_id.message}
                     </p>
                   ) : null}
@@ -505,7 +505,7 @@ export function ConvertEmployeeDialog({
                     ))}
                   </Select>
                   {form.formState.errors.department_id?.message ? (
-                    <p className="text-xs text-destructive">
+                    <p className="text-xs text-destructive-text">
                       {form.formState.errors.department_id.message}
                     </p>
                   ) : null}
@@ -526,7 +526,7 @@ export function ConvertEmployeeDialog({
                     ))}
                   </Select>
                   {form.formState.errors.position_id?.message ? (
-                    <p className="text-xs text-destructive">
+                    <p className="text-xs text-destructive-text">
                       {form.formState.errors.position_id.message}
                     </p>
                   ) : null}
@@ -577,7 +577,7 @@ export function ConvertEmployeeDialog({
                     )}
                   />
                   {form.formState.errors.basic_salary?.message ? (
-                    <p className="text-xs text-destructive">
+                    <p className="text-xs text-destructive-text">
                       {form.formState.errors.basic_salary.message}
                     </p>
                   ) : null}
@@ -601,7 +601,7 @@ export function ConvertEmployeeDialog({
                     )}
                   />
                   {form.formState.errors.fixed_allowance?.message ? (
-                    <p className="text-xs text-destructive">
+                    <p className="text-xs text-destructive-text">
                       {form.formState.errors.fixed_allowance.message}
                     </p>
                   ) : null}
@@ -648,7 +648,7 @@ export function ConvertEmployeeDialog({
                   </button>
                 </div>
                 {form.formState.errors.initial_password?.message ? (
-                  <p className="text-xs text-destructive">
+                  <p className="text-xs text-destructive-text">
                     {form.formState.errors.initial_password.message}
                   </p>
                 ) : null}

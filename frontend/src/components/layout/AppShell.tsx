@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Fingerprint,
   LayoutDashboard,
+  ListChecks,
   LogOut,
   Menu,
   ReceiptText,
@@ -17,7 +18,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router-dom'
 
@@ -65,6 +66,20 @@ export interface AppShellNavItem {
   badgeVariant?: NonNullable<BadgeProps['variant']>
 }
 
+export type ShellNavGroupKey =
+  | 'sidebar.menu'
+  | 'sidebar.groups.overview'
+  | 'sidebar.groups.administration'
+  | 'sidebar.groups.operations'
+  | 'sidebar.groups.talent'
+  | 'sidebar.groups.team'
+  | 'sidebar.groups.personal'
+
+export interface AppShellNavGroup {
+  labelKey: ShellNavGroupKey
+  items: ReadonlyArray<AppShellNavItem>
+}
+
 // parent paths with sibling child links as separate nav items — exact match only
 const EXACT_MATCH_NAV_PATHS = new Set(['/', '/attendance', '/leaves', '/kpi'])
 
@@ -72,95 +87,124 @@ function navItemNeedsExactMatch(to: string): boolean {
   return EXACT_MATCH_NAV_PATHS.has(to)
 }
 
-const SUPER_ADMIN_NAV: ReadonlyArray<AppShellNavItem> = [
-  { labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard },
-  { labelKey: 'nav.tenantCompanies', to: '/superadmin/companies', icon: Building2 },
+const SUPER_ADMIN_GROUPS: ReadonlyArray<AppShellNavGroup> = [
+  {
+    labelKey: 'sidebar.groups.overview',
+    items: [
+      { labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard },
+      { labelKey: 'nav.tenantCompanies', to: '/superadmin/companies', icon: Building2 },
+    ],
+  },
 ]
 
 // admin is intentionally blocked from payroll menus per rbac boundary
-const ADMIN_NAV: ReadonlyArray<AppShellNavItem> = [
-  { labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard },
-  { labelKey: 'nav.organizationMaster', to: '/master-data', icon: ClipboardList },
-  { labelKey: 'nav.employees', to: '/employees', icon: Users },
-  { labelKey: 'nav.auditLogs', to: '/audit-logs', icon: ScrollText },
-  { labelKey: 'nav.myProfile', to: '/profile', icon: UserCheck },
+const ADMIN_GROUPS: ReadonlyArray<AppShellNavGroup> = [
+  {
+    labelKey: 'sidebar.groups.overview',
+    items: [{ labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard }],
+  },
+  {
+    labelKey: 'sidebar.groups.administration',
+    items: [
+      { labelKey: 'nav.organizationMaster', to: '/master-data', icon: ClipboardList },
+      { labelKey: 'nav.employees', to: '/employees', icon: Users },
+      { labelKey: 'nav.auditLogs', to: '/audit-logs', icon: ScrollText },
+    ],
+  },
+  {
+    labelKey: 'sidebar.groups.personal',
+    items: [{ labelKey: 'nav.myProfile', to: '/profile', icon: UserCheck }],
+  },
 ]
 
-const HC_NAV: ReadonlyArray<AppShellNavItem> = [
-  { labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard },
-  { labelKey: 'nav.employees', to: '/employees', icon: Users },
-  { labelKey: 'nav.attendance', to: '/attendance', icon: Fingerprint },
-  { labelKey: 'nav.attendanceMonitor', to: '/attendance/manage', icon: ClipboardList },
-  { labelKey: 'nav.leave', to: '/leaves', icon: CalendarClock },
-  { labelKey: 'nav.leaveApprovals', to: '/leaves/approvals', icon: CheckSquare },
-  { labelKey: 'nav.payroll', to: '/payroll', icon: Wallet },
-  { labelKey: 'nav.myPayslips', to: '/my-payslips', icon: ReceiptText },
-  { labelKey: 'nav.manpowerRequests', to: '/recruitment/manpower', icon: UserPlus },
-  { labelKey: 'nav.recruitment', to: '/recruitment/pipeline', icon: BriefcaseBusiness },
-  { labelKey: 'nav.myKpis', to: '/kpi', icon: Target },
-  { labelKey: 'nav.teamKpis', to: '/kpi/team', icon: CheckSquare },
-  { labelKey: 'nav.myProfile', to: '/profile', icon: UserCheck },
+const HC_GROUPS: ReadonlyArray<AppShellNavGroup> = [
+  {
+    labelKey: 'sidebar.groups.overview',
+    items: [{ labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard }],
+  },
+  {
+    labelKey: 'sidebar.groups.operations',
+    items: [
+      { labelKey: 'nav.employees', to: '/employees', icon: Users },
+      { labelKey: 'nav.attendanceMonitor', to: '/attendance/manage', icon: ClipboardList },
+      { labelKey: 'nav.leaveApprovals', to: '/leaves/approvals', icon: CheckSquare },
+      { labelKey: 'nav.payroll', to: '/payroll', icon: Wallet },
+    ],
+  },
+  {
+    labelKey: 'sidebar.groups.talent',
+    items: [
+      { labelKey: 'nav.manpowerRequests', to: '/recruitment/manpower', icon: UserPlus },
+      { labelKey: 'nav.recruitment', to: '/recruitment/pipeline', icon: BriefcaseBusiness },
+      { labelKey: 'nav.teamKpis', to: '/kpi/team', icon: ListChecks },
+    ],
+  },
+  {
+    labelKey: 'sidebar.groups.personal',
+    items: [
+      { labelKey: 'nav.myAttendance', to: '/attendance', icon: Fingerprint },
+      { labelKey: 'nav.leave', to: '/leaves', icon: CalendarClock },
+      { labelKey: 'nav.myPayslips', to: '/my-payslips', icon: ReceiptText },
+      { labelKey: 'nav.myKpis', to: '/kpi', icon: Target },
+      { labelKey: 'nav.myProfile', to: '/profile', icon: UserCheck },
+    ],
+  },
 ]
 
-const EMPLOYEE_NAV: ReadonlyArray<AppShellNavItem> = [
-  { labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard },
+const EMPLOYEE_PERSONAL_ITEMS: ReadonlyArray<AppShellNavItem> = [
   { labelKey: 'nav.myProfile', to: '/profile', icon: UserCheck },
   { labelKey: 'nav.myAttendance', to: '/attendance', icon: Fingerprint },
   { labelKey: 'nav.leave', to: '/leaves', icon: CalendarClock },
   { labelKey: 'nav.myPayslips', to: '/my-payslips', icon: ReceiptText },
-  { labelKey: 'nav.kpi', to: '/kpi', icon: Target },
+  { labelKey: 'nav.myKpis', to: '/kpi', icon: Target },
 ]
 
-function getRoleNavItems(user: AuthUser | null): ReadonlyArray<AppShellNavItem> {
+const EMPLOYEE_GROUPS: ReadonlyArray<AppShellNavGroup> = [
+  {
+    labelKey: 'sidebar.groups.overview',
+    items: [{ labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard }],
+  },
+  {
+    labelKey: 'sidebar.groups.personal',
+    items: EMPLOYEE_PERSONAL_ITEMS,
+  },
+]
+
+const MANAGER_GROUPS: ReadonlyArray<AppShellNavGroup> = [
+  {
+    labelKey: 'sidebar.groups.overview',
+    items: [{ labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard }],
+  },
+  {
+    labelKey: 'sidebar.groups.team',
+    items: [
+      { labelKey: 'nav.attendanceMonitor', to: '/attendance/manage', icon: ClipboardList },
+      { labelKey: 'nav.teamApprovals', to: '/leaves/approvals', icon: CheckSquare },
+      { labelKey: 'nav.manpowerRequests', to: '/recruitment/manpower', icon: UserPlus },
+      { labelKey: 'nav.teamKpis', to: '/kpi/team', icon: ListChecks },
+    ],
+  },
+  {
+    labelKey: 'sidebar.groups.personal',
+    items: EMPLOYEE_PERSONAL_ITEMS,
+  },
+]
+
+function getRoleNavGroups(user: AuthUser | null): ReadonlyArray<AppShellNavGroup> {
   if (!user) {
     return []
   }
   if (user.active_role === 'SUPER_ADMIN' || (user.is_super_admin && !user.active_company_id)) {
-    return SUPER_ADMIN_NAV
+    return SUPER_ADMIN_GROUPS
   }
   switch (user.active_role) {
     case 'ADMIN':
-      return ADMIN_NAV
+      return ADMIN_GROUPS
     case 'HC':
-      return HC_NAV
+      return HC_GROUPS
     case 'KARYAWAN':
-    default: {
-      if (!user.is_manager) {
-        return EMPLOYEE_NAV
-      }
-      // managers get attendance monitor and team leave approvals
-      const items: AppShellNavItem[] = []
-      for (const item of EMPLOYEE_NAV) {
-        items.push(item)
-        if (item.to === '/attendance') {
-          items.push({
-            labelKey: 'nav.attendanceMonitor',
-            to: '/attendance/manage',
-            icon: ClipboardList,
-          })
-        }
-        if (item.to === '/leaves') {
-          items.push({
-            labelKey: 'nav.teamApprovals',
-            to: '/leaves/approvals',
-            icon: CheckSquare,
-          })
-          items.push({
-            labelKey: 'nav.manpowerRequests',
-            to: '/recruitment/manpower',
-            icon: BriefcaseBusiness,
-          })
-        }
-        if (item.to === '/kpi') {
-          items.push({
-            labelKey: 'nav.teamKpis',
-            to: '/kpi/team',
-            icon: CheckSquare,
-          })
-        }
-      }
-      return items
-    }
+    default:
+      return user.is_manager ? MANAGER_GROUPS : EMPLOYEE_GROUPS
   }
 }
 
@@ -175,8 +219,8 @@ function getRoleDisplay(user: AuthUser): {
     Exclude<UserRole, 'SUPER_ADMIN'>,
     { labelKey: RoleLabelKey; variant: NonNullable<BadgeProps['variant']> }
   > = {
-    ADMIN: { labelKey: 'roles.admin', variant: 'warning' },
-    HC: { labelKey: 'roles.hc', variant: 'success' },
+    ADMIN: { labelKey: 'roles.admin', variant: 'secondary' },
+    HC: { labelKey: 'roles.hc', variant: 'secondary' },
     KARYAWAN: {
       labelKey: user.is_manager ? 'roles.manager' : 'roles.employee',
       variant: user.is_manager ? 'secondary' : 'outline',
@@ -220,17 +264,19 @@ function CompanySelect({
 }
 
 function SidebarContent({
-  items,
+  groups,
   user,
   footer,
   onNavigate,
+  onClose,
   onLogout,
   isLoggingOut,
 }: {
-  items: ReadonlyArray<AppShellNavItem>
+  groups: ReadonlyArray<AppShellNavGroup>
   user: AuthUser | null
   footer?: ReactNode
   onNavigate?: () => void
+  onClose?: () => void
   onLogout: () => void
   isLoggingOut: boolean
 }) {
@@ -238,86 +284,105 @@ function SidebarContent({
   const { t: tCommon } = useTranslation('common')
   const roleBadge = user ? getRoleDisplay(user) : null
   const roleLabel = roleBadge ? tCommon(roleBadge.labelKey) : null
+  const visibleGroups = groups.filter((group) => group.items.length > 0)
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex h-16 items-center px-5">
-        <div className="flex min-w-0 flex-col">
+      <div className="flex h-16 items-center justify-between gap-2 px-5">
+        <NavLink
+          to="/"
+          onClick={onNavigate}
+          className="flex min-w-0 flex-col rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <BrandMark />
           <span className="truncate text-xs text-muted-foreground">{t('brand.tagline')}</span>
-        </div>
+        </NavLink>
+        {onClose ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('a11y.closeMenu')}
+            onClick={onClose}
+            className="shrink-0 pointer-coarse:h-11 pointer-coarse:w-11"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        ) : null}
       </div>
 
       <Separator className="bg-sidebar-border" />
 
       <nav aria-label={t('a11y.primaryNav')} className="sidebar-nav-scroll flex-1 overflow-y-auto px-3 py-4">
-        <p className="mb-2 px-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {t('sidebar.menu')}
-        </p>
-        <ul className="flex flex-col gap-1">
-          {items.map((item) => {
-            const Icon = item.icon
-            const label = t(item.labelKey)
+        <div className="flex flex-col gap-5">
+          {visibleGroups.map((group) => (
+            <div key={group.labelKey}>
+              <p className="mb-1.5 px-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                {t(group.labelKey)}
+              </p>
+              <ul className="flex flex-col gap-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon
+                  const label = t(item.labelKey)
 
-            if (!item.to) {
-              return (
-                <li key={item.labelKey}>
-                  <span
-                    aria-disabled="true"
-                    className="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground/70"
-                  >
-                    <span className="flex min-w-0 flex-1 items-center gap-3">
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 leading-snug" title={label}>
-                        {label}
-                      </span>
-                    </span>
-                    {item.badge ? (
-                      <Badge
-                        variant={item.badgeVariant ?? 'outline'}
-                        className="shrink-0 px-1.5 py-0 text-[10px]"
-                      >
-                        {item.badge}
-                      </Badge>
-                    ) : null}
-                  </span>
-                </li>
-              )
-            }
-
-            return (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={navItemNeedsExactMatch(item.to)}
-                  onClick={onNavigate}
-                  title={label}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      isActive
-                        ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                        : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
+                  if (!item.to) {
+                    return (
+                      <li key={item.labelKey}>
+                        <span
+                          aria-disabled="true"
+                          className="flex items-center justify-between gap-2 rounded-md px-3 py-2 pointer-coarse:min-h-11 text-sm text-muted-foreground/70"
+                        >
+                          <span className="flex min-w-0 flex-1 items-center gap-3">
+                            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="min-w-0 leading-snug">{label}</span>
+                          </span>
+                          {item.badge ? (
+                            <Badge
+                              variant={item.badgeVariant ?? 'outline'}
+                              className="shrink-0 px-1.5 py-0 text-[10px]"
+                            >
+                              {item.badge}
+                            </Badge>
+                          ) : null}
+                        </span>
+                      </li>
                     )
                   }
-                >
-                  <span className="flex min-w-0 flex-1 items-center gap-3">
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0 leading-snug">{label}</span>
-                  </span>
-                  {item.badge ? (
-                    <Badge
-                      variant={item.badgeVariant ?? 'outline'}
-                      className="shrink-0 px-1.5 py-0 text-[10px]"
-                    >
-                      {item.badge}
-                    </Badge>
-                  ) : null}
-                </NavLink>
-              </li>
-            )
-          })}
-        </ul>
+
+                  return (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        end={navItemNeedsExactMatch(item.to)}
+                        onClick={onNavigate}
+                        className={({ isActive }) =>
+                          cn(
+                            'flex items-center justify-between gap-2 rounded-md px-3 py-2 pointer-coarse:min-h-11 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            isActive
+                              ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                              : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
+                          )
+                        }
+                      >
+                        <span className="flex min-w-0 flex-1 items-center gap-3">
+                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span className="min-w-0 leading-snug">{label}</span>
+                        </span>
+                        {item.badge ? (
+                          <Badge
+                            variant={item.badgeVariant ?? 'outline'}
+                            className="shrink-0 px-1.5 py-0 text-[10px]"
+                          >
+                            {item.badge}
+                          </Badge>
+                        ) : null}
+                      </NavLink>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
       </nav>
 
       <Separator className="bg-sidebar-border" />
@@ -388,6 +453,7 @@ export function AppShell({
   const { t: tCommon } = useTranslation('common')
   const { user, logout, switchCompany, isLoggingOut, isSwitchingCompany } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const drawerId = useId()
   const drawerRef = useRef<HTMLDialogElement>(null)
   const pressedOutsideDrawerRef = useRef(false)
 
@@ -400,20 +466,25 @@ export function AppShell({
   )
   const pendingCorrectionCount = pendingCorrectionsQuery.data?.total ?? 0
 
-  const resolvedNavItems = useMemo(() => {
-    const base = navItems ?? getRoleNavItems(user)
+  const resolvedNavGroups = useMemo(() => {
+    const base: ReadonlyArray<AppShellNavGroup> = navItems
+      ? [{ labelKey: 'sidebar.menu', items: navItems }]
+      : getRoleNavGroups(user)
     if (navItems || pendingCorrectionCount <= 0) {
       return base
     }
-    return base.map((item) =>
-      item.to === '/attendance/manage'
-        ? {
-            ...item,
-            badge: String(pendingCorrectionCount),
-            badgeVariant: 'warning' as const,
-          }
-        : item,
-    )
+    return base.map((group) => ({
+      ...group,
+      items: group.items.map((item) =>
+        item.to === '/attendance/manage'
+          ? {
+              ...item,
+              badge: String(pendingCorrectionCount),
+              badgeVariant: 'warning' as const,
+            }
+          : item,
+      ),
+    }))
   }, [navItems, user, pendingCorrectionCount])
 
   const activeCompany = useMemo(() => {
@@ -436,8 +507,6 @@ export function AppShell({
   const resolvedBadge =
     workspaceBadge ?? (activeCompany ? activeCompany.company_code : t('header.globalTenant'))
 
-  const roleBadge = user ? getRoleDisplay(user) : null
-  const roleLabel = roleBadge ? tCommon(roleBadge.labelKey) : null
   const showCompanySwitcher = Boolean(user && user.companies.length > 1)
 
   const handleLogout = () => {
@@ -501,7 +570,7 @@ export function AppShell({
           void handleCompanyChange(companyId)
         }}
         roleName={(role) => tCommon(getRoleLabelKey(role))}
-        className="h-8 text-xs"
+        className="h-8 pointer-coarse:h-11 text-xs"
       />
     ) : null
 
@@ -519,7 +588,7 @@ export function AppShell({
         <aside className="hidden w-64 shrink-0 border-r border-sidebar-border lg:block">
           <div className="sticky top-0 h-dvh">
             <SidebarContent
-              items={resolvedNavItems}
+              groups={resolvedNavGroups}
               user={user}
               footer={sidebarFooter}
               onLogout={handleLogout}
@@ -530,6 +599,7 @@ export function AppShell({
 
         {/* mobile navigation drawer using native modal dialog */}
         <dialog
+          id={drawerId}
           ref={drawerRef}
           aria-label={t('a11y.mobileNav')}
           onPointerDown={(event) => {
@@ -556,45 +626,36 @@ export function AppShell({
             }
             pressedOutsideDrawerRef.current = false
           }}
-          className="m-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground shadow-xl backdrop:bg-foreground/30"
+          className="m-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground backdrop:bg-scrim"
         >
-          <div className="relative h-full">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('a11y.closeMenu')}
-              onClick={() => setMobileMenuOpen(false)}
-              className="absolute top-3.5 right-3 z-10"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <SidebarContent
-              items={resolvedNavItems}
-              user={user}
-              footer={sidebarFooter}
-              onNavigate={() => setMobileMenuOpen(false)}
-              onLogout={handleLogout}
-              isLoggingOut={isLoggingOut}
-            />
-          </div>
+          <SidebarContent
+            groups={resolvedNavGroups}
+            user={user}
+            footer={sidebarFooter}
+            onNavigate={() => setMobileMenuOpen(false)}
+            onClose={() => setMobileMenuOpen(false)}
+            onLogout={handleLogout}
+            isLoggingOut={isLoggingOut}
+          />
         </dialog>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-border bg-card">
             <div className="flex h-16 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
-              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
                 <Button
                   variant="outline"
                   size="icon"
                   aria-label={t('a11y.openMenu')}
                   aria-expanded={mobileMenuOpen}
+                  aria-controls={drawerId}
                   onClick={() => setMobileMenuOpen(true)}
                   className="shrink-0 lg:hidden"
                 >
                   <Menu className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <div className="flex min-w-0 items-center gap-2">
-                  <BrandMark compact className="lg:hidden" />
+                  <BrandMark compact className="shrink-0 lg:hidden" />
                   <span className="truncate text-sm font-semibold text-foreground">
                     {resolvedTitle}
                   </span>
@@ -611,39 +672,10 @@ export function AppShell({
                   <div className="hidden w-40 sm:block sm:w-52">{renderCompanySelect()}</div>
                 ) : null}
 
-                {user && roleBadge && roleLabel ? (
-                  <div className="hidden items-center gap-2 md:flex">
-                    <span
-                      className="max-w-44 truncate text-xs text-muted-foreground"
-                      title={user.email}
-                    >
-                      {user.full_name ?? user.email}
-                    </span>
-                    <Badge variant={roleBadge.variant} className="whitespace-nowrap">
-                      {roleLabel}
-                    </Badge>
-                  </div>
-                ) : null}
-
                 {headerActions}
                 {user ? <NotificationBell /> : null}
                 <LanguageSwitcher />
-                <ThemeToggle />
-
-                {user ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleLogout}
-                    disabled={isLoggingOut}
-                    aria-label={t('a11y.signOut')}
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">
-                      {isLoggingOut ? t('actions.signingOut') : t('actions.signOut')}
-                    </span>
-                  </Button>
-                ) : null}
+                <ThemeToggle compactMobile />
               </div>
             </div>
 

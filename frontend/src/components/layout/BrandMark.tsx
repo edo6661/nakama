@@ -14,7 +14,8 @@ export function BrandMark({ className, compact = false }: BrandMarkProps) {
       <span className="flex size-7 shrink-0 items-center justify-center rounded-md dark:bg-foreground">
         <img
           src="/images/logo/nakama-mark.png"
-          alt={compact ? 'Nakama HRIS' : ''}
+          alt=""
+          aria-hidden="true"
           width={24}
           height={24}
           className="size-6 object-contain"

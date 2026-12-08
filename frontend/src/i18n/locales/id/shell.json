@@ -25,6 +25,14 @@
   },
   "sidebar": {
     "menu": "Menu Kerja",
+    "groups": {
+      "overview": "Ringkasan",
+      "administration": "Administrasi",
+      "operations": "SDM & Penggajian",
+      "talent": "Talenta & Kinerja",
+      "team": "Manajemen Tim",
+      "personal": "Ruang Kerja Saya"
+    },
     "activeSession": "Sesi Aktif",
     "coreTitle": "Shell Inti",
     "coreDescription": "Ruang kerja HRIS multi-perusahaan siap untuk integrasi modul."
@@ -50,13 +58,13 @@
     "mobileNav": "Navigasi seluler",
     "closeMenu": "Tutup menu navigasi",
     "openMenu": "Buka menu navigasi",
-    "signOut": "Keluar dari sesi aktif",
     "selectCompany": "Pilih perusahaan aktif"
   },
   "theme": {
     "group": "Tema warna",
     "light": "Tema terang",
     "dark": "Tema gelap",
-    "system": "Tema sistem"
+    "system": "Tema sistem",
+    "cycle": "Ganti tema warna ({{theme}})"
   }
 }

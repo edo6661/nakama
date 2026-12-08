@@ -25,6 +25,14 @@
   },
   "sidebar": {
     "menu": "Workspace Menu",
+    "groups": {
+      "overview": "Overview",
+      "administration": "Administration",
+      "operations": "People & Payroll",
+      "talent": "Talent & Performance",
+      "team": "Team Management",
+      "personal": "My Workspace"
+    },
     "activeSession": "Active Session",
     "coreTitle": "Core Shell",
     "coreDescription": "Multi-tenant HRIS workspace ready for module integration."
@@ -50,13 +58,13 @@
     "mobileNav": "Mobile navigation",
     "closeMenu": "Close navigation menu",
     "openMenu": "Open navigation menu",
-    "signOut": "Sign out of active session",
     "selectCompany": "Select active company"
   },
   "theme": {
     "group": "Color theme",
     "light": "Light theme",
     "dark": "Dark theme",
-    "system": "System theme"
+    "system": "System theme",
+    "cycle": "Switch color theme ({{theme}})"
   }
 }

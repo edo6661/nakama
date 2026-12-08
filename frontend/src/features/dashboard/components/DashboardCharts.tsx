@@ -407,7 +407,7 @@ export function DepartmentBreakdownChart({
 
 const STAGE_FILL_TOKENS: Record<string, string> = {
   APPLIED: 'var(--muted-foreground)',
-  SCREENING: 'color-mix(in oklch, var(--primary) 55%, transparent)',
+  SCREENING: 'color-mix(in oklch, var(--primary) 65%, var(--card))',
   INTERVIEW: 'var(--warning)',
   OFFERING: 'var(--primary)',
   HIRED: 'var(--success)',
@@ -448,23 +448,25 @@ export function RecruitmentFunnelChart({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
-                margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                layout="vertical"
+                margin={{ top: 4, right: 16, left: 0, bottom: 4 }}
                 onClick={selectByIndex(
                   chartData,
                   onStageSelect ? (item) => onStageSelect(item.stage) : undefined,
                 )}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
                 <XAxis
-                  dataKey="stageLabel"
-                  interval={0}
-                  minTickGap={4}
+                  type="number"
+                  allowDecimals={false}
                   tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                   axisLine={{ stroke: 'var(--border)' }}
                   tickLine={false}
                 />
                 <YAxis
-                  allowDecimals={false}
+                  type="category"
+                  dataKey="stageLabel"
+                  width={92}
                   tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
@@ -480,8 +482,8 @@ export function RecruitmentFunnelChart({
                 <Bar
                   dataKey="count"
                   name={t('charts.funnel.series')}
-                  radius={[6, 6, 0, 0]}
-                  barSize={32}
+                  radius={[0, 6, 6, 0]}
+                  barSize={20}
                   isAnimationActive={false}
                 >
                   {chartData.map((entry) => (

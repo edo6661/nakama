@@ -87,16 +87,19 @@ function getAttendanceBadgeVariant(
   }
 }
 
-function DashboardLoadingState() {
+function DashboardLoadingState({ isAdmin }: { isAdmin: boolean }) {
+  const statCards = isAdmin ? [1, 2, 3] : [1, 2, 3, 4]
+  const actionPills = isAdmin ? [1, 2, 3] : [1, 2, 3, 4]
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap gap-2">
-        {[1, 2, 3, 4].map((item) => (
+        {actionPills.map((item) => (
           <Skeleton key={item} className="h-8 w-32 rounded-md" />
         ))}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((item) => (
+      <div className={cn('grid gap-4 sm:grid-cols-2', isAdmin ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
+        {statCards.map((item) => (
           <Card key={item}>
             <CardHeader className="pb-2">
               <Skeleton className="h-4 w-28" />
@@ -858,7 +861,7 @@ export function DashboardPage() {
       </div>
 
       {summaryQuery.isLoading ? (
-        <DashboardLoadingState />
+        <DashboardLoadingState isAdmin={isAdmin} />
       ) : summaryQuery.isError ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">

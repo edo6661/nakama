@@ -123,11 +123,14 @@
     "queue": {
       "title": "Antrean Permintaan",
       "description": "Tinjau permintaan yang menunggu dan atur visibilitas di papan lowongan publik.",
+      "policyHint": "Alur persetujuan mengikuti kebijakan persetujuan tenaga kerja perusahaan (tim HC atau atasan langsung / HC).",
       "filterLabel": "Filter berdasarkan status permintaan",
       "allStatuses": "Semua Status",
       "refresh": "Muat ulang permintaan tenaga kerja",
       "emptyTitle": "Permintaan tenaga kerja tidak ditemukan",
-      "emptyDescription": "Ajukan permintaan tenaga kerja baru untuk mulai merekrut posisi yang terbuka."
+      "emptyDescription": "Ajukan permintaan tenaga kerja baru untuk mulai merekrut posisi yang terbuka.",
+      "emptyFilteredDescription": "Tidak ada permintaan yang sesuai dengan filter status yang dipilih.",
+      "clearFilter": "Hapus filter"
     },
     "table": {
       "position": "Jabatan & Lowongan",
@@ -150,6 +153,12 @@
       "unpublish": "Tarik dari halaman karier",
       "publish": "Publikasikan ke halaman karier"
     },
+    "approve": {
+      "title": "Setujui Permintaan Tenaga Kerja",
+      "description": "Menyetujui permintaan ini akan membuka kuota kebutuhan agar HC dapat memublikasikan lowongan.",
+      "confirm": "Konfirmasi Persetujuan",
+      "submitting": "Menyetujui..."
+    },
     "reject": {
       "title": "Tolak Permintaan Tenaga Kerja",
       "description": "Pemohon akan melihat alasan Anda di riwayat permintaan.",
@@ -171,6 +180,7 @@
       "jobDescriptionPlaceholder": "Uraikan tanggung jawab utama, teknologi yang dibutuhkan, dan kualifikasi...",
       "reason": "Justifikasi Bisnis / Alasan *",
       "reasonPlaceholder": "Jelaskan mengapa kebutuhan ini diperlukan (mis. perluasan roadmap produk Q3)...",
+      "policyHint": "Setelah diajukan, permintaan ini diteruskan untuk persetujuan sesuai kebijakan perusahaan.",
       "submit": "Ajukan Permintaan",
       "submitting": "Mengajukan..."
     },

@@ -123,11 +123,14 @@
     "queue": {
       "title": "Requisition Queue",
       "description": "Review pending requests and control public job board visibility.",
+      "policyHint": "Approval routing follows your company's manpower approval policy (HC team or direct manager / HC).",
       "filterLabel": "Filter by request status",
       "allStatuses": "All Statuses",
       "refresh": "Refresh manpower requests",
       "emptyTitle": "No manpower requests found",
-      "emptyDescription": "Submit a new manpower request to begin hiring for an open position."
+      "emptyDescription": "Submit a new manpower request to begin hiring for an open position.",
+      "emptyFilteredDescription": "No requests match the selected status filter.",
+      "clearFilter": "Clear filter"
     },
     "table": {
       "position": "Position & Vacancy",
@@ -150,6 +153,12 @@
       "unpublish": "Unpublish from careers page",
       "publish": "Publish to careers page"
     },
+    "approve": {
+      "title": "Approve Manpower Request",
+      "description": "Approving this request opens the headcount quota so HC can publish the vacancy.",
+      "confirm": "Confirm Approval",
+      "submitting": "Approving..."
+    },
     "reject": {
       "title": "Reject Manpower Request",
       "description": "The requester will see your reason in the request history.",
@@ -171,6 +180,7 @@
       "jobDescriptionPlaceholder": "Outline key responsibilities, required stack, and qualifications...",
       "reason": "Business Justification / Reason *",
       "reasonPlaceholder": "Explain why this headcount is needed (e.g. Q3 product roadmap expansion)...",
+      "policyHint": "Once submitted, this request is routed for approval based on your company's manpower approval policy.",
       "submit": "Submit Request",
       "submitting": "Submitting..."
     },

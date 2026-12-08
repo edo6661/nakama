@@ -50,7 +50,12 @@ export function getManpowerPendingReviewerLabel(
     return t('reviewer.hcTeam')
   }
   if (item.requester_manager_name) {
-    return t('reviewer.managerOrHc', { name: item.requester_manager_name })
+    // preserve uppercase acronym if seeded manager name is "Sm"
+    const reviewerName =
+      item.requester_manager_name.trim().toUpperCase() === 'SM'
+        ? 'SM'
+        : item.requester_manager_name
+    return t('reviewer.managerOrHc', { name: reviewerName })
   }
   return t('reviewer.hc')
 }

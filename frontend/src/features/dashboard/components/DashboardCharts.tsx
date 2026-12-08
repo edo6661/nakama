@@ -13,9 +13,10 @@ import {
   type MouseHandlerDataParam,
 } from 'recharts'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { getRecruitmentStageLabel } from '@/features/dashboard/components/dashboardLabels'
 import type {
   DailyAttendanceStat,
@@ -54,11 +55,43 @@ function selectByIndex<T>(items: ReadonlyArray<T>, onSelect: ((item: T) => void)
   }
 }
 
+interface ChartEmptyAction {
+  label: string
+  href: string
+}
+
+function ChartEmptyState({
+  message,
+  action,
+  heightClass = 'h-72',
+}: {
+  message: string
+  action?: ChartEmptyAction
+  heightClass?: string
+}) {
+  return (
+    <div
+      className={cn(
+        'flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border px-4 text-center text-sm text-muted-foreground',
+        heightClass,
+      )}
+    >
+      <p>{message}</p>
+      {action ? (
+        <Link to={action.href} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+          {action.label}
+        </Link>
+      ) : null}
+    </div>
+  )
+}
+
 interface ChartTooltipPayloadItem {
   name?: string
   value?: number
   color?: string
   dataKey?: string
+  payload?: { fill?: string }
 }
 
 interface CustomTooltipProps {
@@ -99,7 +132,7 @@ function SemanticChartTooltip({
               <span className="flex items-center gap-1.5 text-muted-foreground">
                 <span
                   className="inline-block h-2 w-2 rounded-full"
-                  style={{ backgroundColor: entry.color ?? 'var(--primary)' }}
+                  style={{ backgroundColor: entry.payload?.fill ?? entry.color ?? 'var(--primary)' }}
                 />
                 {entry.name}
               </span>
@@ -109,7 +142,7 @@ function SemanticChartTooltip({
         })}
       </div>
       {hint ? (
-        <p className="mt-1.5 border-t border-border pt-1.5 text-[11px] text-muted-foreground">
+        <p className="mt-1.5 border-t border-border pt-1.5 text-xs text-muted-foreground">
           {hint}
         </p>
       ) : null}
@@ -130,11 +163,13 @@ export function AttendanceTrendChart({
   days,
   onDaysChange,
   onDateSelect,
+  emptyAction,
 }: {
   data: DailyAttendanceStat[]
   days: number
   onDaysChange: (nextDays: number) => void
   onDateSelect?: (isoDate: string) => void
+  emptyAction?: ChartEmptyAction
 }) {
   const { t } = useTranslation('dashboard')
   const chartData = data.map((item) => ({
@@ -149,7 +184,7 @@ export function AttendanceTrendChart({
     <Card className="col-span-full lg:col-span-2">
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-base">{t('charts.attendanceTrend.title')}</CardTitle>
+          <CardTitle as="h2" className="text-base">{t('charts.attendanceTrend.title')}</CardTitle>
           <CardDescription>
             {t('charts.attendanceTrend.description', { count: days })}
           </CardDescription>
@@ -171,11 +206,13 @@ export function AttendanceTrendChart({
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
-          <div className="flex h-72 items-center justify-center rounded-md border border-dashed border-border text-sm text-muted-foreground">
-            {t('charts.attendanceTrend.empty')}
-          </div>
+          <ChartEmptyState message={t('charts.attendanceTrend.empty')} action={emptyAction} />
         ) : (
-          <div className={cn('h-72 w-full min-w-0', onDateSelect && 'cursor-pointer')}>
+          <div
+            role="region"
+            aria-label={t('charts.attendanceTrend.title')}
+            className={cn('h-72 w-full min-w-0', onDateSelect && 'cursor-pointer')}
+          >
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={chartData}
@@ -230,6 +267,7 @@ export function AttendanceTrendChart({
                   stroke="var(--success)"
                   strokeWidth={2}
                   fill="url(#attPresentGrad)"
+                  isAnimationActive={false}
                 />
                 <Area
                   type="monotone"
@@ -238,6 +276,7 @@ export function AttendanceTrendChart({
                   stroke="var(--warning)"
                   strokeWidth={2}
                   fill="url(#attLateGrad)"
+                  isAnimationActive={false}
                 />
                 <Area
                   type="monotone"
@@ -246,9 +285,26 @@ export function AttendanceTrendChart({
                   stroke="var(--destructive)"
                   strokeWidth={2}
                   fill="url(#attAlphaGrad)"
+                  isAnimationActive={false}
                 />
               </AreaChart>
             </ResponsiveContainer>
+            <ul className="sr-only">
+              {chartData.map((item) => {
+                const summaryText = `${fullDateByShortDate.get(item.shortDate) ?? item.date}: ${t('attendanceStatus.present')} ${item.present}, ${t('attendanceStatus.late')} ${item.late}, ${t('attendanceStatus.alpha')} ${item.alpha}`
+                return (
+                  <li key={item.date}>
+                    {onDateSelect ? (
+                      <button type="button" onClick={() => onDateSelect(item.date)}>
+                        {summaryText}
+                      </button>
+                    ) : (
+                      summaryText
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         )}
       </CardContent>
@@ -259,30 +315,34 @@ export function AttendanceTrendChart({
 export function DepartmentBreakdownChart({
   data,
   onDepartmentSelect,
+  emptyAction,
 }: {
   data: DepartmentStat[]
   onDepartmentSelect?: (item: DepartmentStat) => void
+  emptyAction?: ChartEmptyAction
 }) {
   const { t } = useTranslation('dashboard')
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{t('charts.department.title')}</CardTitle>
+        <CardTitle as="h2" className="text-base">{t('charts.department.title')}</CardTitle>
         <CardDescription>{t('charts.department.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {data.length === 0 ? (
-          <div className="flex h-72 items-center justify-center rounded-md border border-dashed border-border text-sm text-muted-foreground">
-            {t('charts.department.empty')}
-          </div>
+          <ChartEmptyState message={t('charts.department.empty')} action={emptyAction} />
         ) : (
-          <div className={cn('h-72 w-full min-w-0', onDepartmentSelect && 'cursor-pointer')}>
+          <div
+            role="region"
+            aria-label={t('charts.department.title')}
+            className={cn('h-72 w-full min-w-0', onDepartmentSelect && 'cursor-pointer')}
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={data}
                 layout="vertical"
-                margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
+                margin={{ top: 4, right: 16, left: 0, bottom: 4 }}
                 onClick={selectByIndex(data, onDepartmentSelect)}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
@@ -296,7 +356,10 @@ export function DepartmentBreakdownChart({
                 <YAxis
                   type="category"
                   dataKey="department_name"
-                  width={110}
+                  width={92}
+                  tickFormatter={(value: string) =>
+                    value.length > 12 ? `${value.slice(0, 11)}…` : value
+                  }
                   tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
@@ -315,9 +378,26 @@ export function DepartmentBreakdownChart({
                   fill="var(--primary)"
                   radius={[0, 6, 6, 0]}
                   barSize={20}
+                  isAnimationActive={false}
                 />
               </BarChart>
             </ResponsiveContainer>
+            <ul className="sr-only">
+              {data.map((item) => {
+                const summaryText = `${item.department_name}: ${t('charts.department.value', { count: item.employee_count })}`
+                return (
+                  <li key={item.department_id}>
+                    {onDepartmentSelect ? (
+                      <button type="button" onClick={() => onDepartmentSelect(item)}>
+                        {summaryText}
+                      </button>
+                    ) : (
+                      summaryText
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         )}
       </CardContent>
@@ -326,8 +406,8 @@ export function DepartmentBreakdownChart({
 }
 
 const STAGE_FILL_TOKENS: Record<string, string> = {
-  APPLIED: 'var(--primary)',
-  SCREENING: 'var(--accent-foreground)',
+  APPLIED: 'var(--muted-foreground)',
+  SCREENING: 'color-mix(in oklch, var(--primary) 55%, transparent)',
   INTERVIEW: 'var(--warning)',
   OFFERING: 'var(--primary)',
   HIRED: 'var(--success)',
@@ -337,33 +417,38 @@ const STAGE_FILL_TOKENS: Record<string, string> = {
 export function RecruitmentFunnelChart({
   data,
   onStageSelect,
+  emptyAction,
 }: {
   data: StageStat[]
   onStageSelect?: (stage: string) => void
+  emptyAction?: ChartEmptyAction
 }) {
   const { t } = useTranslation(['dashboard', 'common'])
   const chartData = data.map((item) => ({
     ...item,
     stageLabel: getRecruitmentStageLabel(t, item.stage),
+    fill: STAGE_FILL_TOKENS[item.stage] ?? 'var(--primary)',
   }))
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{t('charts.funnel.title')}</CardTitle>
+        <CardTitle as="h2" className="text-base">{t('charts.funnel.title')}</CardTitle>
         <CardDescription>{t('charts.funnel.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
-          <div className="flex h-72 items-center justify-center rounded-md border border-dashed border-border text-sm text-muted-foreground">
-            {t('charts.funnel.empty')}
-          </div>
+          <ChartEmptyState message={t('charts.funnel.empty')} action={emptyAction} />
         ) : (
-          <div className={cn('h-72 w-full min-w-0', onStageSelect && 'cursor-pointer')}>
+          <div
+            role="region"
+            aria-label={t('charts.funnel.title')}
+            className={cn('h-72 w-full min-w-0', onStageSelect && 'cursor-pointer')}
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
-                margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
                 onClick={selectByIndex(
                   chartData,
                   onStageSelect ? (item) => onStageSelect(item.stage) : undefined,
@@ -372,6 +457,8 @@ export function RecruitmentFunnelChart({
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="stageLabel"
+                  interval={0}
+                  minTickGap={4}
                   tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                   axisLine={{ stroke: 'var(--border)' }}
                   tickLine={false}
@@ -395,16 +482,30 @@ export function RecruitmentFunnelChart({
                   name={t('charts.funnel.series')}
                   radius={[6, 6, 0, 0]}
                   barSize={32}
+                  isAnimationActive={false}
                 >
                   {chartData.map((entry) => (
-                    <Cell
-                      key={entry.stage}
-                      fill={STAGE_FILL_TOKENS[entry.stage] ?? 'var(--primary)'}
-                    />
+                    <Cell key={entry.stage} fill={entry.fill} />
                   ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+            <ul className="sr-only">
+              {chartData.map((item) => {
+                const summaryText = `${item.stageLabel}: ${t('charts.funnel.value', { count: item.count })}`
+                return (
+                  <li key={item.stage}>
+                    {onStageSelect ? (
+                      <button type="button" onClick={() => onStageSelect(item.stage)}>
+                        {summaryText}
+                      </button>
+                    ) : (
+                      summaryText
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         )}
       </CardContent>
@@ -415,9 +516,11 @@ export function RecruitmentFunnelChart({
 export function PayrollTrendChart({
   data,
   onPeriodSelect,
+  emptyAction,
 }: {
   data: PayrollTrendStat[]
   onPeriodSelect?: (item: PayrollTrendStat) => void
+  emptyAction?: ChartEmptyAction
 }) {
   const { t } = useTranslation('dashboard')
   // backend label is english-only, so derive the period label from month/year per language
@@ -432,16 +535,18 @@ export function PayrollTrendChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{t('charts.payrollTrend.title')}</CardTitle>
+        <CardTitle as="h2" className="text-base">{t('charts.payrollTrend.title')}</CardTitle>
         <CardDescription>{t('charts.payrollTrend.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
-          <div className="flex h-72 items-center justify-center rounded-md border border-dashed border-border text-sm text-muted-foreground">
-            {t('charts.payrollTrend.empty')}
-          </div>
+          <ChartEmptyState message={t('charts.payrollTrend.empty')} action={emptyAction} />
         ) : (
-          <div className={cn('h-72 w-full min-w-0', onPeriodSelect && 'cursor-pointer')}>
+          <div
+            role="region"
+            aria-label={t('charts.payrollTrend.title')}
+            className={cn('h-72 w-full min-w-0', onPeriodSelect && 'cursor-pointer')}
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
@@ -457,7 +562,7 @@ export function PayrollTrendChart({
                 />
                 <YAxis
                   tickFormatter={formatCompactIDR}
-                  tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+                  tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                   width={74}
@@ -489,6 +594,22 @@ export function PayrollTrendChart({
                 />
               </BarChart>
             </ResponsiveContainer>
+            <ul className="sr-only">
+              {chartData.map((item) => {
+                const summaryText = `${item.periodLabel}: ${t('charts.payrollTrend.gross')} ${formatIDR(item.total_gross)}, ${t('charts.payrollTrend.net')} ${formatIDR(item.total_net)}`
+                return (
+                  <li key={item.period_id}>
+                    {onPeriodSelect ? (
+                      <button type="button" onClick={() => onPeriodSelect(item)}>
+                        {summaryText}
+                      </button>
+                    ) : (
+                      summaryText
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         )}
       </CardContent>
@@ -501,13 +622,16 @@ export function PersonalMonthlyAttendanceChart({
   late,
   alpha,
   onSelect,
+  emptyAction,
 }: {
   present: number
   late: number
   alpha: number
   onSelect?: () => void
+  emptyAction?: ChartEmptyAction
 }) {
   const { t } = useTranslation('dashboard')
+  const hasData = present > 0 || late > 0 || alpha > 0
   const data = [
     { key: 'present', label: t('attendanceStatus.present'), count: present, fill: 'var(--success)' },
     { key: 'late', label: t('attendanceStatus.late'), count: late, fill: 'var(--warning)' },
@@ -517,51 +641,80 @@ export function PersonalMonthlyAttendanceChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{t('charts.personal.title')}</CardTitle>
+        <CardTitle as="h2" className="text-base">{t('charts.personal.title')}</CardTitle>
         <CardDescription>{t('charts.personal.description')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className={cn('h-64 w-full min-w-0', onSelect && 'cursor-pointer')}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={data}
-              margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
-              onClick={selectByIndex(data, onSelect ? () => onSelect() : undefined)}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                axisLine={{ stroke: 'var(--border)' }}
-                tickLine={false}
-              />
-              <YAxis
-                allowDecimals={false}
-                tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <Tooltip
-                content={
-                  <SemanticChartTooltip
-                    valueFormatter={(val) => t('charts.personal.value', { count: val })}
-                    hint={onSelect ? t('charts.clickHint.myAttendance') : undefined}
-                  />
-                }
-              />
-              <Bar
-                dataKey="count"
-                name={t('charts.personal.series')}
-                radius={[6, 6, 0, 0]}
-                barSize={44}
+        {!hasData ? (
+          <ChartEmptyState
+            message={t('charts.personal.empty')}
+            action={emptyAction}
+            heightClass="h-64"
+          />
+        ) : (
+          <div
+            role="region"
+            aria-label={t('charts.personal.title')}
+            className={cn('h-64 w-full min-w-0', onSelect && 'cursor-pointer')}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={data}
+                margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                onClick={selectByIndex(data, onSelect ? () => onSelect() : undefined)}
               >
-                {data.map((entry) => (
-                  <Cell key={entry.key} fill={entry.fill} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                  axisLine={{ stroke: 'var(--border)' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  content={
+                    <SemanticChartTooltip
+                      valueFormatter={(val) => t('charts.personal.value', { count: val })}
+                      hint={onSelect ? t('charts.clickHint.myAttendance') : undefined}
+                    />
+                  }
+                />
+                <Bar
+                  dataKey="count"
+                  name={t('charts.personal.series')}
+                  radius={[6, 6, 0, 0]}
+                  barSize={44}
+                  isAnimationActive={false}
+                >
+                  {data.map((entry) => (
+                    <Cell key={entry.key} fill={entry.fill} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+            <ul className="sr-only">
+              {data.map((item) => {
+                const summaryText = `${item.label}: ${t('charts.personal.value', { count: item.count })}`
+                return (
+                  <li key={item.key}>
+                    {onSelect ? (
+                      <button type="button" onClick={onSelect}>
+                        {summaryText}
+                      </button>
+                    ) : (
+                      summaryText
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

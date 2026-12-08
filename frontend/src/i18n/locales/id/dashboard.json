@@ -31,6 +31,7 @@
   "employee": {
     "noProfileTitle": "Profil Karyawan Belum Terhubung",
     "noProfileDescription": "Akun Anda belum memiliki profil karyawan aktif di perusahaan ini. Hubungi HC untuk menghubungkan data karyawan Anda.",
+    "openProfile": "Buka Profil Saya",
     "actions": {
       "viewAttendance": "Lihat Absensi",
       "clockInNow": "Absen Masuk Sekarang",
@@ -43,13 +44,16 @@
     "today": {
       "title": "Absensi Hari Ini",
       "linkHint": "buka absensi saya",
-      "clockTimes": "Masuk: {{clockIn}} · Pulang: {{clockOut}}"
+      "clockTimes": "Masuk: {{clockIn}} · Pulang: {{clockOut}}",
+      "notClockedInTime": "—"
     },
     "recap": {
       "title": "Rekap Bulan Ini",
       "linkHint": "buka riwayat absensi saya",
       "attended": "hadir",
-      "breakdown": "Hadir: {{present}} · Terlambat: {{late}} · Alpha: {{alpha}}"
+      "present": "Hadir: {{count}}",
+      "late": "Terlambat: {{count}}",
+      "alpha": "Alpha: {{count}}"
     },
     "leave": {
       "title": "Saldo Cuti Tahunan",
@@ -147,7 +151,7 @@
       "manpowerHint": "tinjau permintaan tenaga kerja yang menunggu"
     },
     "payroll": {
-      "title": "Penggajian Final Terakhir",
+      "title": "Penggajian Final Terakhir (IDR)",
       "linkHint": "buka periode penggajian ini",
       "empty": "Belum Ada Penggajian Final",
       "emptyDescription": "Finalkan periode penggajian untuk memantau tren",
@@ -210,8 +214,8 @@
       "value_other": "{{count}} kandidat"
     },
     "payrollTrend": {
-      "title": "Tren Penggajian Bulanan",
-      "description": "Penghasilan bruto vs gaji bersih pada periode final (maksimal 6 periode)",
+      "title": "Tren Penggajian Bulanan (IDR)",
+      "description": "Penghasilan bruto vs gaji bersih dalam IDR pada periode final (maksimal 6 periode)",
       "empty": "Belum ada periode penggajian final.",
       "gross": "Total Bruto",
       "net": "Total Gaji Bersih (THP)"
@@ -219,9 +223,17 @@
     "personal": {
       "title": "Absensi Saya Bulan Ini",
       "description": "Ringkasan bulanan hari kerja Anda yang tercatat",
+      "empty": "Belum ada catatan absensi bulan ini.",
       "series": "Hari",
       "value_one": "{{count}} hari",
       "value_other": "{{count}} hari"
+    },
+    "emptyActions": {
+      "openAttendance": "Buka Absensi",
+      "configureDepartments": "Atur Departemen",
+      "openPipeline": "Buka Pipeline",
+      "runPayroll": "Proses Penggajian",
+      "clockInNow": "Absen Masuk Sekarang"
     }
   },
   "exports": {

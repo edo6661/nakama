@@ -32,7 +32,7 @@ export function DashboardStatCard({
       )}
     >
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+        <CardTitle as="h2" className="text-sm font-medium text-muted-foreground">
           {href ? (
             <Link
               to={href}

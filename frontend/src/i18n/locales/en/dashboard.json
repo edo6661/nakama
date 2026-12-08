@@ -31,6 +31,7 @@
   "employee": {
     "noProfileTitle": "No Employee Profile Linked",
     "noProfileDescription": "Your account does not have an active employee profile in this company yet. Contact HC to link your employee record.",
+    "openProfile": "Open My Profile",
     "actions": {
       "viewAttendance": "View Attendance",
       "clockInNow": "Clock In Now",
@@ -43,13 +44,16 @@
     "today": {
       "title": "Today's Attendance",
       "linkHint": "open my attendance",
-      "clockTimes": "In: {{clockIn}} · Out: {{clockOut}}"
+      "clockTimes": "In: {{clockIn}} · Out: {{clockOut}}",
+      "notClockedInTime": "—"
     },
     "recap": {
       "title": "This Month's Recap",
       "linkHint": "open my attendance history",
       "attended": "attended",
-      "breakdown": "Present: {{present}} · Late: {{late}} · Alpha: {{alpha}}"
+      "present": "Present: {{count}}",
+      "late": "Late: {{count}}",
+      "alpha": "Alpha: {{count}}"
     },
     "leave": {
       "title": "Annual Leave Balance",
@@ -147,7 +151,7 @@
       "manpowerHint": "review pending manpower requests"
     },
     "payroll": {
-      "title": "Latest Finalized Payroll",
+      "title": "Latest Finalized Payroll (IDR)",
       "linkHint": "open this payroll period",
       "empty": "No Finalized Run",
       "emptyDescription": "Finalize a payroll period to track trend",
@@ -210,8 +214,8 @@
       "value_other": "{{count}} applicants"
     },
     "payrollTrend": {
-      "title": "Monthly Payroll Trend",
-      "description": "Gross earnings vs net take-home pay across finalized periods (up to 6 periods)",
+      "title": "Monthly Payroll Trend (IDR)",
+      "description": "Gross earnings vs net take-home pay in IDR across finalized periods (up to 6 periods)",
       "empty": "No finalized payroll periods available yet.",
       "gross": "Total Gross",
       "net": "Total Net (THP)"
@@ -219,9 +223,17 @@
     "personal": {
       "title": "My Attendance This Month",
       "description": "Monthly summary of your recorded workdays",
+      "empty": "No attendance recorded this month yet.",
       "series": "Days",
       "value_one": "{{count}} day",
       "value_other": "{{count}} days"
+    },
+    "emptyActions": {
+      "openAttendance": "Open Attendance",
+      "configureDepartments": "Configure Departments",
+      "openPipeline": "Open Pipeline",
+      "runPayroll": "Run Payroll",
+      "clockInNow": "Clock In Now"
     }
   },
   "exports": {

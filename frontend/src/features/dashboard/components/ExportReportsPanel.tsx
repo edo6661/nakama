@@ -59,19 +59,19 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle as="h2" className="flex items-center gap-2 text-base">
           <Download className="h-4 w-4 text-primary" aria-hidden="true" />
           {t('exports.title')}
         </CardTitle>
         <CardDescription>{t('exports.description')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className={isHC ? 'grid gap-6 md:grid-cols-2' : 'grid gap-6'}>
-          <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
+        <div className={isHC ? 'grid gap-6 md:grid-cols-2 md:gap-0 md:divide-x md:divide-border' : 'grid gap-6'}>
+          <div className={isHC ? 'flex flex-col gap-4 md:pr-6' : 'flex flex-col gap-4'}>
             <div>
-              <h4 className="text-sm font-semibold text-foreground">
+              <h3 className="text-sm font-semibold text-foreground">
                 {t('exports.attendance.title')}
-              </h4>
+              </h3>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {t('exports.attendance.description')}
               </p>
@@ -143,11 +143,11 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
           </div>
 
           {isHC ? (
-            <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
+            <div className="flex flex-col gap-4 border-t border-border pt-6 md:border-t-0 md:pl-6 md:pt-0">
               <div>
-                <h4 className="text-sm font-semibold text-foreground">
+                <h3 className="text-sm font-semibold text-foreground">
                   {t('exports.payroll.title')}
-                </h4>
+                </h3>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {t('exports.payroll.description')}
                 </p>

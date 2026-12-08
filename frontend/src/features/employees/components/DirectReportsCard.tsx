@@ -120,7 +120,7 @@ export function DirectReportsCard({
                       {canLinkToDetail ? (
                         <Link
                           to={`/employees/${emp.id}`}
-                          className="truncate text-sm font-medium text-foreground hover:text-primary hover:underline"
+                          className="inline-flex min-h-11 items-center truncate text-sm font-medium text-foreground hover:text-primary hover:underline sm:min-h-0"
                         >
                           {emp.full_name}
                         </Link>

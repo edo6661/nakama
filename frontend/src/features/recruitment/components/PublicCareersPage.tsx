@@ -1331,7 +1331,7 @@ export function PublicCareersPage() {
         <div className="mx-auto flex max-w-5xl items-center justify-end px-4 py-5 sm:px-6">
           <Link
             to="/login"
-            className="text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:px-0"
           >
             {t('footer.employeeSignIn')}
           </Link>

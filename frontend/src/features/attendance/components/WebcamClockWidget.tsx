@@ -456,8 +456,8 @@ export function WebcamClockWidget() {
     return (
       <Card>
         <CardHeader>
-          <Skeleton className="h-6 w-56" />
-          <Skeleton className="mt-2 h-4 w-80" />
+          <Skeleton className="h-6 w-56 max-w-full" />
+          <Skeleton className="mt-2 h-4 w-80 max-w-full" />
         </CardHeader>
         <CardContent className="grid gap-4 lg:grid-cols-2">
           <Skeleton className="aspect-4/3 w-full" />

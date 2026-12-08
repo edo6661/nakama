@@ -44,7 +44,7 @@ export function ReportsToLabel({
           {canLinkToDetail ? (
             <Link
               to={`/employees/${reportsToId}`}
-              className="font-semibold text-primary hover:underline"
+              className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline sm:min-h-0"
             >
               {reportsToName}
             </Link>
@@ -61,7 +61,7 @@ export function ReportsToLabel({
           {unassignedAction ? (
             <Link
               to={unassignedAction.to}
-              className="text-xs font-medium text-primary hover:underline"
+              className="inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline sm:min-h-0"
             >
               {unassignedAction.label}
             </Link>

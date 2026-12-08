@@ -359,11 +359,11 @@ export function LeaveApprovalPage() {
               {Array.from({ length: 4 }).map((_, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between gap-4 rounded-md border border-border p-3"
+                  className="flex flex-col justify-between gap-4 rounded-md border border-border p-3 sm:flex-row sm:items-center"
                 >
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-44" />
-                    <Skeleton className="h-3 w-64" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-4 w-44 max-w-full" />
+                    <Skeleton className="h-3 w-full max-w-64" />
                   </div>
                   <div className="flex gap-2">
                     <Skeleton className="h-8 w-20" />

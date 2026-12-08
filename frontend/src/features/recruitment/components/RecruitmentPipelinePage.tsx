@@ -440,7 +440,7 @@ export function RecruitmentPipelinePage() {
           </div>
 
           <div className="flex flex-col gap-2 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-foreground sm:min-h-0">
               <input
                 type="checkbox"
                 checked={showAllOnboarded}

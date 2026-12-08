@@ -407,7 +407,7 @@ export function EmployeesPage() {
                           <div className="flex min-w-0 flex-col">
                             <Link
                               to={`/employees/${emp.id}`}
-                              className="truncate font-medium text-foreground hover:text-primary hover:underline"
+                              className="inline-flex min-h-11 items-center truncate font-medium text-foreground hover:text-primary hover:underline sm:min-h-0"
                             >
                               {emp.full_name}
                             </Link>

@@ -198,7 +198,7 @@ function ProfileTabPanel({
                 {employee.reports_to_id && employee.reports_to_name ? (
                   <Link
                     to={`/employees/${employee.reports_to_id}`}
-                    className="text-sm font-medium text-primary hover:underline"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline sm:min-h-0"
                   >
                     {employee.reports_to_name}
                   </Link>
@@ -756,7 +756,7 @@ export function EmployeeDetailPage() {
         <div className="flex flex-col gap-2">
           <Link
             to="/employees"
-            className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-11 w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:min-h-0"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             {t('detail.backToDirectory')}

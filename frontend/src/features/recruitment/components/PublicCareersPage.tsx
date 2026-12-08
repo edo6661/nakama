@@ -3,7 +3,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   AlertCircle,
   BriefcaseBusiness,
+  Check,
   CheckCircle2,
+  Copy,
   Eye,
   FileText,
   Info,
@@ -23,7 +25,7 @@ import { z } from 'zod'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -301,6 +303,7 @@ function ApplyJobDialog({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [isMoreOpen, setIsMoreOpen] = useState(false)
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
+  const [copiedRef, setCopiedRef] = useState(false)
   const [prefilledFields, setPrefilledFields] = useState<Set<ProfileFieldKey>>(() => new Set())
   const [pendingSuggestions, setPendingSuggestions] = useState<PendingCvSuggestions>({})
   const [usedCvAutofill, setUsedCvAutofill] = useState(false)
@@ -523,6 +526,7 @@ function ApplyJobDialog({
   const discardAndClose = () => {
     setIsDiscardOpen(false)
     setIsPreviewOpen(false)
+    setCopiedRef(false)
     setSubmittedApplicant(null)
     applyMutation.reset()
     resetAutofillState()
@@ -711,11 +715,37 @@ function ApplyJobDialog({
               </div>
               <div className="flex items-center justify-between gap-2 py-1">
                 <span className="text-muted-foreground">{t('success.reference')}</span>
-                <code className="rounded bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground">
-                  {submittedApplicant.id.slice(0, 8).toUpperCase()}
-                </code>
+                <div className="flex items-center gap-1.5">
+                  <code className="rounded bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground">
+                    {submittedApplicant.id.slice(0, 8).toUpperCase()}
+                  </code>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="h-6 w-6"
+                    aria-label={copiedRef ? t('success.copied') : t('success.copyReference')}
+                    onClick={() => {
+                      const refId = submittedApplicant.id.slice(0, 8).toUpperCase()
+                      void navigator.clipboard?.writeText(refId).then(() => {
+                        setCopiedRef(true)
+                        window.setTimeout(() => setCopiedRef(false), 2000)
+                      })
+                    }}
+                  >
+                    {copiedRef ? (
+                      <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
+
+            <p className="max-w-md text-xs text-muted-foreground">
+              {t('success.nextSteps', { email: submittedApplicant.email })}
+            </p>
 
             <DialogFooter className="w-full sm:justify-center">
               <Button type="button" onClick={() => handleDialogOpenChange(false)}>
@@ -750,86 +780,13 @@ function ApplyJobDialog({
               ) : null}
 
               <div className="flex flex-col gap-1.5">
-                <FieldLabelWithVerify
-                  htmlFor="apply-full-name"
-                  label={t('apply.fullName')}
-                  isPrefilled={prefilledFields.has('full_name')}
-                />
-                <Input
-                  id="apply-full-name"
-                  placeholder={t('apply.fullNamePlaceholder')}
-                  aria-invalid={Boolean(form.formState.errors.full_name)}
-                  {...registerBasicField('full_name')}
-                />
-                {pendingSuggestions.full_name ? (
-                  <CvSuggestionNotice
-                    displayValue={pendingSuggestions.full_name}
-                    onAccept={() => handleAcceptSuggestion('full_name')}
-                    onDismiss={() => handleDismissSuggestion('full_name')}
-                  />
-                ) : null}
-                {form.formState.errors.full_name?.message ? (
-                  <p className="text-xs text-destructive">{form.formState.errors.full_name.message}</p>
-                ) : null}
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <FieldLabelWithVerify
-                    htmlFor="apply-email"
-                    label={t('apply.email')}
-                    isPrefilled={prefilledFields.has('email')}
-                  />
-                  <Input
-                    id="apply-email"
-                    type="email"
-                    placeholder="nadia@example.com"
-                    aria-invalid={Boolean(form.formState.errors.email)}
-                    {...registerBasicField('email')}
-                  />
-                  {pendingSuggestions.email ? (
-                    <CvSuggestionNotice
-                      displayValue={pendingSuggestions.email}
-                      onAccept={() => handleAcceptSuggestion('email')}
-                      onDismiss={() => handleDismissSuggestion('email')}
-                    />
-                  ) : null}
-                  {form.formState.errors.email?.message ? (
-                    <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
-                  ) : null}
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <FieldLabelWithVerify
-                    htmlFor="apply-phone"
-                    label={t('apply.phone')}
-                    isPrefilled={prefilledFields.has('phone')}
-                  />
-                  <Input
-                    id="apply-phone"
-                    type="tel"
-                    placeholder="081234567890"
-                    aria-invalid={Boolean(form.formState.errors.phone)}
-                    {...registerBasicField('phone')}
-                  />
-                  {pendingSuggestions.phone ? (
-                    <CvSuggestionNotice
-                      displayValue={pendingSuggestions.phone}
-                      onAccept={() => handleAcceptSuggestion('phone')}
-                      onDismiss={() => handleDismissSuggestion('phone')}
-                    />
-                  ) : null}
-                  {form.formState.errors.phone?.message ? (
-                    <p className="text-xs text-destructive">{form.formState.errors.phone.message}</p>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="apply-resume">{t('apply.resume')}</Label>
                 {isCvAutofillEnabled ? (
-                  <div className="flex items-start gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-2 text-xs text-muted-foreground">
-                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <div className="flex items-start gap-2 py-0.5 text-xs text-muted-foreground">
+                    <Sparkles
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     <p>{t('autofill.hint')}</p>
                   </div>
                 ) : null}
@@ -841,7 +798,10 @@ function ApplyJobDialog({
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <FileText className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      <FileText
+                        className="h-4 w-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
                       <span className="truncate font-medium text-foreground">
                         {selectedFile.name}
                       </span>
@@ -910,7 +870,7 @@ function ApplyJobDialog({
                 ) : null}
 
                 {isCvAutofillEnabled && selectedFile instanceof File ? (
-                  <div className="mt-1 flex flex-col gap-2 rounded-lg border border-border bg-muted/25 p-3">
+                  <div className="mt-1 flex flex-col gap-2 rounded-lg bg-muted/30 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
@@ -950,7 +910,7 @@ function ApplyJobDialog({
                     {autofillStatus.kind === 'error' ? (
                       <InlineAlert>{autofillStatus.message}</InlineAlert>
                     ) : autofillStatus.kind === 'success' ? (
-                      <div className="flex items-start gap-2 rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground">
+                      <div className="flex items-start gap-2 border-t border-border pt-2 text-xs text-foreground">
                         <CheckCircle2
                           className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success"
                           aria-hidden="true"
@@ -958,13 +918,95 @@ function ApplyJobDialog({
                         <span>{autofillStatus.message}</span>
                       </div>
                     ) : autofillStatus.kind === 'empty' ? (
-                      <div className="flex items-start gap-2 rounded-md border border-border bg-background px-2.5 py-2 text-xs text-muted-foreground">
+                      <div className="flex items-start gap-2 border-t border-border pt-2 text-xs text-muted-foreground">
                         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{autofillStatus.message}</span>
                       </div>
                     ) : null}
                   </div>
                 ) : null}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <FieldLabelWithVerify
+                  htmlFor="apply-full-name"
+                  label={t('apply.fullName')}
+                  isPrefilled={prefilledFields.has('full_name')}
+                />
+                <Input
+                  id="apply-full-name"
+                  autoComplete="name"
+                  disabled={applyMutation.isPending}
+                  placeholder={t('apply.fullNamePlaceholder')}
+                  aria-invalid={Boolean(form.formState.errors.full_name)}
+                  {...registerBasicField('full_name')}
+                />
+                {pendingSuggestions.full_name ? (
+                  <CvSuggestionNotice
+                    displayValue={pendingSuggestions.full_name}
+                    onAccept={() => handleAcceptSuggestion('full_name')}
+                    onDismiss={() => handleDismissSuggestion('full_name')}
+                  />
+                ) : null}
+                {form.formState.errors.full_name?.message ? (
+                  <p className="text-xs text-destructive">{form.formState.errors.full_name.message}</p>
+                ) : null}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <FieldLabelWithVerify
+                    htmlFor="apply-email"
+                    label={t('apply.email')}
+                    isPrefilled={prefilledFields.has('email')}
+                  />
+                  <Input
+                    id="apply-email"
+                    type="email"
+                    autoComplete="email"
+                    disabled={applyMutation.isPending}
+                    placeholder={t('apply.emailPlaceholder')}
+                    aria-invalid={Boolean(form.formState.errors.email)}
+                    {...registerBasicField('email')}
+                  />
+                  {pendingSuggestions.email ? (
+                    <CvSuggestionNotice
+                      displayValue={pendingSuggestions.email}
+                      onAccept={() => handleAcceptSuggestion('email')}
+                      onDismiss={() => handleDismissSuggestion('email')}
+                    />
+                  ) : null}
+                  {form.formState.errors.email?.message ? (
+                    <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <FieldLabelWithVerify
+                    htmlFor="apply-phone"
+                    label={t('apply.phone')}
+                    isPrefilled={prefilledFields.has('phone')}
+                  />
+                  <Input
+                    id="apply-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    disabled={applyMutation.isPending}
+                    placeholder={t('apply.phonePlaceholder')}
+                    aria-invalid={Boolean(form.formState.errors.phone)}
+                    {...registerBasicField('phone')}
+                  />
+                  {pendingSuggestions.phone ? (
+                    <CvSuggestionNotice
+                      displayValue={pendingSuggestions.phone}
+                      onAccept={() => handleAcceptSuggestion('phone')}
+                      onDismiss={() => handleDismissSuggestion('phone')}
+                    />
+                  ) : null}
+                  {form.formState.errors.phone?.message ? (
+                    <p className="text-xs text-destructive">{form.formState.errors.phone.message}</p>
+                  ) : null}
+                </div>
               </div>
 
               <CareersProfileSection
@@ -984,6 +1026,7 @@ function ApplyJobDialog({
                 <textarea
                   id="apply-notes"
                   rows={3}
+                  disabled={applyMutation.isPending}
                   placeholder={t('apply.notesPlaceholder')}
                   className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                   {...form.register('notes')}
@@ -1121,9 +1164,7 @@ export function PublicCareersPage() {
 
           <div className="flex shrink-0 items-center gap-2.5">
             <LanguageSwitcher />
-            <div className="hidden sm:block">
-              <ThemeToggle />
-            </div>
+            <ThemeToggle />
           </div>
         </div>
       </header>
@@ -1131,17 +1172,17 @@ export function PublicCareersPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         {careersQuery.isLoading ? (
           <div className="space-y-6">
-            <Skeleton className="h-36 w-full rounded-xl" />
+            <Skeleton className="h-36 w-full rounded-lg" />
             <div className="grid gap-4 md:grid-cols-2">
-              <Skeleton className="h-52 rounded-xl" />
-              <Skeleton className="h-52 rounded-xl" />
+              <Skeleton className="h-52 rounded-lg" />
+              <Skeleton className="h-52 rounded-lg" />
             </div>
           </div>
         ) : isNotFound ? (
           <Card className="mx-auto max-w-lg text-center">
             <CardHeader>
-              <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-                <AlertCircle className="h-6 w-6" aria-hidden="true" />
+              <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <BriefcaseBusiness className="h-6 w-6" aria-hidden="true" />
               </div>
               <CardTitle>{t('notFound.title')}</CardTitle>
               <CardDescription>
@@ -1157,11 +1198,6 @@ export function PublicCareersPage() {
                 />
               </CardDescription>
             </CardHeader>
-            <CardFooter className="justify-center">
-              <Link to="/login" className={buttonVariants({ variant: 'outline' })}>
-                {t('notFound.login')}
-              </Link>
-            </CardFooter>
           </Card>
         ) : careersQuery.isError ? (
           <Card className="mx-auto max-w-lg">
@@ -1193,7 +1229,7 @@ export function PublicCareersPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3 border-t border-border pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
-                  <BriefcaseBusiness className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <BriefcaseBusiness className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   <div>
                     <p className="text-xl font-bold leading-none tabular-nums text-foreground">
                       {openCount}
@@ -1231,7 +1267,9 @@ export function PublicCareersPage() {
                       <CardHeader>
                         <div className="space-y-1">
                           <Badge variant="outline">{vacancy.department_name}</Badge>
-                          <CardTitle className="pt-1 text-lg">{vacancy.job_title}</CardTitle>
+                          <CardTitle as="h2" className="pt-1 text-lg">
+                            {vacancy.job_title}
+                          </CardTitle>
                           <CardDescription className="text-xs">
                             {hasQuota
                               ? t('card.hiringAndPosted', {

@@ -11,8 +11,7 @@
   },
   "notFound": {
     "title": "Halaman Karier Perusahaan Tidak Ditemukan",
-    "description": "Tidak ada perusahaan dengan kode karier <code>{{code}}</code>. Mohon periksa tautan karier ke tim rekrutmen.",
-    "login": "Ke Halaman Masuk"
+    "description": "Tidak ada perusahaan dengan kode karier <code>{{code}}</code>. Mohon periksa tautan karier ke tim rekrutmen."
   },
   "loadFailed": {
     "title": "Tidak Dapat Memuat Lowongan",
@@ -30,8 +29,8 @@
     "description": "{{company}} belum memiliki lowongan yang dipublikasikan saat ini. Silakan kembali lagi nanti untuk peluang berikutnya."
   },
   "card": {
-    "hiringAndPosted_one": "Membuka {{count}} posisi · Diposting {{date}}",
-    "hiringAndPosted_other": "Membuka {{count}} posisi · Diposting {{date}}",
+    "hiringAndPosted_one": "Merekrut {{count}} orang · Diposting {{date}}",
+    "hiringAndPosted_other": "Merekrut {{count}} orang · Diposting {{date}}",
     "posted": "Diposting {{date}}",
     "defaultDescription": "Kami mencari {{position}} yang berdedikasi untuk bergabung dengan tim {{department}}.",
     "apply": "Lamar Posisi Ini",
@@ -44,13 +43,15 @@
       "keep": "Lanjut mengisi",
       "confirm": "Buang lamaran"
     },
-    "title": "Lamar sebagai {{title}}",
-    "description": "{{department}} · {{company}}. Lengkapi data Anda dan unggah CV dalam format PDF atau DOCX (maks. 5 MB).",
+    "title": "Lamar Posisi {{title}}",
+    "description": "{{department}} · {{company}}. Lengkapi lamaran Anda di bawah ini.",
     "fullName": "Nama Lengkap *",
     "fullNamePlaceholder": "mis. Nadia Kusuma",
     "email": "Alamat Email *",
+    "emailPlaceholder": "nama@perusahaan.com",
     "phone": "Telepon / WhatsApp *",
-    "resume": "Resume / CV (PDF atau DOCX, maks. 5 MB) *",
+    "phonePlaceholder": "+62 8xx-xxxx-xxxx",
+    "resume": "Resume / CV *",
     "resumeSelect": "Klik untuk memilih resume PDF atau DOCX",
     "resumeHint": "Dokumen PDF atau DOCX hingga 5 MB",
     "previewFile": "Pratinjau berkas",
@@ -103,14 +104,16 @@
     "present": "Sekarang",
     "expDescription": "Deskripsi",
     "editItem": "Ubah",
+    "editNamedItem": "Ubah {{name}}",
     "doneEditing": "Selesai",
-    "removeItem": "Hapus"
+    "removeItem": "Hapus",
+    "removeNamedItem": "Hapus {{name}}"
   },
   "autofill": {
     "button": "Isi otomatis dari CV",
     "loading": "Menganalisis CV...",
     "cancel": "Batal",
-    "hint": "Tips: unggah CV Anda (PDF atau DOCX, maks. 5 MB) lalu gunakan \"Isi otomatis dari CV\" untuk mengisi formulir ini. Anda tetap dapat memeriksa dan mengubah semuanya.",
+    "hint": "Tips: unggah CV Anda terlebih dahulu lalu gunakan \"Isi otomatis dari CV\" untuk mengisi formulir ini. Anda tetap dapat memeriksa dan mengubah semuanya.",
     "consent": "CV Anda akan dianalisis oleh layanan AI untuk mengisi formulir ini secara otomatis. Tidak ada data yang disimpan sampai Anda mengirim lamaran.",
     "badge": "Diisi dari CV — harap periksa",
     "success": "Formulir telah diisi otomatis dari CV Anda. Harap periksa kembali semua kolom sebelum mengirim.",
@@ -135,6 +138,9 @@
     "email": "Email Pelamar",
     "stage": "Tahap Saat Ini",
     "reference": "ID Referensi",
+    "copyReference": "Salin ID referensi",
+    "copied": "Tersalin",
+    "nextSteps": "Tim rekrutmen kami akan meninjau lamaran Anda dan menghubungi Anda melalui {{email}} jika profil Anda sesuai.",
     "back": "Kembali ke Posisi Terbuka"
   },
   "validation": {

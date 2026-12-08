@@ -34,6 +34,26 @@ function isPresent(value: string | null | undefined): boolean {
   return (value ?? '').trim().toLowerCase() === PRESENT_TOKEN.toLowerCase()
 }
 
+function isEmptyExperience(item: CVExperienceItem): boolean {
+  return !(
+    (item.title ?? '').trim() ||
+    (item.company ?? '').trim() ||
+    (item.start ?? '').trim() ||
+    (item.end ?? '').trim() ||
+    (item.description ?? '').trim()
+  )
+}
+
+function isEmptyEducation(item: CVEducationItem): boolean {
+  return !(
+    (item.institution ?? '').trim() ||
+    (item.degree ?? '').trim() ||
+    (item.field ?? '').trim() ||
+    (item.start_year ?? '').trim() ||
+    (item.end_year ?? '').trim()
+  )
+}
+
 export interface ApplyFormValues {
   full_name: string
   email: string
@@ -84,7 +104,7 @@ export function FieldLabelWithVerify({
     <div className="flex flex-wrap items-center justify-between gap-1.5">
       <Label htmlFor={htmlFor}>{label}</Label>
       {isPrefilled ? (
-        <Badge variant="warning" className="gap-1 text-[10px] font-medium">
+        <Badge variant="outline" className="gap-1 text-[10px] font-medium text-muted-foreground">
           <Sparkles className="h-3 w-3" aria-hidden="true" />
           {t('autofill.badge')}
         </Badge>
@@ -241,6 +261,20 @@ export function CareersProfileSection({
     onFieldEdited('education')
   }
 
+  // prune blank row when user clicks done without entering any value
+  const handleToggleEducationEdit = (idx: number) => {
+    if (editingEduIdx !== idx) {
+      setEditingEduIdx(idx)
+      return
+    }
+    const target = education[idx]
+    if (target && isEmptyEducation(target)) {
+      handleRemoveEducation(idx)
+      return
+    }
+    setEditingEduIdx(null)
+  }
+
   const handleRemoveExperience = (index: number) => {
     form.setValue(
       'experience',
@@ -271,6 +305,20 @@ export function CareersProfileSection({
     )
     setEditingExpIdx(nextIdx)
     onFieldEdited('experience')
+  }
+
+  // prune blank row when user clicks done without entering any value
+  const handleToggleExperienceEdit = (idx: number) => {
+    if (editingExpIdx !== idx) {
+      setEditingExpIdx(idx)
+      return
+    }
+    const target = experience[idx]
+    if (target && isEmptyExperience(target)) {
+      handleRemoveExperience(idx)
+      return
+    }
+    setEditingExpIdx(null)
   }
 
   return (
@@ -586,13 +634,14 @@ export function CareersProfileSection({
             {experience.length === 0 ? (
               <p className="text-xs text-muted-foreground">{t('apply.experienceEmpty')}</p>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y divide-border">
                 {experience.map((item, idx) => {
                   const isEditing = editingExpIdx === idx
+                  const itemLabel = (item.title || item.company || '').trim()
                   return (
                     <div
                       key={idx}
-                      className="rounded-md border border-border bg-background p-2.5 text-xs"
+                      className="py-2.5 first:pt-0 last:pb-0 text-xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         {isEditing ? (
@@ -661,7 +710,7 @@ export function CareersProfileSection({
                               onChange={(e) =>
                                 handleUpdateExperience(idx, { description: e.target.value })
                               }
-                              className="sm:col-span-2 flex w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="sm:col-span-2 flex w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-base sm:text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             />
                           </div>
                         ) : (
@@ -692,8 +741,14 @@ export function CareersProfileSection({
                             size="sm"
                             variant="ghost"
                             className="h-7 px-2 text-xs"
-                            aria-label={isEditing ? t('apply.doneEditing') : t('apply.editItem')}
-                            onClick={() => setEditingExpIdx(isEditing ? null : idx)}
+                            aria-label={
+                              isEditing
+                                ? t('apply.doneEditing')
+                                : itemLabel
+                                  ? t('apply.editNamedItem', { name: itemLabel })
+                                  : t('apply.editItem')
+                            }
+                            onClick={() => handleToggleExperienceEdit(idx)}
                             disabled={disabled}
                           >
                             {isEditing ? (
@@ -707,7 +762,11 @@ export function CareersProfileSection({
                             size="sm"
                             variant="ghost"
                             className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                            aria-label={t('apply.removeItem')}
+                            aria-label={
+                              itemLabel
+                                ? t('apply.removeNamedItem', { name: itemLabel })
+                                : t('apply.removeItem')
+                            }
                             onClick={() => handleRemoveExperience(idx)}
                             disabled={disabled}
                           >
@@ -757,13 +816,14 @@ export function CareersProfileSection({
             {education.length === 0 ? (
               <p className="text-xs text-muted-foreground">{t('apply.educationEmpty')}</p>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y divide-border">
                 {education.map((item, idx) => {
                   const isEditing = editingEduIdx === idx
+                  const itemLabel = (item.institution || item.degree || item.field || '').trim()
                   return (
                     <div
                       key={idx}
-                      className="rounded-md border border-border bg-background p-2.5 text-xs"
+                      className="py-2.5 first:pt-0 last:pb-0 text-xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         {isEditing ? (
@@ -831,8 +891,14 @@ export function CareersProfileSection({
                             size="sm"
                             variant="ghost"
                             className="h-7 px-2 text-xs"
-                            aria-label={isEditing ? t('apply.doneEditing') : t('apply.editItem')}
-                            onClick={() => setEditingEduIdx(isEditing ? null : idx)}
+                            aria-label={
+                              isEditing
+                                ? t('apply.doneEditing')
+                                : itemLabel
+                                  ? t('apply.editNamedItem', { name: itemLabel })
+                                  : t('apply.editItem')
+                            }
+                            onClick={() => handleToggleEducationEdit(idx)}
                             disabled={disabled}
                           >
                             {isEditing ? (
@@ -846,7 +912,11 @@ export function CareersProfileSection({
                             size="sm"
                             variant="ghost"
                             className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                            aria-label={t('apply.removeItem')}
+                            aria-label={
+                              itemLabel
+                                ? t('apply.removeNamedItem', { name: itemLabel })
+                                : t('apply.removeItem')
+                            }
                             onClick={() => handleRemoveEducation(idx)}
                             disabled={disabled}
                           >

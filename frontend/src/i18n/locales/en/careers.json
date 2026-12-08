@@ -11,8 +11,7 @@
   },
   "notFound": {
     "title": "Company Careers Not Found",
-    "description": "No organization matches the career code <code>{{code}}</code>. Please verify the career link with the hiring team.",
-    "login": "Go to Workspace Login"
+    "description": "No organization matches the career code <code>{{code}}</code>. Please verify the career link with the hiring team."
   },
   "loadFailed": {
     "title": "Unable to Load Open Positions",
@@ -45,12 +44,14 @@
       "confirm": "Discard application"
     },
     "title": "Apply for {{title}}",
-    "description": "{{department}} · {{company}}. Complete your details and upload your CV in PDF or DOCX format (max 5 MB).",
+    "description": "{{department}} · {{company}}. Complete your application below.",
     "fullName": "Full Name *",
     "fullNamePlaceholder": "e.g. Nadia Kusuma",
     "email": "Email Address *",
+    "emailPlaceholder": "name@company.com",
     "phone": "Phone / WhatsApp *",
-    "resume": "Resume / CV (PDF or DOCX, max 5 MB) *",
+    "phonePlaceholder": "+62 8xx-xxxx-xxxx",
+    "resume": "Resume / CV *",
     "resumeSelect": "Click to select PDF or DOCX resume",
     "resumeHint": "PDF or DOCX document up to 5 MB",
     "previewFile": "Preview file",
@@ -103,14 +104,16 @@
     "present": "Present",
     "expDescription": "Description",
     "editItem": "Edit",
+    "editNamedItem": "Edit {{name}}",
     "doneEditing": "Done",
-    "removeItem": "Remove"
+    "removeItem": "Remove",
+    "removeNamedItem": "Remove {{name}}"
   },
   "autofill": {
     "button": "Auto-fill from CV",
     "loading": "Analyzing CV...",
     "cancel": "Cancel",
-    "hint": "Tip: upload your CV (PDF or DOCX, max 5 MB) and use \"Auto-fill from CV\" to pre-fill this form. You can review and edit everything.",
+    "hint": "Tip: upload your CV first and use \"Auto-fill from CV\" to pre-fill this form. You can review and edit everything.",
     "consent": "Your CV will be analysed by an AI service to prefill this form. Nothing is saved until you submit.",
     "badge": "Filled from CV — please verify",
     "success": "Form prefilled from your CV. Please review all fields before submitting.",
@@ -135,6 +138,9 @@
     "email": "Applicant Email",
     "stage": "Current Stage",
     "reference": "Reference ID",
+    "copyReference": "Copy reference ID",
+    "copied": "Copied",
+    "nextSteps": "Our hiring team will review your application and contact you at {{email}} if your profile matches.",
     "back": "Back to Open Positions"
   },
   "validation": {

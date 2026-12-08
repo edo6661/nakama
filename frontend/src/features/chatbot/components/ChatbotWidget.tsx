@@ -1,6 +1,7 @@
 import { Loader2, MessageCircle, X } from 'lucide-react'
 import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -27,9 +28,11 @@ function PanelFallback() {
   )
 }
 
-// mounted once at the root so it is available on shell pages and public routes (login, careers)
+// mounted once at the root for shell pages and public routes (hidden on /login)
 export function ChatbotWidget() {
   const { t } = useTranslation('chatbot')
+  const { pathname } = useLocation()
+  const isLoginRoute = pathname === '/login'
   const { user, isLoading } = useAuth()
   const mode: ChatMode = user ? 'auth' : 'public'
   // a new scope (logout, user, company or role switch) wipes the conversation
@@ -39,9 +42,10 @@ export function ChatbotWidget() {
       ? `auth:${user.id}:${user.active_company_id ?? 'none'}:${user.active_role}`
       : 'public'
 
-  const statusQuery = useAIStatusQuery(!isLoading)
+  const statusQuery = useAIStatusQuery(!isLoading && !isLoginRoute)
   const status = statusQuery.data
   const enabled =
+    !isLoginRoute &&
     scope !== null &&
     Boolean(
       status?.enabled &&

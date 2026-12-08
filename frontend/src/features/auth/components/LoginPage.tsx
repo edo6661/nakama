@@ -74,25 +74,26 @@ export function LoginPage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 flex-col">
             <BrandMark />
-            <span className="truncate text-xs text-muted-foreground">{t('login.tagline')}</span>
+            <span className="hidden truncate text-xs text-muted-foreground sm:block">
+              {t('login.tagline')}
+            </span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <LanguageSwitcher />
-            <ThemeToggle />
+            <ThemeToggle compactMobile />
           </div>
         </div>
       </header>
 
-      {/* pb-24 clears the floating chat launcher (48px + 24px edge) */}
-      <main className="mx-auto flex w-full max-w-6xl flex-col justify-center px-4 pt-8 pb-24 sm:px-6 lg:pt-12">
+      <main className="mx-auto flex w-full max-w-6xl flex-col justify-center px-4 py-8 sm:px-6 lg:py-12">
         <div className="grid items-start gap-6 lg:grid-cols-12">
           <div className="flex flex-col gap-5 lg:col-span-5">
             <Card>
               <CardHeader>
-                <CardTitle className="text-2xl font-bold tracking-tight">
+                <CardTitle className="text-xl font-bold tracking-tight">
                   {t('login.title')}
                 </CardTitle>
-                <CardDescription>{t('login.description')}</CardDescription>
+                <CardDescription className="text-pretty">{t('login.description')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <LoginForm onSuccess={handleLoginSuccess} />
@@ -108,7 +109,7 @@ export function LoginPage() {
                       careersLink: (
                         <Link
                           to="/careers/NAKAMA"
-                          className="font-medium text-primary underline-offset-4 hover:underline"
+                          className="inline-flex items-center py-1 font-medium text-primary underline-offset-4 hover:underline pointer-coarse:min-h-11"
                         />
                       ),
                     }}

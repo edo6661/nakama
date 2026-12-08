@@ -85,10 +85,13 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       {rootErrorMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+          className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{rootErrorMessage}</span>
+          <div className="min-w-0">
+            <p>{rootErrorMessage}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t('form.forgotPasswordHint')}</p>
+          </div>
         </div>
       ) : null}
 
@@ -108,6 +111,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           enterKeyHint="next"
           placeholder={t('form.emailPlaceholder')}
           required
+          className="pointer-coarse:h-11"
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? 'login-email-error' : undefined}
           {...register('email', {
@@ -118,7 +122,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           })}
         />
         {errors.email?.message ? (
-          <p id="login-email-error" role="alert" className="text-xs text-destructive">
+          <p id="login-email-error" role="alert" className="text-xs text-destructive-text">
             {errors.email.message}
           </p>
         ) : null}
@@ -139,7 +143,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             enterKeyHint="done"
             placeholder={t('form.passwordPlaceholder')}
             required
-            className="pr-10"
+            className="pr-10 pointer-coarse:h-11 pointer-coarse:pr-11"
             aria-invalid={Boolean(errors.password)}
             aria-describedby={errors.password ? 'login-password-error' : undefined}
             {...register('password', {
@@ -154,7 +158,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             aria-pressed={showPassword}
             aria-label={showPassword ? t('form.hidePassword') : t('form.showPassword')}
             onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:w-11"
           >
             {showPassword ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -164,7 +168,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           </button>
         </div>
         {errors.password?.message ? (
-          <p id="login-password-error" role="alert" className="text-xs text-destructive">
+          <p id="login-password-error" role="alert" className="text-xs text-destructive-text">
             {errors.password.message}
           </p>
         ) : null}

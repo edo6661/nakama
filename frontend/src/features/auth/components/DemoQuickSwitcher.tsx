@@ -86,13 +86,13 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
   }
 
   return (
-    <Card className="h-full border-border bg-card">
+    <Card className="border-border bg-card">
       <CardHeader className="pb-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <CardTitle className="text-xl">{t('demo.title')}</CardTitle>
           <span className="text-xs font-medium text-muted-foreground">{t('demo.hint')}</span>
         </div>
-        <CardDescription>{t('demo.description')}</CardDescription>
+        <CardDescription className="text-pretty">{t('demo.description')}</CardDescription>
       </CardHeader>
 
       <CardContent className="p-0">
@@ -126,16 +126,18 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-foreground">{personaLabel}</span>
                       {account.chipKey ? (
-                        <Badge variant="outline" className="px-2 py-0 text-[10px]">
+                        <Badge variant="outline" className="px-2 py-0">
                           {t(account.chipKey)}
                         </Badge>
                       ) : null}
                     </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{t(account.scopeKey)}</p>
+                    <p className="mt-0.5 text-pretty text-xs text-muted-foreground">
+                      {t(account.scopeKey)}
+                    </p>
                     {account.hintKey ? (
                       <p className="mt-0.5 text-xs text-muted-foreground">{t(account.hintKey)}</p>
                     ) : null}
-                    <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground/85">
+                    <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
                       {account.email}
                     </p>
                   </div>

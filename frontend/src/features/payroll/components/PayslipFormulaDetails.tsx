@@ -23,8 +23,8 @@ interface FormulaRowProps {
 
 const RESULT_TONE_CLASS: Record<ResultTone, string> = {
   neutral: 'text-foreground',
-  deduction: 'text-destructive',
-  total: 'text-primary',
+  deduction: 'text-destructive-text',
+  total: 'text-foreground font-bold',
 }
 
 function FormulaRow({ step, label, lines, result, tone }: FormulaRowProps) {
@@ -32,7 +32,7 @@ function FormulaRow({ step, label, lines, result, tone }: FormulaRowProps) {
     <li className="grid gap-1.5 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-4">
       <div className="flex min-w-0 gap-2.5">
         <span
-          className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground tabular-nums"
+          className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground tabular-nums"
           aria-hidden="true"
         >
           {step}
@@ -145,7 +145,7 @@ export function PayslipFormulaDetails({ payslip }: { payslip: PayslipDetail }) {
   ]
 
   return (
-    <div className="rounded-lg border border-border bg-card">
+    <div className="rounded-lg border border-border">
       <button
         type="button"
         className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -154,7 +154,7 @@ export function PayslipFormulaDetails({ payslip }: { payslip: PayslipDetail }) {
         onClick={() => setOpen((prev) => !prev)}
       >
         <span className="flex items-center gap-2">
-          <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
+          <Calculator className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           {t('formula.title')}
         </span>
         <ChevronDown

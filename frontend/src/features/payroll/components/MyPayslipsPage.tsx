@@ -6,7 +6,6 @@ import {
   Eye,
   Inbox,
   Loader2,
-  ReceiptText,
   RefreshCw,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -42,6 +41,16 @@ import {
 import type { PayslipDetail } from '@/features/payroll/types/payroll.types'
 import { cn } from '@/lib/utils'
 
+// employee list only carries finalized slips today; default keeps older payloads safe
+function getSlipStatus(payslip: PayslipDetail): string {
+  return payslip.period_status ?? 'FINALIZED'
+}
+
+// mirrors the breakdown dialog guard so card and dialog never disagree
+function canDownloadSlip(payslip: PayslipDetail): boolean {
+  return Boolean(payslip.payslip_pdf_url || getSlipStatus(payslip) === 'FINALIZED')
+}
+
 export function MyPayslipsPage() {
   const { t } = useTranslation('payroll')
   const [selectedYear, setSelectedYear] = useState<string>('ALL')
@@ -73,6 +82,13 @@ export function MyPayslipsPage() {
   }, [payslips, selectedYear])
 
   const latestPayslip = payslips[0] ?? null
+  // the highlight only makes sense when the filter still contains the newest slip
+  const showLatest =
+    latestPayslip !== null &&
+    (selectedYear === 'ALL' || String(latestPayslip.period_year) === selectedYear)
+  const gridPayslips = showLatest
+    ? filteredPayslips.filter((item) => item.id !== latestPayslip.id)
+    : filteredPayslips
   const activeDialogPayslip = detailQuery.data ?? selectedPayslip
 
   const handleDownloadPdf = async (payslip: PayslipDetail) => {
@@ -90,26 +106,21 @@ export function MyPayslipsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 pb-20">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">
-              <ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('myPayslips.badge')}
-            </Badge>
-            <Badge variant="outline">{t('myPayslips.finalizedBadge')}</Badge>
-          </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {t('myPayslips.title')}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('myPayslips.subtitle')}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2.5">
           {yearOptions.length > 0 ? (
             <div className="w-32">
               <Select
+                id="my-payslips-year"
+                name="year"
                 aria-label={t('myPayslips.yearFilterAria')}
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
@@ -140,15 +151,15 @@ export function MyPayslipsPage() {
         </div>
       </div>
 
-      {latestPayslip && !payslipsQuery.isLoading && !payslipsQuery.isError ? (
-        <Card className="border-primary/30 bg-primary/5">
+      {showLatest && latestPayslip && !payslipsQuery.isLoading && !payslipsQuery.isError ? (
+        <Card>
           <CardHeader className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
                 <Banknote className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                <p className="text-sm font-medium text-muted-foreground">
                   {t('myPayslips.latest.label', {
                     period: formatPeriodLabel(latestPayslip.period_month, latestPayslip.period_year),
                   })}
@@ -157,9 +168,13 @@ export function MyPayslipsPage() {
                   {formatIDR(latestPayslip.take_home_pay)}
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  {t('myPayslips.latest.description', {
-                    date: formatPayrollWibDateTime(latestPayslip.finalized_at),
-                  })}
+                  {latestPayslip.finalized_at
+                    ? t('myPayslips.latest.description', {
+                        date: formatPayrollWibDateTime(latestPayslip.finalized_at),
+                      })
+                    : t('myPayslips.latest.pendingDescription', {
+                        status: getPayrollStatusLabel(t, getSlipStatus(latestPayslip)),
+                      })}
                 </CardDescription>
               </div>
             </div>
@@ -175,7 +190,7 @@ export function MyPayslipsPage() {
               </Button>
               <Button
                 size="sm"
-                disabled={downloadingId === latestPayslip.id}
+                disabled={downloadingId === latestPayslip.id || !canDownloadSlip(latestPayslip)}
                 onClick={() => {
                   void handleDownloadPdf(latestPayslip)
                 }}
@@ -185,7 +200,11 @@ export function MyPayslipsPage() {
                 ) : (
                   <Download className="h-4 w-4" aria-hidden="true" />
                 )}
-                {t('myPayslips.card.downloadPdf')}
+                {downloadingId === latestPayslip.id
+                  ? t('myPayslips.card.opening')
+                  : canDownloadSlip(latestPayslip)
+                    ? t('myPayslips.card.downloadPdf')
+                    : t('myPayslips.card.pdfPending')}
               </Button>
             </div>
           </CardHeader>
@@ -203,7 +222,7 @@ export function MyPayslipsPage() {
           <CardContent className="flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
               <AlertCircle
-                className="mt-0.5 h-5 w-5 shrink-0 text-destructive"
+                className="mt-0.5 h-5 w-5 shrink-0 text-destructive-text"
                 aria-hidden="true"
               />
               <div>
@@ -238,109 +257,137 @@ export function MyPayslipsPage() {
                 ? t('myPayslips.empty.all')
                 : t('myPayslips.empty.year', { year: selectedYear })}
             </p>
+            {selectedYear !== 'ALL' ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => setSelectedYear('ALL')}
+              >
+                {t('myPayslips.empty.showAll')}
+              </Button>
+            ) : null}
           </CardContent>
         </Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredPayslips.map((ps) => {
-            const { grossEarnings, totalDeductions } = getPayslipTotals(ps)
-            const isDownloadingThis = downloadingId === ps.id
-            const status = ps.period_status ?? 'FINALIZED'
+      ) : gridPayslips.length === 0 ? null : (
+        <section
+          className="flex flex-col gap-3"
+          aria-labelledby={showLatest ? 'my-payslips-earlier' : undefined}
+        >
+          {showLatest ? (
+            <h2 id="my-payslips-earlier" className="text-base font-semibold text-foreground">
+              {t('myPayslips.earlier')}
+            </h2>
+          ) : null}
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {gridPayslips.map((ps) => {
+              const { grossEarnings, totalDeductions } = getPayslipTotals(ps)
+              const isDownloadingThis = downloadingId === ps.id
+              const status = getSlipStatus(ps)
+              const canDownload = canDownloadSlip(ps)
 
-            return (
-              <Card key={ps.id} className="flex flex-col justify-between">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
-                        <Calendar className="h-4 w-4" aria-hidden="true" />
+              return (
+                <Card key={ps.id} className="flex flex-col justify-between">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
+                          <Calendar className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                        <div>
+                          <CardTitle className="text-base">
+                            {formatPeriodLabel(ps.period_month, ps.period_year)}
+                          </CardTitle>
+                          <CardDescription className="text-xs">
+                            {ps.position_name || t('myPayslips.card.fallbackPosition')}
+                            {ps.department_name ? ` · ${ps.department_name}` : ''}
+                          </CardDescription>
+                        </div>
                       </div>
-                      <div>
-                        <CardTitle className="text-base">
-                          {formatPeriodLabel(ps.period_month, ps.period_year)}
-                        </CardTitle>
-                        <CardDescription className="text-xs">
-                          {ps.position_name || t('myPayslips.card.fallbackPosition')}
-                          {ps.department_name ? ` · ${ps.department_name}` : ''}
-                        </CardDescription>
-                      </div>
+
+                      <Badge variant={getPayrollStatusBadgeVariant(status)}>
+                        {getPayrollStatusLabel(t, status)}
+                      </Badge>
                     </div>
+                  </CardHeader>
 
-                    <Badge variant={getPayrollStatusBadgeVariant(status)}>
-                      {getPayrollStatusLabel(t, status)}
-                    </Badge>
-                  </div>
-                </CardHeader>
+                  <CardContent className="space-y-2.5 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted-foreground">
+                        {t('myPayslips.card.grossEarnings')}
+                      </span>
+                      <span className="font-medium text-foreground tabular-nums">
+                        {formatIDR(grossEarnings)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted-foreground">
+                        {t('myPayslips.card.totalDeductions')}
+                      </span>
+                      <span className="font-medium text-destructive-text tabular-nums">
+                        -{formatIDR(totalDeductions)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
+                      <span className="font-semibold text-foreground">
+                        {t('myPayslips.card.takeHomePay')}
+                      </span>
+                      <span className="text-base font-bold text-foreground tabular-nums">
+                        {formatIDR(ps.take_home_pay)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {ps.finalized_at
+                        ? t('myPayslips.card.published', {
+                            date: formatPayrollWibDateTime(ps.finalized_at),
+                          })
+                        : t('myPayslips.card.pending', {
+                            status: getPayrollStatusLabel(t, status),
+                          })}
+                    </p>
+                  </CardContent>
 
-                <CardContent className="space-y-2.5 text-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground">
-                      {t('myPayslips.card.grossEarnings')}
-                    </span>
-                    <span className="font-medium text-foreground tabular-nums">
-                      {formatIDR(grossEarnings)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground">
-                      {t('myPayslips.card.totalDeductions')}
-                    </span>
-                    <span className="font-medium text-destructive tabular-nums">
-                      -{formatIDR(totalDeductions)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
-                    <span className="font-semibold text-foreground">
-                      {t('myPayslips.card.takeHomePay')}
-                    </span>
-                    <span className="text-base font-bold text-foreground tabular-nums">
-                      {formatIDR(ps.take_home_pay)}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {t('myPayslips.card.published', {
-                      date: formatPayrollWibDateTime(ps.finalized_at),
-                    })}
-                  </p>
-                </CardContent>
-
-                <CardFooter className="gap-2 border-t border-border pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => setSelectedPayslip(ps)}
-                  >
-                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('myPayslips.card.details')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="flex-1"
-                    disabled={isDownloadingThis}
-                    onClick={() => {
-                      void handleDownloadPdf(ps)
-                    }}
-                  >
-                    {isDownloadingThis ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        {t('myPayslips.card.opening')}
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('myPayslips.card.downloadPdf')}
-                      </>
-                    )}
-                  </Button>
-                </CardFooter>
-              </Card>
-            )
-          })}
-        </div>
+                  <CardFooter className="gap-2 border-t border-border pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => setSelectedPayslip(ps)}
+                    >
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t('myPayslips.card.details')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="flex-1"
+                      disabled={isDownloadingThis || !canDownload}
+                      onClick={() => {
+                        void handleDownloadPdf(ps)
+                      }}
+                    >
+                      {isDownloadingThis ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          {t('myPayslips.card.opening')}
+                        </>
+                      ) : (
+                        <>
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          {canDownload
+                            ? t('myPayslips.card.downloadPdf')
+                            : t('myPayslips.card.pdfPending')}
+                        </>
+                      )}
+                    </Button>
+                  </CardFooter>
+                </Card>
+              )
+            })}
+          </div>
+        </section>
       )}
 
       <PayslipBreakdownDialog
@@ -354,6 +401,12 @@ export function MyPayslipsPage() {
         }}
         isDownloadingPdf={
           activeDialogPayslip !== null && downloadingId === activeDialogPayslip.id
+        }
+        isSyncing={detailQuery.isFetching}
+        syncError={
+          detailQuery.isError
+            ? getPayrollErrorMessage(detailQuery.error, t('breakdown.syncErrorFallback'))
+            : null
         }
       />
     </div>

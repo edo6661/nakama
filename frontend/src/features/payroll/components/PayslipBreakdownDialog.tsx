@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Separator } from '@/components/ui/separator'
 import {
   formatIDR,
@@ -32,6 +33,9 @@ interface PayslipBreakdownDialogProps {
   periodStatus?: string
   onDownloadPdf?: (payslip: PayslipDetail) => void
   isDownloadingPdf?: boolean
+  // background refresh of the detail record while cached list data is shown
+  isSyncing?: boolean
+  syncError?: string | null
 }
 
 export function PayslipBreakdownDialog({
@@ -43,6 +47,8 @@ export function PayslipBreakdownDialog({
   periodStatus,
   onDownloadPdf,
   isDownloadingPdf = false,
+  isSyncing = false,
+  syncError = null,
 }: PayslipBreakdownDialogProps) {
   const { t } = useTranslation('payroll')
   const resolvedMonth = payslip?.period_month ?? periodMonth
@@ -85,6 +91,18 @@ export function PayslipBreakdownDialog({
                   : ''}
               </DialogDescription>
             </DialogHeader>
+
+            {syncError ? (
+              <InlineAlert title={t('breakdown.syncErrorTitle')}>{syncError}</InlineAlert>
+            ) : isSyncing ? (
+              <p
+                role="status"
+                className="flex items-center gap-1.5 text-xs text-muted-foreground"
+              >
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                {t('breakdown.syncing')}
+              </p>
+            ) : null}
 
             <PayslipBreakdownContent
               payslip={payslip}
@@ -141,7 +159,7 @@ function PayslipBreakdownContent({
       <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-3.5 text-xs sm:grid-cols-2">
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 font-semibold text-foreground">
-            <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <User className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             {t('breakdown.profile.title')}
           </div>
           <p className="text-muted-foreground">
@@ -166,7 +184,7 @@ function PayslipBreakdownContent({
 
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 font-semibold text-foreground">
-            <Building2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <Building2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             {t('breakdown.disbursement.title')}
           </div>
           {payslip.company_name ? (
@@ -195,7 +213,7 @@ function PayslipBreakdownContent({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-4">
+        <div className="flex flex-col justify-between rounded-lg border border-border p-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-foreground">
@@ -206,14 +224,14 @@ function PayslipBreakdownContent({
             <Separator />
             <dl className="space-y-2 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">{t('breakdown.earnings.basicSalary')}</dt>
-                <dd className="font-medium text-foreground tabular-nums">
+                <dt className="min-w-0 text-muted-foreground">{t('breakdown.earnings.basicSalary')}</dt>
+                <dd className="shrink-0 font-medium whitespace-nowrap text-foreground tabular-nums">
                   {formatIDR(payslip.basic_salary)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">{t('breakdown.earnings.fixedAllowance')}</dt>
-                <dd className="font-medium text-foreground tabular-nums">
+                <dt className="min-w-0 text-muted-foreground">{t('breakdown.earnings.fixedAllowance')}</dt>
+                <dd className="shrink-0 font-medium whitespace-nowrap text-foreground tabular-nums">
                   {formatIDR(payslip.allowance)}
                 </dd>
               </div>
@@ -223,12 +241,12 @@ function PayslipBreakdownContent({
           <div className="mt-4 border-t border-border pt-3">
             <div className="flex items-center justify-between gap-2 text-sm font-semibold">
               <span className="text-foreground">{t('breakdown.earnings.total')}</span>
-              <span className="text-foreground tabular-nums">{formatIDR(grossEarnings)}</span>
+              <span className="shrink-0 whitespace-nowrap text-foreground tabular-nums">{formatIDR(grossEarnings)}</span>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-4">
+        <div className="flex flex-col justify-between rounded-lg border border-border p-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-foreground">
@@ -239,28 +257,28 @@ function PayslipBreakdownContent({
             <Separator />
             <dl className="space-y-2 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">
+                <dt className="min-w-0 text-muted-foreground">
                   {t('breakdown.deductions.alpha', { days: payslip.alpha_count })}
                 </dt>
-                <dd className="font-medium text-destructive tabular-nums">
+                <dd className="shrink-0 font-medium whitespace-nowrap text-destructive-text tabular-nums">
                   -{formatIDR(payslip.alpha_cut)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">{t('breakdown.deductions.bpjsKes')}</dt>
-                <dd className="font-medium text-destructive tabular-nums">
+                <dt className="min-w-0 text-muted-foreground">{t('breakdown.deductions.bpjsKes')}</dt>
+                <dd className="shrink-0 font-medium whitespace-nowrap text-destructive-text tabular-nums">
                   -{formatIDR(payslip.bpjs_kes_cut)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">{t('breakdown.deductions.bpjsTk')}</dt>
-                <dd className="font-medium text-destructive tabular-nums">
+                <dt className="min-w-0 text-muted-foreground">{t('breakdown.deductions.bpjsTk')}</dt>
+                <dd className="shrink-0 font-medium whitespace-nowrap text-destructive-text tabular-nums">
                   -{formatIDR(payslip.bpjs_tk_cut)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">{t('breakdown.deductions.pph21')}</dt>
-                <dd className="font-medium text-destructive tabular-nums">
+                <dt className="min-w-0 text-muted-foreground">{t('breakdown.deductions.pph21')}</dt>
+                <dd className="shrink-0 font-medium whitespace-nowrap text-destructive-text tabular-nums">
                   -{formatIDR(payslip.pph21_ter_cut)}
                 </dd>
               </div>
@@ -270,7 +288,7 @@ function PayslipBreakdownContent({
           <div className="mt-4 border-t border-border pt-3">
             <div className="flex items-center justify-between gap-2 text-sm font-semibold">
               <span className="text-foreground">{t('breakdown.deductions.total')}</span>
-              <span className="text-destructive tabular-nums">
+              <span className="shrink-0 whitespace-nowrap text-destructive-text tabular-nums">
                 -{formatIDR(totalDeductions)}
               </span>
             </div>
@@ -280,19 +298,19 @@ function PayslipBreakdownContent({
 
       <PayslipFormulaDetails key={payslip.id} payslip={payslip} />
 
-      <div className="flex flex-col justify-between gap-3 rounded-lg border border-primary/30 bg-primary/10 p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-muted/40 p-4 sm:flex-row sm:items-center">
         <div className="flex items-start gap-2.5">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
             <FileText className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            <p className="text-sm font-semibold text-foreground">
               {t('breakdown.netPay.title')}
             </p>
             <p className="text-xs text-muted-foreground">{t('breakdown.netPay.description')}</p>
           </div>
         </div>
-        <p className="text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl">
+        <p className="shrink-0 text-xl font-bold tracking-tight whitespace-nowrap text-foreground tabular-nums sm:text-2xl">
           {formatIDR(payslip.take_home_pay)}
         </p>
       </div>

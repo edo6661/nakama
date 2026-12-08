@@ -251,6 +251,9 @@
     "openingPdf": "Opening PDF...",
     "downloadPdf": "Download PDF",
     "pdfEnglishNote": "PDF documents are issued in English.",
+    "syncing": "Updating payslip details...",
+    "syncErrorTitle": "Showing saved payslip data",
+    "syncErrorFallback": "Latest payslip details could not be loaded. Close and reopen to try again.",
     "profile": {
       "title": "Attendance & Tax Profile",
       "workingDays": "Effective Working Days:",
@@ -318,7 +321,7 @@
       "label": "PPh 21 TER (PP 58/2023)",
       "base": "Taxable base = {{wage}} − {{alphaCut}} alpha + {{employerKes}} employer BPJS Kesehatan {{kesRate}} + {{jkk}} JKK {{jkkRate}} + {{jkm}} JKM {{jkmRate}} = {{taxable}}",
       "category": "PTKP {{ptkp}} → TER category {{category}} → {{rate}}",
-      "floor": "floor({{taxable}} × {{rate}})",
+      "floor": "{{taxable}} × {{rate}}, rounded down to the nearest rupiah",
       "noSnapshot": "Tax breakdown snapshot is not available for this payslip."
     },
     "takeHome": {
@@ -327,8 +330,6 @@
     }
   },
   "myPayslips": {
-    "badge": "Employee Self-Service",
-    "finalizedBadge": "Finalized Statements",
     "title": "My Payslips",
     "subtitle": "Review your finalized monthly salary breakdowns (Earnings, Alpha, BPJS, and PPh 21 TER) and download official PDF payslips.",
     "yearFilterAria": "Filter payslips by year",
@@ -337,6 +338,7 @@
     "latest": {
       "label": "Latest Published Payslip · {{period}}",
       "description": "Net Take-Home Pay · Finalized on {{date}}",
+      "pendingDescription": "Net Take-Home Pay · {{status}}, figures may still change",
       "viewBreakdown": "View Breakdown"
     },
     "loadError": {
@@ -347,14 +349,18 @@
     "empty": {
       "title": "No finalized payslips yet",
       "all": "Your monthly payslips will appear here as soon as HC finalizes the payroll run.",
-      "year": "No finalized payslips were found for {{year}}."
+      "year": "No finalized payslips were found for {{year}}.",
+      "showAll": "Show all years"
     },
+    "earlier": "Earlier payslips",
     "card": {
       "fallbackPosition": "Employee",
       "grossEarnings": "Gross Earnings",
       "totalDeductions": "Total Deductions",
       "takeHomePay": "Take-Home Pay",
       "published": "Published {{date}}",
+      "pending": "Awaiting finalization ({{status}})",
+      "pdfPending": "PDF not ready",
       "details": "Details",
       "opening": "Opening...",
       "downloadPdf": "Download PDF"

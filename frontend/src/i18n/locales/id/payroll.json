@@ -251,6 +251,9 @@
     "openingPdf": "Membuka PDF...",
     "downloadPdf": "Unduh PDF",
     "pdfEnglishNote": "Dokumen PDF diterbitkan dalam bahasa Inggris.",
+    "syncing": "Memperbarui rincian slip gaji...",
+    "syncErrorTitle": "Menampilkan data slip gaji tersimpan",
+    "syncErrorFallback": "Rincian slip gaji terbaru tidak dapat dimuat. Tutup lalu buka kembali untuk mencoba lagi.",
     "profile": {
       "title": "Profil Absensi & Pajak",
       "workingDays": "Hari Kerja Efektif:",
@@ -318,7 +321,7 @@
       "label": "PPh 21 TER (PP 58/2023)",
       "base": "Dasar pajak = {{wage}} − {{alphaCut}} alpha + {{employerKes}} BPJS Kesehatan pemberi kerja {{kesRate}} + {{jkk}} JKK {{jkkRate}} + {{jkm}} JKM {{jkmRate}} = {{taxable}}",
       "category": "PTKP {{ptkp}} → kategori TER {{category}} → {{rate}}",
-      "floor": "floor({{taxable}} × {{rate}})",
+      "floor": "{{taxable}} × {{rate}}, dibulatkan ke bawah ke rupiah terdekat",
       "noSnapshot": "Snapshot rincian pajak tidak tersedia untuk slip gaji ini."
     },
     "takeHome": {
@@ -327,8 +330,6 @@
     }
   },
   "myPayslips": {
-    "badge": "Layanan Mandiri Karyawan",
-    "finalizedBadge": "Slip Final",
     "title": "Slip Gaji Saya",
     "subtitle": "Tinjau rincian gaji bulanan Anda yang sudah final (Penghasilan, Alpha, BPJS, dan PPh 21 TER) dan unduh slip gaji PDF resmi.",
     "yearFilterAria": "Filter slip gaji berdasarkan tahun",
@@ -337,6 +338,7 @@
     "latest": {
       "label": "Slip Gaji Terbit Terbaru · {{period}}",
       "description": "Gaji Bersih · Difinalisasi pada {{date}}",
+      "pendingDescription": "Gaji Bersih · {{status}}, angka masih bisa berubah",
       "viewBreakdown": "Lihat Rincian"
     },
     "loadError": {
@@ -347,14 +349,18 @@
     "empty": {
       "title": "Belum ada slip gaji final",
       "all": "Slip gaji bulanan Anda akan muncul di sini setelah HC memfinalisasi penggajian.",
-      "year": "Tidak ada slip gaji final untuk tahun {{year}}."
+      "year": "Tidak ada slip gaji final untuk tahun {{year}}.",
+      "showAll": "Tampilkan semua tahun"
     },
+    "earlier": "Slip gaji sebelumnya",
     "card": {
       "fallbackPosition": "Karyawan",
       "grossEarnings": "Penghasilan Bruto",
       "totalDeductions": "Total Potongan",
       "takeHomePay": "Gaji Bersih",
       "published": "Terbit {{date}}",
+      "pending": "Menunggu finalisasi ({{status}})",
+      "pdfPending": "PDF belum siap",
       "details": "Detail",
       "opening": "Membuka...",
       "downloadPdf": "Unduh PDF"

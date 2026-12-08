@@ -52,7 +52,7 @@ export function LeaveBalanceCards({
       <Card className="border-destructive/40">
         <CardContent className="flex flex-col items-start justify-between gap-4 py-6 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive-text" aria-hidden="true" />
             <div>
               <p className="text-sm font-semibold text-foreground">
                 {t('balances.loadFailedTitle')}
@@ -93,6 +93,7 @@ export function LeaveBalanceCards({
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {balances.map((item) => {
         const pendingDays = pendingDaysByType[item.leave_type_id] ?? 0
+        const availableAfterPending = Math.max(0, item.remaining - pendingDays)
         const usedPercent =
           item.balance > 0 ? Math.min(100, Math.round((item.used / item.balance) * 100)) : 0
         const isExhausted = item.remaining === 0
@@ -119,7 +120,7 @@ export function LeaveBalanceCards({
                   <span
                     className={cn(
                       'text-3xl font-bold tracking-tight',
-                      isExhausted ? 'text-destructive' : 'text-foreground',
+                      isExhausted ? 'text-destructive-text' : 'text-foreground',
                     )}
                   >
                     {item.remaining}
@@ -128,12 +129,27 @@ export function LeaveBalanceCards({
                     {t('units.dayRemaining', { count: item.remaining })}
                   </span>
                 </div>
-                {pendingDays > 0 ? (
-                  <Badge variant="warning" className="shrink-0">
-                    {t('balances.pendingBadge', { count: pendingDays })}
-                  </Badge>
+                {pendingDays > 0 || isLow ? (
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {isLow ? (
+                      <Badge variant="warning" className="shrink-0">
+                        {t('balances.lowBadge')}
+                      </Badge>
+                    ) : null}
+                    {pendingDays > 0 ? (
+                      <Badge variant="warning" className="shrink-0">
+                        {t('balances.pendingBadge', { count: pendingDays })}
+                      </Badge>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
+
+              {pendingDays > 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  {t('balances.availableAfterPending', { available: availableAfterPending })}
+                </p>
+              ) : null}
 
               <div
                 role="progressbar"
@@ -143,6 +159,11 @@ export function LeaveBalanceCards({
                 aria-valuenow={item.used}
                 aria-valuemin={0}
                 aria-valuemax={item.balance}
+                aria-valuetext={t('balances.usageValueText', {
+                  used: item.used,
+                  total: item.balance,
+                  percent: usedPercent,
+                })}
                 className="h-2 w-full overflow-hidden rounded-full bg-muted"
               >
                 <div

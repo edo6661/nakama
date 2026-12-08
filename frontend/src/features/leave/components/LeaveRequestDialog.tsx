@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { FilePreviewDialog } from '@/components/ui/file-preview-dialog'
+import { IconButton } from '@/components/ui/icon-button'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -195,6 +196,7 @@ function LeaveRequestFormBody({
   const selectedLeaveTypeId = useWatch({ control, name: 'leave_type_id' })
   const watchedStartDate = useWatch({ control, name: 'start_date' })
   const watchedEndDate = useWatch({ control, name: 'end_date' })
+  const watchedReason = useWatch({ control, name: 'reason' }) ?? ''
 
   const parsedStartYear = /^\d{4}-\d{2}-\d{2}$/.test(watchedStartDate ?? '')
     ? Number(watchedStartDate.slice(0, 4))
@@ -212,9 +214,10 @@ function LeaveRequestFormBody({
     [activeBalances, selectedLeaveTypeId],
   )
 
-  const pendingForSelected = selectedBalance
-    ? (pendingDaysByType[selectedBalance.leave_type_id] ?? 0)
-    : 0
+  const pendingForSelected =
+    selectedBalance && parsedStartYear === selectedBalance.period_year
+      ? (pendingDaysByType[selectedBalance.leave_type_id] ?? 0)
+      : 0
   const availableAfterPending = selectedBalance
     ? Math.max(0, selectedBalance.remaining - pendingForSelected)
     : 0
@@ -285,6 +288,12 @@ function LeaveRequestFormBody({
   const isDateRangeValid = Boolean(
     watchedStartDate && watchedEndDate && watchedEndDate >= watchedStartDate,
   )
+  const hasNoWorkingDays =
+    isDateRangeValid &&
+    !workingDaysQuery.isFetching &&
+    !workingDaysQuery.isError &&
+    effectiveDays !== null &&
+    effectiveDays <= 0
   const reviewerName =
     profileQuery.data?.reports_to_id && profileQuery.data.reports_to_name
       ? profileQuery.data.reports_to_name
@@ -295,13 +304,19 @@ function LeaveRequestFormBody({
     <form
       onSubmit={handleSubmit(onSubmit)}
       onChange={() => setSubmitError(null)}
-      className="space-y-4"
+      className="space-y-3"
     >
-          <div className="space-y-2">
-            <Label htmlFor="leave-type-select">{t('request.fields.leaveType')}</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="leave-type-select">
+              {t('request.fields.leaveType')}{' '}
+              <span className="text-destructive-text" aria-hidden="true">
+                *
+              </span>
+            </Label>
             <Select
               id="leave-type-select"
               aria-invalid={Boolean(errors.leave_type_id)}
+              aria-describedby={errors.leave_type_id ? 'leave-type-error' : undefined}
               disabled={activeBalances.length === 0 || submitMutation.isPending}
               {...register('leave_type_id')}
             >
@@ -332,37 +347,55 @@ function LeaveRequestFormBody({
               )}
             </Select>
             {errors.leave_type_id ? (
-              <p className="text-xs text-destructive">{errors.leave_type_id.message}</p>
+              <p id="leave-type-error" role="alert" className="text-xs text-destructive-text">
+                {errors.leave_type_id.message}
+              </p>
             ) : null}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="leave-start-date">{t('request.fields.startDate')}</Label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="leave-start-date">
+                {t('request.fields.startDate')}{' '}
+                <span className="text-destructive-text" aria-hidden="true">
+                  *
+                </span>
+              </Label>
               <Input
                 id="leave-start-date"
                 type="date"
                 aria-invalid={Boolean(errors.start_date)}
+                aria-describedby={errors.start_date ? 'leave-start-error' : undefined}
                 disabled={submitMutation.isPending}
                 {...register('start_date')}
               />
               {errors.start_date ? (
-                <p className="text-xs text-destructive">{errors.start_date.message}</p>
+                <p id="leave-start-error" role="alert" className="text-xs text-destructive-text">
+                  {errors.start_date.message}
+                </p>
               ) : null}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="leave-end-date">{t('request.fields.endDate')}</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="leave-end-date">
+                {t('request.fields.endDate')}{' '}
+                <span className="text-destructive-text" aria-hidden="true">
+                  *
+                </span>
+              </Label>
               <Input
                 id="leave-end-date"
                 type="date"
                 min={watchedStartDate || undefined}
                 aria-invalid={Boolean(errors.end_date)}
+                aria-describedby={errors.end_date ? 'leave-end-error' : undefined}
                 disabled={submitMutation.isPending}
                 {...register('end_date')}
               />
               {errors.end_date ? (
-                <p className="text-xs text-destructive">{errors.end_date.message}</p>
+                <p id="leave-end-error" role="alert" className="text-xs text-destructive-text">
+                  {errors.end_date.message}
+                </p>
               ) : null}
             </div>
           </div>
@@ -371,21 +404,26 @@ function LeaveRequestFormBody({
             <div className="rounded-md border border-border bg-muted/50 p-3 text-sm">
               {workingDaysQuery.isFetching ? (
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
                   <span>{t('request.calculating')}</span>
                 </div>
               ) : workingDaysQuery.isError ? (
-                <div className="flex items-start gap-2 text-destructive">
+                <div className="flex items-start gap-2 text-destructive-text">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
                     {getLeaveErrorMessage(workingDaysQuery.error, t('request.noWorkingDays'))}
                   </span>
                 </div>
+              ) : hasNoWorkingDays ? (
+                <div className="flex items-start gap-2 text-destructive-text">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t('request.noWorkingDays')}</span>
+                </div>
               ) : workingDaysQuery.data ? (
                 <div className="space-y-1">
                   <div className="flex items-start gap-2 text-foreground">
                     <CalendarDays
-                      className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
                       aria-hidden="true"
                     />
                     <p className="text-sm leading-snug">
@@ -410,7 +448,7 @@ function LeaveRequestFormBody({
           ) : null}
 
           {hasInsufficientBalance && selectedBalance ? (
-            <div className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+            <div className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive-text">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div>
                 <p className="font-semibold">{t('request.insufficient.title')}</p>
@@ -431,23 +469,36 @@ function LeaveRequestFormBody({
             </div>
           ) : null}
 
-          <div className="space-y-2">
-            <Label htmlFor="leave-reason">{t('request.fields.reason')}</Label>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="leave-reason">
+                {t('request.fields.reason')}{' '}
+                <span className="text-destructive-text" aria-hidden="true">
+                  *
+                </span>
+              </Label>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {t('request.fields.reasonCharCount', { count: watchedReason.length })}
+              </span>
+            </div>
             <textarea
               id="leave-reason"
-              rows={3}
+              rows={2}
               placeholder={t('request.fields.reasonPlaceholder')}
               aria-invalid={Boolean(errors.reason)}
+              aria-describedby={errors.reason ? 'leave-reason-error' : undefined}
               disabled={submitMutation.isPending}
-              className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/30"
+              className="flex min-h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/30"
               {...register('reason')}
             />
             {errors.reason ? (
-              <p className="text-xs text-destructive">{errors.reason.message}</p>
+              <p id="leave-reason-error" role="alert" className="text-xs text-destructive-text">
+                {errors.reason.message}
+              </p>
             ) : null}
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="leave-attachment">{t('request.fields.attachment')}</Label>
               <span className="text-xs text-muted-foreground">
@@ -455,10 +506,21 @@ function LeaveRequestFormBody({
               </span>
             </div>
 
+            <input
+              ref={fileInputRef}
+              id="leave-attachment"
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+              aria-describedby={attachmentError ? 'leave-attachment-error' : undefined}
+              disabled={submitMutation.isPending}
+              onChange={(e) => handleFileChange(e.target.files)}
+              className="peer sr-only"
+            />
+
             {attachmentFile ? (
               <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Paperclip className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span className="truncate font-medium text-foreground">
                     {attachmentFile.name}
                   </span>
@@ -467,52 +529,35 @@ function LeaveRequestFormBody({
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t('request.fields.previewFile')}
-                    title={t('request.fields.previewFile')}
+                  <IconButton
+                    showTooltip={false}
+                    label={t('request.fields.previewFile')}
                     onClick={() => onPreviewAttachment(attachmentFile)}
                     disabled={submitMutation.isPending}
-                  >
-                    <Eye className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t('request.fields.removeFile')}
-                    title={t('request.fields.removeFile')}
+                    icon={<Eye aria-hidden="true" />}
+                  />
+                  <IconButton
+                    showTooltip={false}
+                    label={t('request.fields.removeFile')}
+                    destructive
                     onClick={clearAttachment}
                     disabled={submitMutation.isPending}
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </Button>
+                    icon={<X aria-hidden="true" />}
+                  />
                 </div>
               </div>
             ) : (
               <label
                 htmlFor="leave-attachment"
-                className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-input bg-background px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-ring hover:bg-accent/40 hover:text-foreground"
+                className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-input bg-background px-4 py-2.5 text-sm text-muted-foreground transition-colors hover:border-ring hover:bg-accent/40 hover:text-foreground peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1 peer-focus-visible:ring-offset-background"
               >
                 <FileUp className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t('request.fields.uploadPrompt')}</span>
               </label>
             )}
 
-            <input
-              ref={fileInputRef}
-              id="leave-attachment"
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-              disabled={submitMutation.isPending}
-              onChange={(e) => handleFileChange(e.target.files)}
-              className="sr-only"
-            />
-
             {attachmentError ? (
-              <p className="text-xs text-destructive">
+              <p id="leave-attachment-error" role="alert" className="text-xs text-destructive-text">
                 {t(`request.attachmentErrors.${attachmentError}`)}
               </p>
             ) : (
@@ -525,7 +570,7 @@ function LeaveRequestFormBody({
 
           {reviewerName ? (
             <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span>
                 <Trans
                   t={t}
@@ -555,6 +600,7 @@ function LeaveRequestFormBody({
                 activeBalances.length === 0 ||
                 workingDaysQuery.isFetching ||
                 workingDaysQuery.isError ||
+                hasNoWorkingDays ||
                 hasInsufficientBalance ||
                 Boolean(attachmentError)
               }

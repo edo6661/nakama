@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/dialog'
 import { FilePreviewDialog } from '@/components/ui/file-preview-dialog'
 import { IconButton } from '@/components/ui/icon-button'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { ReasonText } from '@/components/ui/reason-text'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -69,14 +70,39 @@ import { getFileExtension } from '@/lib/filePreview'
 import { usePresignedFilePreview } from '@/lib/usePresignedFilePreview'
 import { cn } from '@/lib/utils'
 
+function ExpandableReason({ text }: { text: string }) {
+  const { t: tCommon } = useTranslation('common')
+  const [expanded, setExpanded] = useState(false)
+  const value = text.trim()
+  const isLong = value.length > 90
+
+  return (
+    <div className="text-sm text-muted-foreground">
+      <p className={cn('wrap-break-word whitespace-normal', !expanded && 'line-clamp-2')}>{value}</p>
+      {isLong ? (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+          className="mt-0.5 inline-flex min-h-7 cursor-pointer items-center py-0.5 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+        >
+          {expanded ? tCommon('labels.showLess') : tCommon('labels.showMore')}
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
 export function LeavePage() {
   const { t } = useTranslation('leave')
   const { t: tCommon } = useTranslation('common')
   const { user } = useAuth()
   const currentYear = useMemo(() => getCurrentWibYear(), [])
   const [selectedYear, setSelectedYear] = useState<number>(currentYear)
+  const [statusFilter, setStatusFilter] = useState<string>('ALL')
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false)
   const [cancelTarget, setCancelTarget] = useState<LeaveRequest | null>(null)
+  const [cancelError, setCancelError] = useState<string | null>(null)
 
   const yearOptions = useMemo(() => [currentYear - 1, currentYear, currentYear + 1], [currentYear])
 
@@ -116,6 +142,12 @@ export function LeavePage() {
 
   const balances = balancesQuery.data ?? []
   const requests = useMemo(() => requestsQuery.data ?? [], [requestsQuery.data])
+  const filteredRequests = useMemo(() => {
+    if (statusFilter === 'ALL') {
+      return requests
+    }
+    return requests.filter((req) => req.status === statusFilter)
+  }, [requests, statusFilter])
   const canAccessApprovals = user?.active_role === 'HC' || user?.is_manager === true
   const isHC = user?.active_role === 'HC'
   // backend stays the source of truth; this only pre-empts a guaranteed REPORTS_TO_REQUIRED
@@ -134,16 +166,18 @@ export function LeavePage() {
     if (!cancelTarget) {
       return
     }
+    setCancelError(null)
     try {
       await cancelMutation.mutateAsync(cancelTarget.id)
       setCancelTarget(null)
-    } catch {
-      // toast handled by mutation
+    } catch (err) {
+      // toast alone is hidden behind the native dialog top layer, so surface it inline
+      setCancelError(getLeaveErrorMessage(err, t('page.cancel.failedFallback')))
     }
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 pb-16">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -191,10 +225,10 @@ export function LeavePage() {
       {isMissingManager && profileQuery.data ? (
         <div
           role="status"
-          className="flex flex-col items-start justify-between gap-3 rounded-md border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center"
+          className="flex flex-col items-start justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 p-4 sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3">
-            <UserX className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <UserX className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
             <div>
               <p className="text-sm font-semibold text-foreground">
                 {t('page.missingManager.title')}
@@ -255,18 +289,33 @@ export function LeavePage() {
       </section>
 
       <Card>
-        <CardHeader className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+        <CardHeader className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <CardTitle className="text-base">{t('page.history.title')}</CardTitle>
             <CardDescription>
               {t('page.history.description', { year: selectedYear })}
             </CardDescription>
           </div>
-          {!requestsQuery.isLoading ? (
-            <Badge variant="secondary" className="w-fit">
-              {t('units.requestCount', { count: requests.length })}
-            </Badge>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-36">
+              <Select
+                aria-label={t('page.history.statusFilterLabel')}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="ALL">{t('page.history.filterAll')}</option>
+                <option value="PENDING">{tCommon('status.pending')}</option>
+                <option value="APPROVED">{tCommon('status.approved')}</option>
+                <option value="REJECTED">{tCommon('status.rejected')}</option>
+                <option value="CANCELLED">{tCommon('status.cancelled')}</option>
+              </Select>
+            </div>
+            {!requestsQuery.isLoading ? (
+              <Badge variant="secondary" className="w-fit">
+                {t('units.requestCount', { count: filteredRequests.length })}
+              </Badge>
+            ) : null}
+          </div>
         </CardHeader>
 
         <CardContent>
@@ -289,7 +338,7 @@ export function LeavePage() {
             <div className="flex flex-col items-start justify-between gap-4 rounded-md border border-destructive/40 bg-destructive/5 p-4 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
                 <AlertCircle
-                  className="mt-0.5 h-5 w-5 shrink-0 text-destructive"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-destructive-text"
                   aria-hidden="true"
                 />
                 <div>
@@ -334,99 +383,213 @@ export function LeavePage() {
                 {t('page.requestLeave')}
               </Button>
             </div>
+          ) : filteredRequests.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border py-12 text-center">
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <Inbox className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <p className="text-sm font-semibold text-foreground">
+                {t('page.history.emptyFilteredTitle', { year: selectedYear })}
+              </p>
+              <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+                {t('page.history.emptyFilteredDescription')}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => setStatusFilter('ALL')}
+              >
+                {t('page.history.clearFilter')}
+              </Button>
+            </div>
           ) : (
-            <Table aria-label={t('page.history.tableLabel')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('page.history.columns.leaveType')}</TableHead>
-                  <TableHead>{t('page.history.columns.dateRange')}</TableHead>
-                  <TableHead>{t('page.history.columns.duration')}</TableHead>
-                  <TableHead>{t('page.history.columns.reason')}</TableHead>
-                  <TableHead>{t('page.history.columns.attachment')}</TableHead>
-                  <TableHead>{t('page.history.columns.status')}</TableHead>
-                  <TableHead className="text-right">{t('page.history.columns.action')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {requests.map((req) => {
+            <>
+              <div className="space-y-3 md:hidden">
+                {filteredRequests.map((req) => {
                   const isOpeningThis = filePreview.isLoading && filePreview.target?.id === req.id
                   return (
-                    <TableRow key={req.id}>
-                      <TableCell className="font-medium">
-                        <div>{req.leave_type_name || t('fallback.leaveType')}</div>
-                        <div className="text-xs font-normal text-muted-foreground">
+                    <div
+                      key={req.id}
+                      className="space-y-2.5 rounded-md border border-border bg-card p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-medium text-foreground">
+                            {req.leave_type_name || t('fallback.leaveType')}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {formatLeaveDateRange(req.start_date, req.end_date)} ·{' '}
+                            <span className="font-medium text-foreground">{req.total_days}</span>{' '}
+                            {t('units.workingDay', { count: req.total_days })}
+                          </p>
+                        </div>
+                        <Badge variant={getLeaveStatusBadgeVariant(req.status)} className="shrink-0">
+                          {getLeaveStatusLabel(tCommon, req.status)}
+                        </Badge>
+                      </div>
+
+                      <ExpandableReason text={req.reason} />
+
+                      {req.approved_by_name ? (
+                        <p className="text-xs text-muted-foreground">
+                          {t('page.history.approvedBy', { name: req.approved_by_name })}
+                        </p>
+                      ) : null}
+
+                      {req.status === 'REJECTED' ? (
+                        <ReasonText
+                          text={req.review_note}
+                          label={t('page.history.rejectionReasonLabel')}
+                          className="max-w-none"
+                        />
+                      ) : null}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+                        <span className="text-xs text-muted-foreground">
                           {t('page.history.submitted', {
                             date: formatLeaveWibDateTime(req.created_at),
                           })}
-                        </div>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-sm">
-                        {formatLeaveDateRange(req.start_date, req.end_date)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <span className="font-semibold text-foreground">{req.total_days}</span>{' '}
-                        <span className="text-xs text-muted-foreground">
-                          {t('units.workingDay', { count: req.total_days })}
                         </span>
-                      </TableCell>
-                      <TableCell className="max-w-xs">
-                        <p className="line-clamp-2 text-sm text-muted-foreground" title={req.reason}>
-                          {req.reason}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        {req.attachment_url ? (
-                          <IconButton
-                            label={t('attachment.view')}
-                            disabled={isOpeningThis}
-                            onClick={() => {
-                              handleOpenAttachment(req)
-                            }}
-                            icon={
-                              isOpeningThis ? (
-                                <Loader2 className="animate-spin" aria-hidden="true" />
-                              ) : (
-                                <ExternalLink aria-hidden="true" />
-                              )
-                            }
-                          />
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col items-start gap-1">
-                          <Badge variant={getLeaveStatusBadgeVariant(req.status)}>
-                            {getLeaveStatusLabel(tCommon, req.status)}
-                          </Badge>
-                          {req.approved_by_name ? (
-                            <span className="text-[11px] text-muted-foreground">
-                              {t('page.history.approvedBy', { name: req.approved_by_name })}
-                            </span>
+                        <div className="flex items-center gap-1.5">
+                          {req.attachment_url ? (
+                            <IconButton
+                              label={t('attachment.view')}
+                              disabled={isOpeningThis}
+                              onClick={() => {
+                                handleOpenAttachment(req)
+                              }}
+                              icon={
+                                isOpeningThis ? (
+                                  <Loader2 className="animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <ExternalLink aria-hidden="true" />
+                                )
+                              }
+                            />
                           ) : null}
-                          {req.status === 'REJECTED' ? (
-                            <ReasonText text={req.review_note} />
+                          {req.status === 'PENDING' ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-destructive-text hover:bg-destructive/10"
+                              onClick={() => {
+                                setCancelError(null)
+                                setCancelTarget(req)
+                              }}
+                              disabled={cancelMutation.isPending}
+                            >
+                              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                              {t('page.history.cancelRequest')}
+                            </Button>
                           ) : null}
                         </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {req.status === 'PENDING' ? (
-                          <IconButton
-                            label={t('page.history.cancelRequest')}
-                            destructive
-                            onClick={() => setCancelTarget(req)}
-                            disabled={cancelMutation.isPending}
-                            icon={<Ban aria-hidden="true" />}
-                          />
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
+                      </div>
+                    </div>
                   )
                 })}
-              </TableBody>
-            </Table>
+              </div>
+
+              <div className="hidden md:block">
+                <Table aria-label={t('page.history.tableLabel')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('page.history.columns.leaveType')}</TableHead>
+                      <TableHead>{t('page.history.columns.dateRange')}</TableHead>
+                      <TableHead>{t('page.history.columns.duration')}</TableHead>
+                      <TableHead>{t('page.history.columns.reason')}</TableHead>
+                      <TableHead>{t('page.history.columns.attachment')}</TableHead>
+                      <TableHead>{t('page.history.columns.status')}</TableHead>
+                      <TableHead className="text-right">{t('page.history.columns.action')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredRequests.map((req) => {
+                      const isOpeningThis =
+                        filePreview.isLoading && filePreview.target?.id === req.id
+                      return (
+                        <TableRow key={req.id}>
+                          <TableCell className="font-medium">
+                            <div>{req.leave_type_name || t('fallback.leaveType')}</div>
+                            <div className="text-xs font-normal text-muted-foreground">
+                              {t('page.history.submitted', {
+                                date: formatLeaveWibDateTime(req.created_at),
+                              })}
+                            </div>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-sm">
+                            {formatLeaveDateRange(req.start_date, req.end_date)}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <span className="font-semibold text-foreground">{req.total_days}</span>{' '}
+                            <span className="text-xs text-muted-foreground">
+                              {t('units.workingDay', { count: req.total_days })}
+                            </span>
+                          </TableCell>
+                          <TableCell className="max-w-xs">
+                            <ExpandableReason text={req.reason} />
+                          </TableCell>
+                          <TableCell>
+                            {req.attachment_url ? (
+                              <IconButton
+                                label={t('attachment.view')}
+                                disabled={isOpeningThis}
+                                onClick={() => {
+                                  handleOpenAttachment(req)
+                                }}
+                                icon={
+                                  isOpeningThis ? (
+                                    <Loader2 className="animate-spin" aria-hidden="true" />
+                                  ) : (
+                                    <ExternalLink aria-hidden="true" />
+                                  )
+                                }
+                              />
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col items-start gap-1">
+                              <Badge variant={getLeaveStatusBadgeVariant(req.status)}>
+                                {getLeaveStatusLabel(tCommon, req.status)}
+                              </Badge>
+                              {req.approved_by_name ? (
+                                <span className="text-xs text-muted-foreground">
+                                  {t('page.history.approvedBy', { name: req.approved_by_name })}
+                                </span>
+                              ) : null}
+                              {req.status === 'REJECTED' ? (
+                                <ReasonText
+                                  text={req.review_note}
+                                  label={t('page.history.rejectionReasonLabel')}
+                                />
+                              ) : null}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {req.status === 'PENDING' ? (
+                              <IconButton
+                                label={t('page.history.cancelRequest')}
+                                destructive
+                                onClick={() => {
+                                  setCancelError(null)
+                                  setCancelTarget(req)
+                                }}
+                                disabled={cancelMutation.isPending}
+                                icon={<Ban aria-hidden="true" />}
+                              />
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -441,8 +604,9 @@ export function LeavePage() {
       <Dialog
         open={cancelTarget !== null}
         onOpenChange={(open) => {
-          if (!open) {
+          if (!open && !cancelMutation.isPending) {
             setCancelTarget(null)
+            setCancelError(null)
           }
         }}
       >
@@ -466,11 +630,16 @@ export function LeavePage() {
             </div>
           ) : null}
 
+          {cancelError ? <InlineAlert>{cancelError}</InlineAlert> : null}
+
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
-              onClick={() => setCancelTarget(null)}
+              onClick={() => {
+                setCancelTarget(null)
+                setCancelError(null)
+              }}
               disabled={cancelMutation.isPending}
             >
               {t('page.cancel.keep')}

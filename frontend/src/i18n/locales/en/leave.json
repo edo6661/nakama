@@ -59,6 +59,12 @@
       "emptyDescription": "You have not submitted any leave requests for this year yet.",
       "submitted": "Submitted {{date}}",
       "approvedBy": "by {{name}}",
+      "rejectionReasonLabel": "Rejection reason",
+      "statusFilterLabel": "Filter request status",
+      "filterAll": "All Statuses",
+      "emptyFilteredTitle": "No matching requests in {{year}}",
+      "emptyFilteredDescription": "Try switching the status filter to view all requests for this year.",
+      "clearFilter": "Show all statuses",
       "cancelRequest": "Cancel request",
       "columns": {
         "leaveType": "Leave Type",
@@ -76,7 +82,8 @@
       "summary": "{{type}} · {{duration}}",
       "keep": "Keep Request",
       "confirm": "Confirm Cancel",
-      "cancelling": "Cancelling..."
+      "cancelling": "Cancelling...",
+      "failedFallback": "Unable to cancel leave request. Please try again."
     }
   },
   "balances": {
@@ -85,7 +92,10 @@
     "emptyTitle": "No leave quotas configured",
     "emptyDescription": "No leave types or annual balance allocations were found for this period. Contact HC or your company administrator to configure leave types.",
     "pendingBadge": "{{count}} pending",
+    "lowBadge": "Low",
+    "availableAfterPending": "{{available}} available after pending",
     "usageLabel": "{{type}} usage",
+    "usageValueText": "{{used}} of {{total}} days used ({{percent}}%)",
     "usedOf": "Used <b>{{used}}</b> of <b>{{total}}</b> days",
     "usedPercent": "{{percent}}% used"
   },
@@ -98,6 +108,7 @@
       "endDate": "End Date",
       "reason": "Reason",
       "reasonPlaceholder": "Explain the purpose of your leave (e.g., medical checkup, family matter, annual vacation)...",
+      "reasonCharCount": "{{count}}/1000",
       "attachment": "Supporting Attachment (Optional)",
       "attachmentHint": "PDF, JPG, PNG · Max 5 MB",
       "uploadPrompt": "Upload doctor's note or supporting document",
@@ -145,6 +156,7 @@
     "myLeave": "My Leave",
     "syncQuotas": "Sync {{year}} Quotas",
     "cardTitle": "Pending Leave Requests",
+    "cardTitleAll": "All Leave Requests",
     "cardDescription": "Approving a request deducts effective working days from the employee's balance transactionally.",
     "searchPlaceholder": "Search employee or type...",
     "searchLabel": "Search leave approvals",
@@ -159,6 +171,7 @@
     "empty": {
       "noMatchTitle": "No matching leave requests found",
       "noMatchDescription": "Try clearing or adjusting your search query.",
+      "clearSearch": "Clear search",
       "caughtUpTitle": "All caught up — no pending leave approvals",
       "caughtUpDescription": "When employees submit new leave requests within your scope, they will appear here for review."
     },

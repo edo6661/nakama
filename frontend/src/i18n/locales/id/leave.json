@@ -59,6 +59,12 @@
       "emptyDescription": "Anda belum mengajukan cuti apa pun untuk tahun ini.",
       "submitted": "Diajukan {{date}}",
       "approvedBy": "oleh {{name}}",
+      "rejectionReasonLabel": "Alasan penolakan",
+      "statusFilterLabel": "Filter status pengajuan",
+      "filterAll": "Semua Status",
+      "emptyFilteredTitle": "Tidak ada pengajuan yang cocok di {{year}}",
+      "emptyFilteredDescription": "Coba ubah filter status untuk melihat semua pengajuan tahun ini.",
+      "clearFilter": "Tampilkan semua status",
       "cancelRequest": "Batalkan pengajuan",
       "columns": {
         "leaveType": "Jenis Cuti",
@@ -76,7 +82,8 @@
       "summary": "{{type}} · {{duration}}",
       "keep": "Pertahankan Pengajuan",
       "confirm": "Konfirmasi Pembatalan",
-      "cancelling": "Membatalkan..."
+      "cancelling": "Membatalkan...",
+      "failedFallback": "Tidak dapat membatalkan pengajuan cuti. Silakan coba lagi."
     }
   },
   "balances": {
@@ -85,7 +92,10 @@
     "emptyTitle": "Kuota cuti belum dikonfigurasi",
     "emptyDescription": "Tidak ditemukan jenis cuti atau alokasi saldo tahunan untuk periode ini. Hubungi HC atau admin perusahaan Anda untuk mengonfigurasi jenis cuti.",
     "pendingBadge": "{{count}} menunggu",
+    "lowBadge": "Menipis",
+    "availableAfterPending": "{{available}} tersedia setelah menunggu",
     "usageLabel": "Penggunaan {{type}}",
+    "usageValueText": "{{used}} dari {{total}} hari terpakai ({{percent}}%)",
     "usedOf": "Terpakai <b>{{used}}</b> dari <b>{{total}}</b> hari",
     "usedPercent": "{{percent}}% terpakai"
   },
@@ -98,6 +108,7 @@
       "endDate": "Tanggal Selesai",
       "reason": "Alasan",
       "reasonPlaceholder": "Jelaskan tujuan cuti Anda (mis. pemeriksaan medis, urusan keluarga, liburan tahunan)...",
+      "reasonCharCount": "{{count}}/1000",
       "attachment": "Lampiran Pendukung (Opsional)",
       "attachmentHint": "PDF, JPG, PNG · Maks. 5 MB",
       "uploadPrompt": "Unggah surat dokter atau dokumen pendukung",
@@ -145,6 +156,7 @@
     "myLeave": "Cuti Saya",
     "syncQuotas": "Sinkronkan Kuota {{year}}",
     "cardTitle": "Pengajuan Cuti Menunggu",
+    "cardTitleAll": "Semua Pengajuan Cuti",
     "cardDescription": "Menyetujui pengajuan akan mengurangi hari kerja efektif dari saldo karyawan secara transaksional.",
     "searchPlaceholder": "Cari karyawan atau jenis cuti...",
     "searchLabel": "Cari persetujuan cuti",
@@ -159,6 +171,7 @@
     "empty": {
       "noMatchTitle": "Tidak ada pengajuan cuti yang cocok",
       "noMatchDescription": "Coba hapus atau ubah kata kunci pencarian Anda.",
+      "clearSearch": "Hapus pencarian",
       "caughtUpTitle": "Semua beres — tidak ada persetujuan cuti yang menunggu",
       "caughtUpDescription": "Saat karyawan mengajukan cuti dalam cakupan Anda, pengajuan akan muncul di sini untuk ditinjau."
     },

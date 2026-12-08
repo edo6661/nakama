@@ -36,6 +36,7 @@ import { FilePreviewDialog } from '@/components/ui/file-preview-dialog'
 import { IconButton } from '@/components/ui/icon-button'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { ReasonDialog } from '@/components/ui/reason-dialog'
 import { ReasonText } from '@/components/ui/reason-text'
 import { Select } from '@/components/ui/select'
@@ -95,6 +96,29 @@ function LeaveRequestSummary({ request }: { request: LeaveRequest }) {
         {formatLeaveDateRange(request.start_date, request.end_date)}
       </p>
       <p className="text-xs text-foreground">{request.reason}</p>
+    </div>
+  )
+}
+
+function ExpandableReason({ text }: { text: string }) {
+  const { t: tCommon } = useTranslation('common')
+  const [expanded, setExpanded] = useState(false)
+  const value = text.trim()
+  const isLong = value.length > 90
+
+  return (
+    <div className="text-sm text-muted-foreground">
+      <p className={cn('wrap-break-word whitespace-normal', !expanded && 'line-clamp-2')}>{value}</p>
+      {isLong ? (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+          className="mt-0.5 inline-flex min-h-7 cursor-pointer items-center py-0.5 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+        >
+          {expanded ? tCommon('labels.showLess') : tCommon('labels.showMore')}
+        </button>
+      ) : null}
     </div>
   )
 }
@@ -240,7 +264,7 @@ export function LeaveApprovalPage() {
               {t('approvals.badge')}
             </Badge>
             {isHC ? (
-              <Badge variant="success">{t('approvals.hcBadge')}</Badge>
+              <Badge variant="secondary">{t('approvals.hcBadge')}</Badge>
             ) : (
               <Badge variant="outline">{tCommon('roles.manager')}</Badge>
             )}
@@ -271,12 +295,21 @@ export function LeaveApprovalPage() {
       <Card>
         <CardHeader className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <CardTitle className="text-base">{t('approvals.cardTitle')}</CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-base">
+                {statusFilter === 'ALL' ? t('approvals.cardTitleAll') : t('approvals.cardTitle')}
+              </CardTitle>
+              {!approvalsQuery.isLoading ? (
+                <Badge variant="secondary">
+                  {t('units.requestCount', { count: filteredApprovals.length })}
+                </Badge>
+              ) : null}
+            </div>
             <CardDescription>{t('approvals.cardDescription')}</CardDescription>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-56">
+          <div className="flex flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap">
+            <div className="relative w-full sm:w-64">
               <Search
                 className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
@@ -291,7 +324,7 @@ export function LeaveApprovalPage() {
               />
             </div>
 
-            <div className="w-36">
+            <div className="flex-1 sm:w-36 sm:flex-none">
               <Select
                 aria-label={t('approvals.statusFilterLabel')}
                 value={statusFilter}
@@ -305,6 +338,7 @@ export function LeaveApprovalPage() {
             <Button
               variant="outline"
               size="icon"
+              className="shrink-0"
               aria-label={t('approvals.refreshLabel')}
               onClick={() => {
                 void approvalsQuery.refetch()
@@ -342,7 +376,7 @@ export function LeaveApprovalPage() {
             <div className="flex flex-col items-start justify-between gap-4 rounded-md border border-destructive/40 bg-destructive/5 p-4 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
                 <AlertCircle
-                  className="mt-0.5 h-5 w-5 shrink-0 text-destructive"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-destructive-text"
                   aria-hidden="true"
                 />
                 <div>
@@ -380,128 +414,274 @@ export function LeaveApprovalPage() {
                   ? t('approvals.empty.noMatchDescription')
                   : t('approvals.empty.caughtUpDescription')}
               </p>
+              {searchTerm.trim() ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-4"
+                  onClick={() => setSearchTerm('')}
+                >
+                  {t('approvals.empty.clearSearch')}
+                </Button>
+              ) : null}
             </div>
           ) : (
-            <Table aria-label={t('approvals.tableLabel')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('approvals.columns.employee')}</TableHead>
-                  <TableHead>{t('approvals.columns.leaveType')}</TableHead>
-                  <TableHead>{t('approvals.columns.dateRangeDays')}</TableHead>
-                  <TableHead>{t('approvals.columns.reason')}</TableHead>
-                  <TableHead>{t('approvals.columns.attachment')}</TableHead>
-                  <TableHead>{t('approvals.columns.status')}</TableHead>
-                  <TableHead className="text-right">{t('approvals.columns.decision')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              <div className="space-y-3 md:hidden">
                 {filteredApprovals.map((req) => {
-                  const isOwnRequest = Boolean(user?.employee_id && req.employee_id === user.employee_id)
+                  const isOwnRequest = Boolean(
+                    user?.employee_id && req.employee_id === user.employee_id,
+                  )
                   const isOpeningThis = filePreview.isLoading && filePreview.target?.id === req.id
                   const isPending = req.status === 'PENDING'
 
                   return (
-                    <TableRow key={req.id}>
-                      <TableCell>
-                        <div className="font-medium text-foreground">
-                          {req.employee_name || t('fallback.employee')}
+                    <div
+                      key={req.id}
+                      className="space-y-2.5 rounded-md border border-border bg-card p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-medium text-foreground">
+                            {req.employee_name || t('fallback.employee')}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {req.employee_nik
+                              ? `${t('approvals.nik', { nik: req.employee_nik })} · `
+                              : ''}
+                            {req.leave_type_name || t('fallback.leaveType')}
+                          </p>
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          {req.employee_nik
-                            ? `${t('approvals.nik', { nik: req.employee_nik })} · `
-                            : ''}
-                          {formatLeaveWibDateTime(req.created_at)}
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        {req.leave_type_name || t('fallback.leaveType')}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <div className="text-sm text-foreground">
+                        <Badge variant={getLeaveStatusBadgeVariant(req.status)} className="shrink-0">
+                          {getLeaveStatusLabel(tCommon, req.status)}
+                        </Badge>
+                      </div>
+
+                      <div className="text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">
                           {formatLeaveDateRange(req.start_date, req.end_date)}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {t('units.effectiveWorkingDayCount', { count: req.total_days })}
-                        </div>
-                      </TableCell>
-                      <TableCell className="max-w-xs">
-                        <p className="line-clamp-2 text-sm text-muted-foreground" title={req.reason}>
-                          {req.reason}
+                        </span>{' '}
+                        · {t('units.effectiveWorkingDayCount', { count: req.total_days })}
+                      </div>
+
+                      <ExpandableReason text={req.reason} />
+
+                      {req.approved_by_name ? (
+                        <p className="text-xs text-muted-foreground">
+                          {t('page.history.approvedBy', { name: req.approved_by_name })}
                         </p>
-                      </TableCell>
-                      <TableCell>
-                        {req.attachment_url ? (
-                          <IconButton
-                            label={t('attachment.view')}
-                            disabled={isOpeningThis}
-                            onClick={() => {
-                              handleOpenAttachment(req)
-                            }}
-                            icon={
-                              isOpeningThis ? (
-                                <Loader2 className="animate-spin" aria-hidden="true" />
-                              ) : (
-                                <ExternalLink aria-hidden="true" />
-                              )
-                            }
-                          />
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col items-start gap-1">
-                          <Badge variant={getLeaveStatusBadgeVariant(req.status)}>
-                            {getLeaveStatusLabel(tCommon, req.status)}
-                          </Badge>
-                          {req.status === 'REJECTED' ? (
-                            <ReasonText text={req.review_note} />
+                      ) : null}
+
+                      {req.status === 'REJECTED' ? (
+                        <ReasonText
+                          text={req.review_note}
+                          label={t('page.history.rejectionReasonLabel')}
+                          className="max-w-none"
+                        />
+                      ) : null}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+                        <span className="text-xs text-muted-foreground">
+                          {formatLeaveWibDateTime(req.created_at)}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {req.attachment_url ? (
+                            <IconButton
+                              label={t('attachment.view')}
+                              disabled={isOpeningThis}
+                              onClick={() => {
+                                handleOpenAttachment(req)
+                              }}
+                              icon={
+                                isOpeningThis ? (
+                                  <Loader2 className="animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <ExternalLink aria-hidden="true" />
+                                )
+                              }
+                            />
                           ) : null}
+                          {!isPending ? (
+                            <span className="text-xs text-muted-foreground">
+                              {t('approvals.reviewed')}
+                            </span>
+                          ) : isOwnRequest ? (
+                            <div className="flex flex-col items-end gap-0.5">
+                              <Badge variant="outline">{t('approvals.ownRequest')}</Badge>
+                              <span className="text-xs text-muted-foreground">
+                                {t('approvals.selfApprovalDisabled')}
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="inline-flex items-center gap-1">
+                              <IconButton
+                                label={tCommon('actions.approve')}
+                                aria-label={t('approvals.approveFor', {
+                                  name: req.employee_name || t('fallback.employee'),
+                                })}
+                                tone="success"
+                                onClick={() =>
+                                  setReviewState({ request: req, decision: 'APPROVED' })
+                                }
+                                disabled={reviewMutation.isPending}
+                                icon={<Check aria-hidden="true" />}
+                              />
+                              <IconButton
+                                label={tCommon('actions.reject')}
+                                aria-label={t('approvals.rejectFor', {
+                                  name: req.employee_name || t('fallback.employee'),
+                                })}
+                                destructive
+                                onClick={() =>
+                                  setReviewState({ request: req, decision: 'REJECTED' })
+                                }
+                                disabled={reviewMutation.isPending}
+                                icon={<X aria-hidden="true" />}
+                              />
+                            </div>
+                          )}
                         </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {!isPending ? (
-                          <span className="text-xs text-muted-foreground">
-                            {t('approvals.reviewed')}
-                          </span>
-                        ) : isOwnRequest ? (
-                          <Badge variant="outline" title={t('approvals.selfApprovalDisabled')}>
-                            {t('approvals.ownRequest')}
-                          </Badge>
-                        ) : (
-                          <div className="inline-flex items-center justify-end gap-1">
-                            <IconButton
-                              label={tCommon('actions.approve')}
-                              aria-label={t('approvals.approveFor', {
-                                name: req.employee_name || t('fallback.employee'),
-                              })}
-                              className="text-success hover:text-success"
-                              onClick={() =>
-                                setReviewState({ request: req, decision: 'APPROVED' })
-                              }
-                              disabled={reviewMutation.isPending}
-                              icon={<Check aria-hidden="true" />}
-                            />
-                            <IconButton
-                              label={tCommon('actions.reject')}
-                              aria-label={t('approvals.rejectFor', {
-                                name: req.employee_name || t('fallback.employee'),
-                              })}
-                              destructive
-                              onClick={() =>
-                                setReviewState({ request: req, decision: 'REJECTED' })
-                              }
-                              disabled={reviewMutation.isPending}
-                              icon={<X aria-hidden="true" />}
-                            />
-                          </div>
-                        )}
-                      </TableCell>
-                    </TableRow>
+                      </div>
+                    </div>
                   )
                 })}
-              </TableBody>
-            </Table>
+              </div>
+
+              <div className="hidden md:block">
+                <Table aria-label={t('approvals.tableLabel')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('approvals.columns.employee')}</TableHead>
+                      <TableHead>{t('approvals.columns.leaveType')}</TableHead>
+                      <TableHead>{t('approvals.columns.dateRangeDays')}</TableHead>
+                      <TableHead>{t('approvals.columns.reason')}</TableHead>
+                      <TableHead>{t('approvals.columns.attachment')}</TableHead>
+                      <TableHead>{t('approvals.columns.status')}</TableHead>
+                      <TableHead className="text-right">{t('approvals.columns.decision')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredApprovals.map((req) => {
+                      const isOwnRequest = Boolean(
+                        user?.employee_id && req.employee_id === user.employee_id,
+                      )
+                      const isOpeningThis =
+                        filePreview.isLoading && filePreview.target?.id === req.id
+                      const isPending = req.status === 'PENDING'
+
+                      return (
+                        <TableRow key={req.id}>
+                          <TableCell>
+                            <div className="font-medium text-foreground">
+                              {req.employee_name || t('fallback.employee')}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {req.employee_nik
+                                ? `${t('approvals.nik', { nik: req.employee_nik })} · `
+                                : ''}
+                              {formatLeaveWibDateTime(req.created_at)}
+                            </div>
+                          </TableCell>
+                          <TableCell className="font-medium">
+                            {req.leave_type_name || t('fallback.leaveType')}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <div className="text-sm text-foreground">
+                              {formatLeaveDateRange(req.start_date, req.end_date)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {t('units.effectiveWorkingDayCount', { count: req.total_days })}
+                            </div>
+                          </TableCell>
+                          <TableCell className="max-w-xs">
+                            <ExpandableReason text={req.reason} />
+                          </TableCell>
+                          <TableCell>
+                            {req.attachment_url ? (
+                              <IconButton
+                                label={t('attachment.view')}
+                                disabled={isOpeningThis}
+                                onClick={() => {
+                                  handleOpenAttachment(req)
+                                }}
+                                icon={
+                                  isOpeningThis ? (
+                                    <Loader2 className="animate-spin" aria-hidden="true" />
+                                  ) : (
+                                    <ExternalLink aria-hidden="true" />
+                                  )
+                                }
+                              />
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col items-start gap-1">
+                              <Badge variant={getLeaveStatusBadgeVariant(req.status)}>
+                                {getLeaveStatusLabel(tCommon, req.status)}
+                              </Badge>
+                              {req.approved_by_name ? (
+                                <span className="text-xs text-muted-foreground">
+                                  {t('page.history.approvedBy', { name: req.approved_by_name })}
+                                </span>
+                              ) : null}
+                              {req.status === 'REJECTED' ? (
+                                <ReasonText
+                                  text={req.review_note}
+                                  label={t('page.history.rejectionReasonLabel')}
+                                />
+                              ) : null}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {!isPending ? (
+                              <span className="text-xs text-muted-foreground">
+                                {t('approvals.reviewed')}
+                              </span>
+                            ) : isOwnRequest ? (
+                              <div className="inline-flex flex-col items-end gap-0.5">
+                                <Badge variant="outline">{t('approvals.ownRequest')}</Badge>
+                                <span className="text-xs text-muted-foreground">
+                                  {t('approvals.selfApprovalDisabled')}
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="inline-flex items-center justify-end gap-1">
+                                <IconButton
+                                  label={tCommon('actions.approve')}
+                                  aria-label={t('approvals.approveFor', {
+                                    name: req.employee_name || t('fallback.employee'),
+                                  })}
+                                  tone="success"
+                                  onClick={() =>
+                                    setReviewState({ request: req, decision: 'APPROVED' })
+                                  }
+                                  disabled={reviewMutation.isPending}
+                                  icon={<Check aria-hidden="true" />}
+                                />
+                                <IconButton
+                                  label={tCommon('actions.reject')}
+                                  aria-label={t('approvals.rejectFor', {
+                                    name: req.employee_name || t('fallback.employee'),
+                                  })}
+                                  destructive
+                                  onClick={() =>
+                                    setReviewState({ request: req, decision: 'REJECTED' })
+                                  }
+                                  disabled={reviewMutation.isPending}
+                                  icon={<X aria-hidden="true" />}
+                                />
+                              </div>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -585,9 +765,7 @@ export function LeaveApprovalPage() {
           </DialogHeader>
 
           <div className="space-y-2">
-            <label htmlFor="allocate-period-year" className="text-sm font-medium text-foreground">
-              {t('approvals.allocate.periodYear')}
-            </label>
+            <Label htmlFor="allocate-period-year">{t('approvals.allocate.periodYear')}</Label>
             <Select
               id="allocate-period-year"
               value={String(allocateYear)}

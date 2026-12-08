@@ -14,8 +14,7 @@
     "clockOut": "Absen Pulang",
     "date": "Tanggal",
     "employee": "Karyawan",
-    "proposedTimes": "Waktu Usulan",
-    "currentTimes": "Waktu Saat Ini"
+    "proposedTimes": "Waktu Usulan"
   },
   "page": {
     "badge": "Absensi",
@@ -202,6 +201,16 @@
     "description": "Pantau absensi tim dan tinjau pengajuan koreksi.",
     "back": "Kembali ke Absensi Saya",
     "tablistLabel": "Bagian manajemen absensi",
+    "summary": {
+      "title": "Ringkasan Hari Ini",
+      "dateLabel": "{{date}} (WIB)",
+      "present": "Hadir",
+      "late": "Terlambat",
+      "alpha": "Alpha",
+      "leave": "Cuti",
+      "pendingCorrections": "Menunggu Koreksi",
+      "reviewAction": "Tinjau antrean"
+    },
     "tabs": {
       "recap": "Rekap Harian / Bulanan",
       "corrections": "Persetujuan Koreksi",
@@ -215,10 +224,15 @@
       "allStatuses": "Semua status",
       "search": "Cari Karyawan",
       "searchPlaceholder": "Nama atau NIK",
+      "clearSearch": "Hapus pencarian",
+      "resetFilters": "Reset filter",
       "showing_one": "Menampilkan {{shown}} dari {{count}} catatan",
       "showing_other": "Menampilkan {{shown}} dari {{count}} catatan",
+      "pageCapNotice": "Pencarian berlaku untuk {{limit}} catatan pertama yang dimuat.",
       "loadFailed": "Tidak dapat memuat data absensi.",
       "empty": "Tidak ada catatan absensi yang sesuai dengan filter saat ini.",
+      "clockInWib": "Absen Masuk (WIB)",
+      "clockOutWib": "Absen Pulang (WIB)",
       "selfies": "Swafoto",
       "score": "Skor"
     },
@@ -226,6 +240,13 @@
       "title": "Persetujuan Koreksi",
       "description": "Bandingkan waktu usulan dengan catatan absensi saat ini, lalu setujui atau tolak.",
       "statusFilter": "Filter Status",
+      "showing_one": "Menampilkan {{shown}} dari {{count}} pengajuan",
+      "showing_other": "Menampilkan {{shown}} dari {{count}} pengajuan",
+      "showAllStatuses": "Tampilkan semua status",
+      "currentTimesWib": "Waktu Saat Ini (WIB)",
+      "proposedTimesWib": "Waktu Usulan (WIB)",
+      "inLabel": "Masuk",
+      "outLabel": "Pulang",
       "loadFailed": "Tidak dapat memuat pengajuan koreksi.",
       "empty": "Tidak ada pengajuan koreksi untuk status yang dipilih.",
       "currentUnavailable": "Waktu saat ini tidak tersedia",

@@ -14,8 +14,7 @@
     "clockOut": "Clock Out",
     "date": "Date",
     "employee": "Employee",
-    "proposedTimes": "Proposed Times",
-    "currentTimes": "Current Times"
+    "proposedTimes": "Proposed Times"
   },
   "page": {
     "badge": "Attendance",
@@ -202,6 +201,16 @@
     "description": "Monitor team attendance and review correction requests.",
     "back": "Back to My Attendance",
     "tablistLabel": "Attendance management sections",
+    "summary": {
+      "title": "Today's Summary",
+      "dateLabel": "{{date}} (WIB)",
+      "present": "Present",
+      "late": "Late",
+      "alpha": "Alpha",
+      "leave": "Leave",
+      "pendingCorrections": "Pending Corrections",
+      "reviewAction": "Review queue"
+    },
     "tabs": {
       "recap": "Daily / Monthly Recap",
       "corrections": "Correction Approvals",
@@ -215,10 +224,15 @@
       "allStatuses": "All statuses",
       "search": "Employee Search",
       "searchPlaceholder": "Name or NIK",
+      "clearSearch": "Clear search",
+      "resetFilters": "Reset filters",
       "showing_one": "Showing {{shown}} of {{count}} record",
       "showing_other": "Showing {{shown}} of {{count}} records",
+      "pageCapNotice": "Search applies to the first {{limit}} loaded records.",
       "loadFailed": "Unable to load attendances.",
       "empty": "No attendance records match the current filters.",
+      "clockInWib": "Clock In (WIB)",
+      "clockOutWib": "Clock Out (WIB)",
       "selfies": "Selfies",
       "score": "Score"
     },
@@ -226,6 +240,13 @@
       "title": "Correction Approvals",
       "description": "Compare proposed times against the current attendance record, then approve or reject.",
       "statusFilter": "Status Filter",
+      "showing_one": "Showing {{shown}} of {{count}} request",
+      "showing_other": "Showing {{shown}} of {{count}} requests",
+      "showAllStatuses": "Show all statuses",
+      "currentTimesWib": "Current Times (WIB)",
+      "proposedTimesWib": "Proposed Times (WIB)",
+      "inLabel": "In",
+      "outLabel": "Out",
       "loadFailed": "Unable to load correction requests.",
       "empty": "No correction requests for the selected status.",
       "currentUnavailable": "Current times unavailable",

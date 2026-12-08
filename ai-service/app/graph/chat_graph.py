@@ -8,7 +8,7 @@ import logging
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from datetime import UTC, datetime
-from typing import Literal, TypedDict
+from typing import Literal, TypedDict, cast
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
@@ -713,7 +713,8 @@ async def _execute_chat_graph(
     compiled = build_chat_graph(settings, service, tool_client)
 
     try:
-        final_state = await compiled.ainvoke(initial_state)
+        # langgraph ainvoke typing widens to dict[str, Any]; state schema is ChatGraphState
+        final_state = cast(ChatGraphState, await compiled.ainvoke(initial_state))
     except AIError:
         duration_ms = int((time.monotonic() - started) * 1000)
         _log_chat_outcome(

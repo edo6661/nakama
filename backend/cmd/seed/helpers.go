@@ -48,6 +48,36 @@ func checkAlreadySeeded(ctx context.Context, pool *pgxpool.Pool) (bool, string, 
 	return false, "", nil
 }
 
+func hasResetFlag(args []string) bool {
+	for _, arg := range args {
+		if arg == "--reset" || arg == "-reset" {
+			return true
+		}
+	}
+	return false
+}
+
+// wipe demo rows; keep migrate history + TER rate table from migrations
+func resetDemoDatabase(ctx context.Context, pool *pgxpool.Pool) error {
+	_, err := pool.Exec(ctx, `
+DO $$
+DECLARE
+  stmt text;
+BEGIN
+  SELECT 'TRUNCATE TABLE ' || string_agg(format('%I.%I', schemaname, tablename), ', ')
+         || ' RESTART IDENTITY CASCADE'
+    INTO stmt
+  FROM pg_tables
+  WHERE schemaname = 'public'
+    AND tablename NOT IN ('schema_migrations', 'pph21_ter_rates');
+  IF stmt IS NOT NULL THEN
+    EXECUTE stmt;
+  END IF;
+END $$;
+`)
+	return err
+}
+
 func loadTERRates(ctx context.Context, pool *pgxpool.Pool) ([]domain.Pph21TerRate, error) {
 	rows, err := pool.Query(ctx, `
 		SELECT

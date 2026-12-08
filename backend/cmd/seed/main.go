@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"os"
 	"time"
 
 	"github.com/nakama-hris/backend/internal/config"
@@ -13,6 +14,8 @@ import (
 const demoPassword = "Password123!"
 
 func main() {
+	forceReset := hasResetFlag(os.Args[1:]) || os.Getenv("SEED_RESET") == "true"
+
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("seed failed: load config: %v", err)
@@ -25,7 +28,12 @@ func main() {
 	}
 	time.Local = wibLoc
 
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	// reset + full demo history can exceed 60s on cold db
+	timeout := 60 * time.Second
+	if forceReset {
+		timeout = 5 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
 	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, "Asia/Jakarta")
@@ -33,6 +41,13 @@ func main() {
 		log.Fatalf("seed failed: connect to PostgreSQL: %v", err)
 	}
 	defer pool.Close()
+
+	if forceReset {
+		log.Printf("seed reset: truncating public tables (keep schema_migrations, pph21_ter_rates)")
+		if err := resetDemoDatabase(ctx, pool); err != nil {
+			log.Fatalf("seed failed: reset database: %v", err)
+		}
+	}
 
 	// ensure migration 000009 (pph21_ter_rates) has already been applied
 	terRates, err := loadTERRates(ctx, pool)

@@ -73,7 +73,7 @@ Salin `.env.prod.example` menjadi `.env.prod` di VPS (`chmod 600 .env.prod`) dan
      ```bash
      docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend /app/seed
      ```
-     Reset paksa (wipe bisnis + seed ulang): `/app/seed --reset` atau `SEED_RESET=true`. Di homeserver portfolio, cron harian memakai `scripts/demo-daily-reset.sh` (lihat `prepare/infra/01_homeserver_architecture.md` §10).
+     Reset paksa (wipe bisnis + seed ulang): `/app/seed --reset` atau `SEED_RESET=true`. Di homeserver portfolio, cron harian memakai `scripts/demo-daily-reset.sh` (lihat `prepare/infra/01_homeserver_architecture.md` §10). **Catatan:** CD hanya sync compose + migrations — file `scripts/` harus di-copy manual ke VPS bila belum ada.
      > **Catatan Keamanan:** Seeder membuat akun demo (`superadmin@nakama.id`, `admin@nakamatech.id`, `hc@nakamatech.id`, dll.) dengan password `Password123!` yang selaras dengan *Quick-Login Demo Switcher*. Ini cocok untuk **portfolio demo**, tetapi **jangan** dijalankan jika deployment ditujukan untuk data perusahaan sungguhan.
 2. **Jika mengaktifkan AI (`AI_ENABLED=true`):**
    - Siapkan `GEMINI_API_KEY` dari Google AI Studio.

@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
-  AlertCircle,
   ArrowLeft,
   Building2,
   CreditCard,
@@ -13,7 +12,7 @@ import {
   User,
   Wallet,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type KeyboardEvent, useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -28,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { InlineAlert } from '@/components/ui/inline-alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
@@ -107,9 +107,9 @@ type SalaryFormValues = z.infer<typeof salarySchema>
 
 function InfoField({ label, value }: { label: string; value: string | null | undefined }) {
   return (
-    <div className="flex flex-col gap-1 rounded-md border border-border bg-muted/20 p-3">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <span className="text-sm font-medium text-foreground">{value || '-'}</span>
+    <div className="flex flex-col gap-1 border-b border-border/60 pb-2.5">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className="text-sm font-medium text-foreground">{value || '-'}</dd>
     </div>
   )
 }
@@ -143,27 +143,29 @@ function ProfileTabPanel({
             </Button>
           ) : null}
         </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
-          <InfoField label={t('detail.personal.nik')} value={employee.nik} />
-          <InfoField label={t('detail.personal.fullName')} value={employee.full_name} />
-          <InfoField label={t('detail.personal.email')} value={employee.email} />
-          <InfoField label={t('detail.personal.phone')} value={employee.phone} />
-          <InfoField
-            label={t('detail.personal.gender')}
-            value={getGenderLabel(t, employee.gender)}
-          />
-          <InfoField
-            label={t('detail.personal.joinDate')}
-            value={formatEmployeeDate(employee.join_date)}
-          />
-          <InfoField
-            label={t('detail.personal.employmentType')}
-            value={getEmploymentTypeLabel(t, employee.employment_status)}
-          />
-          <InfoField
-            label={t('detail.personal.accountStatus')}
-            value={getEmployeeStatusLabel(t, employee.status)}
-          />
+        <CardContent>
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <InfoField label={t('detail.personal.nik')} value={employee.nik} />
+            <InfoField label={t('detail.personal.fullName')} value={employee.full_name} />
+            <InfoField label={t('detail.personal.email')} value={employee.email} />
+            <InfoField label={t('detail.personal.phone')} value={employee.phone} />
+            <InfoField
+              label={t('detail.personal.gender')}
+              value={getGenderLabel(t, employee.gender)}
+            />
+            <InfoField
+              label={t('detail.personal.joinDate')}
+              value={formatEmployeeDate(employee.join_date)}
+            />
+            <InfoField
+              label={t('detail.personal.employmentType')}
+              value={getEmploymentTypeLabel(t, employee.employment_status)}
+            />
+            <InfoField
+              label={t('detail.personal.accountStatus')}
+              value={getEmployeeStatusLabel(t, employee.status)}
+            />
+          </dl>
         </CardContent>
       </Card>
 
@@ -175,35 +177,39 @@ function ProfileTabPanel({
           </CardTitle>
           <CardDescription>{t('detail.org.description')}</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
-          <InfoField label={t('detail.org.branch')} value={employee.branch.name} />
-          <InfoField
-            label={t('detail.org.radius')}
-            value={t('detail.org.radiusValue', { count: employee.branch.radius_meters })}
-          />
-          <InfoField label={t('detail.org.department')} value={employee.department_name} />
-          <InfoField label={t('detail.org.position')} value={employee.position_name} />
-          <InfoField
-            label={t('detail.org.shift')}
-            value={`${employee.shift_name} (${employee.shift_start_time} - ${employee.shift_end_time})`}
-          />
-          <div className="flex flex-col gap-1 rounded-md border border-border bg-muted/20 p-3">
-            <span className="text-xs font-medium text-muted-foreground">
-              {t('detail.org.directManager')}
-            </span>
-            {employee.reports_to_id && employee.reports_to_name ? (
-              <Link
-                to={`/employees/${employee.reports_to_id}`}
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                {employee.reports_to_name}
-              </Link>
-            ) : (
-              <span className="text-sm font-medium text-foreground">
-                {t('detail.org.noManager')}
-              </span>
-            )}
-          </div>
+        <CardContent>
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <InfoField label={t('detail.org.branch')} value={employee.branch.name} />
+            <InfoField
+              label={t('detail.org.radius')}
+              value={t('detail.org.radiusValue', { count: employee.branch.radius_meters })}
+            />
+            <InfoField label={t('detail.org.department')} value={employee.department_name} />
+            <InfoField label={t('detail.org.position')} value={employee.position_name} />
+            <InfoField
+              label={t('detail.org.shift')}
+              value={`${employee.shift_name} (${employee.shift_start_time} - ${employee.shift_end_time})`}
+            />
+            <div className="flex flex-col gap-1 border-b border-border/60 pb-2.5">
+              <dt className="text-xs font-medium text-muted-foreground">
+                {t('detail.org.directManager')}
+              </dt>
+              <dd>
+                {employee.reports_to_id && employee.reports_to_name ? (
+                  <Link
+                    to={`/employees/${employee.reports_to_id}`}
+                    className="text-sm font-medium text-primary hover:underline"
+                  >
+                    {employee.reports_to_name}
+                  </Link>
+                ) : (
+                  <span className="text-sm font-medium text-foreground">
+                    {t('detail.org.noManager')}
+                  </span>
+                )}
+              </dd>
+            </div>
+          </dl>
         </CardContent>
       </Card>
     </div>
@@ -304,15 +310,7 @@ function BankTaxTabPanel({
 
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
-          {errors.root?.message ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{errors.root.message}</span>
-            </div>
-          ) : null}
+          {errors.root?.message ? <InlineAlert>{errors.root.message}</InlineAlert> : null}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -321,10 +319,14 @@ function BankTaxTabPanel({
                 id="bank-name"
                 placeholder={t('detail.bankTax.bankNamePlaceholder')}
                 disabled={!canEdit || isPending}
+                aria-invalid={Boolean(errors.bank_name)}
+                aria-describedby={errors.bank_name ? 'bank-name-error' : undefined}
                 {...register('bank_name')}
               />
               {errors.bank_name?.message ? (
-                <p className="text-xs text-destructive">{errors.bank_name.message}</p>
+                <p id="bank-name-error" className="text-xs text-destructive-text">
+                  {errors.bank_name.message}
+                </p>
               ) : null}
             </div>
 
@@ -334,10 +336,14 @@ function BankTaxTabPanel({
                 id="bank-account"
                 placeholder="1234567890"
                 disabled={!canEdit || isPending}
+                aria-invalid={Boolean(errors.bank_account_number)}
+                aria-describedby={errors.bank_account_number ? 'bank-account-error' : undefined}
                 {...register('bank_account_number')}
               />
               {errors.bank_account_number?.message ? (
-                <p className="text-xs text-destructive">{errors.bank_account_number.message}</p>
+                <p id="bank-account-error" className="text-xs text-destructive-text">
+                  {errors.bank_account_number.message}
+                </p>
               ) : null}
             </div>
 
@@ -347,10 +353,14 @@ function BankTaxTabPanel({
                 id="npwp"
                 placeholder="09.254.294.3-407.000"
                 disabled={!canEdit || isPending}
+                aria-invalid={Boolean(errors.npwp)}
+                aria-describedby={errors.npwp ? 'npwp-error' : undefined}
                 {...register('npwp')}
               />
               {errors.npwp?.message ? (
-                <p className="text-xs text-destructive">{errors.npwp.message}</p>
+                <p id="npwp-error" className="text-xs text-destructive-text">
+                  {errors.npwp.message}
+                </p>
               ) : null}
             </div>
 
@@ -359,6 +369,8 @@ function BankTaxTabPanel({
               <Select
                 id="ptkp-status"
                 disabled={!canEdit || isPending}
+                aria-invalid={Boolean(errors.ptkp_status)}
+                aria-describedby={errors.ptkp_status ? 'ptkp-status-error' : undefined}
                 {...register('ptkp_status')}
               >
                 {PTKP_STATUSES.map((status) => (
@@ -368,7 +380,9 @@ function BankTaxTabPanel({
                 ))}
               </Select>
               {errors.ptkp_status?.message ? (
-                <p className="text-xs text-destructive">{errors.ptkp_status.message}</p>
+                <p id="ptkp-status-error" className="text-xs text-destructive-text">
+                  {errors.ptkp_status.message}
+                </p>
               ) : null}
             </div>
 
@@ -378,10 +392,14 @@ function BankTaxTabPanel({
                 id="bpjs-kes"
                 placeholder="0001234567890"
                 disabled={!canEdit || isPending}
+                aria-invalid={Boolean(errors.bpjs_kes_number)}
+                aria-describedby={errors.bpjs_kes_number ? 'bpjs-kes-error' : undefined}
                 {...register('bpjs_kes_number')}
               />
               {errors.bpjs_kes_number?.message ? (
-                <p className="text-xs text-destructive">{errors.bpjs_kes_number.message}</p>
+                <p id="bpjs-kes-error" className="text-xs text-destructive-text">
+                  {errors.bpjs_kes_number.message}
+                </p>
               ) : null}
             </div>
 
@@ -391,10 +409,14 @@ function BankTaxTabPanel({
                 id="bpjs-tk"
                 placeholder="19001234567"
                 disabled={!canEdit || isPending}
+                aria-invalid={Boolean(errors.bpjs_tk_number)}
+                aria-describedby={errors.bpjs_tk_number ? 'bpjs-tk-error' : undefined}
                 {...register('bpjs_tk_number')}
               />
               {errors.bpjs_tk_number?.message ? (
-                <p className="text-xs text-destructive">{errors.bpjs_tk_number.message}</p>
+                <p id="bpjs-tk-error" className="text-xs text-destructive-text">
+                  {errors.bpjs_tk_number.message}
+                </p>
               ) : null}
             </div>
           </div>
@@ -538,15 +560,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
 
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
-          {errors.root?.message ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{errors.root.message}</span>
-            </div>
-          ) : null}
+          {errors.root?.message ? <InlineAlert>{errors.root.message}</InlineAlert> : null}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -564,6 +578,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
                     onBlur={field.onBlur}
                     disabled={isPending}
                     aria-invalid={Boolean(errors.basic_salary)}
+                    aria-describedby={errors.basic_salary ? 'basic-salary-error' : undefined}
                   />
                 )}
               />
@@ -572,7 +587,9 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
                 <span className="font-medium text-foreground">{formatCurrencyIDR(safeBasic)}</span>
               </p>
               {errors.basic_salary?.message ? (
-                <p className="text-xs text-destructive">{errors.basic_salary.message}</p>
+                <p id="basic-salary-error" className="text-xs text-destructive-text">
+                  {errors.basic_salary.message}
+                </p>
               ) : null}
             </div>
 
@@ -591,6 +608,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
                     onBlur={field.onBlur}
                     disabled={isPending}
                     aria-invalid={Boolean(errors.fixed_allowance)}
+                    aria-describedby={errors.fixed_allowance ? 'fixed-allowance-error' : undefined}
                   />
                 )}
               />
@@ -599,7 +617,9 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
                 <span className="font-medium text-foreground">{formatCurrencyIDR(safeAllowance)}</span>
               </p>
               {errors.fixed_allowance?.message ? (
-                <p className="text-xs text-destructive">{errors.fixed_allowance.message}</p>
+                <p id="fixed-allowance-error" className="text-xs text-destructive-text">
+                  {errors.fixed_allowance.message}
+                </p>
               ) : null}
             </div>
           </div>
@@ -609,7 +629,7 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 {t('detail.salary.total')}
               </p>
-              <p className="mt-1 text-xl font-bold text-foreground">
+              <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
                 {formatCurrencyIDR(monthlyBaseTotal)}
               </p>
             </div>
@@ -674,12 +694,40 @@ export function EmployeeDetailPage() {
     setSearchParams({ tab: tabId }, { replace: true })
   }
 
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null
+    if (e.key === 'ArrowRight') {
+      nextIndex = (index + 1) % availableTabs.length
+    } else if (e.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + availableTabs.length) % availableTabs.length
+    } else if (e.key === 'Home') {
+      nextIndex = 0
+    } else if (e.key === 'End') {
+      nextIndex = availableTabs.length - 1
+    }
+    if (nextIndex !== null) {
+      e.preventDefault()
+      const nextTab = availableTabs[nextIndex]
+      handleSelectTab(nextTab.id)
+      document.getElementById(`emp-tab-${nextTab.id}`)?.focus()
+    }
+  }
+
   if (detailQuery.isLoading) {
     return (
       <div className="flex flex-col gap-6">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-64 w-full" />
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-12 w-12 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-4 w-64" />
+          </div>
+        </div>
+        <Skeleton className="h-11 w-full" />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
       </div>
     )
   }
@@ -759,9 +807,9 @@ export function EmployeeDetailPage() {
       <div
         role="tablist"
         aria-label={t('detail.tabsLabel')}
-        className="flex flex-wrap gap-1.5 rounded-lg border border-border bg-muted/50 p-1.5"
+        className="flex gap-1.5 overflow-x-auto rounded-lg border border-border bg-muted/50 p-1.5"
       >
-        {availableTabs.map((tab) => {
+        {availableTabs.map((tab, index) => {
           const Icon = tab.icon
           const isActive = activeTab === tab.id
           return (
@@ -772,11 +820,13 @@ export function EmployeeDetailPage() {
               id={`emp-tab-${tab.id}`}
               aria-selected={isActive}
               aria-controls={`emp-panel-${tab.id}`}
+              tabIndex={isActive ? 0 : -1}
               onClick={() => handleSelectTab(tab.id)}
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
               className={cn(
-                'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
+                'inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isActive
-                  ? 'border border-border bg-card text-foreground shadow-xs'
+                  ? 'border border-border bg-card text-foreground'
                   : 'border border-transparent text-muted-foreground hover:bg-accent/60 hover:text-accent-foreground',
               )}
             >

@@ -87,8 +87,11 @@ export function DirectReportsCard({
         ) : isError ? (
           <div className="flex flex-col items-start justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 sm:flex-row sm:items-center">
             <div className="flex items-start gap-2.5">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
-              <p className="text-sm text-destructive">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-destructive-text"
+                aria-hidden="true"
+              />
+              <p className="text-sm text-destructive-text">
                 {errorMessage || t('directReports.loadFailed')}
               </p>
             </div>
@@ -101,11 +104,11 @@ export function DirectReportsCard({
           </div>
         ) : (
           <div className="space-y-3">
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="divide-y divide-border">
               {items.map((emp) => (
                 <li
                   key={emp.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/20 p-3"
+                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <EmployeeAvatar

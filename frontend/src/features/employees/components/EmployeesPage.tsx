@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dialog'
 import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import {
   Table,
@@ -64,6 +65,7 @@ import { useBranchesQuery, useDepartmentsQuery } from '@/features/master-data/ho
 import { getApiErrorMessage } from '@/lib/api'
 import {
   parseEnumParam,
+  parseIntParam,
   parseUuidParam,
   useSearchParamState,
   useSearchParamsPatch,
@@ -81,28 +83,35 @@ export function EmployeesPage() {
   const navigate = useNavigate()
   const isHC = user?.active_role === 'HC'
 
-  const [searchInput, setSearchInput] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [rawBranchId, setBranchId] = useSearchParamState('branch', parseUuidParam, '')
-  const [rawDepartmentId, setDepartmentId] = useSearchParamState(
-    'department',
-    parseUuidParam,
+  const [debouncedSearch] = useSearchParamState(
+    'search',
+    (raw) => raw.trim() || null,
     '',
   )
-  const [statusFilter, setStatusFilter] = useSearchParamState('status', parseEmployeeStatus, '')
+  const [searchInput, setSearchInput] = useState(debouncedSearch)
+  const [rawBranchId] = useSearchParamState('branch', parseUuidParam, '')
+  const [rawDepartmentId] = useSearchParamState('department', parseUuidParam, '')
+  const [statusFilter] = useSearchParamState('status', parseEmployeeStatus, '')
+  const [offset] = useSearchParamState('offset', parseIntParam(0, 100000), 0)
   const patchSearchParams = useSearchParamsPatch()
-  const [offset, setOffset] = useState(0)
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Employee | null>(null)
 
   useEffect(() => {
+    setSearchInput(debouncedSearch)
+  }, [debouncedSearch])
+
+  useEffect(() => {
+    const trimmed = searchInput.trim()
+    if (trimmed === debouncedSearch) {
+      return
+    }
     const timer = window.setTimeout(() => {
-      setDebouncedSearch(searchInput.trim())
-      setOffset(0)
+      patchSearchParams({ search: trimmed || null, offset: null })
     }, 300)
     return () => window.clearTimeout(timer)
-  }, [searchInput])
+  }, [debouncedSearch, patchSearchParams, searchInput])
 
   const branchesQuery = useBranchesQuery()
   const departmentsQuery = useDepartmentsQuery()
@@ -127,13 +136,19 @@ export function EmployeesPage() {
 
   const items = employeesQuery.data?.items ?? []
   const total = employeesQuery.data?.total ?? 0
-  const hasActiveFilters = Boolean(debouncedSearch || branchId || departmentId || statusFilter)
+  const hasActiveFilters = Boolean(
+    searchInput.trim() || debouncedSearch || branchId || departmentId || statusFilter,
+  )
 
   const handleResetFilters = () => {
     setSearchInput('')
-    setDebouncedSearch('')
-    patchSearchParams({ branch: null, department: null, status: null })
-    setOffset(0)
+    patchSearchParams({
+      search: null,
+      branch: null,
+      department: null,
+      status: null,
+      offset: null,
+    })
   }
 
   const handleConfirmDelete = async () => {
@@ -154,7 +169,7 @@ export function EmployeesPage() {
   const canNext = offset + PAGE_LIMIT < total
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 pb-16">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="mb-1 flex items-center gap-2">
@@ -198,37 +213,52 @@ export function EmployeesPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid gap-3 md:grid-cols-12">
-            <div className="relative md:col-span-5">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={t('list.filters.searchPlaceholder')}
-                aria-label={t('list.filters.searchLabel')}
-                className="pl-9 pr-8"
-              />
-              {searchInput ? (
-                <button
-                  type="button"
-                  onClick={() => setSearchInput('')}
-                  aria-label={t('list.filters.clearSearch')}
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              ) : null}
+            <div className="flex flex-col gap-1.5 md:col-span-5">
+              <Label htmlFor="emp-search" className="text-xs font-medium text-muted-foreground">
+                {t('list.filters.searchLabel')}
+              </Label>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="emp-search"
+                  name="search"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={t('list.filters.searchPlaceholder')}
+                  className="pl-9 pr-10"
+                />
+                {searchInput ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput('')
+                      patchSearchParams({ search: null, offset: null })
+                    }}
+                    aria-label={t('list.filters.clearSearch')}
+                    className="absolute top-1/2 right-1.5 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
             </div>
 
-            <div className="md:col-span-3">
+            <div className="flex flex-col gap-1.5 md:col-span-3">
+              <Label
+                htmlFor="emp-filter-branch"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                {t('list.filters.branchLabel')}
+              </Label>
               <Select
-                aria-label={t('list.filters.branchLabel')}
+                id="emp-filter-branch"
+                name="branch"
                 value={branchId}
                 onChange={(e) => {
-                  setBranchId(e.target.value)
-                  setOffset(0)
+                  patchSearchParams({ branch: e.target.value || null, offset: null })
                 }}
               >
                 <option value="">{t('list.filters.allBranches')}</option>
@@ -240,13 +270,19 @@ export function EmployeesPage() {
               </Select>
             </div>
 
-            <div className="md:col-span-2">
+            <div className="flex flex-col gap-1.5 md:col-span-2">
+              <Label
+                htmlFor="emp-filter-department"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                {t('list.filters.departmentLabel')}
+              </Label>
               <Select
-                aria-label={t('list.filters.departmentLabel')}
+                id="emp-filter-department"
+                name="department"
                 value={departmentId}
                 onChange={(e) => {
-                  setDepartmentId(e.target.value)
-                  setOffset(0)
+                  patchSearchParams({ department: e.target.value || null, offset: null })
                 }}
               >
                 <option value="">{t('list.filters.allDepartments')}</option>
@@ -258,13 +294,19 @@ export function EmployeesPage() {
               </Select>
             </div>
 
-            <div className="md:col-span-2">
+            <div className="flex flex-col gap-1.5 md:col-span-2">
+              <Label
+                htmlFor="emp-filter-status"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                {t('list.filters.statusLabel')}
+              </Label>
               <Select
-                aria-label={t('list.filters.statusLabel')}
+                id="emp-filter-status"
+                name="status"
                 value={statusFilter}
                 onChange={(e) => {
-                  setStatusFilter(e.target.value as EmployeeStatus | '')
-                  setOffset(0)
+                  patchSearchParams({ status: e.target.value || null, offset: null })
                 }}
               >
                 <option value="">{t('list.filters.allStatuses')}</option>
@@ -289,9 +331,9 @@ export function EmployeesPage() {
       </Card>
 
       <Card>
-        <CardContent className="p-0 sm:p-6">
+        <CardContent className="p-4 sm:p-6">
           {employeesQuery.isLoading ? (
-            <MasterRowsSkeleton rows={6} columns={6} />
+            <MasterRowsSkeleton rows={6} columns={7} />
           ) : employeesQuery.isError ? (
             <MasterErrorState
               title={t('list.error.title')}
@@ -330,38 +372,52 @@ export function EmployeesPage() {
             />
           ) : (
             <div className="flex flex-col gap-4">
-              <Table aria-label={t('list.table.ariaLabel')}>
-                <TableHeader>
+              <Table stickyHeader aria-label={t('list.table.ariaLabel')}>
+                <TableHeader sticky>
                   <TableRow>
-                    <TableHead>{t('list.table.nik')}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t('list.table.nik')}</TableHead>
                     <TableHead>{t('list.table.employee')}</TableHead>
-                    <TableHead>{t('list.table.branch')}</TableHead>
-                    <TableHead>{t('list.table.departmentPosition')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('list.table.branch')}</TableHead>
+                    <TableHead className="hidden md:table-cell">
+                      {t('list.table.departmentPosition')}
+                    </TableHead>
                     <TableHead>{t('list.table.status')}</TableHead>
-                    <TableHead>{t('list.table.faceBiometric')}</TableHead>
+                    <TableHead className="hidden lg:table-cell">
+                      {t('list.table.faceBiometric')}
+                    </TableHead>
                     <TableHead className="text-right">{t('list.table.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {items.map((emp) => (
                     <TableRow key={emp.id}>
-                      <TableCell className="font-mono text-xs font-medium">{emp.nik}</TableCell>
+                      <TableCell className="hidden font-mono text-xs font-medium lg:table-cell">
+                        {emp.nik}
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <EmployeeAvatar name={emp.full_name} photoUrl={emp.face_photo_url} />
                           <div className="flex min-w-0 flex-col">
                             <Link
                               to={`/employees/${emp.id}`}
-                              className="font-medium text-foreground hover:text-primary hover:underline"
+                              className="truncate font-medium text-foreground hover:text-primary hover:underline"
                             >
                               {emp.full_name}
                             </Link>
-                            <span className="text-xs text-muted-foreground">{emp.email}</span>
+                            <span className="max-w-[200px] truncate text-xs text-muted-foreground">
+                              {emp.email}
+                            </span>
+                            <span className="mt-0.5 text-xs text-muted-foreground md:hidden">
+                              <span className="font-mono">{emp.nik}</span> &middot;{' '}
+                              {emp.position_name}
+                            </span>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="text-sm">{emp.branch_name}</TableCell>
-                      <TableCell>
+                      <TableCell className="hidden max-w-[160px] truncate text-sm md:table-cell">
+                        {emp.branch_name}
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <div className="flex flex-col">
                           <span className="text-sm font-medium">{emp.position_name}</span>
                           <span className="text-xs text-muted-foreground">
@@ -375,7 +431,7 @@ export function EmployeesPage() {
                           {getEmployeeStatusLabel(t, emp.status)}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden lg:table-cell">
                         <Badge variant={emp.has_face_enrolled ? 'success' : 'secondary'}>
                           <ScanFace className="h-3 w-3" aria-hidden="true" />
                           {emp.has_face_enrolled
@@ -419,26 +475,33 @@ export function EmployeesPage() {
                   />
                 </p>
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!canPrev || employeesQuery.isFetching}
-                    onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_LIMIT))}
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    {tCommon('actions.previous')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!canNext || employeesQuery.isFetching}
-                    onClick={() => setOffset((prev) => prev + PAGE_LIMIT)}
-                  >
-                    {tCommon('actions.next')}
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
+                {total > PAGE_LIMIT || offset > 0 ? (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={!canPrev || employeesQuery.isFetching}
+                      onClick={() => {
+                        const nextOffset = Math.max(0, offset - PAGE_LIMIT)
+                        patchSearchParams({ offset: nextOffset === 0 ? null : nextOffset })
+                      }}
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      {tCommon('actions.previous')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={!canNext || employeesQuery.isFetching}
+                      onClick={() => {
+                        patchSearchParams({ offset: offset + PAGE_LIMIT })
+                      }}
+                    >
+                      {tCommon('actions.next')}
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             </div>
           )}
@@ -463,7 +526,7 @@ export function EmployeesPage() {
       >
         <DialogContent closeOnOutsideClick={!deleteMutation.isPending} className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
+            <DialogTitle className="flex items-center gap-2 text-destructive-text">
               <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
               {t('list.delete.title')}
             </DialogTitle>
@@ -482,7 +545,7 @@ export function EmployeesPage() {
 
           <div
             role="alert"
-            className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs leading-relaxed text-destructive"
+            className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs leading-relaxed text-destructive-text"
           >
             {t('list.delete.warning')}
           </div>

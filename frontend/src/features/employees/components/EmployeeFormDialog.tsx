@@ -462,10 +462,14 @@ export function EmployeeFormDialog({
                     }
                     autoComplete="off"
                     disabled={isPending}
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? 'emp-email-error' : undefined}
                     {...register('email')}
                   />
                   {errors.email?.message ? (
-                    <p className="text-xs text-destructive">{errors.email.message}</p>
+                    <p id="emp-email-error" className="text-xs text-destructive-text">
+                      {errors.email.message}
+                    </p>
                   ) : null}
                 </div>
 
@@ -479,7 +483,9 @@ export function EmployeeFormDialog({
                         placeholder={t('form.fields.passwordPlaceholder')}
                         autoComplete="new-password"
                         disabled={isPending}
-                        className="pr-10"
+                        aria-invalid={Boolean(errors.password)}
+                        aria-describedby={errors.password ? 'emp-password-error' : undefined}
+                        className="pr-11"
                         {...register('password')}
                       />
                       <button
@@ -488,7 +494,7 @@ export function EmployeeFormDialog({
                         aria-label={
                           showPassword ? t('form.fields.hidePassword') : t('form.fields.showPassword')
                         }
-                        className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                        className="absolute top-1/2 right-1.5 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11"
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -498,7 +504,9 @@ export function EmployeeFormDialog({
                       </button>
                     </div>
                     {errors.password?.message ? (
-                      <p className="text-xs text-destructive">{errors.password.message}</p>
+                      <p id="emp-password-error" className="text-xs text-destructive-text">
+                        {errors.password.message}
+                      </p>
                     ) : null}
                   </div>
                 ) : null}
@@ -517,10 +525,14 @@ export function EmployeeFormDialog({
                 id="emp-nik"
                 placeholder={t('form.fields.nikPlaceholder')}
                 disabled={isPending}
+                aria-invalid={Boolean(errors.nik)}
+                aria-describedby={errors.nik ? 'emp-nik-error' : undefined}
                 {...register('nik')}
               />
               {errors.nik?.message ? (
-                <p className="text-xs text-destructive">{errors.nik.message}</p>
+                <p id="emp-nik-error" className="text-xs text-destructive-text">
+                  {errors.nik.message}
+                </p>
               ) : null}
             </div>
 
@@ -530,10 +542,14 @@ export function EmployeeFormDialog({
                 id="emp-full-name"
                 placeholder={t('form.fields.fullNamePlaceholder')}
                 disabled={isPending}
+                aria-invalid={Boolean(errors.full_name)}
+                aria-describedby={errors.full_name ? 'emp-full-name-error' : undefined}
                 {...register('full_name')}
               />
               {errors.full_name?.message ? (
-                <p className="text-xs text-destructive">{errors.full_name.message}</p>
+                <p id="emp-full-name-error" className="text-xs text-destructive-text">
+                  {errors.full_name.message}
+                </p>
               ) : null}
             </div>
 
@@ -543,22 +559,34 @@ export function EmployeeFormDialog({
                 id="emp-phone"
                 placeholder="+62 812 3456 7890"
                 disabled={isPending}
+                aria-invalid={Boolean(errors.phone)}
+                aria-describedby={errors.phone ? 'emp-phone-error' : undefined}
                 {...register('phone')}
               />
               {errors.phone?.message ? (
-                <p className="text-xs text-destructive">{errors.phone.message}</p>
+                <p id="emp-phone-error" className="text-xs text-destructive-text">
+                  {errors.phone.message}
+                </p>
               ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="emp-gender">{t('form.fields.gender')}</Label>
-              <Select id="emp-gender" disabled={isPending} {...register('gender')}>
+              <Select
+                id="emp-gender"
+                disabled={isPending}
+                aria-invalid={Boolean(errors.gender)}
+                aria-describedby={errors.gender ? 'emp-gender-error' : undefined}
+                {...register('gender')}
+              >
                 <option value="">{t('gender.notSpecified')}</option>
                 <option value="MALE">{t('gender.male')}</option>
                 <option value="FEMALE">{t('gender.female')}</option>
               </Select>
               {errors.gender?.message ? (
-                <p className="text-xs text-destructive">{errors.gender.message}</p>
+                <p id="emp-gender-error" className="text-xs text-destructive-text">
+                  {errors.gender.message}
+                </p>
               ) : null}
             </div>
 
@@ -568,10 +596,14 @@ export function EmployeeFormDialog({
                 id="emp-join-date"
                 type="date"
                 disabled={isPending}
+                aria-invalid={Boolean(errors.join_date)}
+                aria-describedby={errors.join_date ? 'emp-join-date-error' : undefined}
                 {...register('join_date')}
               />
               {errors.join_date?.message ? (
-                <p className="text-xs text-destructive">{errors.join_date.message}</p>
+                <p id="emp-join-date-error" className="text-xs text-destructive-text">
+                  {errors.join_date.message}
+                </p>
               ) : null}
             </div>
 
@@ -580,6 +612,10 @@ export function EmployeeFormDialog({
               <Select
                 id="emp-employment-status"
                 disabled={isPending}
+                aria-invalid={Boolean(errors.employment_status)}
+                aria-describedby={
+                  errors.employment_status ? 'emp-employment-status-error' : undefined
+                }
                 {...register('employment_status')}
               >
                 {EMPLOYMENT_STATUSES.map((item) => (
@@ -589,13 +625,21 @@ export function EmployeeFormDialog({
                 ))}
               </Select>
               {errors.employment_status?.message ? (
-                <p className="text-xs text-destructive">{errors.employment_status.message}</p>
+                <p id="emp-employment-status-error" className="text-xs text-destructive-text">
+                  {errors.employment_status.message}
+                </p>
               ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="emp-branch">{t('form.fields.branch')}</Label>
-              <Select id="emp-branch" disabled={isPending} {...register('branch_id')}>
+              <Select
+                id="emp-branch"
+                disabled={isPending}
+                aria-invalid={Boolean(errors.branch_id)}
+                aria-describedby={errors.branch_id ? 'emp-branch-error' : undefined}
+                {...register('branch_id')}
+              >
                 <option value="">{t('form.fields.selectBranch')}</option>
                 {(branchesQuery.data ?? []).map((branch) => (
                   <option key={branch.id} value={branch.id}>
@@ -604,13 +648,21 @@ export function EmployeeFormDialog({
                 ))}
               </Select>
               {errors.branch_id?.message ? (
-                <p className="text-xs text-destructive">{errors.branch_id.message}</p>
+                <p id="emp-branch-error" className="text-xs text-destructive-text">
+                  {errors.branch_id.message}
+                </p>
               ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="emp-department">{t('form.fields.department')}</Label>
-              <Select id="emp-department" disabled={isPending} {...register('department_id')}>
+              <Select
+                id="emp-department"
+                disabled={isPending}
+                aria-invalid={Boolean(errors.department_id)}
+                aria-describedby={errors.department_id ? 'emp-department-error' : undefined}
+                {...register('department_id')}
+              >
                 <option value="">{t('form.fields.selectDepartment')}</option>
                 {(departmentsQuery.data ?? []).map((dept) => (
                   <option key={dept.id} value={dept.id}>
@@ -619,13 +671,21 @@ export function EmployeeFormDialog({
                 ))}
               </Select>
               {errors.department_id?.message ? (
-                <p className="text-xs text-destructive">{errors.department_id.message}</p>
+                <p id="emp-department-error" className="text-xs text-destructive-text">
+                  {errors.department_id.message}
+                </p>
               ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="emp-position">{t('form.fields.position')}</Label>
-              <Select id="emp-position" disabled={isPending} {...register('position_id')}>
+              <Select
+                id="emp-position"
+                disabled={isPending}
+                aria-invalid={Boolean(errors.position_id)}
+                aria-describedby={errors.position_id ? 'emp-position-error' : undefined}
+                {...register('position_id')}
+              >
                 <option value="">
                   {filteredPositions.length === 0
                     ? t('form.fields.noPositions')
@@ -638,13 +698,21 @@ export function EmployeeFormDialog({
                 ))}
               </Select>
               {errors.position_id?.message ? (
-                <p className="text-xs text-destructive">{errors.position_id.message}</p>
+                <p id="emp-position-error" className="text-xs text-destructive-text">
+                  {errors.position_id.message}
+                </p>
               ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="emp-shift">{t('form.fields.shift')}</Label>
-              <Select id="emp-shift" disabled={isPending} {...register('shift_id')}>
+              <Select
+                id="emp-shift"
+                disabled={isPending}
+                aria-invalid={Boolean(errors.shift_id)}
+                aria-describedby={errors.shift_id ? 'emp-shift-error' : undefined}
+                {...register('shift_id')}
+              >
                 <option value="">{t('form.fields.selectShift')}</option>
                 {(shiftsQuery.data ?? []).map((shift) => (
                   <option key={shift.id} value={shift.id}>
@@ -653,13 +721,23 @@ export function EmployeeFormDialog({
                 ))}
               </Select>
               {errors.shift_id?.message ? (
-                <p className="text-xs text-destructive">{errors.shift_id.message}</p>
+                <p id="emp-shift-error" className="text-xs text-destructive-text">
+                  {errors.shift_id.message}
+                </p>
               ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="emp-manager">{t('form.fields.directManager')}</Label>
-              <Select id="emp-manager" disabled={isPending} {...register('reports_to_id')}>
+              <Select
+                id="emp-manager"
+                disabled={isPending}
+                aria-invalid={Boolean(errors.reports_to_id)}
+                aria-describedby={
+                  errors.reports_to_id ? 'emp-manager-error' : 'emp-manager-hint'
+                }
+                {...register('reports_to_id')}
+              >
                 <option value="">{t('form.fields.noManager')}</option>
                 {managerOptions.map((mgr) => (
                   <option key={mgr.id} value={mgr.id}>
@@ -668,15 +746,25 @@ export function EmployeeFormDialog({
                 ))}
               </Select>
               {errors.reports_to_id?.message ? (
-                <p className="text-xs text-destructive">{errors.reports_to_id.message}</p>
+                <p id="emp-manager-error" className="text-xs text-destructive-text">
+                  {errors.reports_to_id.message}
+                </p>
               ) : (
-                <p className="text-xs text-muted-foreground">{t('form.fields.managerHint')}</p>
+                <p id="emp-manager-hint" className="text-xs text-muted-foreground">
+                  {t('form.fields.managerHint')}
+                </p>
               )}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="emp-status">{t('form.fields.accountStatus')}</Label>
-              <Select id="emp-status" disabled={isPending} {...register('status')}>
+              <Select
+                id="emp-status"
+                disabled={isPending}
+                aria-invalid={Boolean(errors.status)}
+                aria-describedby={errors.status ? 'emp-status-error' : undefined}
+                {...register('status')}
+              >
                 {EMPLOYEE_STATUSES.map((item) => (
                   <option key={item} value={item}>
                     {getEmployeeStatusLabel(t, item)}
@@ -684,7 +772,9 @@ export function EmployeeFormDialog({
                 ))}
               </Select>
               {errors.status?.message ? (
-                <p className="text-xs text-destructive">{errors.status.message}</p>
+                <p id="emp-status-error" className="text-xs text-destructive-text">
+                  {errors.status.message}
+                </p>
               ) : null}
             </div>
           </div>

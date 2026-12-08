@@ -1,5 +1,4 @@
 import {
-  AlertCircle,
   AlertTriangle,
   Camera,
   CameraOff,
@@ -75,6 +74,7 @@ export function FaceEnrollmentWidget({
   description,
 }: FaceEnrollmentWidgetProps) {
   const { t } = useTranslation('face')
+  const { t: tCommon } = useTranslation('common')
   const captureSectionRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null)
@@ -89,6 +89,9 @@ export function FaceEnrollmentWidget({
   // keys/causes (not strings) so the visible message follows the active language
   const [cameraError, setCameraError] = useState<FaceErrorState | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null)
+  const usablePhotoUrl =
+    currentPhotoUrl && currentPhotoUrl !== failedPhotoUrl ? currentPhotoUrl : null
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<{ cause: unknown } | null>(null)
   const [detection, setDetection] = useState<FaceExtractionResult>({
@@ -419,15 +422,20 @@ export function FaceEnrollmentWidget({
             {t('masterPhoto.title')}
           </p>
           <div className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
-            {currentPhotoUrl ? (
+            {usablePhotoUrl ? (
               <button
                 type="button"
                 onClick={() => setPreviewOpen(true)}
                 aria-label={t('masterPhoto.enlarge')}
                 className="group relative h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               >
-                <img src={currentPhotoUrl} alt={photoAlt} className="h-full w-full object-cover" />
-                <span className="absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-md bg-background/80 text-foreground opacity-0 shadow-xs backdrop-blur-xs transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                <img
+                  src={usablePhotoUrl}
+                  alt={photoAlt}
+                  className="h-full w-full object-cover"
+                  onError={() => setFailedPhotoUrl(usablePhotoUrl)}
+                />
+                <span className="absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               </button>
@@ -466,7 +474,7 @@ export function FaceEnrollmentWidget({
                   size="sm"
                   onClick={() => handleDeleteDialogChange(true)}
                   disabled={busy}
-                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   {t('masterPhoto.delete')}
@@ -544,13 +552,7 @@ export function FaceEnrollmentWidget({
               </div>
 
               {cameraError ? (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{translateFaceError(t, cameraError)}</span>
-                </div>
+                <InlineAlert>{translateFaceError(t, cameraError)}</InlineAlert>
               ) : null}
 
               {isCameraActive && detection.status === 'NO_FACE' && detection.debug ? (
@@ -620,7 +622,7 @@ export function FaceEnrollmentWidget({
         </div>
       </CardContent>
 
-      {currentPhotoUrl ? (
+      {usablePhotoUrl ? (
         <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
@@ -633,11 +635,17 @@ export function FaceEnrollmentWidget({
             </DialogHeader>
             <div className="overflow-hidden rounded-lg border border-border bg-muted/40">
               <img
-                src={currentPhotoUrl}
+                src={usablePhotoUrl}
                 alt={photoAlt}
                 className="max-h-[70vh] w-full object-contain"
+                onError={() => setFailedPhotoUrl(usablePhotoUrl)}
               />
             </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setPreviewOpen(false)}>
+                {tCommon('actions.close')}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       ) : null}
@@ -655,7 +663,7 @@ export function FaceEnrollmentWidget({
             className="max-w-md"
           >
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-destructive">
+              <DialogTitle className="flex items-center gap-2 text-destructive-text">
                 <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
                 {t('delete.title')}
               </DialogTitle>

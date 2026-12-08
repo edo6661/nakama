@@ -79,6 +79,8 @@
       "description": "Review individual salary components, Alpha deductions, BPJS employee contributions, PPh 21 TER, and net Take-Home Pay.",
       "searchAria": "Filter employees by name or NIK",
       "searchPlaceholder": "Search name or NIK...",
+      "clearSearch": "Clear search",
+      "totalsLabel": "Total ({{count}})",
       "loadError": {
         "title": "Unable to load period payslips",
         "fallback": "Failed to fetch payslips for this payroll period."
@@ -118,7 +120,7 @@
       "employees": "Employees",
       "totalGross": "Total Gross",
       "totalNet": "Total Net Take-Home Pay",
-      "pdfNote": "PDF payslips will be generated, stored in Cloudflare R2, and published to each employee's self-service portal.",
+      "pdfNote": "PDF payslips will be generated, stored securely, and published to each employee's self-service portal.",
       "cancel": "Cancel",
       "pending": "Finalizing & Generating PDFs...",
       "confirm": "Confirm Finalize"
@@ -129,6 +131,13 @@
       "keep": "Keep Period",
       "pending": "Deleting...",
       "confirm": "Confirm Delete"
+    },
+    "recalculateDialog": {
+      "title": "Recalculate Reviewed Period?",
+      "description": "Recalculating <period>{{period}}</period> will recompute all employee payslips and reset the period status back to Calculated. You will need to mark it as reviewed again before finalizing.",
+      "cancel": "Keep Reviewed",
+      "pending": "Recalculating...",
+      "confirm": "Confirm Recalculate"
     }
   },
   "createPeriod": {
@@ -152,10 +161,10 @@
     }
   },
   "nextStep": {
-    "draft": "Calculate payroll. Alpha days, BPJS and PPh 21 TER are computed for every active employee.",
-    "calculated": "Review the payslips, recalculate if data changed, then mark the period as reviewed.",
-    "reviewedByHc": "Finalize to lock the period and publish PDF payslips to employees. Recalculating returns the period to Calculated.",
-    "finalized": "This period is locked. Payslips are visible to employees in My Payslips."
+    "draft": "Run Calculate Payroll to compute Alpha days, BPJS, and PPh 21 TER for all active employees.",
+    "calculated": "Review the payslips (or recalculate if data changed), then mark the period as reviewed.",
+    "reviewedByHc": "Finalize to lock the period and publish PDF payslips to employees.",
+    "finalized": "This period is locked and payslips are available in My Payslips."
   },
   "guide": {
     "dialogTitle": "How Payroll Works",
@@ -184,7 +193,7 @@
       "finalized": {
         "title": "Finalized",
         "what": "Click Finalize & Publish PDFs (requires at least one payslip).",
-        "result": "Generates PDF payslips in Cloudflare R2, locks figures permanently, and publishes slips to My Payslips with an in-app notification."
+        "result": "Generates PDF payslips stored securely, locks figures permanently, and publishes slips to My Payslips with an in-app notification."
       }
     },
     "inputs": {

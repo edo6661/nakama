@@ -156,7 +156,7 @@ function PayslipBreakdownContent({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-3.5 text-xs sm:grid-cols-2">
+      <div className="grid gap-3 rounded-md bg-muted/40 p-3.5 text-xs sm:grid-cols-2">
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 font-semibold text-foreground">
             <User className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
@@ -298,7 +298,7 @@ function PayslipBreakdownContent({
 
       <PayslipFormulaDetails key={payslip.id} payslip={payslip} />
 
-      <div className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-muted/40 p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 rounded-md bg-muted/40 p-4 sm:flex-row sm:items-center">
         <div className="flex items-start gap-2.5">
           <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
             <FileText className="h-4 w-4" aria-hidden="true" />

@@ -1,7 +1,6 @@
 import { BookOpen, Calculator, CalendarRange, Eye, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,7 +11,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
-import { getPayrollStatusBadgeVariant } from '@/features/payroll/components/payrollUtils'
 import {
   PAYROLL_GUIDE_DIFFERENCE_KEYS,
   PAYROLL_GUIDE_INPUT_KEYS,
@@ -51,20 +49,14 @@ export function PayrollGuideDialog({ open, onOpenChange }: PayrollGuideDialogPro
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background text-[11px] font-semibold text-foreground ring-1 ring-border tabular-nums">
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background text-xs font-semibold text-foreground ring-1 ring-border tabular-nums">
                         {index + 1}
                       </span>
                       <span className="font-semibold text-foreground">
                         {t(`payroll:guide.lifecycle.${step.key}.title`)}
                       </span>
-                      <Badge
-                        variant={getPayrollStatusBadgeVariant(step.status)}
-                        className="px-1.5 py-0 text-[10px]"
-                      >
-                        {step.status}
-                      </Badge>
                     </div>
-                    <span className="text-[11px] font-medium text-muted-foreground">
+                    <span className="text-xs font-medium text-muted-foreground">
                       {t('payroll:guide.actor', { who: t('common:roles.hc') })}
                     </span>
                   </div>

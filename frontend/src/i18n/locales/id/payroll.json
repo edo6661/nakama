@@ -79,6 +79,8 @@
       "description": "Tinjau komponen gaji per karyawan, potongan Alpha, iuran BPJS karyawan, PPh 21 TER, dan Gaji Bersih.",
       "searchAria": "Filter karyawan berdasarkan nama atau NIK",
       "searchPlaceholder": "Cari nama atau NIK...",
+      "clearSearch": "Hapus pencarian",
+      "totalsLabel": "Total ({{count}})",
       "loadError": {
         "title": "Tidak dapat memuat slip gaji periode ini",
         "fallback": "Gagal mengambil slip gaji untuk periode penggajian ini."
@@ -118,7 +120,7 @@
       "employees": "Karyawan",
       "totalGross": "Total Bruto",
       "totalNet": "Total Gaji Bersih",
-      "pdfNote": "Slip gaji PDF akan dibuat, disimpan di Cloudflare R2, dan diterbitkan ke portal layanan mandiri setiap karyawan.",
+      "pdfNote": "Slip gaji PDF akan dibuat, disimpan dengan aman, dan diterbitkan ke portal layanan mandiri setiap karyawan.",
       "cancel": "Batal",
       "pending": "Memfinalisasi & Membuat PDF...",
       "confirm": "Konfirmasi Finalisasi"
@@ -129,6 +131,13 @@
       "keep": "Pertahankan Periode",
       "pending": "Menghapus...",
       "confirm": "Konfirmasi Hapus"
+    },
+    "recalculateDialog": {
+      "title": "Hitung Ulang Periode yang Sudah Ditinjau?",
+      "description": "Menghitung ulang <period>{{period}}</period> akan menghitung ulang semua slip gaji karyawan dan mengembalikan status periode ke Terhitung. Anda perlu menandainya sebagai sudah ditinjau lagi sebelum finalisasi.",
+      "cancel": "Pertahankan Status",
+      "pending": "Menghitung Ulang...",
+      "confirm": "Konfirmasi Hitung Ulang"
     }
   },
   "createPeriod": {
@@ -152,10 +161,10 @@
     }
   },
   "nextStep": {
-    "draft": "Hitung penggajian. Hari Alpha, BPJS, dan PPh 21 TER dihitung untuk setiap karyawan aktif.",
-    "calculated": "Tinjau slip gaji, hitung ulang jika data berubah, lalu tandai periode sebagai sudah ditinjau.",
-    "reviewedByHc": "Finalisasi untuk mengunci periode dan menerbitkan slip gaji PDF kepada karyawan. Hitung ulang akan mengembalikan periode ke status Terhitung.",
-    "finalized": "Periode ini terkunci. Slip gaji dapat dilihat karyawan di Slip Gaji Saya."
+    "draft": "Jalankan Hitung Penggajian untuk menghitung hari Alpha, BPJS, dan PPh 21 TER bagi semua karyawan aktif.",
+    "calculated": "Tinjau slip gaji (atau hitung ulang jika data berubah), lalu tandai periode sebagai sudah ditinjau.",
+    "reviewedByHc": "Finalisasi untuk mengunci periode dan menerbitkan slip gaji PDF kepada karyawan.",
+    "finalized": "Periode ini terkunci dan slip gaji sudah tersedia di Slip Gaji Saya."
   },
   "guide": {
     "dialogTitle": "Cara Kerja Penggajian",
@@ -184,7 +193,7 @@
       "finalized": {
         "title": "Final",
         "what": "Klik Finalisasi & Terbitkan PDF (minimal satu slip gaji diperlukan).",
-        "result": "Membuat slip gaji PDF di Cloudflare R2, mengunci angka secara permanen, dan menerbitkan slip ke Slip Gaji Saya beserta notifikasi dalam aplikasi."
+        "result": "Membuat slip gaji PDF yang disimpan dengan aman, mengunci angka secara permanen, dan menerbitkan slip ke Slip Gaji Saya beserta notifikasi dalam aplikasi."
       }
     },
     "inputs": {

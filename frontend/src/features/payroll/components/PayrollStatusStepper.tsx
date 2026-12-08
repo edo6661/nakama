@@ -83,7 +83,7 @@ export function PayrollStatusStepper({ status, hint, className }: PayrollStatusS
                 <div className="min-w-0 flex-1">
                   <p
                     className={cn(
-                      'truncate text-xs font-semibold uppercase tracking-wide',
+                      'text-xs font-semibold uppercase tracking-wide leading-snug',
                       isCompleted && 'text-foreground',
                       isCurrent && 'text-primary',
                       isUpcoming && 'text-muted-foreground',
@@ -91,7 +91,7 @@ export function PayrollStatusStepper({ status, hint, className }: PayrollStatusS
                   >
                     {t(PAYROLL_STATUS_KEYS[step.status])}
                   </p>
-                  <p className="truncate text-[11px] text-muted-foreground">{t(step.descriptionKey)}</p>
+                  <p className="text-xs leading-snug text-muted-foreground">{t(step.descriptionKey)}</p>
                 </div>
               </li>
             )

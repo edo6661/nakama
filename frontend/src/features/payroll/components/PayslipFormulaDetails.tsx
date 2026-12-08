@@ -60,7 +60,7 @@ function FormulaRow({ step, label, lines, result, tone }: FormulaRowProps) {
 
 export function PayslipFormulaDetails({ payslip }: { payslip: PayslipDetail }) {
   const { t } = useTranslation('payroll')
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const panelId = useId()
   const v = getPayslipFormulaValues(payslip)
   const days = (count: number) => t('units.day', { count })

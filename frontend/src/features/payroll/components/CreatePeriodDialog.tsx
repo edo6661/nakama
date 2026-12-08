@@ -148,7 +148,7 @@ function CreatePeriodFormBody({
             ))}
           </Select>
           {errors.period_month ? (
-            <p className="text-xs text-destructive">{errors.period_month.message}</p>
+            <p className="text-xs text-destructive-text">{errors.period_month.message}</p>
           ) : null}
         </div>
 
@@ -156,16 +156,16 @@ function CreatePeriodFormBody({
           <Label htmlFor="payroll-period-year">{t('createPeriod.year')}</Label>
           <Input
             id="payroll-period-year"
-            type="number"
-            min={2000}
-            max={2100}
-            step={1}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={4}
             aria-invalid={Boolean(errors.period_year)}
             disabled={createMutation.isPending}
             {...register('period_year')}
           />
           {errors.period_year ? (
-            <p className="text-xs text-destructive">{errors.period_year.message}</p>
+            <p className="text-xs text-destructive-text">{errors.period_year.message}</p>
           ) : null}
         </div>
       </div>

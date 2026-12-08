@@ -20,6 +20,7 @@ Petunjuk kerja utama untuk semua Agent AI (Cursor, Antigravity, dan CLI). Selalu
   - HC (Human Capital): Mengelola data karyawan, absensi, cuti, rekrutmen, dan **Payroll**. Dilarang mengutak-atik master data teknis/admin.
 - Aturan Data & Deletions: Gunakan **Direct Hard Delete** dengan foreign key `ON DELETE CASCADE`. Jangan gunakan soft-delete yang rumit.
 - Biometrik Wajah: Ekstraksi embedding (vektor float) dilakukan di sisi klien (TensorFlow.js / ML Kit). Backend Go **hanya** menghitung jarak matematika (Cosine Similarity / Euclidean Distance).
+- **Homeserver / production deploy:** baca `prepare/infra/00_INDEX.md` + `prepare/infra/01_homeserver_architecture.md` sebelum mengubah CD, `.env.prod`, Proxy Host, atau path deploy. App root di host = `/home/fendi/my-apps/nakama` (bukan `/opt/...`); ingress = Cloudflare Tunnel (Pendi) → NPM HTTP-only → bind Tailscale `100.68.87.58`.
 
 ---
 

@@ -52,16 +52,23 @@ import {
 } from '@/features/attendance/hooks/useAttendance'
 import type { AttendanceRecord } from '@/features/attendance/types/attendance.types'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 function formatProposedClocks(
   t: AttendanceTranslator,
   clockIn: string | null | undefined,
   clockOut: string | null | undefined,
+  attendanceDate?: string | null,
 ): string {
-  const inLabel = clockIn ? formatWibDateTime(clockIn) : t('common.unchanged')
-  const outLabel = clockOut ? formatWibDateTime(clockOut) : t('common.unchanged')
-  return `${inLabel} → ${outLabel}`
+  const formatSide = (value: string | null | undefined) => {
+    if (!value) return t('common.unchanged')
+    if (attendanceDate && value.startsWith(attendanceDate)) {
+      return `${formatWibTime(value)} WIB`
+    }
+    return formatWibDateTime(value)
+  }
+  return `${formatSide(clockIn)} → ${formatSide(clockOut)}`
 }
 
 export function AttendancePage() {
@@ -94,7 +101,7 @@ export function AttendancePage() {
   const canManage = user?.active_role === 'HC' || user?.is_manager === true
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 pb-20">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -102,7 +109,7 @@ export function AttendancePage() {
               <Fingerprint className="h-3.5 w-3.5" aria-hidden="true" />
               {t('page.badge')}
             </Badge>
-            <Badge variant="outline">WIB · Asia/Jakarta</Badge>
+            <Badge variant="outline">{t('page.timezoneBadge')}</Badge>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('page.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('page.description')}</p>
@@ -172,7 +179,7 @@ export function AttendancePage() {
           ) : historyQuery.isError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="flex flex-col gap-2">
@@ -195,68 +202,142 @@ export function AttendancePage() {
           ) : records.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-10 text-center">
               <p className="text-sm font-medium text-foreground">{t('page.history.emptyTitle')}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {t('page.history.emptyDescription')}
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('common.date')}</TableHead>
-                    <TableHead>{t('common.clockIn')}</TableHead>
-                    <TableHead>{t('common.clockOut')}</TableHead>
-                    <TableHead>{t('page.history.photos')}</TableHead>
-                    <TableHead>{tCommon('labels.status')}</TableHead>
-                    <TableHead>{t('page.history.similarity')}</TableHead>
-                    <TableHead className="text-right">{t('page.history.action')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {records.map((record) => (
-                    <TableRow key={record.id}>
-                      <TableCell className="font-medium text-foreground">
-                        {record.attendance_date}
-                      </TableCell>
-                      <TableCell>{formatWibTime(record.clock_in)}</TableCell>
-                      <TableCell>{formatWibTime(record.clock_out)}</TableCell>
-                      <TableCell>
-                        <AttendancePhotoThumbs
-                          attendanceDate={record.attendance_date}
-                          clockInPhotoUrl={record.clock_in_photo_url}
-                          clockOutPhotoUrl={record.clock_out_photo_url}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-1.5">
+            <>
+              <div className="space-y-3 md:hidden">
+                {records.map((record) => (
+                  <div
+                    key={record.id}
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">
+                          {formatDate(record.attendance_date)}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <Badge variant={getAttendanceStatusBadgeVariant(record.status)}>
                             {getAttendanceStatusLabel(t, record.status)}
                           </Badge>
                           {record.corrected_at ? (
-                            <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                            <Badge variant="secondary" className="px-1.5 py-0 text-xs">
                               {t('common.corrected')}
                             </Badge>
                           ) : null}
                         </div>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        {typeof record.similarity_score === 'number'
-                          ? record.similarity_score.toFixed(4)
-                          : '—'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <IconButton
-                          label={t('page.history.requestCorrection')}
-                          onClick={() => setCorrectionTarget(record)}
-                          icon={<PencilLine aria-hidden="true" />}
-                        />
-                      </TableCell>
+                      </div>
+                      <IconButton
+                        label={t('page.history.requestCorrection')}
+                        onClick={() => setCorrectionTarget(record)}
+                        icon={<PencilLine aria-hidden="true" />}
+                      />
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2 text-sm">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">{t('common.clockIn')}</dt>
+                        <dd className="font-medium text-foreground">
+                          {formatWibTime(record.clock_in)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">{t('common.clockOut')}</dt>
+                        <dd className="font-medium text-foreground">
+                          {formatWibTime(record.clock_out)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          {t('page.history.similarity')}
+                        </dt>
+                        <dd className="font-mono text-sm text-muted-foreground">
+                          {typeof record.similarity_score === 'number'
+                            ? `${(record.similarity_score * 100).toFixed(1)}%`
+                            : '—'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">{t('page.history.photos')}</dt>
+                        <dd className="mt-1">
+                          <AttendancePhotoThumbs
+                            attendanceDate={record.attendance_date}
+                            clockInPhotoUrl={record.clock_in_photo_url}
+                            clockOutPhotoUrl={record.clock_out_photo_url}
+                            onRefresh={() => {
+                              void historyQuery.refetch()
+                            }}
+                          />
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('common.date')}</TableHead>
+                      <TableHead>{t('common.clockIn')}</TableHead>
+                      <TableHead>{t('common.clockOut')}</TableHead>
+                      <TableHead>{t('page.history.photos')}</TableHead>
+                      <TableHead>{tCommon('labels.status')}</TableHead>
+                      <TableHead>{t('page.history.similarity')}</TableHead>
+                      <TableHead className="text-right">{t('page.history.action')}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody>
+                    {records.map((record) => (
+                      <TableRow key={record.id}>
+                        <TableCell className="font-medium text-foreground">
+                          {formatDate(record.attendance_date)}
+                        </TableCell>
+                        <TableCell>{formatWibTime(record.clock_in)}</TableCell>
+                        <TableCell>{formatWibTime(record.clock_out)}</TableCell>
+                        <TableCell>
+                          <AttendancePhotoThumbs
+                            attendanceDate={record.attendance_date}
+                            clockInPhotoUrl={record.clock_in_photo_url}
+                            clockOutPhotoUrl={record.clock_out_photo_url}
+                            onRefresh={() => {
+                              void historyQuery.refetch()
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant={getAttendanceStatusBadgeVariant(record.status)}>
+                              {getAttendanceStatusLabel(t, record.status)}
+                            </Badge>
+                            {record.corrected_at ? (
+                              <Badge variant="secondary" className="px-1.5 py-0 text-xs">
+                                {t('common.corrected')}
+                              </Badge>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-mono text-sm text-muted-foreground">
+                          {typeof record.similarity_score === 'number'
+                            ? `${(record.similarity_score * 100).toFixed(1)}%`
+                            : '—'}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <IconButton
+                            label={t('page.history.requestCorrection')}
+                            onClick={() => setCorrectionTarget(record)}
+                            icon={<PencilLine aria-hidden="true" />}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -281,7 +362,7 @@ export function AttendancePage() {
           ) : correctionsQuery.isError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="flex flex-col gap-2">
@@ -306,7 +387,7 @@ export function AttendancePage() {
               <p className="text-sm font-medium text-foreground">
                 {t('page.corrections.emptyTitle')}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {t('page.corrections.emptyDescription')}
               </p>
             </div>
@@ -326,12 +407,17 @@ export function AttendancePage() {
                   {correctionItems.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell className="font-medium text-foreground">
-                        {item.attendance_date ?? '—'}
+                        {item.attendance_date ? formatDate(item.attendance_date) : '—'}
                       </TableCell>
-                      <TableCell className="text-xs text-foreground">
-                        {formatProposedClocks(t, item.proposed_clock_in, item.proposed_clock_out)}
+                      <TableCell className="text-sm text-foreground">
+                        {formatProposedClocks(
+                          t,
+                          item.proposed_clock_in,
+                          item.proposed_clock_out,
+                          item.attendance_date,
+                        )}
                       </TableCell>
-                      <TableCell className="max-w-56 truncate text-xs text-muted-foreground">
+                      <TableCell className="max-w-xs whitespace-normal break-words text-sm text-muted-foreground">
                         {item.reason}
                       </TableCell>
                       <TableCell>
@@ -344,7 +430,7 @@ export function AttendancePage() {
                           ) : null}
                         </div>
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
+                      <TableCell className="text-sm text-muted-foreground">
                         {formatWibDateTime(item.created_at)}
                       </TableCell>
                     </TableRow>

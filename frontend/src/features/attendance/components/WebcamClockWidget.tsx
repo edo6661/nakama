@@ -442,8 +442,8 @@ export function WebcamClockWidget() {
         }),
         lastFeedback.score !== null
           ? t('clock.feedback.score', {
-              score: lastFeedback.score.toFixed(4),
-              threshold: lastFeedback.threshold.toFixed(2),
+              score: `${(lastFeedback.score * 100).toFixed(1)}%`,
+              threshold: `${Math.round(lastFeedback.threshold * 100)}%`,
             })
           : t('clock.feedback.saved'),
         lastFeedback.bypassUsed ? t('clock.feedback.bypassUsed') : null,
@@ -481,7 +481,7 @@ export function WebcamClockWidget() {
         <CardContent>
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="flex flex-col gap-2">
@@ -518,7 +518,7 @@ export function WebcamClockWidget() {
             </CardTitle>
             <CardDescription className="mt-1">{t('clock.description')}</CardDescription>
           </div>
-          <div className="text-right">
+          <div className="sm:text-right">
             <p className="font-mono text-2xl font-semibold tabular-nums text-foreground">
               {formatWibClockLabel(now)}
             </p>
@@ -530,8 +530,8 @@ export function WebcamClockWidget() {
       </CardHeader>
 
       <CardContent className="grid gap-6 lg:grid-cols-12">
-        <div className="flex flex-col gap-4 lg:col-span-5">
-          <div className="rounded-lg border border-border bg-muted/30 p-4">
+        <div className="flex flex-col divide-y divide-border lg:col-span-5">
+          <div className="pb-4">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {t('clock.today.heading')}
             </p>
@@ -577,13 +577,13 @@ export function WebcamClockWidget() {
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">{t('clock.today.faceThreshold')}</dt>
                 <dd className="font-medium text-foreground">
-                  {today.similarity_threshold.toFixed(2)}
+                  {`${Math.round(today.similarity_threshold * 100)}%`}
                 </dd>
               </div>
             </dl>
           </div>
 
-          <div className="rounded-lg border border-border bg-muted/30 p-4">
+          <div className="py-4">
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -610,7 +610,7 @@ export function WebcamClockWidget() {
             ) : geo.status === 'error' ? (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                className="mt-3 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t(geo.errorKey)}</span>
@@ -645,8 +645,8 @@ export function WebcamClockWidget() {
                 </div>
 
                 {!withinGeofence ? (
-                  <div className="mt-3 rounded-md border border-border bg-background/60 p-3">
-                    <p className="text-xs text-muted-foreground">
+                  <div className="mt-2 space-y-2 border-t border-border pt-3">
+                    <p className="text-sm text-muted-foreground">
                       <Trans
                         t={t}
                         i18nKey="clock.geo.outsideNotice"
@@ -658,7 +658,6 @@ export function WebcamClockWidget() {
                       type="button"
                       variant={demoBypassGeofence ? 'secondary' : 'outline'}
                       size="sm"
-                      className="mt-2"
                       onClick={() => setDemoBypassGeofence((prev) => !prev)}
                     >
                       <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -673,40 +672,38 @@ export function WebcamClockWidget() {
           </div>
 
           {!faceEnrolled ? (
-            <div
-              role="alert"
-              className="flex flex-col gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4"
-            >
-              <div className="flex items-start gap-2">
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning-foreground" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-semibold text-foreground">
-                    {t('clock.enrollment.title')}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {t('clock.enrollment.description')}
-                  </p>
-                </div>
-              </div>
-              <Link
-                to="/profile"
-                className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'w-fit')}
+            <div className="pt-4">
+              <div
+                role="alert"
+                className="flex flex-col gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4"
               >
-                <ScanFace className="h-4 w-4" aria-hidden="true" />
-                {t('clock.enrollment.link')}
-              </Link>
+                <div className="flex items-start gap-2">
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      {t('clock.enrollment.title')}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {t('clock.enrollment.description')}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  to="/profile"
+                  className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'w-fit')}
+                >
+                  <ScanFace className="h-4 w-4" aria-hidden="true" />
+                  {t('clock.enrollment.link')}
+                </Link>
+              </div>
             </div>
           ) : null}
 
           {today.is_day_off ? (
-            <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-              {t('clock.dayOffNotice')}
-            </div>
-          ) : null}
-
-          {feedbackText ? (
-            <div className="rounded-lg border border-border bg-accent/40 px-4 py-3 text-sm text-foreground">
-              {feedbackText}
+            <div className="pt-4">
+              <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+                {t('clock.dayOffNotice')}
+              </div>
             </div>
           ) : null}
         </div>
@@ -743,7 +740,11 @@ export function WebcamClockWidget() {
             {!isCameraActive ? (
               <div className="flex h-full min-h-64 flex-col items-center justify-center gap-3 p-6 text-center">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  <Camera className="h-6 w-6" aria-hidden="true" />
+                  {isLoadingModels || isStartingCamera ? (
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+                  ) : (
+                    <Camera className="h-6 w-6" aria-hidden="true" />
+                  )}
                 </div>
                 <div className="max-w-sm space-y-1">
                   <p className="text-sm font-semibold text-foreground">
@@ -751,7 +752,11 @@ export function WebcamClockWidget() {
                       ? tFace('camera.loadingModels')
                       : t('clock.webcam.startPrompt')}
                   </p>
-                  <p className="text-xs text-muted-foreground">{t('clock.webcam.hint')}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {isLoadingModels || isStartingCamera
+                      ? t('clock.webcam.loadingHint')
+                      : t('clock.webcam.hint')}
+                  </p>
                 </div>
               </div>
             ) : null}
@@ -760,10 +765,15 @@ export function WebcamClockWidget() {
           {cameraErrorText ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
+              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{cameraErrorText}</span>
+              <div className="space-y-1">
+                <p>{cameraErrorText}</p>
+                {cameraError && 'clock' in cameraError ? (
+                  <p className="text-xs text-muted-foreground">{t('clock.faceMatchRecovery')}</p>
+                ) : null}
+              </div>
             </div>
           ) : null}
 
@@ -801,54 +811,81 @@ export function WebcamClockWidget() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                onClick={() => {
-                  void handleClock('in')
-                }}
-                disabled={
-                  !canClockIn || !faceEnrolled || !faceReady || !locationReady || busy
-                }
-              >
-                {busy && clockInMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                )}
-                {t('common.clockIn')}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  void handleClock('out')
-                }}
-                disabled={
-                  !canClockOut || !faceEnrolled || !faceReady || !locationReady || busy
-                }
-              >
-                {busy && clockOutMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Clock3 className="h-4 w-4" aria-hidden="true" />
-                )}
-                {t('common.clockOut')}
-              </Button>
+              {today.is_day_off ? null : !canClockIn && !canClockOut ? (
+                <Badge variant="success" className="gap-1.5 px-3 py-1.5 text-xs">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('clock.readiness.completedNotice')}
+                </Badge>
+              ) : canClockIn ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    void handleClock('in')
+                  }}
+                  disabled={!faceEnrolled || !faceReady || !locationReady || busy}
+                >
+                  {busy && clockInMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {t('common.clockIn')}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    void handleClock('out')
+                  }}
+                  disabled={!faceEnrolled || !faceReady || !locationReady || busy}
+                >
+                  {busy && clockOutMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Clock3 className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {t('common.clockOut')}
+                </Button>
+              )}
             </div>
           </div>
 
-          {!locationReady && geo.status === 'ready' ? (
-            <p className="text-xs text-muted-foreground">
-              <Trans
-                t={t}
-                i18nKey="clock.geo.moveCloser"
-                values={{ option: t('clock.geo.enableBypass') }}
-                components={{ option: <span className="font-medium text-foreground" /> }}
-              />
-            </p>
+          {feedbackText ? (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-md border border-success/40 bg-success/10 px-3 py-2.5 text-sm text-foreground"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+              <span>{feedbackText}</span>
+            </div>
+          ) : null}
+
+          {!today.is_day_off && (canClockIn || canClockOut) ? (
+            !faceEnrolled ? (
+              <p className="text-sm text-muted-foreground">
+                {t('clock.readiness.blockedEnroll')}
+              </p>
+            ) : !locationReady && geo.status === 'ready' ? (
+              <p className="text-sm text-muted-foreground">
+                <Trans
+                  t={t}
+                  i18nKey="clock.geo.moveCloser"
+                  values={{ option: t('clock.geo.enableBypass') }}
+                  components={{ option: <span className="font-medium text-foreground" /> }}
+                />
+              </p>
+            ) : !locationReady ? (
+              <p className="text-sm text-muted-foreground">{t('clock.readiness.blockedGeo')}</p>
+            ) : !isCameraActive ? (
+              <p className="text-sm text-muted-foreground">
+                {t('clock.readiness.blockedCamera')}
+              </p>
+            ) : !faceReady ? (
+              <p className="text-sm text-muted-foreground">{t('clock.readiness.blockedFace')}</p>
+            ) : null
           ) : null}
           {locationReady && demoBypassGeofence && !withinGeofence ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {t('clock.geo.bypassActive', { branch: today.branch.name })}
             </p>
           ) : null}

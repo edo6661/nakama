@@ -35,7 +35,7 @@ interface AttendancePhotoThumbsProps {
 }
 
 const SIZE_CLASS: Record<ThumbSize, string> = {
-  sm: 'h-9 w-9',
+  sm: 'h-11 w-11',
   lg: 'h-16 w-16',
 }
 

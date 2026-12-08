@@ -122,18 +122,18 @@ function resolveKind(args: {
 const KIND_CELL: Record<DayKind, string> = {
   present:
     'border-success/40 bg-success/15 text-foreground hover:bg-success/25 focus-visible:ring-success',
-  late: 'border-warning/40 bg-warning/15 text-foreground hover:bg-warning/25 focus-visible:ring-warning',
+  late: 'border-2 border-warning/60 bg-warning/15 text-foreground hover:bg-warning/25 focus-visible:ring-warning',
   alpha:
-    'border-destructive/40 bg-destructive/15 text-foreground hover:bg-destructive/25 focus-visible:ring-destructive',
+    'border-dashed border-destructive/50 bg-destructive/15 text-foreground hover:bg-destructive/25 focus-visible:ring-destructive',
   leave:
-    'border-secondary-foreground/20 bg-secondary text-secondary-foreground hover:bg-secondary/80 focus-visible:ring-ring',
+    'border-dotted border-secondary-foreground/40 bg-secondary text-secondary-foreground hover:bg-secondary/80 focus-visible:ring-ring',
   holiday: 'border-muted-foreground/30 bg-muted text-foreground hover:bg-muted/80 focus-visible:ring-ring',
   weekend: 'border-border bg-muted/40 text-muted-foreground hover:bg-muted/60 focus-visible:ring-ring',
   empty: 'border-border bg-card text-foreground hover:bg-muted/40 focus-visible:ring-ring',
 }
 
 // one fixed height shared by day and pad cells keeps rows aligned
-const CELL_HEIGHT = 'h-10 sm:h-11'
+const CELL_HEIGHT = 'min-h-11 h-11'
 const LAYOUT_CLASS = 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start'
 // stable panel height so switching days/months does not shift the page
 const PANEL_MIN_HEIGHT = 'min-h-72 w-full'
@@ -152,9 +152,9 @@ const LEGEND: { kind: DayKind; swatch: string }[] = [
   { kind: 'weekend', swatch: 'bg-muted/60 border-border' },
   { kind: 'holiday', swatch: 'bg-muted border-muted-foreground/30' },
   { kind: 'present', swatch: 'bg-success/20 border-success/40' },
-  { kind: 'late', swatch: 'bg-warning/20 border-warning/40' },
-  { kind: 'alpha', swatch: 'bg-destructive/20 border-destructive/40' },
-  { kind: 'leave', swatch: 'bg-secondary border-secondary-foreground/20' },
+  { kind: 'late', swatch: 'bg-warning/20 border-2 border-warning/60' },
+  { kind: 'alpha', swatch: 'bg-destructive/20 border-dashed border-destructive/50' },
+  { kind: 'leave', swatch: 'bg-secondary border-dotted border-secondary-foreground/40' },
   { kind: 'empty', swatch: 'bg-card border-border' },
 ]
 
@@ -328,7 +328,7 @@ export function AttendanceMonthCalendar() {
         ) : historyQuery.isError ? (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive-text"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="flex flex-col gap-2">
@@ -359,7 +359,7 @@ export function AttendanceMonthCalendar() {
                 {weekdayLabels.map((label, index) => (
                   <div
                     key={index}
-                    className="pb-0.5 text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+                    className="pb-0.5 text-center text-xs font-medium uppercase tracking-wide text-muted-foreground"
                     role="columnheader"
                   >
                     {label}
@@ -427,6 +427,15 @@ export function AttendanceMonthCalendar() {
                   <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
                   {t('common.corrected')}
                 </li>
+                {holidayAvailable ? (
+                  <li className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span
+                      className="inline-block h-1.5 w-1.5 rounded-full bg-muted-foreground/70"
+                      aria-hidden="true"
+                    />
+                    {t('calendar.holidayDot')}
+                  </li>
+                ) : null}
               </ul>
             </div>
 
@@ -492,7 +501,7 @@ function DayDetailPanel({
           <Badge variant="outline">{t('calendar.kind.empty')}</Badge>
         )}
         {day.attendance?.corrected_at ? (
-          <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+          <Badge variant="secondary" className="px-1.5 py-0 text-xs">
             {t('common.corrected')}
           </Badge>
         ) : null}

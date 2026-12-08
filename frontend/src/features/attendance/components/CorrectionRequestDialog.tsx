@@ -133,6 +133,7 @@ export function CorrectionRequestDialog({
 
   const correctClockIn = watch('correct_clock_in')
   const correctClockOut = watch('correct_clock_out')
+  const reasonValue = watch('reason') ?? ''
 
   useRevalidateOnLanguageChange(errors, trigger)
 
@@ -263,64 +264,67 @@ export function CorrectionRequestDialog({
           }}
           noValidate
         >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  disabled={busy}
-                  className="h-4 w-4 rounded border-input accent-primary"
-                  {...register('correct_clock_in')}
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">{t('correction.wibHint')}</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    disabled={busy}
+                    className="h-4 w-4 rounded border-input accent-primary"
+                    {...register('correct_clock_in')}
+                  />
+                  <span className="text-sm font-medium text-foreground">
+                    {t('correction.correctClockIn')}
+                  </span>
+                </label>
+                <Label htmlFor="proposed_clock_in" className="sr-only">
+                  {t('correction.proposedClockIn')}
+                </Label>
+                <Input
+                  id="proposed_clock_in"
+                  type="datetime-local"
+                  aria-invalid={Boolean(errors.proposed_clock_in)}
+                  disabled={busy || !correctClockIn}
+                  {...register('proposed_clock_in')}
                 />
-                <span className="text-sm font-medium text-foreground">
-                  {t('correction.correctClockIn')}
-                </span>
-              </label>
-              <Label htmlFor="proposed_clock_in" className="sr-only">
-                {t('correction.proposedClockIn')}
-              </Label>
-              <Input
-                id="proposed_clock_in"
-                type="datetime-local"
-                aria-invalid={Boolean(errors.proposed_clock_in)}
-                disabled={busy || !correctClockIn}
-                {...register('proposed_clock_in')}
-              />
-              {errors.proposed_clock_in ? (
-                <p className="text-xs text-destructive">{errors.proposed_clock_in.message}</p>
-              ) : null}
-            </div>
+                {errors.proposed_clock_in ? (
+                  <p className="text-sm text-destructive-text">{errors.proposed_clock_in.message}</p>
+                ) : null}
+              </div>
 
-            <div className="space-y-2">
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  disabled={busy}
-                  className="h-4 w-4 rounded border-input accent-primary"
-                  {...register('correct_clock_out')}
+              <div className="space-y-2">
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    disabled={busy}
+                    className="h-4 w-4 rounded border-input accent-primary"
+                    {...register('correct_clock_out')}
+                  />
+                  <span className="text-sm font-medium text-foreground">
+                    {t('correction.correctClockOut')}
+                  </span>
+                </label>
+                <Label htmlFor="proposed_clock_out" className="sr-only">
+                  {t('correction.proposedClockOut')}
+                </Label>
+                <Input
+                  id="proposed_clock_out"
+                  type="datetime-local"
+                  aria-invalid={Boolean(errors.proposed_clock_out)}
+                  disabled={busy || !correctClockOut}
+                  {...register('proposed_clock_out')}
                 />
-                <span className="text-sm font-medium text-foreground">
-                  {t('correction.correctClockOut')}
-                </span>
-              </label>
-              <Label htmlFor="proposed_clock_out" className="sr-only">
-                {t('correction.proposedClockOut')}
-              </Label>
-              <Input
-                id="proposed_clock_out"
-                type="datetime-local"
-                aria-invalid={Boolean(errors.proposed_clock_out)}
-                disabled={busy || !correctClockOut}
-                {...register('proposed_clock_out')}
-              />
-              {errors.proposed_clock_out ? (
-                <p className="text-xs text-destructive">{errors.proposed_clock_out.message}</p>
-              ) : null}
+                {errors.proposed_clock_out ? (
+                  <p className="text-sm text-destructive-text">{errors.proposed_clock_out.message}</p>
+                ) : null}
+              </div>
             </div>
           </div>
 
           {errors.correct_clock_in ? (
-            <p className="text-xs text-destructive" role="alert">
+            <p className="text-sm text-destructive-text" role="alert">
               {errors.correct_clock_in.message}
             </p>
           ) : null}
@@ -336,8 +340,11 @@ export function CorrectionRequestDialog({
               placeholder={t('correction.reasonPlaceholder')}
               {...register('reason')}
             />
+            <p className="text-xs text-muted-foreground">
+              {t('correction.reasonHint', { count: reasonValue.trim().length })}
+            </p>
             {errors.reason ? (
-              <p className="text-xs text-destructive">{errors.reason.message}</p>
+              <p className="text-sm text-destructive-text">{errors.reason.message}</p>
             ) : null}
           </div>
 

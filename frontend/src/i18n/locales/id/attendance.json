@@ -19,6 +19,7 @@
   },
   "page": {
     "badge": "Absensi",
+    "timezoneBadge": "WIB · Asia/Jakarta",
     "title": "Absensi Saya",
     "description": "Absen masuk dan pulang dengan verifikasi wajah di perangkat, tinjau riwayat bulan ini, dan ajukan koreksi bila diperlukan.",
     "monitorLink": "Monitor Absensi",
@@ -99,8 +100,16 @@
       "heading": "Verifikasi Webcam Langsung",
       "startPrompt": "Nyalakan webcam untuk memverifikasi wajah Anda",
       "hint": "Harus terlihat tepat satu wajah. Ekstraksi berjalan di perangkat melalui TensorFlow.js.",
+      "loadingHint": "Menyiapkan model pengenalan wajah di perangkat (TensorFlow.js). Ini mungkin memerlukan beberapa detik pada muatan pertama.",
       "ready": "1 wajah terdeteksi — Siap",
       "multiple": "Beberapa wajah ({{count}})"
+    },
+    "readiness": {
+      "completedNotice": "Absensi hari ini sudah lengkap (masuk dan pulang).",
+      "blockedEnroll": "Daftarkan biometrik wajah Anda di Profil terlebih dahulu.",
+      "blockedGeo": "Mendekatlah ke geofence kantor atau aktifkan bypass demo untuk melanjutkan.",
+      "blockedCamera": "Buka kamera dan posisikan satu wajah di dalam bingkai.",
+      "blockedFace": "Diam sejenak hingga 1 wajah terdeteksi dan siap."
     },
     "feedback": {
       "clockIn": "Absen masuk tercatat pukul {{time}} WIB.",
@@ -109,7 +118,8 @@
       "saved": "Absensi tersimpan.",
       "bypassUsed": "Bypass geofence demo digunakan (koordinat kantor yang dikirim)."
     },
-    "actionFailed": "Tidak dapat menyelesaikan absensi."
+    "actionFailed": "Tidak dapat menyelesaikan absensi.",
+    "faceMatchRecovery": "Jika pencocokan wajah terus gagal, perbaiki pencahayaan, daftarkan ulang wajah di Profil, atau ajukan koreksi absensi di bawah."
   },
   "calendar": {
     "title": "Ringkasan Bulan",
@@ -121,6 +131,7 @@
     "loadFailed": "Tidak dapat memuat kalender absensi.",
     "today": "hari ini",
     "correctedLower": "dikoreksi",
+    "holidayDot": "Penanda hari libur",
     "kind": {
       "present": "Hadir",
       "late": "Terlambat",
@@ -172,7 +183,9 @@
     "correctClockOut": "Koreksi Absen Pulang",
     "proposedClockIn": "Usulan Absen Masuk (WIB)",
     "proposedClockOut": "Usulan Absen Pulang (WIB)",
+    "wibHint": "Waktu menggunakan WIB (Asia/Jakarta).",
     "reasonPlaceholder": "Jelaskan mengapa catatan absensi ini perlu dikoreksi...",
+    "reasonHint": "Minimal 10 karakter ({{count}}/1000)",
     "submit": "Kirim Koreksi",
     "submitFailed": "Tidak dapat mengirim koreksi absensi.",
     "validation": {

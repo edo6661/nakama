@@ -19,6 +19,7 @@
   },
   "page": {
     "badge": "Attendance",
+    "timezoneBadge": "WIB · Asia/Jakarta",
     "title": "My Attendance",
     "description": "Clock in and out with on-device face verification, review this month's history, and request corrections when needed.",
     "monitorLink": "Attendance Monitor",
@@ -99,8 +100,16 @@
       "heading": "Live Webcam Verification",
       "startPrompt": "Start webcam to verify your face",
       "hint": "Exactly one face must be visible. Extraction runs on-device via TensorFlow.js.",
+      "loadingHint": "Preparing on-device face recognition models (TensorFlow.js). This may take a few seconds on first load.",
       "ready": "1 face detected — Ready",
       "multiple": "Multiple faces ({{count}})"
+    },
+    "readiness": {
+      "completedNotice": "Today's attendance is complete (clocked in and out).",
+      "blockedEnroll": "Enroll your face biometric in Profile first.",
+      "blockedGeo": "Move within office geofence or enable demo bypass to continue.",
+      "blockedCamera": "Open the camera and position one face in frame.",
+      "blockedFace": "Hold still until 1 face is detected and ready."
     },
     "feedback": {
       "clockIn": "Clock-in recorded at {{time}} WIB.",
@@ -109,7 +118,8 @@
       "saved": "Clock action saved.",
       "bypassUsed": "Demo geofence bypass used (submitted office coordinates)."
     },
-    "actionFailed": "Unable to complete attendance action."
+    "actionFailed": "Unable to complete attendance action.",
+    "faceMatchRecovery": "If face matching keeps failing, improve lighting, re-enroll your face in Profile, or request an attendance correction below."
   },
   "calendar": {
     "title": "Month Overview",
@@ -121,6 +131,7 @@
     "loadFailed": "Unable to load attendance calendar.",
     "today": "today",
     "correctedLower": "corrected",
+    "holidayDot": "Holiday marker",
     "kind": {
       "present": "Present",
       "late": "Late",
@@ -172,7 +183,9 @@
     "correctClockOut": "Correct Clock-Out",
     "proposedClockIn": "Proposed Clock-In (WIB)",
     "proposedClockOut": "Proposed Clock-Out (WIB)",
+    "wibHint": "Times are in WIB (Asia/Jakarta).",
     "reasonPlaceholder": "Explain why this attendance record needs correction...",
+    "reasonHint": "Minimum 10 characters ({{count}}/1000)",
     "submit": "Submit Correction",
     "submitFailed": "Unable to submit attendance correction.",
     "validation": {

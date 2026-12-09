@@ -65,22 +65,71 @@
   },
   "features": {
     "title": "Apa yang dicakup Nakama",
-    "subtitle": "Empat pilar untuk pekerjaan HR harian di Indonesia—plus KPI, master data, audit logs, dan asisten AI opsional di dalam demo.",
+    "subtitle": "Tiga alur inti untuk operasional HR harian di Indonesia—dari verifikasi absen masuk hingga finalisasi payroll dan onboarding karyawan baru.",
+    "sample": "Data contoh ilustratif",
     "biometric": {
+      "eyebrow": "01 · Absensi & GPS",
       "title": "Absensi wajah & GPS geofencing",
-      "description": "Pendaftaran mandiri, embedding di perangkat dengan pencocokan di backend, geofencing cabang, bukti foto, koreksi, dan cek Alpha 23:59 WIB."
+      "description": "Karyawan mendaftar sekali lalu absen dengan embedding wajah di perangkat, cek radius cabang, dan penyisiran Alpha 23:59 WIB.",
+      "mock": {
+        "title": "Verifikasi absen masuk",
+        "context": "Jakarta HQ · Shift 08:00–17:00 WIB",
+        "time": "07:54 WIB",
+        "status": "Hadir",
+        "faceLabel": "Kecocokan wajah (di perangkat)",
+        "faceValue": "94% · ambang ≥ 85%",
+        "geoLabel": "Geofence cabang",
+        "geoValue": "42 m · dalam radius 100 m",
+        "alphaLabel": "Cek Alpha 23:59 WIB",
+        "alphaValue": "Terjadwal harian · Koreksi tersedia",
+        "similarityCaption": "Server hanya menghitung jarak cosinus",
+        "similarityScore": "94%"
+      }
     },
     "payroll": {
-      "title": "Payroll Indonesia dengan detail rumus",
-      "description": "Draft → Calculated → Reviewed → Finalized, potongan Alpha, PPh 21 TER (PP 58/2023), batas atas BPJS, slip gaji PDF, serta ekspor Excel/PDF."
+      "eyebrow": "02 · Payroll bulanan",
+      "title": "Siklus payroll empat tahap dengan ekspor audit",
+      "description": "Jalankan Draf hingga Final dengan potongan Alpha otomatis, PPh 21 TER (PP 58/2023), batas atas BPJS, serta ekspor PDF/Excel.",
+      "mock": {
+        "title": "Periode payroll · Nov 2026",
+        "stepperAria": "Tahap persetujuan payroll bulanan",
+        "steps": {
+          "draft": "Draf",
+          "calculated": "Terhitung",
+          "reviewed": "Ditinjau HC",
+          "finalized": "Final"
+        },
+        "employeesLabel": "Karyawan terhitung",
+        "employeesValue": "48 aktif",
+        "alphaLabel": "Potongan Alpha",
+        "alphaValue": "3 hari · cron 23:59 WIB",
+        "netLabel": "Total THP Bersih",
+        "complianceNote": "PPh 21 TER (PP 58/2023) · Batas atas BPJS",
+        "exportsNote": "Ekspor: PDF · Excel"
+      }
     },
     "recruitment": {
-      "title": "Rekrutmen sampai jadi karyawan",
-      "description": "Manpower request, pipeline pelamar, portal karir publik, Offering Letter PDF, dan konversi ke karyawan dalam satu klik."
-    },
-    "leave": {
-      "title": "Ledger cuti, KPI & catatan karyawan",
-      "description": "Saldo cuti yang dapat diaudit dengan alasan penolakan, My KPI / Team KPI, serta direktori karyawan yang menjaga PTKP, BPJS, dan master data tetap konsisten."
+      "eyebrow": "03 · Rekrutmen ke karyawan",
+      "title": "Rekrutmen hingga konversi karyawan satu klik",
+      "description": "Setujui manpower request, pantau pelamar dari portal karir hingga Offering Letter PDF, lalu konversi menjadi karyawan aktif.",
+      "mock": {
+        "title": "Konversi kandidat",
+        "pipelineAria": "Jumlah pelamar per tahap rekrutmen",
+        "stages": {
+          "applied": "Melamar",
+          "interview": "Wawancara",
+          "offering": "Penawaran",
+          "hired": "Diterima"
+        },
+        "candidateLabel": "Kandidat",
+        "candidateValue": "Nadia Kusuma · Backend Engineer",
+        "manpowerLabel": "Manpower request",
+        "manpowerValue": "MR-2026-14 · Disetujui",
+        "offerLabel": "Offering Letter PDF",
+        "offerValue": "Ditandatangani · Gaji pokok {{salary}}",
+        "employeeLabel": "Konversi ke karyawan",
+        "employeeValue": "NIK NK-049 · PTKP TK/0 · Onboarding dibuat"
+      }
     }
   },
   "lifecycle": {

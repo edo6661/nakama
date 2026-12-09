@@ -65,22 +65,71 @@
   },
   "features": {
     "title": "What Nakama covers",
-    "subtitle": "Four pillars for daily HR work in Indonesia—plus KPI, master data, audit logs, and optional AI assistants inside the demo.",
+    "subtitle": "Three core workflows built for daily Indonesian HR operations—from clock-in verification to finalized payroll and new-hire onboarding.",
+    "sample": "Illustrative sample",
     "biometric": {
+      "eyebrow": "01 · Attendance & GPS",
       "title": "Face attendance & GPS geofencing",
-      "description": "Self-service enrollment, on-device embeddings with backend matching, branch geofencing, photo evidence, corrections, and a 23:59 WIB Alpha check."
+      "description": "Employees enroll once and clock in with on-device face embeddings, branch radius checks, and a 23:59 WIB Alpha sweep.",
+      "mock": {
+        "title": "Clock-in verification",
+        "context": "Jakarta HQ · Shift 08:00–17:00 WIB",
+        "time": "07:54 WIB",
+        "status": "Present",
+        "faceLabel": "Face match (on-device)",
+        "faceValue": "94% · threshold ≥ 85%",
+        "geoLabel": "Branch geofence",
+        "geoValue": "42 m · within 100 m radius",
+        "alphaLabel": "23:59 WIB Alpha check",
+        "alphaValue": "Scheduled daily · Corrections open",
+        "similarityCaption": "Server compares cosine distance only",
+        "similarityScore": "94%"
+      }
     },
     "payroll": {
-      "title": "Indonesian payroll with formula detail",
-      "description": "Draft → Calculated → Reviewed → Finalized, Alpha deductions, PPh 21 TER (PP 58/2023), BPJS wage caps, PDF payslips, and Excel/PDF exports."
+      "eyebrow": "02 · Monthly payroll",
+      "title": "Four-stage payroll run with audit exports",
+      "description": "Run Draft through Finalized with automatic Alpha deductions, PPh 21 TER (PP 58/2023), BPJS wage caps, and PDF/Excel exports.",
+      "mock": {
+        "title": "Payroll period · Nov 2026",
+        "stepperAria": "Monthly payroll approval stages",
+        "steps": {
+          "draft": "Draft",
+          "calculated": "Calculated",
+          "reviewed": "Reviewed by HC",
+          "finalized": "Finalized"
+        },
+        "employeesLabel": "Calculated employees",
+        "employeesValue": "48 active",
+        "alphaLabel": "Alpha deductions",
+        "alphaValue": "3 days · 23:59 WIB cron",
+        "netLabel": "Total Net THP",
+        "complianceNote": "PPh 21 TER (PP 58/2023) · BPJS wage caps",
+        "exportsNote": "Exports: PDF · Excel"
+      }
     },
     "recruitment": {
-      "title": "Hiring through employee conversion",
-      "description": "Manpower requests, pipeline tracking, public careers portal, PDF offering letters, and one-click convert to employee."
-    },
-    "leave": {
-      "title": "Leave ledger, KPI & records",
-      "description": "Auditable leave balances with rejection reasons, My KPI / Team KPI, and the employee directory that keeps PTKP, BPJS, and master data consistent."
+      "eyebrow": "03 · Hiring to employee",
+      "title": "Hiring through one-click employee conversion",
+      "description": "Approve manpower requests, track applicants from public careers through PDF offering letters, and convert hires into active employees.",
+      "mock": {
+        "title": "Candidate conversion",
+        "pipelineAria": "Recruitment pipeline counts",
+        "stages": {
+          "applied": "Applied",
+          "interview": "Interview",
+          "offering": "Offering",
+          "hired": "Hired"
+        },
+        "candidateLabel": "Candidate",
+        "candidateValue": "Nadia Kusuma · Backend Engineer",
+        "manpowerLabel": "Manpower request",
+        "manpowerValue": "MR-2026-14 · Approved",
+        "offerLabel": "Offering letter PDF",
+        "offerValue": "Signed · Base {{salary}}",
+        "employeeLabel": "Convert to employee",
+        "employeeValue": "NIK NK-049 · PTKP TK/0 · Onboarding seeded"
+      }
     }
   },
   "lifecycle": {

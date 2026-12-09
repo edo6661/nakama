@@ -297,3 +297,13 @@ Validate Docker Compose configuration:
 ```bash
 docker compose config
 ```
+
+---
+
+## Author & License
+
+Designed and built by **Muhammad Ridho** — [GitHub](https://github.com/edo6661) · [LinkedIn](https://www.linkedin.com/in/muhammad-ridho-81890720a/)
+
+**Copyright (c) 2026 Muhammad Ridho. All rights reserved.**  
+This repository is made public for portfolio and review purposes only. See [`LICENSE`](LICENSE) for full terms.
+

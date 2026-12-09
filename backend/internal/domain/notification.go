@@ -19,6 +19,9 @@ const (
 	NotificationTypeKPITargetCreated        = "KPI_TARGET_CREATED"
 	NotificationTypeKPIReviewed             = "KPI_REVIEWED"
 	NotificationTypeAnnouncementPublished   = "ANNOUNCEMENT_PUBLISHED"
+	NotificationTypeOffboardingSubmitted    = "OFFBOARDING_SUBMITTED"
+	NotificationTypeOffboardingReviewed     = "OFFBOARDING_REVIEWED"
+	NotificationTypeOffboardingCompleted    = "OFFBOARDING_COMPLETED"
 )
 
 var (

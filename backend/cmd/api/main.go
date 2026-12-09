@@ -110,6 +110,9 @@ func main() {
 	leaveRepo := postgres.NewLeaveRepository(pool)
 	leaveUsecase := usecase.NewLeaveUsecase(leaveRepo, employeeRepo, storageService, auditService, notificationUsecase)
 
+	offboardingRepo := postgres.NewOffboardingRepository(pool)
+	offboardingUsecase := usecase.NewOffboardingUsecase(offboardingRepo, employeeRepo, auditService, notificationUsecase)
+
 	payrollRepo := postgres.NewPayrollRepository(pool)
 	payslipPDFGen := usecase.NewPayslipPDFGenerator(cfg.FrontendBaseURL)
 	payrollUsecase := usecase.NewPayrollUsecase(payrollRepo, employeeRepo, storageService, auditService, notificationUsecase, payslipPDFGen)
@@ -141,6 +144,7 @@ func main() {
 	attendanceHandler := handler.NewAttendanceHandler(attendanceUsecase)
 	cronHandler := handler.NewCronHandler(cronUsecase)
 	leaveHandler := handler.NewLeaveHandler(leaveUsecase)
+	offboardingHandler := handler.NewOffboardingHandler(offboardingUsecase)
 	notificationHandler := handler.NewNotificationHandler(notificationUsecase)
 	announcementHandler := handler.NewAnnouncementHandler(announcementUsecase)
 	payrollHandler := handler.NewPayrollHandler(payrollUsecase)
@@ -182,6 +186,7 @@ func main() {
 		attendanceHandler,
 		cronHandler,
 		leaveHandler,
+		offboardingHandler,
 		notificationHandler,
 		announcementHandler,
 		payrollHandler,

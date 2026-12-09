@@ -93,6 +93,10 @@ func (u *AuthUsecase) Login(ctx context.Context, email, password string, optiona
 		activeRole = selected.Role
 	}
 
+	if err := u.ensureActiveEmployeeMembership(ctx, user.ID, activeCompanyID); err != nil {
+		return nil, err
+	}
+
 	return u.issueTokenPair(ctx, user, companies, activeCompanyID, activeRole)
 }
 
@@ -157,6 +161,10 @@ func (u *AuthUsecase) RefreshToken(ctx context.Context, rawToken string) (*domai
 		activeRole = selected.Role
 	}
 
+	if err := u.ensureActiveEmployeeMembership(ctx, user.ID, activeCompanyID); err != nil {
+		return nil, err
+	}
+
 	// revoke only after confirming user and company membership remain valid
 	if err := u.repo.RevokeRefreshToken(ctx, stored.ID); err != nil {
 		return nil, domain.ErrInvalidRefreshToken
@@ -182,7 +190,24 @@ func (u *AuthUsecase) SwitchCompany(ctx context.Context, userID, targetCompanyID
 	}
 
 	cid := selected.CompanyID
+	if err := u.ensureActiveEmployeeMembership(ctx, user.ID, &cid); err != nil {
+		return nil, err
+	}
 	return u.issueTokenPair(ctx, user, companies, &cid, selected.Role)
+}
+
+func (u *AuthUsecase) ensureActiveEmployeeMembership(ctx context.Context, userID uuid.UUID, companyID *uuid.UUID) error {
+	if companyID == nil || *companyID == uuid.Nil {
+		return nil
+	}
+	status, err := u.repo.GetEmployeeStatusByUserCompany(ctx, userID, *companyID)
+	if err != nil {
+		return err
+	}
+	if status == domain.EmployeeStatusResigned || status == domain.EmployeeStatusTerminated {
+		return domain.ErrEmployeeOffboarded
+	}
+	return nil
 }
 
 func (u *AuthUsecase) Logout(ctx context.Context, rawToken string) error {

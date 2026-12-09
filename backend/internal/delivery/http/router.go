@@ -27,6 +27,7 @@ func NewRouter(
 	attendanceHandler *handler.AttendanceHandler,
 	cronHandler *handler.CronHandler,
 	leaveHandler *handler.LeaveHandler,
+	offboardingHandler *handler.OffboardingHandler,
 	notificationHandler *handler.NotificationHandler,
 	announcementHandler *handler.AnnouncementHandler,
 	payrollHandler *handler.PayrollHandler,
@@ -312,6 +313,27 @@ func NewRouter(
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.RequireRoles(domain.RoleHC))
 				r.Post("/leaves/balances/allocate", leaveHandler.AllocateBalances)
+			})
+
+			r.Route("/offboarding", func(r chi.Router) {
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleAdmin, domain.RoleHC, domain.RoleEmployee))
+					r.Post("/requests", offboardingHandler.SubmitRequest)
+					r.Get("/requests/me", offboardingHandler.ListMyRequests)
+					r.Post("/requests/{id}/cancel", offboardingHandler.CancelRequest)
+				})
+
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleEmployee))
+					r.Get("/requests", offboardingHandler.ListRequests)
+					r.Patch("/requests/{id}/review", offboardingHandler.ReviewRequest)
+				})
+
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleHC))
+					r.Patch("/requests/{id}/clearance", offboardingHandler.UpdateClearance)
+					r.Post("/requests/{id}/complete", offboardingHandler.CompleteRequest)
+				})
 			})
 
 			r.Group(func(r chi.Router) {

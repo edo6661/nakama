@@ -181,3 +181,21 @@ func (r *AuthRepository) RevokeAllUserTokens(ctx context.Context, userID uuid.UU
 	return nil
 }
 
+func (r *AuthRepository) GetEmployeeStatusByUserCompany(ctx context.Context, userID, companyID uuid.UUID) (string, error) {
+	const query = `
+		SELECT status
+		FROM employees
+		WHERE user_id = $1 AND company_id = $2
+		LIMIT 1
+	`
+	var status string
+	err := r.pool.QueryRow(ctx, query, userID, companyID).Scan(&status)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", nil
+		}
+		return "", fmt.Errorf("get employee status by user company: %w", err)
+	}
+	return status, nil
+}
+

@@ -22,6 +22,7 @@ var (
 	ErrInvalidRefreshToken   = errors.New("refresh token is invalid, expired, or revoked")
 	ErrUserNotFound          = errors.New("user not found")
 	ErrTenantContextRequired = errors.New("active tenant company_id is required")
+	ErrEmployeeOffboarded    = errors.New("employee account is resigned or terminated")
 )
 
 type User struct {
@@ -118,6 +119,7 @@ type AuthRepository interface {
 	FindRefreshTokenByHash(ctx context.Context, hash string) (*RefreshToken, error)
 	RevokeRefreshToken(ctx context.Context, id uuid.UUID) error
 	RevokeAllUserTokens(ctx context.Context, userID uuid.UUID) error
+	GetEmployeeStatusByUserCompany(ctx context.Context, userID, companyID uuid.UUID) (string, error)
 }
 
 type AuthUsecase interface {

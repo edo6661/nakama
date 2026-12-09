@@ -2135,6 +2135,189 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/offboarding/requests:
+    post:
+      tags: [Employees]
+      summary: Submit employee resignation / offboarding request
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOffboardingRequestInput'
+      responses:
+        '201':
+          description: Offboarding request submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessOffboardingRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Active offboarding request already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    get:
+      tags: [Employees]
+      summary: List offboarding requests (direct reports for Manager, all tenant for HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [PENDING, APPROVED, REJECTED, CANCELLED, COMPLETED]
+      responses:
+        '200':
+          description: Offboarding requests fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessOffboardingRequests'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/offboarding/requests/me:
+    get:
+      tags: [Employees]
+      summary: List my offboarding requests
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: My offboarding requests fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessOffboardingRequests'
+
+  /api/v1/offboarding/requests/{id}/cancel:
+    post:
+      tags: [Employees]
+      summary: Cancel my pending offboarding request
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Offboarding request cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessOffboardingRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Request is not pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /api/v1/offboarding/requests/{id}/review:
+    patch:
+      tags: [Employees]
+      summary: Approve or reject an offboarding request (Manager or HC; reject requires 5-500 char review_note)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewOffboardingInput'
+      responses:
+        '200':
+          description: Offboarding request reviewed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessOffboardingRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Request is not pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /api/v1/offboarding/requests/{id}/clearance:
+    patch:
+      tags: [Employees]
+      summary: Update offboarding clearance checklist (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOffboardingClearanceInput'
+      responses:
+        '200':
+          description: Offboarding clearance updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessOffboardingRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Clearance checklist is locked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /api/v1/offboarding/requests/{id}/complete:
+    post:
+      tags: [Employees]
+      summary: Complete approved offboarding and deactivate employee account (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Offboarding completed and employee deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessOffboardingRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Request must be approved before completion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
   /api/v1/employees/{id}/salary:
     get:
       tags: [Employees]
@@ -5099,6 +5282,83 @@ components:
           type: array
           items: { $ref: '#/components/schemas/OnboardingTask' }
         error: { $ref: '#/components/schemas/NullableErrorDetail' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- Offboarding ---
+    ClearanceItem:
+      type: object
+      required: [key, label, done]
+      properties:
+        key: { type: string, maxLength: 64 }
+        label: { type: string, maxLength: 150 }
+        done: { type: boolean }
+        note: { type: string, maxLength: 500 }
+
+    OffboardingRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        employee_name: { type: string }
+        employee_nik: { type: string }
+        department_name: { type: string }
+        position_name: { type: string }
+        resignation_date: { type: string, format: date }
+        last_working_day: { type: string, format: date }
+        reason: { type: string }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED, CANCELLED, COMPLETED] }
+        review_note: { type: string, nullable: true }
+        reviewed_by: { type: string, format: uuid, nullable: true }
+        reviewer_name: { type: string, nullable: true }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+        clearance_items:
+          type: array
+          items: { $ref: '#/components/schemas/ClearanceItem' }
+        completed_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateOffboardingRequestInput:
+      type: object
+      required: [resignation_date, last_working_day, reason]
+      properties:
+        resignation_date: { type: string, format: date }
+        last_working_day: { type: string, format: date }
+        reason: { type: string, maxLength: 1000 }
+
+    ReviewOffboardingInput:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [APPROVED, REJECTED] }
+        review_note: { type: string, minLength: 5, maxLength: 500, nullable: true }
+
+    UpdateOffboardingClearanceInput:
+      type: object
+      required: [clearance_items]
+      properties:
+        clearance_items:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/ClearanceItem' }
+
+    ApiSuccessOffboardingRequest:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/OffboardingRequest' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessOffboardingRequests:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/OffboardingRequest' }
         error: { $ref: '#/components/schemas/NullableErrorDetail' }
 
     # --- Announcements ---

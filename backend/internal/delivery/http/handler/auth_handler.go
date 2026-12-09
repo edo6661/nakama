@@ -204,6 +204,10 @@ func (h *AuthHandler) handleAuthError(w http.ResponseWriter, err error) {
 		response.Error(w, http.StatusForbidden, "User does not have access to the requested company", &response.ErrorDetail{
 			Code: "COMPANY_ACCESS_DENIED",
 		})
+	case errors.Is(err, domain.ErrEmployeeOffboarded):
+		response.Error(w, http.StatusForbidden, "Employee account has been deactivated", &response.ErrorDetail{
+			Code: "EMPLOYEE_OFFBOARDED",
+		})
 	case errors.Is(err, domain.ErrUserNotFound):
 		response.Error(w, http.StatusUnauthorized, "User account not found", &response.ErrorDetail{
 			Code: "USER_NOT_FOUND",

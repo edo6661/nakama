@@ -1605,5 +1605,28 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
+	// demo pending offboarding request for 1 non-quick-login employee (idempotent)
+	if nadia.ID != uuid.Nil {
+		var offboardingExists bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS(SELECT 1 FROM offboarding_requests WHERE company_id = $1 AND employee_id = $2)
+		`, companyID, nadia.ID).Scan(&offboardingExists); err != nil {
+			return fmt.Errorf("check existing offboarding_requests: %w", err)
+		}
+		if !offboardingExists {
+			resignDate := nowWIB.Format("2006-01-02")
+			lastWorkingDay := nowWIB.AddDate(0, 0, 30).Format("2006-01-02")
+			clearanceJSON := `[{"key":"laptop_return","label":"Return company laptop & charger","done":false},{"key":"id_card_return","label":"Return office access card & ID badge","done":false},{"key":"knowledge_transfer","label":"Complete handover & knowledge transfer","done":false},{"key":"email_revocation","label":"Revoke corporate email & SaaS access","done":false}]`
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO offboarding_requests (
+					company_id, employee_id, resignation_date, last_working_day, reason, status, clearance_items
+				)
+				VALUES ($1, $2, $3::date, $4::date, $5, $6, $7::jsonb)
+			`, companyID, nadia.ID, resignDate, lastWorkingDay, "Relocating to another city to pursue family commitments.", domain.OffboardingStatusPending, clearanceJSON); err != nil {
+				return fmt.Errorf("insert sample offboarding_request: %w", err)
+			}
+		}
+	}
+
 	return nil
 }

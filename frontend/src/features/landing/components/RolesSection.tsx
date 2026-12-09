@@ -8,7 +8,7 @@ export function RolesSection() {
   const { t } = useTranslation('landing')
 
   return (
-    <section id="roles" className="scroll-mt-28 border-b border-border bg-background md:scroll-mt-16">
+    <section id="roles" className="scroll-mt-16 border-b border-border bg-background">
       <Reveal className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1fr_1.4fr]">
         <div>
           <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('roles.title')}</h2>

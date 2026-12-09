@@ -50,7 +50,7 @@ export function ContactSection() {
   const whatsappUrl = `https://wa.me/${CONTACT_WHATSAPP}?text=${encodeURIComponent(t('contact.cta.whatsappMessage'))}`
 
   return (
-    <section id="contact" className="scroll-mt-28 border-b border-border bg-muted/40 md:scroll-mt-16">
+    <section id="contact" className="scroll-mt-16 border-b border-border bg-muted/40">
       <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
         <div className="max-w-2xl">
           <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('contact.title')}</h2>

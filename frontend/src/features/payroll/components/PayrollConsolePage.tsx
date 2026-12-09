@@ -673,7 +673,7 @@ export function PayrollConsolePage() {
                     </div>
 
                     {payslips.length > 0 ? (
-                      <div className="relative w-full sm:w-64">
+                      <div className="relative w-full shrink-0 sm:w-72">
                         <Search
                           className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                           aria-hidden="true"

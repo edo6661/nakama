@@ -283,7 +283,7 @@ function SidebarContent({
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex h-16 items-center justify-between gap-2 px-5">
+      <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-5">
         <NavLink
           to="/dashboard"
           onClick={onNavigate}
@@ -306,8 +306,8 @@ function SidebarContent({
 
       <Separator className="bg-sidebar-border" />
 
-      <nav aria-label={t('a11y.primaryNav')} className="sidebar-nav-scroll flex-1 overflow-y-auto px-3 py-4">
-        <div className="flex flex-col gap-5">
+      <nav aria-label={t('a11y.primaryNav')} className="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-6">
+        <div className="flex flex-col gap-4">
           {visibleGroups.map((group) => (
             <div key={group.labelKey}>
               <p className="mb-1.5 px-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -323,7 +323,7 @@ function SidebarContent({
                       <li key={item.labelKey}>
                         <span
                           aria-disabled="true"
-                          className="flex items-center justify-between gap-2 rounded-md px-3 py-2 pointer-coarse:min-h-11 text-sm text-muted-foreground"
+                          className="flex items-center justify-between gap-2 rounded-md px-3 py-1.5 pointer-coarse:min-h-11 text-sm text-muted-foreground"
                         >
                           <span className="flex min-w-0 flex-1 items-center gap-3">
                             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -350,7 +350,7 @@ function SidebarContent({
                         onClick={onNavigate}
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center justify-between gap-2 rounded-md px-3 py-2 pointer-coarse:min-h-11 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            'flex items-center justify-between gap-2 rounded-md px-3 py-1.5 pointer-coarse:min-h-11 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
                               ? 'bg-sidebar-accent text-sidebar-accent-foreground'
                               : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
@@ -381,7 +381,7 @@ function SidebarContent({
 
       <Separator className="bg-sidebar-border" />
 
-      <div className="p-4">
+      <div className="shrink-0 p-4">
         {onClose ? (
           <div className="mb-3 flex items-center justify-between gap-2 sm:hidden">
             <LanguageSwitcher />

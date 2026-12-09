@@ -481,7 +481,7 @@ export function RecruitmentPipelinePage() {
           {APPLICANT_STAGES.map((stage) => (
             <div
               key={stage}
-              className="w-76 shrink-0 rounded-lg border border-border bg-muted/30 p-3 space-y-3"
+              className="w-66 shrink-0 rounded-lg border border-border bg-muted/30 p-3 space-y-3"
             >
               <Skeleton className="h-6 w-28" />
               <Skeleton className="h-36 w-full" />
@@ -552,7 +552,7 @@ export function RecruitmentPipelinePage() {
                   }
                 }}
                 className={cn(
-                  'flex w-76 shrink-0 flex-col rounded-xl border bg-muted/35 transition-colors',
+                  'flex w-66 shrink-0 flex-col rounded-xl border bg-muted/35 transition-colors',
                   // inset ring: the board's overflow-x container would clip an outer ring
                   isDragOver
                     ? 'border-primary bg-primary/5 ring-2 ring-inset ring-primary/40'
@@ -696,9 +696,11 @@ export function RecruitmentPipelinePage() {
                             </div>
 
                             {candidate.notes ? (
-                              <p className="line-clamp-2 rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-muted-foreground">
-                                {candidate.notes}
-                              </p>
+                              <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                                <p className="line-clamp-2 text-xs text-muted-foreground">
+                                  {candidate.notes}
+                                </p>
+                              </div>
                             ) : null}
 
                             <div className="flex flex-wrap gap-1">

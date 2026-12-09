@@ -1,8 +1,32 @@
 # Nakama HRIS — Multi-Tenant Human Resource Information System
 
+[![CI](https://github.com/edo6661/nakama/actions/workflows/ci.yml/badge.svg)](https://github.com/edo6661/nakama/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-nakama.globalindo.tech-0f766e?style=flat)](https://nakama.globalindo.tech/)
+[![Go 1.26](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](backend/go.mod)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](frontend/package.json)
+[![License: All Rights Reserved](https://img.shields.io/badge/License-Portfolio%20Only-64748b)](LICENSE)
+
+**Live Demo:** [https://nakama.globalindo.tech/](https://nakama.globalindo.tech/) *(includes 1-Click Quick-Login Demo Switcher across all roles)*
+
 **Nakama HRIS** is an end-to-end, multi-company Human Resource Information System engineered for Indonesian regulatory compliance (**PPh 21 TER PP 58/2023**, **BPJS Kesehatan & Ketenagakerjaan caps**), biometric geofenced attendance, hierarchical leave & KPI workflows, and recruitment-to-employee auto-onboarding.
 
 Built as an engineering portfolio showcase demonstrating **Go 4-Layer Clean Architecture**, **PostgreSQL multi-tenant isolation**, **on-device TensorFlow.js face embeddings**, **Server-Sent Events (SSE)**, and a **Feature-Based React + TypeScript** frontend.
+
+---
+
+## Screenshots
+
+| Landing Page | Quick-Login Demo Switcher |
+| :---: | :---: |
+| ![Landing Page](docs/screenshots/01-landing.png) | ![Login Demo Switcher](docs/screenshots/02-login.png) |
+
+| HC Dashboard & Analytics | Payroll Engine (PPh 21 TER & BPJS) |
+| :---: | :---: |
+| ![HC Dashboard](docs/screenshots/03-dashboard.png) | ![Payroll Engine](docs/screenshots/04-payroll.png) |
+
+| Recruitment Kanban Pipeline |
+| :---: |
+| ![Recruitment Kanban](docs/screenshots/05-recruitment.png) |
 
 ---
 
@@ -305,5 +329,5 @@ docker compose config
 Designed and built by **Muhammad Ridho** — [GitHub](https://github.com/edo6661) · [LinkedIn](https://www.linkedin.com/in/muhammad-ridho-81890720a/)
 
 **Copyright (c) 2026 Muhammad Ridho. All rights reserved.**  
-This repository is made public for portfolio and review purposes only. See [`LICENSE`](LICENSE) for full terms.
+This repository is made public for portfolio and review purposes only. See [`LICENSE`](LICENSE) for full terms and [`SECURITY.md`](SECURITY.md) for vulnerability reporting.
 

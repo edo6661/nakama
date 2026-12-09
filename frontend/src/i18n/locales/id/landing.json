@@ -6,6 +6,8 @@
     "brand": "Nakama HRIS",
     "primaryLabel": "Navigasi utama",
     "mobileLabel": "Navigasi bagian",
+    "openMenu": "Buka menu navigasi",
+    "closeMenu": "Tutup menu navigasi",
     "features": "Fitur",
     "roles": "Peran",
     "architecture": "Keamanan & Infra",

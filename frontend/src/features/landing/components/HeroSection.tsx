@@ -71,7 +71,7 @@ export function HeroSection() {
       />
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.15fr_1fr]">
-        <div>
+        <div className="min-w-0">
           <h1 className="max-w-2xl text-4xl font-bold leading-[1.1] tracking-tight text-balance sm:text-5xl lg:text-6xl">
             {t('hero.headline')}
           </h1>
@@ -100,11 +100,11 @@ export function HeroSection() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-md sm:p-6">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-md sm:p-6">
           <div
             role="tablist"
             aria-label={t('hero.preview.tablistLabel')}
-            className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
+            className="flex flex-wrap items-center justify-between gap-1 rounded-lg bg-muted p-1 sm:grid sm:grid-cols-3"
           >
             {PREVIEW_TABS.map(({ id, icon: Icon }) => {
               const isSelected = activeTab === id
@@ -118,13 +118,16 @@ export function HeroSection() {
                   aria-controls={`hero-preview-panel-${id}`}
                   onClick={() => setActiveTab(id)}
                   className={cn(
-                    'flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-all sm:px-3',
+                    'flex min-w-0 items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-all sm:gap-1 sm:px-2 sm:text-xs',
                     isSelected
                       ? 'bg-background text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  <Icon aria-hidden="true" className="hidden size-3.5 shrink-0 sm:inline-block" />
+                  <Icon
+                    aria-hidden="true"
+                    className="hidden size-3.5 shrink-0 sm:inline-block lg:hidden xl:inline-block"
+                  />
                   <span className="truncate">{t(`hero.preview.tabs.${id}`)}</span>
                 </button>
               )

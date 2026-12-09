@@ -100,7 +100,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         <Input
           id="login-email"
           type="email"
-          autoComplete="username"
+          autoComplete="email"
           spellCheck={false}
           autoCapitalize="none"
           enterKeyHint="next"

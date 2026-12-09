@@ -6,6 +6,8 @@
     "brand": "Nakama HRIS",
     "primaryLabel": "Primary navigation",
     "mobileLabel": "Section navigation",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
     "features": "Features",
     "roles": "Roles",
     "architecture": "Security & Infra",
@@ -28,7 +30,7 @@
       "tabs": {
         "payroll": "Payroll PPh 21",
         "attendance": "Face Attendance",
-        "recruitment": "Recruitment & KPI"
+        "recruitment": "Hiring & KPI"
       },
       "title": "Payslip formula",
       "sample": "Illustrative sample data",

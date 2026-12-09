@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { DASHBOARD_QUERY_KEYS } from '@/features/dashboard/hooks/useDashboard'
 import {
   createKpi,
   deleteKpi,
@@ -59,6 +60,7 @@ export function useCreateKpiMutation() {
     mutationFn: (payload: CreateKpiPayload) => createKpi(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: KPI_QUERY_KEYS.all })
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
       notify.success('kpi:toast.created.title', {
         description: 'kpi:toast.created.description',
         descriptionValues: {
@@ -85,6 +87,7 @@ export function useUpdateKpiMutation() {
       updateKpi(id, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: KPI_QUERY_KEYS.all })
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
       notify.success('kpi:toast.updated.title', {
         description: 'kpi:toast.updated.description',
         descriptionValues: { title: updated.title, percent: updated.weight_percentage },
@@ -106,6 +109,7 @@ export function useUpdateKpiActualMutation() {
       updateKpiActual(id, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: KPI_QUERY_KEYS.all })
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
       notify.success('kpi:toast.actual.title', {
         description: 'kpi:toast.actual.description',
         descriptionValues: { title: updated.title },
@@ -127,6 +131,7 @@ export function useReviewKpiMutation() {
       reviewKpi(id, payload),
     onSuccess: (reviewed) => {
       void queryClient.invalidateQueries({ queryKey: KPI_QUERY_KEYS.all })
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
       notify.success('kpi:toast.review.title', {
         description: 'kpi:toast.review.description',
         descriptionValues: { title: reviewed.title, score: formatWeightedScore(reviewed.score) },
@@ -147,6 +152,7 @@ export function useDeleteKpiMutation() {
     mutationFn: (id: string) => deleteKpi(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: KPI_QUERY_KEYS.all })
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
       notify.success('kpi:toast.deleted.title', {
         description: 'kpi:toast.deleted.description',
       })

@@ -29,10 +29,10 @@ import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { useAttendanceCorrectionsQuery } from '@/features/attendance/hooks/useAttendance'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { AuthUser, UserRole } from '@/features/auth/types/auth.types'
 import { getRoleLabelKey, type RoleLabelKey } from '@/features/auth/utils/roleLabel'
+import { useSidebarCountsQuery } from '@/features/dashboard/hooks/useDashboard'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 import { notify } from '@/lib/notify'
 import { cn } from '@/lib/utils'
@@ -457,35 +457,45 @@ export function AppShell({
   const drawerRef = useRef<HTMLDialogElement>(null)
   const pressedOutsideDrawerRef = useRef(false)
 
-  // pending correction badge on Attendance Monitor — HC / managers only, never plain employees
-  const canSeeMonitorPending =
-    Boolean(user) && (user?.active_role === 'HC' || user?.is_manager === true)
-  const pendingCorrectionsQuery = useAttendanceCorrectionsQuery(
-    { status: 'PENDING', limit: 1, offset: 0 },
-    canSeeMonitorPending && !navItems,
-  )
-  const pendingCorrectionCount = pendingCorrectionsQuery.data?.total ?? 0
+  const sidebarCountsQuery = useSidebarCountsQuery(!navItems)
+  const sidebarCounts = sidebarCountsQuery.data
 
   const resolvedNavGroups = useMemo(() => {
     const base: ReadonlyArray<AppShellNavGroup> = navItems
       ? [{ labelKey: 'sidebar.menu', items: navItems }]
       : getRoleNavGroups(user)
-    if (navItems || pendingCorrectionCount <= 0) {
+    if (navItems || !sidebarCounts) {
       return base
+    }
+    const badgeByPath: Record<
+      string,
+      { count: number; variant: NonNullable<BadgeProps['variant']> }
+    > = {
+      '/attendance/manage': { count: sidebarCounts.pending_corrections, variant: 'warning' },
+      '/leaves/approvals': { count: sidebarCounts.pending_leave_approvals, variant: 'warning' },
+      '/recruitment/manpower': {
+        count: sidebarCounts.pending_manpower_requests,
+        variant: 'warning',
+      },
+      '/kpi/team': { count: sidebarCounts.pending_team_kpi_reviews, variant: 'warning' },
+      '/kpi': { count: sidebarCounts.pending_my_kpi_actuals, variant: 'warning' },
+      '/recruitment/pipeline': { count: sidebarCounts.applied_applicants, variant: 'secondary' },
     }
     return base.map((group) => ({
       ...group,
-      items: group.items.map((item) =>
-        item.to === '/attendance/manage'
-          ? {
-              ...item,
-              badge: String(pendingCorrectionCount),
-              badgeVariant: 'warning' as const,
-            }
-          : item,
-      ),
+      items: group.items.map((item) => {
+        const entry = item.to ? badgeByPath[item.to] : undefined
+        if (!entry || entry.count <= 0) {
+          return item
+        }
+        return {
+          ...item,
+          badge: String(entry.count),
+          badgeVariant: entry.variant,
+        }
+      }),
     }))
-  }, [navItems, user, pendingCorrectionCount])
+  }, [navItems, user, sidebarCounts])
 
   const activeCompany = useMemo(() => {
     if (!user || !user.active_company_id) {

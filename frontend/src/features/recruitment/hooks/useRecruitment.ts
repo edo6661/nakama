@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { DASHBOARD_QUERY_KEYS } from '@/features/dashboard/hooks/useDashboard'
 import { EMPLOYEE_QUERY_KEYS } from '@/features/employees/hooks/useEmployees'
 import {
   applyPublicJob,
@@ -117,6 +118,7 @@ export function useCreateManpowerRequestMutation() {
       void queryClient.invalidateQueries({
         queryKey: RECRUITMENT_QUERY_KEYS.manpowerRequestsAll(),
       })
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
       notify.success('recruitment:toast.manpowerSubmitted.title', {
         description: 'recruitment:toast.manpowerSubmitted.description',
         descriptionValues: {
@@ -144,6 +146,7 @@ export function useReviewManpowerRequestMutation() {
       void queryClient.invalidateQueries({
         queryKey: RECRUITMENT_QUERY_KEYS.manpowerRequestsAll(),
       })
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
       const approved = reviewed.status === 'APPROVED'
       notify.success(
         approved
@@ -234,6 +237,7 @@ export function useUpdateApplicantStageMutation() {
       void queryClient.invalidateQueries({
         queryKey: RECRUITMENT_QUERY_KEYS.manpowerRequestsAll(),
       })
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
       notify.success('recruitment:toast.stageUpdated.title', {
         description: 'recruitment:toast.stageUpdated.description',
         descriptionValues: {

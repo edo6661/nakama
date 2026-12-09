@@ -2,6 +2,7 @@ import type {
   DashboardSummary,
   ExportAttendanceParams,
   ExportPayrollParams,
+  SidebarCounts,
 } from '@/features/dashboard/types/dashboard.types'
 import { ApiRequestError, apiClient, apiGet, unwrapApiData } from '@/lib/api'
 
@@ -10,6 +11,11 @@ export async function getDashboardSummary(days = 30): Promise<DashboardSummary> 
     params: { days },
   })
   return unwrapApiData(res.data, 'Failed to load dashboard analytics')
+}
+
+export async function getSidebarCounts(): Promise<SidebarCounts> {
+  const res = await apiGet<SidebarCounts>('/dashboard/sidebar-counts')
+  return unwrapApiData(res.data, 'Failed to load sidebar counts')
 }
 
 function parseFilenameFromDisposition(

@@ -82,6 +82,15 @@ export interface DashboardSummary {
   recent_audit_logs?: DashboardAuditItem[]
 }
 
+export interface SidebarCounts {
+  pending_corrections: number
+  pending_leave_approvals: number
+  pending_manpower_requests: number
+  pending_team_kpi_reviews: number
+  pending_my_kpi_actuals: number
+  applied_applicants: number
+}
+
 export type AttendanceExportFormat = 'xlsx' | 'pdf'
 
 export interface ExportAttendanceParams {

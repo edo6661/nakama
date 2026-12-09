@@ -5,6 +5,7 @@ import {
   exportAttendanceReport,
   exportPayrollReport,
   getDashboardSummary,
+  getSidebarCounts,
 } from '@/features/dashboard/api/dashboard.api'
 import type {
   ExportAttendanceParams,
@@ -17,6 +18,25 @@ export const DASHBOARD_QUERY_KEYS = {
   all: ['dashboard'] as const,
   summary: (companyId: string | null, role: string | null, days: number) =>
     ['dashboard', 'summary', companyId, role, days] as const,
+  sidebarCountsRoot: () => ['dashboard', 'sidebar-counts'] as const,
+  sidebarCounts: (companyId: string | null, role: string | null) =>
+    ['dashboard', 'sidebar-counts', companyId, role] as const,
+}
+
+export function useSidebarCountsQuery(enabled = true) {
+  const { user } = useAuth()
+  const companyId = user?.active_company_id ?? null
+  const role = user?.active_role ?? null
+  const isGlobalSuperAdmin =
+    role === 'SUPER_ADMIN' || Boolean(user?.is_super_admin && !companyId)
+  const isActionableRole = role === 'HC' || role === 'KARYAWAN'
+
+  return useQuery({
+    queryKey: DASHBOARD_QUERY_KEYS.sidebarCounts(companyId, role),
+    queryFn: getSidebarCounts,
+    enabled: Boolean(enabled && user && !isGlobalSuperAdmin && companyId && isActionableRole),
+    staleTime: 30_000,
+  })
 }
 
 export function useDashboardSummaryQuery(days = 30) {

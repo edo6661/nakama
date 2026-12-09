@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { UserRole } from '@/features/auth/types/auth.types'
+import { DASHBOARD_QUERY_KEYS } from '@/features/dashboard/hooks/useDashboard'
 import { formatLeaveDate } from '@/features/leave/components/leaveUtils'
 import {
   allocateLeaveBalances,
@@ -55,6 +56,7 @@ function invalidateLeaveData(queryClient: ReturnType<typeof useQueryClient>) {
   void queryClient.invalidateQueries({ queryKey: LEAVE_QUERY_KEYS.balancesRoot() })
   void queryClient.invalidateQueries({ queryKey: LEAVE_QUERY_KEYS.myRequestsRoot() })
   void queryClient.invalidateQueries({ queryKey: LEAVE_QUERY_KEYS.approvalsRoot() })
+  void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
 }
 
 export function useMyLeaveBalancesQuery(year?: number, enabled = true) {

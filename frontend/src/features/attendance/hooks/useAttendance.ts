@@ -11,6 +11,7 @@ import {
   reviewAttendanceCorrection,
 } from '@/features/attendance/api/attendance.api'
 import { getAttendanceStatusLabel } from '@/features/attendance/components/attendanceUtils'
+import { DASHBOARD_QUERY_KEYS } from '@/features/dashboard/hooks/useDashboard'
 import type {
   AttendanceListParams,
   ClockAttendancePayload,
@@ -43,6 +44,7 @@ function invalidateAttendanceCore(queryClient: ReturnType<typeof useQueryClient>
   void queryClient.invalidateQueries({ queryKey: ATTENDANCE_QUERY_KEYS.myHistories() })
   void queryClient.invalidateQueries({ queryKey: ATTENDANCE_QUERY_KEYS.lists() })
   void queryClient.invalidateQueries({ queryKey: ATTENDANCE_QUERY_KEYS.correctionsRoot() })
+  void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
 }
 
 export function useTodayAttendanceQuery(enabled = true) {
@@ -133,6 +135,7 @@ export function useCreateCorrectionMutation() {
     mutationFn: (payload: CreateCorrectionPayload) => createAttendanceCorrection(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ATTENDANCE_QUERY_KEYS.correctionsRoot() })
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.sidebarCountsRoot() })
       notify.success('attendance:toast.correction.submittedTitle', {
         description: 'attendance:toast.correction.submittedDescription',
       })

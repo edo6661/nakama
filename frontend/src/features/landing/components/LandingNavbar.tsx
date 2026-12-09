@@ -12,15 +12,24 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { cn } from '@/lib/utils'
 
 const NAV_LINK_CLASS =
-  'inline-flex items-center whitespace-nowrap rounded-sm px-1 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card pointer-coarse:min-h-11'
+  'inline-flex items-center whitespace-nowrap rounded-sm px-1 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card pointer-coarse:min-h-11'
 
 const DRAWER_LINK_CLASS =
-  'flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+// four section anchors max; careers stays a product route, not a hash
+const SECTION_LINKS = [
+  { id: 'features', labelKey: 'nav.features' },
+  { id: 'lifecycle', labelKey: 'nav.lifecycle' },
+  { id: 'roles', labelKey: 'nav.roles' },
+  { id: 'contact', labelKey: 'nav.contact' },
+] as const
 
 export function LandingNavbar() {
   const { t } = useTranslation('landing')
   const { isAuthenticated } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState<string | null>(null)
   const drawerId = useId()
   const drawerRef = useRef<HTMLDialogElement>(null)
   const pressedOutsideDrawerRef = useRef(false)
@@ -43,7 +52,48 @@ export function LandingNavbar() {
     return () => dialog.removeEventListener('close', handleClose)
   }, [])
 
+  useEffect(() => {
+    const sectionIds = SECTION_LINKS.map((link) => link.id)
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null)
+    if (elements.length === 0) return
+
+    const visibility = new Map<string, number>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          visibility.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0)
+        }
+        let bestId: string | null = null
+        let bestRatio = 0
+        for (const id of sectionIds) {
+          const ratio = visibility.get(id) ?? 0
+          if (ratio > bestRatio) {
+            bestRatio = ratio
+            bestId = id
+          }
+        }
+        setActiveSection(bestRatio > 0 ? bestId : null)
+      },
+      { rootMargin: '-20% 0px -55% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] },
+    )
+
+    for (const el of elements) observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
   const closeDrawer = () => setMobileMenuOpen(false)
+
+  const sectionLinkClass = (id: string, drawer = false) =>
+    cn(
+      drawer ? DRAWER_LINK_CLASS : NAV_LINK_CLASS,
+      activeSection === id
+        ? 'font-medium text-primary'
+        : drawer
+          ? 'text-foreground'
+          : 'text-muted-foreground hover:text-foreground',
+    )
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card">
@@ -72,25 +122,12 @@ export function LandingNavbar() {
         </div>
 
         <nav aria-label={t('nav.primaryLabel')} className="hidden items-center gap-4 lg:flex xl:gap-6">
-          <a href="#features" className={NAV_LINK_CLASS}>
-            {t('nav.features')}
-          </a>
-          <a href="#lifecycle" className={NAV_LINK_CLASS}>
-            {t('nav.lifecycle')}
-          </a>
-          <a href="#roles" className={NAV_LINK_CLASS}>
-            {t('nav.roles')}
-          </a>
-          <a href="#architecture" className={NAV_LINK_CLASS}>
-            {t('nav.architecture')}
-          </a>
-          <a href="#faq" className={NAV_LINK_CLASS}>
-            {t('nav.faq')}
-          </a>
-          <a href="#contact" className={NAV_LINK_CLASS}>
-            {t('nav.contact')}
-          </a>
-          <Link to="/careers/NAKAMA" className={NAV_LINK_CLASS}>
+          {SECTION_LINKS.map(({ id, labelKey }) => (
+            <a key={id} href={`#${id}`} className={sectionLinkClass(id)} aria-current={activeSection === id ? 'true' : undefined}>
+              {t(labelKey)}
+            </a>
+          ))}
+          <Link to="/careers/NAKAMA" className={cn(NAV_LINK_CLASS, 'text-muted-foreground hover:text-foreground')}>
             {t('nav.careers')}
           </Link>
         </nav>
@@ -169,36 +206,18 @@ export function LandingNavbar() {
 
           <nav aria-label={t('nav.mobileLabel')} className="flex-1 overflow-y-auto px-3 py-4">
             <ul className="flex flex-col gap-1">
-              <li>
-                <a href="#features" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
-                  {t('nav.features')}
-                </a>
-              </li>
-              <li>
-                <a href="#lifecycle" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
-                  {t('nav.lifecycle')}
-                </a>
-              </li>
-              <li>
-                <a href="#roles" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
-                  {t('nav.roles')}
-                </a>
-              </li>
-              <li>
-                <a href="#architecture" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
-                  {t('nav.architecture')}
-                </a>
-              </li>
-              <li>
-                <a href="#faq" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
-                  {t('nav.faq')}
-                </a>
-              </li>
-              <li>
-                <a href="#contact" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
-                  {t('nav.contact')}
-                </a>
-              </li>
+              {SECTION_LINKS.map(({ id, labelKey }) => (
+                <li key={id}>
+                  <a
+                    href={`#${id}`}
+                    onClick={closeDrawer}
+                    className={sectionLinkClass(id, true)}
+                    aria-current={activeSection === id ? 'true' : undefined}
+                  >
+                    {t(labelKey)}
+                  </a>
+                </li>
+              ))}
               <li>
                 <Link to="/careers/NAKAMA" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
                   {t('nav.careers')}

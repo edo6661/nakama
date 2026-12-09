@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { formatIDR } from '@/lib/money'
+import { cn } from '@/lib/utils'
 
 import { Reveal } from './Reveal'
 
@@ -104,23 +105,27 @@ export function LifecycleSection() {
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">{t('lifecycle.subtitle')}</p>
         </div>
 
-        <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-12 grid divide-y divide-border border border-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
           {stages.map(({ key, icon: Icon, title, items }, index) => (
             <li
               key={key}
-              className="relative rounded-xl border border-border bg-card p-6 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
+              className={cn(
+                'p-6',
+                index % 2 === 0 && 'sm:border-r sm:border-border',
+                index < 2 && 'sm:border-b sm:border-border',
+                index < 3 && 'lg:border-r lg:border-border',
+                'lg:border-b-0',
+              )}
             >
               <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Icon aria-hidden="true" className="size-5" strokeWidth={1.75} />
-                </div>
-                <span className="text-xs font-medium tabular-nums text-muted-foreground">0{index + 1}</span>
+                <Icon aria-hidden="true" className="size-5 text-muted-foreground" strokeWidth={1.75} />
+                <span className="text-xs font-medium tabular-nums text-muted-foreground">{index + 1}</span>
               </div>
               <h3 className="mt-4 text-lg font-semibold">{title}</h3>
               <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
                 {items.map((item) => (
                   <li key={item} className="flex gap-2">
-                    <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60" />
+                    <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-border" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -130,12 +135,12 @@ export function LifecycleSection() {
         </ol>
 
         {/* featured qr highlight — unique differentiator, not another feature card grid */}
-        <div className="mt-12 grid items-center gap-8 rounded-xl border border-border bg-card p-6 shadow-sm md:grid-cols-[1.1fr_1fr] md:p-8">
+        <div className="mt-12 grid items-center gap-8 border border-border p-6 md:grid-cols-[1.1fr_1fr] md:p-8">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-              <QrCode aria-hidden="true" className="size-3.5 text-primary" strokeWidth={1.75} />
+            <p className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <QrCode aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
               {t('lifecycle.qr.eyebrow')}
-            </div>
+            </p>
             <h3 className="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">{t('lifecycle.qr.title')}</h3>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
               {t('lifecycle.qr.description')}
@@ -144,7 +149,7 @@ export function LifecycleSection() {
             <ul className="mt-5 space-y-2 text-sm text-muted-foreground">
               {qrPoints.map((point) => (
                 <li key={point} className="flex items-start gap-2">
-                  <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
+                  <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                   <span>{point}</span>
                 </li>
               ))}

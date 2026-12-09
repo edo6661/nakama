@@ -14,6 +14,11 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+function isInViewport(el: HTMLElement): boolean {
+  const rect = el.getBoundingClientRect()
+  return rect.top < window.innerHeight && rect.bottom > 0
+}
+
 /** subtle viewport reveal using opacity and transform only; skips animation when reduced motion is preferred */
 export function Reveal({ children, className }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -26,6 +31,12 @@ export function Reveal({ children, className }: RevealProps) {
     const el = ref.current
     if (!el) return
 
+    // show immediately when already on screen (avoids blank below-fold paint)
+    if (isInViewport(el)) {
+      setVisible(true)
+      return
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -36,7 +47,7 @@ export function Reveal({ children, className }: RevealProps) {
           }
         }
       },
-      { threshold: 0, rootMargin: '0px 0px -24px 0px' },
+      { threshold: 0, rootMargin: '0px 0px -16px 0px' },
     )
 
     observer.observe(el)
@@ -48,7 +59,7 @@ export function Reveal({ children, className }: RevealProps) {
       ref={ref}
       className={cn(
         'transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none motion-reduce:transform-none',
-        visible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0',
+        visible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-[0.01]',
         className,
       )}
     >

@@ -45,7 +45,7 @@ export function DemoCtaSection() {
             )}
           >
             <MessageSquare aria-hidden="true" />
-            {t('demoCta.contactCta')}
+            {t('hero.contactCta')}
           </a>
         </div>
       </Reveal>

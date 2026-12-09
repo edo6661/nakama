@@ -7,7 +7,7 @@ import {
   ScanFace,
   ShieldCheck,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
@@ -61,24 +61,41 @@ export function HeroSection() {
   const { t } = useTranslation('landing')
   const { isAuthenticated } = useAuth()
   const [activeTab, setActiveTab] = useState<PreviewTab>('payroll')
+  const tabRefs = useRef<Partial<Record<PreviewTab, HTMLButtonElement | null>>>({})
+  const moveFocusRef = useRef(false)
+
+  useEffect(() => {
+    if (!moveFocusRef.current) return
+    moveFocusRef.current = false
+    tabRefs.current[activeTab]?.focus()
+  }, [activeTab])
+
+  const selectTab = (id: PreviewTab, moveFocus = false) => {
+    moveFocusRef.current = moveFocus
+    setActiveTab(id)
+  }
+
+  const onTabListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = PREVIEW_TABS.findIndex((tab) => tab.id === activeTab)
+    if (index < 0) return
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      selectTab(PREVIEW_TABS[(index + 1) % PREVIEW_TABS.length].id, true)
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      selectTab(PREVIEW_TABS[(index - 1 + PREVIEW_TABS.length) % PREVIEW_TABS.length].id, true)
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      selectTab(PREVIEW_TABS[0].id, true)
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      selectTab(PREVIEW_TABS[PREVIEW_TABS.length - 1].id, true)
+    }
+  }
 
   return (
-    <section className="relative overflow-hidden border-b border-border bg-background">
-      {/* subtle grid and radial glow keep light and dark modes clean without visual clutter */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:4rem_4rem] opacity-35 [mask-image:radial-gradient(ellipse_75%_60%_at_50%_0%,#000_65%,transparent_100%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-primary/10 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-primary/5 blur-3xl"
-      />
-
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.15fr_1fr]">
+    <section className="relative border-b border-border bg-background">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.15fr_1fr]">
         <div className="min-w-0">
           <h1 className="max-w-2xl text-4xl font-bold leading-[1.1] tracking-tight text-balance sm:text-5xl lg:text-6xl">
             {t('hero.headline')}
@@ -86,24 +103,33 @@ export function HeroSection() {
           <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
             {t('hero.subheadline')}
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             {isAuthenticated ? (
-              <Link to="/dashboard" className={cn(buttonVariants({ variant: 'default', size: 'lg' }))}>
+              <Link
+                to="/dashboard"
+                className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'w-full justify-center sm:w-auto')}
+              >
                 {t('hero.dashboardCta')}
                 <ArrowRight aria-hidden="true" />
               </Link>
             ) : (
-              <Link to="/login" className={cn(buttonVariants({ variant: 'default', size: 'lg' }))}>
+              <Link
+                to="/login"
+                className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'w-full justify-center sm:w-auto')}
+              >
                 {t('hero.primaryCta')}
                 <ArrowRight aria-hidden="true" />
               </Link>
             )}
-            <a href="#contact" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
+            <a
+              href="#contact"
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full justify-center sm:w-auto')}
+            >
               {t('hero.contactCta')}
             </a>
           </div>
           <p className="mt-6 flex items-start gap-2 text-sm text-muted-foreground sm:items-center">
-            <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success sm:mt-0" />
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground sm:mt-0" />
             {t('hero.badge')}
           </p>
           <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -115,11 +141,12 @@ export function HeroSection() {
           </p>
         </div>
 
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-md sm:p-6">
+        <div className="min-w-0 rounded-xl border border-border bg-card p-5 sm:p-6">
           <div
             role="tablist"
             aria-label={t('hero.preview.tablistLabel')}
-            className="flex flex-wrap items-center justify-between gap-1 rounded-lg bg-muted p-1 sm:grid sm:grid-cols-3"
+            onKeyDown={onTabListKeyDown}
+            className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
           >
             {PREVIEW_TABS.map(({ id, icon: Icon }) => {
               const isSelected = activeTab === id
@@ -127,22 +154,23 @@ export function HeroSection() {
                 <button
                   key={id}
                   id={`hero-preview-tab-${id}`}
+                  ref={(el) => {
+                    tabRefs.current[id] = el
+                  }}
                   type="button"
                   role="tab"
+                  tabIndex={isSelected ? 0 : -1}
                   aria-selected={isSelected}
                   aria-controls={`hero-preview-panel-${id}`}
-                  onClick={() => setActiveTab(id)}
+                  onClick={() => selectTab(id)}
                   className={cn(
-                    'flex min-w-0 items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-all sm:gap-1 sm:px-2 sm:text-xs',
+                    'flex min-w-0 items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-colors sm:gap-1.5 sm:px-2 sm:text-xs',
                     isSelected
-                      ? 'bg-background text-foreground shadow-sm'
+                      ? 'border border-border bg-background text-foreground'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  <Icon
-                    aria-hidden="true"
-                    className="hidden size-3.5 shrink-0 sm:inline-block lg:hidden xl:inline-block"
-                  />
+                  <Icon aria-hidden="true" className="size-3.5 shrink-0" />
                   <span className="truncate">{t(`hero.preview.tabs.${id}`)}</span>
                 </button>
               )
@@ -154,7 +182,7 @@ export function HeroSection() {
               id="hero-preview-panel-payroll"
               role="tabpanel"
               aria-labelledby="hero-preview-tab-payroll"
-              className="animate-in fade-in-0 mt-5 duration-200"
+              className="mt-5"
             >
               <figcaption className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
                 <span className="text-sm font-semibold">{t('hero.preview.title')}</span>
@@ -181,7 +209,7 @@ export function HeroSection() {
               id="hero-preview-panel-attendance"
               role="tabpanel"
               aria-labelledby="hero-preview-tab-attendance"
-              className="animate-in fade-in-0 mt-5 duration-200"
+              className="mt-5"
             >
               <figcaption className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-3">
                 <div>
@@ -234,7 +262,7 @@ export function HeroSection() {
               id="hero-preview-panel-recruitment"
               role="tabpanel"
               aria-labelledby="hero-preview-tab-recruitment"
-              className="animate-in fade-in-0 mt-5 duration-200"
+              className="mt-5"
             >
               <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <div>

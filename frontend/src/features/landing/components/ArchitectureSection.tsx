@@ -1,43 +1,29 @@
-import { Scale, ScrollText, Server, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Reveal } from './Reveal'
 
-type PillarKey = 'tenantIsolation' | 'compliance' | 'auditTrail' | 'infrastructure'
-
-const PILLARS: ReadonlyArray<{ key: PillarKey; icon: LucideIcon }> = [
-  { key: 'tenantIsolation', icon: ShieldCheck },
-  { key: 'compliance', icon: Scale },
-  { key: 'auditTrail', icon: ScrollText },
-  { key: 'infrastructure', icon: Server },
-]
+const PILLAR_KEYS = ['tenantIsolation', 'compliance', 'auditTrail', 'infrastructure'] as const
 
 export function ArchitectureSection() {
   const { t } = useTranslation('landing')
 
   return (
-    <section id="architecture" className="scroll-mt-16 border-b border-border bg-muted/40">
-      <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-        <div className="max-w-2xl">
+    <section id="architecture" className="scroll-mt-16 border-b border-border bg-background">
+      <Reveal className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1fr_1.4fr]">
+        <div>
           <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('architecture.title')}</h2>
-          <p className="mt-4 text-base leading-relaxed text-muted-foreground">{t('architecture.subtitle')}</p>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">{t('architecture.subtitle')}</p>
         </div>
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
-          {PILLARS.map(({ key, icon: Icon }) => (
-            <article
-              key={key}
-              className="rounded-xl border border-border bg-card p-6 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Icon aria-hidden="true" className="size-5" strokeWidth={1.75} />
-              </div>
-              <h3 className="mt-5 text-lg font-semibold">{t(`architecture.${key}.title`)}</h3>
-              <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
+        <dl className="divide-y divide-border border-y border-border">
+          {PILLAR_KEYS.map((key) => (
+            <div key={key} className="grid gap-1 py-5 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-6">
+              <dt className="text-base font-semibold text-pretty">{t(`architecture.${key}.title`)}</dt>
+              <dd className="text-sm leading-relaxed text-muted-foreground">
                 {t(`architecture.${key}.description`)}
-              </p>
-            </article>
+              </dd>
+            </div>
           ))}
-        </div>
+        </dl>
       </Reveal>
     </section>
   )

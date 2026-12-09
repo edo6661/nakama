@@ -1,6 +1,7 @@
 import { Loader2, MessageCircle, X } from 'lucide-react'
 import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -30,6 +31,7 @@ function PanelFallback() {
 // mounted once at the root for shell pages and public routes including /login
 export function ChatbotWidget() {
   const { t } = useTranslation('chatbot')
+  const { pathname } = useLocation()
   const { user, isLoading } = useAuth()
   const mode: ChatMode = user ? 'auth' : 'public'
   // a new scope (logout, user, company or role switch) wipes the conversation
@@ -50,13 +52,34 @@ export function ChatbotWidget() {
 
   const conversation = useChatConversation(mode, scope)
   const [open, setOpen] = useState(false)
+  // landing first viewport stays demo/contact-led; show public chat after scroll
+  const [landingScrolled, setLandingScrolled] = useState(pathname !== '/')
   const panelOpen = open && enabled
   const launcherRef = useRef<HTMLButtonElement>(null)
   const panelId = useId()
+  const launcherAllowed = pathname !== '/' || landingScrolled
 
   useEffect(() => {
-    setChatbotLayout({ launcherVisible: enabled, panelOpen })
-  }, [enabled, panelOpen])
+    setLandingScrolled(pathname !== '/')
+    // avoid reopening a panel that was open on another route once landing hides the launcher
+    if (pathname === '/') setOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (pathname !== '/') return
+    const onScroll = () => {
+      if (window.scrollY > window.innerHeight * 0.55) {
+        setLandingScrolled(true)
+      }
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [pathname])
+
+  useEffect(() => {
+    setChatbotLayout({ launcherVisible: enabled && launcherAllowed, panelOpen: panelOpen && launcherAllowed })
+  }, [enabled, launcherAllowed, panelOpen])
 
   useEffect(() => () => setChatbotLayout({ launcherVisible: false, panelOpen: false }), [])
 
@@ -69,7 +92,7 @@ export function ChatbotWidget() {
     void loadChatPanel()
   }, [])
 
-  if (!enabled) {
+  if (!enabled || !launcherAllowed) {
     return null
   }
 

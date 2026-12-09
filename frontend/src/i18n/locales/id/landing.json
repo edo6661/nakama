@@ -10,7 +10,7 @@
     "roles": "Peran",
     "architecture": "Keamanan & Infra",
     "faq": "FAQ",
-    "contact": "Hubungi Kami",
+    "contact": "Kontak",
     "careers": "Karir",
     "signIn": "Masuk",
     "tryDemo": "Coba Live Demo",
@@ -21,7 +21,7 @@
     "headline": "HRIS Modern untuk Skala Bisnis, Kepatuhan Regulasi, dan Kecepatan",
     "subheadline": "Satukan operasional HR multi-perusahaan—mulai dari absensi biometrik dan payroll PPh 21 TER & BPJS otomatis hingga rekrutmen, KPI, dan cuti—dalam satu platform patuh regulasi. Dirancang dengan isolasi tenant ketat dan asisten HR berbasis LLM.",
     "primaryCta": "Coba Live Demo",
-    "contactCta": "Hubungi Kami",
+    "contactCta": "Hubungi Saya",
     "dashboardCta": "Buka Dashboard",
     "preview": {
       "tablistLabel": "Pratinjau modul produk",
@@ -176,8 +176,8 @@
     }
   },
   "contact": {
-    "title": "Siap Memodernisasi Operasional HR Anda?",
-    "subtitle": "Pilih skema implementasi yang sesuai dengan kebutuhan perusahaan dan hubungi tim kami untuk diskusi lebih lanjut.",
+    "title": "Tertarik dengan Proyek Ini atau Ingin Berdiskusi?",
+    "subtitle": "Dibangun oleh Muhammad Ridho sebagai portofolio HRIS full-stack. Hubungi saya untuk diskusi teknis, rekrutmen, atau kolaborasi—dan jelajahi tiga opsi arsitektur deployment yang didukung di bawah ini.",
     "options": {
       "managedCloud": {
         "title": "Managed Cloud",
@@ -194,11 +194,12 @@
     },
     "cta": {
       "whatsapp": "Chat via WhatsApp",
-      "whatsappMessage": "Halo, saya tertarik untuk mengetahui lebih lanjut tentang Nakama HRIS untuk perusahaan kami.",
+      "whatsappMessage": "Halo Ridho, saya melihat portofolio Nakama HRIS Anda dan ingin berdiskusi lebih lanjut.",
       "email": "Kirim Email",
       "copyEmail": "Salin Email",
       "emailCopied": "Email disalin",
-      "linkedin": "Terhubung di LinkedIn"
+      "linkedin": "Terhubung di LinkedIn",
+      "viewCv": "Lihat CV (PDF)"
     }
   },
   "footer": {
@@ -206,7 +207,7 @@
     "navLabel": "Navigasi footer",
     "liveDemo": "Live Demo",
     "careersPortal": "Portal Karir",
-    "contact": "Hubungi Kami",
+    "contact": "Kontak",
     "copyright": "© {{year}} Nakama HRIS. All rights reserved."
   }
 }

@@ -1,4 +1,4 @@
-import { Check, Cloud, Copy, ExternalLink, Mail, MessageCircle, Server, Workflow, type LucideIcon } from 'lucide-react'
+import { Check, Cloud, Copy, ExternalLink, FileText, Mail, MessageCircle, Server, Workflow, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -94,6 +94,16 @@ export function ContactSection() {
             {copied ? <Check aria-hidden="true" className="text-success" /> : <Copy aria-hidden="true" />}
             {copied ? t('contact.cta.emailCopied') : t('contact.cta.copyEmail')}
           </Button>
+
+          <a
+            href="/cv.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
+          >
+            <FileText aria-hidden="true" />
+            {t('contact.cta.viewCv')}
+          </a>
 
           <a
             href={CONTACT_LINKEDIN}

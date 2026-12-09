@@ -21,7 +21,7 @@
     "headline": "Modern HRIS Built for Scale, Compliance, and Speed",
     "subheadline": "Unify multi-company HR operations—from biometric attendance and automated PPh 21 TER & BPJS payroll to recruitment, KPIs, and leave—in one compliant platform. Built with strict tenant isolation and LLM-powered HR assistants.",
     "primaryCta": "Try Live Demo",
-    "contactCta": "Contact Us",
+    "contactCta": "Contact Me",
     "dashboardCta": "Go to Dashboard",
     "preview": {
       "tablistLabel": "Product preview modules",
@@ -171,13 +171,13 @@
       },
       "aiPrivacy": {
         "question": "How does the AI Assistant protect sensitive HR data?",
-        "answer": "Authenticated AI queries run through our API gateway using the user's own RBAC permissions, while the public careers chatbot only accesses public knowledge without tenant data."
+        "answer": "Authenticated AI queries run through the API gateway using the user's own RBAC permissions, while the public careers chatbot only accesses public knowledge without tenant data."
       }
     }
   },
   "contact": {
-    "title": "Ready to Modernize Your HR Operations?",
-    "subtitle": "Choose the deployment model that fits your organization and connect with our team for a tailored walkthrough.",
+    "title": "Interested in This Project or Hiring?",
+    "subtitle": "Built by Muhammad Ridho as a full-stack HRIS portfolio. Reach out for technical discussions, recruitment, or collaboration—and explore the three deployment architectures supported below.",
     "options": {
       "managedCloud": {
         "title": "Managed Cloud",
@@ -194,11 +194,12 @@
     },
     "cta": {
       "whatsapp": "Chat via WhatsApp",
-      "whatsappMessage": "Hello, I am interested in learning more about Nakama HRIS for our company.",
+      "whatsappMessage": "Hello Ridho, I saw your Nakama HRIS portfolio and would like to connect.",
       "email": "Send Email",
       "copyEmail": "Copy Email",
       "emailCopied": "Email copied",
-      "linkedin": "Connect on LinkedIn"
+      "linkedin": "Connect on LinkedIn",
+      "viewCv": "View CV (PDF)"
     }
   },
   "footer": {

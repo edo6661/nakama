@@ -43,6 +43,9 @@ export function LandingFooter() {
           <a href={CONTACT_LINKEDIN} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK_CLASS}>
             {t('contact.cta.linkedin')}
           </a>
+          <a href="/cv.pdf" target="_blank" rel="noopener noreferrer" className={FOOTER_LINK_CLASS}>
+            {t('contact.cta.viewCv')}
+          </a>
         </div>
       </div>
     </footer>

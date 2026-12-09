@@ -22,6 +22,9 @@
   },
   "fieldNames": {
     "docTitle": "Judul dokumen",
+    "contractNumber": "Nomor kontrak",
+    "startDate": "Tanggal mulai",
+    "contractNotes": "Catatan",
     "onboardingTitle": "Judul tugas",
     "onboardingDescription": "Deskripsi",
     "email": "Email",
@@ -135,6 +138,7 @@
       "salary": "Konfigurasi Gaji",
       "biometrics": "Biometrik Wajah",
       "documents": "Dokumen",
+      "contracts": "Kontrak",
       "onboarding": "Onboarding"
     },
     "faceEnrolled": "Wajah Terdaftar",
@@ -346,6 +350,28 @@
       "deletedDescription": "Tugas telah dihapus dari daftar periksa.",
       "deleteFailedTitle": "Gagal menghapus tugas",
       "deleteFailedFallback": "Tidak dapat menghapus tugas onboarding."
+    },
+    "contracts": {
+      "createdTitle": "Kontrak ditambahkan",
+      "createdDescription": "Kontrak kerja telah berhasil disimpan.",
+      "createFailedTitle": "Gagal menambahkan kontrak",
+      "createFailedFallback": "Tidak dapat membuat kontrak karyawan.",
+      "updatedTitle": "Kontrak diperbarui",
+      "updatedDescription": "Perubahan kontrak kerja telah disimpan.",
+      "updateFailedTitle": "Gagal memperbarui kontrak",
+      "updateFailedFallback": "Tidak dapat memperbarui kontrak karyawan.",
+      "documentUploadedTitle": "PDF kontrak diunggah",
+      "documentUploadedDescription": "Berkas PDF kontrak telah dilampirkan.",
+      "documentUploadFailedTitle": "Gagal mengunggah PDF kontrak",
+      "documentUploadFailedFallback": "Tidak dapat mengunggah PDF kontrak.",
+      "documentDeletedTitle": "PDF kontrak dihapus",
+      "documentDeletedDescription": "Lampiran PDF kontrak telah dihapus.",
+      "documentDeleteFailedTitle": "Gagal menghapus PDF kontrak",
+      "documentDeleteFailedFallback": "Tidak dapat menghapus PDF kontrak.",
+      "deletedTitle": "Kontrak dihapus",
+      "deletedDescription": "Kontrak kerja telah dihapus secara permanen.",
+      "deleteFailedTitle": "Gagal menghapus kontrak",
+      "deleteFailedFallback": "Tidak dapat menghapus kontrak karyawan."
     }
   },
   "documents": {
@@ -400,6 +426,90 @@
       "title": "Hapus Dokumen",
       "description": "Apakah Anda yakin ingin menghapus \"{{title}}\" secara permanen? Tindakan ini tidak dapat dibatalkan.",
       "deleting": "Menghapus..."
+    }
+  },
+  "contracts": {
+    "title": "Kontrak Kerja",
+    "subtitle": "Kelola perjanjian PKWT, PKWTT, masa percobaan, dan magang beserta salinan PDF.",
+    "addButton": "Tambah Kontrak",
+    "loadErrorTitle": "Gagal memuat kontrak",
+    "loadErrorFallback": "Tidak dapat mengambil daftar kontrak karyawan.",
+    "emptyTitle": "Belum ada kontrak",
+    "emptyDescription": "Belum ada kontrak kerja yang tercatat untuk karyawan ini.",
+    "indefinite": "Tidak terbatas",
+    "noPdf": "Tanpa PDF",
+    "expiringBadge_one": "{{count}} hari lagi",
+    "expiringBadge_other": "{{count}} hari lagi",
+    "overdueBadge": "Lewat batas",
+    "columns": {
+      "number": "Nomor Kontrak",
+      "type": "Jenis",
+      "period": "Periode",
+      "status": "Status",
+      "document": "Dokumen"
+    },
+    "types": {
+      "PKWT": "PKWT",
+      "PKWTT": "PKWTT",
+      "PROBATION": "Masa Percobaan",
+      "INTERNSHIP": "Magang"
+    },
+    "statuses": {
+      "ACTIVE": "Aktif",
+      "EXPIRED": "Kedaluwarsa",
+      "RENEWED": "Diperpanjang",
+      "TERMINATED": "Dihentikan"
+    },
+    "fields": {
+      "type": "Jenis Kontrak",
+      "status": "Status",
+      "number": "Nomor Kontrak",
+      "startDate": "Tanggal Mulai",
+      "endDate": "Tanggal Berakhir",
+      "endDateOptional": "Tanggal Berakhir (opsional)",
+      "notes": "Catatan (opsional)",
+      "pdfFile": "PDF Kontrak (opsional)"
+    },
+    "actions": {
+      "previewPdf": "Pratinjau PDF kontrak",
+      "downloadPdf": "Unduh PDF kontrak",
+      "edit": "Ubah kontrak",
+      "delete": "Hapus kontrak"
+    },
+    "validation": {
+      "endDateRequired": "Tanggal berakhir wajib diisi untuk kontrak PKWT, Masa Percobaan, dan Magang.",
+      "endDateAfterStart": "Tanggal berakhir harus sama dengan atau setelah tanggal mulai.",
+      "invalidPdfType": "Hanya berkas PDF yang didukung.",
+      "maxSize": "Ukuran berkas tidak boleh melebihi 5 MB."
+    },
+    "dialog": {
+      "createTitle": "Tambah Kontrak Kerja",
+      "createDescription": "Catat kontrak baru dan lampirkan PDF kontrak bila tersedia (maks 5 MB).",
+      "editTitle": "Ubah Kontrak Kerja",
+      "editDescription": "Perbarui detail kontrak atau ganti lampiran PDF.",
+      "numberPlaceholder": "mis. CTR/2026/001",
+      "notesPlaceholder": "Catatan tambahan atau ketentuan perpanjangan...",
+      "existingPdf": "Berkas PDF kontrak saat ini terlampir.",
+      "removePdf": "Hapus PDF",
+      "pdfHint": "Format yang diterima: PDF saja (maks 5 MB).",
+      "createSubmit": "Simpan Kontrak",
+      "saveSubmit": "Simpan Perubahan",
+      "saving": "Menyimpan..."
+    },
+    "deleteDialog": {
+      "title": "Hapus Kontrak",
+      "description": "Apakah Anda yakin ingin menghapus kontrak \"{{number}}\" secara permanen? Tindakan ini tidak dapat dibatalkan.",
+      "deleting": "Menghapus..."
+    },
+    "expiringWidget": {
+      "title": "Kontrak Segera Berakhir",
+      "subtitle": "Kontrak aktif yang berakhir dalam 30 hari ke depan.",
+      "countBadge_one": "{{count}} segera berakhir",
+      "countBadge_other": "{{count}} segera berakhir",
+      "loadErrorTitle": "Gagal memuat kontrak segera berakhir",
+      "loadErrorFallback": "Tidak dapat mengambil daftar kontrak yang akan berakhir.",
+      "empty": "Tidak ada kontrak aktif yang berakhir dalam 30 hari ke depan.",
+      "endsOn": "Berakhir {{date}}"
     }
   },
   "onboarding": {

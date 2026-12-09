@@ -32,6 +32,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { AnnouncementsWidget } from '@/features/announcements/components/AnnouncementsWidget'
+import { ExpiringContractsWidget } from '@/features/employees/components/ExpiringContractsWidget'
 import { OnboardingProgressWidget } from '@/features/employees/components/OnboardingProgressWidget'
 import { toWibDateInputValue } from '@/features/attendance/components/attendanceUtils'
 import {
@@ -891,6 +892,8 @@ export function DashboardPage() {
           <EmployeeDashboardSection summary={summary} />
         )
       ) : null}
+
+      <ExpiringContractsWidget enabled={isHC} />
 
       <OnboardingProgressWidget
         enabled={user?.active_role === 'KARYAWAN' || user?.active_role === 'HC'}

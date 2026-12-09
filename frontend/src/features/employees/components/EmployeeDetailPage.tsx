@@ -10,6 +10,7 @@ import {
   Loader2,
   Save,
   ScanFace,
+  ScrollText,
   ShieldCheck,
   User,
   Wallet,
@@ -38,6 +39,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { DirectReportsCard } from '@/features/employees/components/DirectReportsCard'
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
+import { EmployeeContractsPanel } from '@/features/employees/components/EmployeeContractsPanel'
 import { EmployeeDocumentsPanel } from '@/features/employees/components/EmployeeDocumentsPanel'
 import { EmployeeOnboardingPanel } from '@/features/employees/components/EmployeeOnboardingPanel'
 import { EmployeeFormDialog } from '@/features/employees/components/EmployeeFormDialog'
@@ -71,7 +73,14 @@ import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-type EmployeeDetailTab = 'profile' | 'bank-tax' | 'salary' | 'biometrics' | 'documents' | 'onboarding'
+type EmployeeDetailTab =
+  | 'profile'
+  | 'bank-tax'
+  | 'salary'
+  | 'biometrics'
+  | 'documents'
+  | 'contracts'
+  | 'onboarding'
 
 const bankTaxSchema = z.object({
   bank_name: z
@@ -679,6 +688,9 @@ export function EmployeeDetailPage() {
     ...(canAccessDocuments
       ? [{ id: 'documents' as const, label: t('detail.tabs.documents'), icon: FileText }]
       : []),
+    ...(isHC
+      ? [{ id: 'contracts' as const, label: t('detail.tabs.contracts'), icon: ScrollText }]
+      : []),
     ...(canViewEmployeeDetail
       ? [{ id: 'onboarding' as const, label: t('detail.tabs.onboarding'), icon: ListChecks }]
       : []),
@@ -896,6 +908,10 @@ export function EmployeeDetailPage() {
 
         {activeTab === 'documents' && canAccessDocuments ? (
           <EmployeeDocumentsPanel mode="employee" employeeId={employee.id} canManage />
+        ) : null}
+
+        {activeTab === 'contracts' && isHC ? (
+          <EmployeeContractsPanel mode="employee" employeeId={employee.id} canManage />
         ) : null}
 
         {activeTab === 'onboarding' && canViewEmployeeDetail ? (

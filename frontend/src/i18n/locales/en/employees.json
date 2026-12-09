@@ -22,6 +22,9 @@
   },
   "fieldNames": {
     "docTitle": "Document title",
+    "contractNumber": "Contract number",
+    "startDate": "Start date",
+    "contractNotes": "Notes",
     "onboardingTitle": "Task title",
     "onboardingDescription": "Description",
     "email": "Email",
@@ -135,6 +138,7 @@
       "salary": "Salary Configuration",
       "biometrics": "Face Biometrics",
       "documents": "Documents",
+      "contracts": "Contracts",
       "onboarding": "Onboarding"
     },
     "faceEnrolled": "Face Enrolled",
@@ -346,6 +350,28 @@
       "deletedDescription": "The task has been removed from the checklist.",
       "deleteFailedTitle": "Failed to delete task",
       "deleteFailedFallback": "Unable to delete onboarding task."
+    },
+    "contracts": {
+      "createdTitle": "Contract created",
+      "createdDescription": "The employment contract has been added.",
+      "createFailedTitle": "Failed to create contract",
+      "createFailedFallback": "Unable to create employee contract.",
+      "updatedTitle": "Contract updated",
+      "updatedDescription": "Changes to the employment contract have been saved.",
+      "updateFailedTitle": "Failed to update contract",
+      "updateFailedFallback": "Unable to update employee contract.",
+      "documentUploadedTitle": "Contract PDF uploaded",
+      "documentUploadedDescription": "The signed contract PDF has been attached.",
+      "documentUploadFailedTitle": "Failed to upload contract PDF",
+      "documentUploadFailedFallback": "Unable to upload contract PDF.",
+      "documentDeletedTitle": "Contract PDF removed",
+      "documentDeletedDescription": "The attached contract PDF has been removed.",
+      "documentDeleteFailedTitle": "Failed to remove contract PDF",
+      "documentDeleteFailedFallback": "Unable to remove contract PDF.",
+      "deletedTitle": "Contract deleted",
+      "deletedDescription": "The employment contract has been permanently removed.",
+      "deleteFailedTitle": "Failed to delete contract",
+      "deleteFailedFallback": "Unable to delete employee contract."
     }
   },
   "documents": {
@@ -400,6 +426,90 @@
       "title": "Delete Document",
       "description": "Are you sure you want to permanently delete \"{{title}}\"? This action cannot be undone.",
       "deleting": "Deleting..."
+    }
+  },
+  "contracts": {
+    "title": "Employment Contracts",
+    "subtitle": "Manage PKWT, PKWTT, probation, and internship agreements along with signed PDF copies.",
+    "addButton": "Add Contract",
+    "loadErrorTitle": "Failed to load contracts",
+    "loadErrorFallback": "Unable to fetch employee contracts.",
+    "emptyTitle": "No contracts recorded",
+    "emptyDescription": "No employment contracts have been added for this employee yet.",
+    "indefinite": "Indefinite",
+    "noPdf": "No PDF",
+    "expiringBadge_one": "{{count}} day left",
+    "expiringBadge_other": "{{count}} days left",
+    "overdueBadge": "Overdue",
+    "columns": {
+      "number": "Contract Number",
+      "type": "Type",
+      "period": "Period",
+      "status": "Status",
+      "document": "Document"
+    },
+    "types": {
+      "PKWT": "PKWT",
+      "PKWTT": "PKWTT",
+      "PROBATION": "Probation",
+      "INTERNSHIP": "Internship"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "EXPIRED": "Expired",
+      "RENEWED": "Renewed",
+      "TERMINATED": "Terminated"
+    },
+    "fields": {
+      "type": "Contract Type",
+      "status": "Status",
+      "number": "Contract Number",
+      "startDate": "Start Date",
+      "endDate": "End Date",
+      "endDateOptional": "End Date (optional)",
+      "notes": "Notes (optional)",
+      "pdfFile": "Contract PDF (optional)"
+    },
+    "actions": {
+      "previewPdf": "Preview contract PDF",
+      "downloadPdf": "Download contract PDF",
+      "edit": "Edit contract",
+      "delete": "Delete contract"
+    },
+    "validation": {
+      "endDateRequired": "End date is required for PKWT, Probation, and Internship contracts.",
+      "endDateAfterStart": "End date must be on or after the start date.",
+      "invalidPdfType": "Only PDF files are supported.",
+      "maxSize": "File size must not exceed 5 MB."
+    },
+    "dialog": {
+      "createTitle": "Add Employment Contract",
+      "createDescription": "Record a new contract and optionally attach a signed PDF (max 5 MB).",
+      "editTitle": "Edit Employment Contract",
+      "editDescription": "Update contract details or replace the attached PDF.",
+      "numberPlaceholder": "e.g. CTR/2026/001",
+      "notesPlaceholder": "Optional remarks or renewal terms...",
+      "existingPdf": "A signed PDF is currently attached.",
+      "removePdf": "Remove PDF",
+      "pdfHint": "Accepted format: PDF only (max 5 MB).",
+      "createSubmit": "Create Contract",
+      "saveSubmit": "Save Changes",
+      "saving": "Saving..."
+    },
+    "deleteDialog": {
+      "title": "Delete Contract",
+      "description": "Are you sure you want to permanently delete contract \"{{number}}\"? This action cannot be undone.",
+      "deleting": "Deleting..."
+    },
+    "expiringWidget": {
+      "title": "Expiring Contracts",
+      "subtitle": "Active contracts ending within the next 30 days.",
+      "countBadge_one": "{{count}} expiring",
+      "countBadge_other": "{{count}} expiring",
+      "loadErrorTitle": "Failed to load expiring contracts",
+      "loadErrorFallback": "Unable to fetch expiring contracts.",
+      "empty": "No active contracts expiring within the next 30 days.",
+      "endsOn": "Ends {{date}}"
     }
   },
   "onboarding": {

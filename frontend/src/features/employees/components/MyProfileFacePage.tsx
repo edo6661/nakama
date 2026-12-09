@@ -1,4 +1,4 @@
-import { Building2, FileText, RefreshCw, ScanFace, User, UserCheck } from 'lucide-react'
+import { Building2, FileText, RefreshCw, ScanFace, ScrollText, User, UserCheck } from 'lucide-react'
 import { type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { DirectReportsCard } from '@/features/employees/components/DirectReportsCard'
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
+import { EmployeeContractsPanel } from '@/features/employees/components/EmployeeContractsPanel'
 import { EmployeeDocumentsPanel } from '@/features/employees/components/EmployeeDocumentsPanel'
 import {
   formatEmployeeDate,
@@ -56,11 +57,13 @@ export function MyProfileFacePage() {
   const profileTabs = [
     { id: 'profile' as const, label: t('detail.tabs.profile'), icon: User },
     { id: 'documents' as const, label: t('detail.tabs.documents'), icon: FileText },
+    { id: 'contracts' as const, label: t('detail.tabs.contracts'), icon: ScrollText },
   ]
   const rawTab = searchParams.get('tab')
-  const activeTab = rawTab === 'documents' ? 'documents' : 'profile'
+  const activeTab: 'profile' | 'documents' | 'contracts' =
+    rawTab === 'documents' ? 'documents' : rawTab === 'contracts' ? 'contracts' : 'profile'
 
-  const handleSelectTab = (tabId: 'profile' | 'documents') => {
+  const handleSelectTab = (tabId: 'profile' | 'documents' | 'contracts') => {
     setSearchParams({ tab: tabId }, { replace: true })
   }
 
@@ -304,8 +307,10 @@ export function MyProfileFacePage() {
 
             <OnboardingProgressWidget />
           </div>
-        ) : (
+        ) : activeTab === 'documents' ? (
           <EmployeeDocumentsPanel mode="me" canManage />
+        ) : (
+          <EmployeeContractsPanel mode="me" canManage={false} />
         )}
       </div>
     </div>

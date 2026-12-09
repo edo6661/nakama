@@ -11,10 +11,12 @@ import type {
   FaceEnrollmentPayload,
   FaceEnrollmentResult,
   CreateOnboardingTaskPayload,
+  EmployeeContract,
   OnboardingTask,
   UpdateEmployeePayload,
   UploadEmployeeDocumentPayload,
   UpsertBankTaxPayload,
+  UpsertEmployeeContractPayload,
   UpsertSalaryPayload,
 } from '@/features/employees/types/employee.types'
 import { apiClient, unwrapApiData } from '@/lib/api'
@@ -309,4 +311,104 @@ export async function deleteEmployeeOnboardingTask(
   taskId: string,
 ): Promise<void> {
   await apiClient.delete(`/employees/${employeeId}/onboarding-tasks/${taskId}`)
+}
+
+export async function listEmployeeContracts(employeeId: string): Promise<EmployeeContract[]> {
+  const response = await apiClient.get<ApiEnvelope<EmployeeContract[]>>(
+    `/employees/${employeeId}/contracts`,
+  )
+  return response.data.data ?? []
+}
+
+export async function listMyContracts(): Promise<EmployeeContract[]> {
+  const response = await apiClient.get<ApiEnvelope<EmployeeContract[]>>('/employees/me/contracts')
+  return response.data.data ?? []
+}
+
+export async function listExpiringContracts(days = 30): Promise<EmployeeContract[]> {
+  const response = await apiClient.get<ApiEnvelope<EmployeeContract[]>>('/contracts/expiring', {
+    params: { days },
+  })
+  return response.data.data ?? []
+}
+
+function buildContractRequestBody(payload: UpsertEmployeeContractPayload): FormData | Record<string, string | null> {
+  if (payload.file) {
+    const formData = new FormData()
+    formData.append('contract_type', payload.contract_type)
+    formData.append('contract_number', payload.contract_number)
+    formData.append('start_date', payload.start_date)
+    if (payload.end_date) {
+      formData.append('end_date', payload.end_date)
+    }
+    formData.append('status', payload.status)
+    if (payload.notes) {
+      formData.append('notes', payload.notes)
+    }
+    formData.append('file', payload.file)
+    return formData
+  }
+
+  return {
+    contract_type: payload.contract_type,
+    contract_number: payload.contract_number,
+    start_date: payload.start_date,
+    end_date: payload.end_date || null,
+    status: payload.status,
+    notes: payload.notes || null,
+  }
+}
+
+export async function createEmployeeContract(
+  employeeId: string,
+  payload: UpsertEmployeeContractPayload,
+): Promise<EmployeeContract> {
+  const response = await apiClient.post<ApiEnvelope<EmployeeContract>>(
+    `/employees/${employeeId}/contracts`,
+    buildContractRequestBody(payload),
+  )
+  return unwrapApiData(response.data.data, 'Empty create contract response from server')
+}
+
+export async function updateEmployeeContract(
+  employeeId: string,
+  contractId: string,
+  payload: UpsertEmployeeContractPayload,
+): Promise<EmployeeContract> {
+  const response = await apiClient.put<ApiEnvelope<EmployeeContract>>(
+    `/employees/${employeeId}/contracts/${contractId}`,
+    buildContractRequestBody(payload),
+  )
+  return unwrapApiData(response.data.data, 'Empty update contract response from server')
+}
+
+export async function uploadContractDocument(
+  employeeId: string,
+  contractId: string,
+  file: File,
+): Promise<EmployeeContract> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await apiClient.post<ApiEnvelope<EmployeeContract>>(
+    `/employees/${employeeId}/contracts/${contractId}/document`,
+    formData,
+  )
+  return unwrapApiData(response.data.data, 'Empty contract document upload response from server')
+}
+
+export async function deleteContractDocument(
+  employeeId: string,
+  contractId: string,
+): Promise<EmployeeContract> {
+  const response = await apiClient.delete<ApiEnvelope<EmployeeContract>>(
+    `/employees/${employeeId}/contracts/${contractId}/document`,
+  )
+  return unwrapApiData(response.data.data, 'Empty contract document deletion response from server')
+}
+
+export async function deleteEmployeeContract(
+  employeeId: string,
+  contractId: string,
+): Promise<void> {
+  await apiClient.delete(`/employees/${employeeId}/contracts/${contractId}`)
 }

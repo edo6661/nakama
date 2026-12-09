@@ -255,3 +255,48 @@ export interface CreateOnboardingTaskPayload {
   description?: string
   sort_order?: number
 }
+
+export const EMPLOYEE_CONTRACT_TYPES = ['PKWT', 'PKWTT', 'PROBATION', 'INTERNSHIP'] as const
+
+export type EmployeeContractType = (typeof EMPLOYEE_CONTRACT_TYPES)[number]
+
+export const EMPLOYEE_CONTRACT_STATUSES = [
+  'ACTIVE',
+  'EXPIRED',
+  'RENEWED',
+  'TERMINATED',
+] as const
+
+export type EmployeeContractStatus = (typeof EMPLOYEE_CONTRACT_STATUSES)[number]
+
+export interface EmployeeContract {
+  id: string
+  company_id: string
+  employee_id: string
+  employee_code?: string | null
+  employee_name?: string | null
+  department_name?: string | null
+  position_name?: string | null
+  contract_type: EmployeeContractType
+  contract_number: string
+  start_date: string
+  end_date: string | null
+  days_remaining?: number | null
+  status: EmployeeContractStatus
+  document_url: string | null
+  notes: string | null
+  created_by: string | null
+  created_by_name?: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface UpsertEmployeeContractPayload {
+  contract_type: EmployeeContractType
+  contract_number: string
+  start_date: string
+  end_date?: string | null
+  status: EmployeeContractStatus
+  notes?: string | null
+  file?: File | null
+}

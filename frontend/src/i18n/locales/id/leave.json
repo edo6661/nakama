@@ -22,7 +22,8 @@
   "fallback": {
     "leaveType": "Cuti",
     "leaveQuota": "Kuota Cuti",
-    "employee": "Karyawan"
+    "employee": "Karyawan",
+    "self": "Saya"
   },
   "attachment": {
     "view": "Lihat lampiran",
@@ -38,6 +39,12 @@
     "title": "Cuti & Saldo Saya",
     "description": "Pantau buku kuota cuti tahunan, hitung hari kerja efektif, dan kelola pengajuan cuti Anda.",
     "yearFilterLabel": "Filter tahun periode",
+    "viewTabsLabel": "Tampilan halaman cuti",
+    "tabs": {
+      "overview": "Cuti Saya",
+      "teamCalendar": "Kalender Tim",
+      "calendar": "Kalender Cuti"
+    },
     "approvalQueue": "Antrean Persetujuan",
     "requestLeave": "Ajukan Cuti",
     "missingManager": {
@@ -153,6 +160,11 @@
     "title": "Antrean Persetujuan Cuti",
     "descriptionHc": "Tinjau pengajuan cuti yang menunggu di seluruh perusahaan, periksa lampiran pendukung, dan sinkronkan kuota cuti tahunan.",
     "descriptionManager": "Tinjau pengajuan cuti yang diajukan oleh bawahan langsung Anda.",
+    "viewTabsLabel": "Tampilan persetujuan cuti",
+    "tabs": {
+      "queue": "Antrean Persetujuan",
+      "teamCalendar": "Kalender Tim"
+    },
     "myLeave": "Cuti Saya",
     "syncQuotas": "Sinkronkan Kuota {{year}}",
     "cardTitle": "Pengajuan Cuti Menunggu",
@@ -240,6 +252,37 @@
       "title": "Kuota cuti tahunan disinkronkan",
       "description": "Periode {{year}}: {{records}} diinisialisasi untuk {{employees}}.",
       "failedTitle": "Sinkronisasi kuota gagal"
+    }
+  },
+  "calendar": {
+    "titleTeam": "Kalender Cuti Tim",
+    "titleSelf": "Kalender Cuti & Hari Libur",
+    "descriptionApprovals": "Jadwal cuti yang telah disetujui dalam cakupan persetujuan Anda beserta hari libur perusahaan.",
+    "descriptionTeam": "Ringkasan bulanan cuti tim yang disetujui beserta hari libur perusahaan.",
+    "descriptionSelf": "Ringkasan bulanan cuti Anda yang disetujui beserta hari libur perusahaan.",
+    "today": "Hari Ini",
+    "previousMonth": "Bulan sebelumnya",
+    "nextMonth": "Bulan berikutnya",
+    "loadFailedTitle": "Tidak dapat memuat kalender cuti",
+    "loadFailed": "Gagal mengambil data cuti yang disetujui atau hari libur perusahaan.",
+    "gridLabel": "Kalender cuti untuk {{month}}",
+    "dayAriaLabel_one": "{{date}}, {{count}} cuti disetujui",
+    "dayAriaLabel_other": "{{date}}, {{count}} cuti disetujui",
+    "moreCount": "+{{count}} lainnya",
+    "detailPanelLabel": "Detail tanggal terpilih",
+    "selectedDay": "Tanggal Terpilih",
+    "holidayLabel": "Hari Libur",
+    "holidayNational": "Nasional",
+    "holidayCompany": "Perusahaan",
+    "onLeaveHeading": "Cuti Disetujui",
+    "personCount_one": "{{count}} orang",
+    "personCount_other": "{{count}} orang",
+    "noLeavesOnDay": "Tidak ada cuti yang disetujui pada tanggal ini.",
+    "legend": {
+      "today": "Hari Ini",
+      "holiday": "Hari Libur",
+      "approvedLeave": "Cuti Disetujui",
+      "weekend": "Akhir Pekan"
     }
   }
 }

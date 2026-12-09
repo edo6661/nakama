@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/nakama-hris/backend/internal/delivery/http/response"
 	"github.com/nakama-hris/backend/internal/domain"
@@ -139,7 +140,34 @@ func (h *LeaveHandler) CancelLeave(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *LeaveHandler) ListApprovals(w http.ResponseWriter, r *http.Request) {
-	items, err := h.leaveUsecase.ListApprovals(r.Context())
+	status := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("status")))
+	month := strings.TrimSpace(r.URL.Query().Get("month"))
+
+	fields := make(map[string]string)
+	if status != "" {
+		switch status {
+		case domain.LeaveStatusPending, domain.LeaveStatusApproved, domain.LeaveStatusRejected, domain.LeaveStatusCancelled, "ALL":
+		default:
+			fields["status"] = "invalid leave status filter"
+		}
+	}
+	if month != "" {
+		if _, err := time.Parse("2006-01", month); err != nil {
+			fields["month"] = "month must use YYYY-MM format"
+		}
+	}
+	if len(fields) > 0 {
+		response.Error(w, http.StatusBadRequest, "Validation failed", &response.ErrorDetail{
+			Code:   "VALIDATION_ERROR",
+			Fields: fields,
+		})
+		return
+	}
+
+	items, err := h.leaveUsecase.ListApprovals(r.Context(), domain.LeaveApprovalFilter{
+		Status: status,
+		Month:  month,
+	})
 	if err != nil {
 		h.handleLeaveError(w, err)
 		return

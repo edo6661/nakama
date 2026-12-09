@@ -165,7 +165,7 @@ type LeaveRepository interface {
 	CreateLeaveRequest(ctx context.Context, req *LeaveRequest) (*LeaveRequest, error)
 	GetLeaveRequestByID(ctx context.Context, companyID, requestID uuid.UUID) (*LeaveRequest, error)
 	ListMyLeaves(ctx context.Context, companyID, employeeID uuid.UUID, year *int) ([]LeaveRequest, error)
-	ListApprovalQueue(ctx context.Context, companyID, reviewerEmployeeID uuid.UUID, isHC bool) ([]LeaveRequest, error)
+	ListApprovalQueue(ctx context.Context, companyID, reviewerEmployeeID uuid.UUID, isHC bool, filter LeaveApprovalFilter) ([]LeaveRequest, error)
 	ApproveLeaveTx(ctx context.Context, companyID, requestID, approverEmployeeID uuid.UUID) (*LeaveRequest, error)
 	RejectOrCancelLeave(ctx context.Context, companyID, requestID uuid.UUID, newStatus string, actorEmployeeID *uuid.UUID, reviewNote *string) (*LeaveRequest, error)
 }
@@ -178,8 +178,13 @@ type LeaveUsecase interface {
 	ListMyLeaves(ctx context.Context, year *int) ([]LeaveRequest, error)
 	GetAttachmentURL(ctx context.Context, requestID uuid.UUID) (*LeaveAttachmentURL, error)
 	CancelLeave(ctx context.Context, requestID uuid.UUID) (*LeaveRequest, error)
-	ListApprovals(ctx context.Context) ([]LeaveRequest, error)
+	ListApprovals(ctx context.Context, filter LeaveApprovalFilter) ([]LeaveRequest, error)
 	ReviewLeave(ctx context.Context, requestID uuid.UUID, input ReviewLeaveInput) (*LeaveRequest, error)
+}
+
+type LeaveApprovalFilter struct {
+	Status string
+	Month  string // YYYY-MM
 }
 
 // RemainingBalance returns unused quota; never negative for display convenience.

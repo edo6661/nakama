@@ -22,7 +22,8 @@
   "fallback": {
     "leaveType": "Leave",
     "leaveQuota": "Leave Quota",
-    "employee": "Employee"
+    "employee": "Employee",
+    "self": "Me"
   },
   "attachment": {
     "view": "View attachment",
@@ -38,6 +39,12 @@
     "title": "My Leave & Balances",
     "description": "Track your annual leave ledger, calculate effective working days, and manage leave requests.",
     "yearFilterLabel": "Filter period year",
+    "viewTabsLabel": "Leave page view",
+    "tabs": {
+      "overview": "My Leave",
+      "teamCalendar": "Team Calendar",
+      "calendar": "Leave Calendar"
+    },
     "approvalQueue": "Approval Queue",
     "requestLeave": "Request Leave",
     "missingManager": {
@@ -153,6 +160,11 @@
     "title": "Leave Approval Queue",
     "descriptionHc": "Review company-wide pending leave requests, inspect supporting attachments, and synchronize annual leave quotas.",
     "descriptionManager": "Review pending leave requests submitted by your direct reports.",
+    "viewTabsLabel": "Leave approvals view",
+    "tabs": {
+      "queue": "Approval Queue",
+      "teamCalendar": "Team Calendar"
+    },
     "myLeave": "My Leave",
     "syncQuotas": "Sync {{year}} Quotas",
     "cardTitle": "Pending Leave Requests",
@@ -240,6 +252,37 @@
       "title": "Annual leave quotas synchronized",
       "description": "Period {{year}}: {{records}} initialized across {{employees}}.",
       "failedTitle": "Quota synchronization failed"
+    }
+  },
+  "calendar": {
+    "titleTeam": "Team Leave Calendar",
+    "titleSelf": "Leave & Holiday Calendar",
+    "descriptionApprovals": "Approved leaves across your approval scope and configured company holidays.",
+    "descriptionTeam": "Monthly overview of approved leaves in your team and company holidays.",
+    "descriptionSelf": "Monthly overview of your approved leaves and company holidays.",
+    "today": "Today",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "loadFailedTitle": "Unable to load leave calendar",
+    "loadFailed": "Failed to fetch approved leaves or company holidays.",
+    "gridLabel": "Leave calendar for {{month}}",
+    "dayAriaLabel_one": "{{date}}, {{count}} approved leave",
+    "dayAriaLabel_other": "{{date}}, {{count}} approved leaves",
+    "moreCount": "+{{count}} more",
+    "detailPanelLabel": "Selected day details",
+    "selectedDay": "Selected Day",
+    "holidayLabel": "Holiday",
+    "holidayNational": "National",
+    "holidayCompany": "Company",
+    "onLeaveHeading": "Approved Leave",
+    "personCount_one": "{{count}} person",
+    "personCount_other": "{{count}} people",
+    "noLeavesOnDay": "No approved leaves scheduled on this date.",
+    "legend": {
+      "today": "Today",
+      "holiday": "Holiday",
+      "approvedLeave": "Approved Leave",
+      "weekend": "Weekend"
     }
   }
 }

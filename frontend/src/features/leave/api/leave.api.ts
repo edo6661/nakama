@@ -91,12 +91,19 @@ export async function cancelLeaveRequest(requestId: string): Promise<LeaveReques
 
 export async function listLeaveApprovals(
   status?: LeaveApprovalStatusFilter,
+  month?: string,
 ): Promise<LeaveRequest[]> {
+  const params: Record<string, string> = {}
+  if (status) {
+    params.status = status
+  }
+  if (month) {
+    params.month = month
+  }
   const response = await apiClient.get<ApiEnvelope<LeaveRequest[]>>('/leaves/approvals', {
-    params: status && status !== 'ALL' ? { status } : undefined,
+    params: Object.keys(params).length > 0 ? params : undefined,
   })
   const items = unwrapApiData(response.data.data, 'Empty leave approvals response from server')
-  // backend currently queues pending requests; filter defensively when a status tab is selected
   if (status && status !== 'ALL') {
     return items.filter((item) => item.status === status)
   }

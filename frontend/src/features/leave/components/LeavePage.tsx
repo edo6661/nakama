@@ -2,6 +2,7 @@ import {
   AlertCircle,
   Ban,
   CalendarClock,
+  CalendarRange,
   CheckSquare,
   ExternalLink,
   Inbox,
@@ -49,6 +50,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { useMyProfileQuery } from '@/features/employees/hooks/useEmployees'
 import { LeaveBalanceCards } from '@/features/leave/components/LeaveBalanceCards'
 import { LeaveRequestDialog } from '@/features/leave/components/LeaveRequestDialog'
+import { TeamLeaveCalendar } from '@/features/leave/components/TeamLeaveCalendar'
 import {
   formatLeaveDateRange,
   formatLeaveWibDateTime,
@@ -99,6 +101,7 @@ export function LeavePage() {
   const { user } = useAuth()
   const currentYear = useMemo(() => getCurrentWibYear(), [])
   const [selectedYear, setSelectedYear] = useState<number>(currentYear)
+  const [activeView, setActiveView] = useState<'overview' | 'calendar'>('overview')
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false)
   const [cancelTarget, setCancelTarget] = useState<LeaveRequest | null>(null)
@@ -194,19 +197,21 @@ export function LeavePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="w-28">
-            <Select
-              aria-label={t('page.yearFilterLabel')}
-              value={String(selectedYear)}
-              onChange={(e) => setSelectedYear(Number(e.target.value))}
-            >
-              {yearOptions.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </Select>
-          </div>
+          {activeView === 'overview' ? (
+            <div className="w-28">
+              <Select
+                aria-label={t('page.yearFilterLabel')}
+                value={String(selectedYear)}
+                onChange={(e) => setSelectedYear(Number(e.target.value))}
+              >
+                {yearOptions.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          ) : null}
 
           {canAccessApprovals ? (
             <Link to="/leaves/approvals" className={cn(buttonVariants({ variant: 'outline' }))}>
@@ -221,6 +226,48 @@ export function LeavePage() {
           </Button>
         </div>
       </div>
+
+      <div
+        role="tablist"
+        aria-label={t('page.viewTabsLabel')}
+        className="inline-flex w-fit rounded-lg border border-border bg-muted/40 p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'overview'}
+          onClick={() => setActiveView('overview')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+            activeView === 'overview'
+              ? 'bg-background text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <CalendarClock className="h-4 w-4" aria-hidden="true" />
+          {t('page.tabs.overview')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'calendar'}
+          onClick={() => setActiveView('calendar')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+            activeView === 'calendar'
+              ? 'bg-background text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <CalendarRange className="h-4 w-4" aria-hidden="true" />
+          {canAccessApprovals ? t('page.tabs.teamCalendar') : t('page.tabs.calendar')}
+        </button>
+      </div>
+
+      {activeView === 'calendar' ? (
+        <TeamLeaveCalendar canViewTeam={canAccessApprovals} scope="leave" />
+      ) : (
+        <>
 
       {isMissingManager && profileQuery.data ? (
         <div
@@ -593,6 +640,8 @@ export function LeavePage() {
           )}
         </CardContent>
       </Card>
+        </>
+      )}
 
       <LeaveRequestDialog
         open={isRequestDialogOpen}

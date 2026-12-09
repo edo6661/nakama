@@ -36,6 +36,7 @@ export const LEAVE_QUERY_KEYS = {
   approvalsRoot: () => ['leave', 'approvals'] as const,
   approvals: (status?: LeaveApprovalStatusFilter) =>
     ['leave', 'approvals', status ?? 'ALL'] as const,
+  teamCalendar: (month: string) => ['leave', 'approvals', 'APPROVED', month] as const,
 }
 
 export function getReportsToRequiredMessage(role?: UserRole): string {
@@ -92,6 +93,14 @@ export function useLeaveApprovalsQuery(
     queryKey: LEAVE_QUERY_KEYS.approvals(status),
     queryFn: () => listLeaveApprovals(status),
     enabled,
+  })
+}
+
+export function useTeamLeaveCalendarQuery(month: string, enabled = true) {
+  return useQuery({
+    queryKey: LEAVE_QUERY_KEYS.teamCalendar(month),
+    queryFn: () => listLeaveApprovals('APPROVED', month),
+    enabled: Boolean(month) && enabled,
   })
 }
 

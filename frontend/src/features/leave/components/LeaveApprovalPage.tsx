@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ArrowLeft,
+  CalendarRange,
   Check,
   CheckCircle2,
   CheckSquare,
@@ -50,6 +51,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { TeamLeaveCalendar } from '@/features/leave/components/TeamLeaveCalendar'
 import {
   formatLeaveDateRange,
   formatLeaveWibDateTime,
@@ -131,6 +133,7 @@ export function LeaveApprovalPage() {
   const currentYear = useMemo(() => getCurrentWibYear(), [])
 
   const [statusFilter, setStatusFilter] = useState<LeaveApprovalStatusFilter>('PENDING')
+  const [activeView, setActiveView] = useState<'queue' | 'calendar'>('queue')
   const [searchTerm, setSearchTerm] = useState('')
   const [reviewState, setReviewState] = useState<ReviewDialogState | null>(null)
   const [isAllocateDialogOpen, setIsAllocateDialogOpen] = useState(false)
@@ -292,6 +295,46 @@ export function LeaveApprovalPage() {
         </div>
       </div>
 
+      <div
+        role="tablist"
+        aria-label={t('approvals.viewTabsLabel')}
+        className="inline-flex w-fit rounded-lg border border-border bg-muted/40 p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'queue'}
+          onClick={() => setActiveView('queue')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+            activeView === 'queue'
+              ? 'bg-background text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <CheckSquare className="h-4 w-4" aria-hidden="true" />
+          {t('approvals.tabs.queue')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'calendar'}
+          onClick={() => setActiveView('calendar')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+            activeView === 'calendar'
+              ? 'bg-background text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <CalendarRange className="h-4 w-4" aria-hidden="true" />
+          {t('approvals.tabs.teamCalendar')}
+        </button>
+      </div>
+
+      {activeView === 'calendar' ? (
+        <TeamLeaveCalendar canViewTeam={true} scope="approvals" />
+      ) : (
       <Card>
         <CardHeader className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
@@ -685,6 +728,7 @@ export function LeaveApprovalPage() {
           )}
         </CardContent>
       </Card>
+      )}
 
       <Dialog
         open={approveState !== null}

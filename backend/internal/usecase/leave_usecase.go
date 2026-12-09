@@ -376,7 +376,7 @@ func (u *LeaveUsecase) CancelLeave(ctx context.Context, requestID uuid.UUID) (*d
 	return cancelled, nil
 }
 
-func (u *LeaveUsecase) ListApprovals(ctx context.Context) ([]domain.LeaveRequest, error) {
+func (u *LeaveUsecase) ListApprovals(ctx context.Context, filter domain.LeaveApprovalFilter) ([]domain.LeaveRequest, error) {
 	companyID, err := domain.MustCompanyID(ctx)
 	if err != nil {
 		return nil, err
@@ -399,7 +399,7 @@ func (u *LeaveUsecase) ListApprovals(ctx context.Context) ([]domain.LeaveRequest
 		return nil, domain.ErrLeaveNotAllowed
 	}
 
-	return u.repo.ListApprovalQueue(ctx, companyID, reviewerEmployeeID, isHC)
+	return u.repo.ListApprovalQueue(ctx, companyID, reviewerEmployeeID, isHC, filter)
 }
 
 func (u *LeaveUsecase) ReviewLeave(

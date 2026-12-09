@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -472,6 +473,7 @@ func (r *LeaveRepository) ListApprovalQueue(
 	ctx context.Context,
 	companyID, reviewerEmployeeID uuid.UUID,
 	isHC bool,
+	filter domain.LeaveApprovalFilter,
 ) ([]domain.LeaveRequest, error) {
 	if companyID == uuid.Nil {
 		return nil, domain.ErrTenantContextRequired
@@ -504,8 +506,27 @@ func (r *LeaveRepository) ListApprovalQueue(
 		INNER JOIN leave_types lt ON lt.id = lr.leave_type_id AND lt.company_id = lr.company_id
 		LEFT JOIN employees approver ON approver.id = lr.approved_by AND approver.company_id = lr.company_id
 		WHERE lr.company_id = $1
-		  AND lr.status = 'PENDING'
 	`
+
+	// preserve default pending-only queue when status query param is omitted
+	status := strings.ToUpper(strings.TrimSpace(filter.Status))
+	if status == "" {
+		status = domain.LeaveStatusPending
+	}
+	if status != "ALL" {
+		args = append(args, status)
+		query += fmt.Sprintf(" AND lr.status = $%d", len(args))
+	}
+
+	if month := strings.TrimSpace(filter.Month); month != "" {
+		monthStart, err := time.Parse("2006-01", month)
+		if err != nil {
+			return nil, fmt.Errorf("parse leave approval month filter: %w", err)
+		}
+		monthEnd := monthStart.AddDate(0, 1, -1)
+		args = append(args, monthStart.Format("2006-01-02"), monthEnd.Format("2006-01-02"))
+		query += fmt.Sprintf(" AND lr.start_date <= $%d AND lr.end_date >= $%d", len(args)-1, len(args))
+	}
 
 	if isHC {
 		// hc can review company-wide queue including employees without a direct manager

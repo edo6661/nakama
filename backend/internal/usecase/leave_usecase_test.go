@@ -534,7 +534,7 @@ func (m *memoryLeaveRepo) ListMyLeaves(ctx context.Context, companyID, employeeI
 	return nil, nil
 }
 
-func (m *memoryLeaveRepo) ListApprovalQueue(ctx context.Context, companyID, reviewerEmployeeID uuid.UUID, isHC bool) ([]domain.LeaveRequest, error) {
+func (m *memoryLeaveRepo) ListApprovalQueue(ctx context.Context, companyID, reviewerEmployeeID uuid.UUID, isHC bool, filter domain.LeaveApprovalFilter) ([]domain.LeaveRequest, error) {
 	return nil, nil
 }
 

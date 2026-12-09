@@ -19,7 +19,7 @@
   "hero": {
     "badge": "HRIS Multi-Tenant · Siap Kepatuhan Regulasi Indonesia",
     "headline": "HRIS Modern untuk Skala Bisnis, Kepatuhan Regulasi, dan Kecepatan",
-    "subheadline": "Kelola absensi multi-perusahaan dengan pengenalan wajah di sisi klien, payroll PPh 21 TER & BPJS otomatis, rekrutmen end-to-end, pelacakan KPI, cuti berbasis ledger, dan asisten berbasis LLM dalam satu platform terpadu.",
+    "subheadline": "Satukan operasional HR multi-perusahaan—mulai dari absensi biometrik dan payroll PPh 21 TER & BPJS otomatis hingga rekrutmen, KPI, dan cuti—dalam satu platform patuh regulasi. Dirancang dengan isolasi tenant ketat dan asisten HR berbasis LLM.",
     "primaryCta": "Coba Live Demo",
     "contactCta": "Hubungi Kami",
     "dashboardCta": "Buka Dashboard",
@@ -46,6 +46,8 @@
         "clockInValue": "08.24 WIB",
         "similarityLabel": "Kemiripan wajah",
         "similarityValue": "98,4% cocok",
+        "geofenceLabel": "Geofence GPS",
+        "geofenceValue": "Dalam radius cabang",
         "evidenceLabel": "Bukti foto",
         "evidenceValue": "Terekam & tersimpan",
         "alphaLabel": "Scheduler Alpha",
@@ -55,7 +57,7 @@
       },
       "recruitment": {
         "title": "Rekrutmen & performa",
-        "badge": "Terhubung ke Team KPI",
+        "badge": "Rekrutmen & Performa",
         "pipelineLabel": "Pipeline aktif",
         "pipelineValue": "12 kandidat · 3 tahap",
         "manpowerLabel": "Manpower request",
@@ -82,7 +84,7 @@
     },
     "hc": {
       "title": "Human Capital (HC)",
-      "description": "Mengelola karyawan, absensi, cuti, rekrutmen, KPI, dan proses payroll lengkap."
+      "description": "Mengelola direktori karyawan (PTKP/BPJS, cabang & shift), absensi, cuti, rekrutmen, KPI, dan proses payroll lengkap."
     },
     "manager": {
       "title": "Manager",
@@ -90,23 +92,23 @@
     },
     "employee": {
       "title": "Karyawan",
-      "description": "Absen dengan pengenalan wajah, ajukan cuti/koreksi, pantau My KPI, dan unduh slip gaji PDF."
+      "description": "Daftarkan wajah secara mandiri, absen dengan wajah & GPS, ajukan cuti/koreksi, pantau My KPI, dan unduh slip gaji PDF."
     }
   },
   "features": {
     "title": "Kapabilitas Inti Platform",
     "subtitle": "Tujuh modul terintegrasi yang dirancang untuk keandalan operasional, kepatuhan regulasi Indonesia, dan kemudahan pengelolaan.",
     "biometric": {
-      "title": "Absensi Biometrik Wajah",
-      "description": "Pengenalan wajah di sisi klien dengan pencocokan matematis di backend, kalender absensi bulanan, foto bukti clock-in/out, koreksi absensi terstruktur, serta scheduler Alpha otomatis setiap pukul 23:59 WIB."
+      "title": "Absensi Biometrik Wajah & GPS Geofencing",
+      "description": "Pendaftaran wajah mandiri, pengenalan wajah di sisi klien dengan pencocokan matematis di backend, GPS geofencing per cabang, kalender absensi bulanan, foto bukti clock-in/out, koreksi absensi terstruktur, serta scheduler Alpha otomatis setiap pukul 23:59 WIB."
     },
     "payroll": {
       "title": "Payroll Indonesia Otomatis",
-      "description": "Alur periode terstruktur (Draft → Calculated → Approved → Paid), potongan Alpha otomatis, perhitungan PPh 21 TER (PP 58/2023 Kategori A, B, C), BPJS Kesehatan & BPJS Ketenagakerjaan dengan batas atas upah, serta slip gaji PDF instan."
+      "description": "Alur periode terstruktur (Draft → Calculated → Reviewed by HC → Finalized), potongan Alpha otomatis, perhitungan PPh 21 TER (PP 58/2023 Kategori A, B, C), BPJS Kesehatan & BPJS Ketenagakerjaan dengan batas atas upah, slip gaji PDF instan, serta ekspor laporan Excel (.xlsx) & PDF."
     },
     "recruitment": {
-      "title": "Rekrutmen End-to-End",
-      "description": "Alur rekrutmen lengkap mulai dari Manpower Request dengan approval berjenjang, Recruitment Pipeline, Portal Karir Publik, pembuatan Offering Letter PDF, hingga Convert to Employee."
+      "title": "Rekrutmen End-to-End & Direktori Karyawan",
+      "description": "Alur rekrutmen lengkap mulai dari Manpower Request dengan kebijakan persetujuan fleksibel per perusahaan (Direct Manager atau HC), Recruitment Pipeline, Portal Karir Publik, pembuatan Offering Letter PDF, hingga Convert to Employee ke Direktori Karyawan (kontrak, konfigurasi PTKP/BPJS, penempatan cabang & shift)."
     },
     "kpi": {
       "title": "KPI & Manajemen Performa",
@@ -117,12 +119,12 @@
       "description": "Saldo cuti berbasis ledger yang transparan dan mudah diaudit dengan alur persetujuan terstruktur serta alasan penolakan wajib."
     },
     "masterData": {
-      "title": "Master Data, Audit Logs & Notifikasi",
-      "description": "Pengelolaan terpusat untuk Departemen, Jabatan, Shift, Kalender Hari Libur, dan aturan PTKP/BPJS—dilengkapi Audit Trail per tenant dan notifikasi in-app."
+      "title": "Master Data, Analitik & Audit Logs",
+      "description": "Pengelolaan terpusat untuk Cabang (Branches), Departemen, Jabatan, Shift, Kalender Hari Libur, dan Jenis Cuti (Leave Types)—dilengkapi dashboard analitik per peran, ekspor laporan Excel (.xlsx) & PDF, Audit Trail per tenant, dan notifikasi in-app."
     },
     "ai": {
       "title": "Dual AI Mode Berbasis LLM",
-      "description": "Public RAG Chatbot berbasis LLM & RAG untuk kandidat, Authenticated HR AI Assistant yang patuh RBAC untuk tim internal, serta AI CV Auto-fill di portal karir."
+      "description": "Public RAG Chatbot berbasis LLM & RAG yang dapat langsung dicoba di landing page ini maupun portal karir (saat layanan AI aktif), Authenticated HR AI Assistant yang patuh RBAC untuk tim internal, serta AI CV Auto-fill di portal karir."
     }
   },
   "architecture": {
@@ -143,18 +145,6 @@
     "infrastructure": {
       "title": "Opsi Cloud atau Self-Hosted",
       "description": "Jalankan di Managed Cloud atau deploy secara Self-Hosted / On-Premise dengan gateway LLM terisolasi dan penyimpanan objek terintegrasi."
-    },
-    "backend": {
-      "title": "Isolasi Tenant & Kepatuhan",
-      "description": "Penyaringan company_id di setiap kueri, scheduler Alpha otomatis 23:59 WIB, serta kalkulasi PPh 21 TER & BPJS sesuai regulasi."
-    },
-    "frontend": {
-      "title": "Auditabilitas & UX Dwibahasa",
-      "description": "Audit Logs per tenant, tampilan berbasis peran (EN/ID), dan jejak persetujuan jelas lengkap dengan alasan penolakan."
-    },
-    "aiService": {
-      "title": "Gateway LLM & RAG Terisolasi",
-      "description": "Layanan LLM & RAG terisolasi di balik API gateway dengan penegakan izin RBAC dan pembatasan laju permintaan."
     }
   },
   "demoCta": {

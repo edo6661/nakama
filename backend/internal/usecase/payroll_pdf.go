@@ -3,23 +3,11 @@ package usecase
 import (
 	"bytes"
 	"fmt"
-	"math"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/go-pdf/fpdf"
 	"github.com/nakama-hris/backend/internal/domain"
-)
-
-const (
-	pdfPageWidth     = 210.0
-	pdfMargin        = 15.0
-	pdfContentWidth  = pdfPageWidth - (2 * pdfMargin)
-	pdfColumnGap     = 4.0
-	pdfHalfColWidth  = (pdfContentWidth - pdfColumnGap) / 2.0
-	pdfLabelSubWidth = 54.0
-	pdfAmtSubWidth   = pdfHalfColWidth - pdfLabelSubWidth
 )
 
 type PayslipPDFGenerator struct {
@@ -59,41 +47,41 @@ func (g *PayslipPDFGenerator) renderHeader(pdf *fpdf.Fpdf, p domain.PayslipDetai
 	periodLabel := fmt.Sprintf("%s %d", englishMonthName(p.PeriodMonth), p.PeriodYear)
 
 	pdf.SetXY(pdfMargin, pdfMargin)
-	pdf.SetFont("Helvetica", "B", 16)
+	pdf.SetFont("Helvetica", "B", 15)
 	pdf.SetTextColor(15, 23, 42)
-	pdf.CellFormat(125, 8, fitPDFText(pdf, companyName, 123), "", 0, "L", false, 0, "")
+	pdf.CellFormat(125, 7, fitPDFText(pdf, companyName, 123), "", 0, "L", false, 0, "")
 
-	pdf.SetFont("Helvetica", "B", 12)
-	pdf.SetTextColor(30, 41, 59)
-	pdf.CellFormat(55, 8, "PAYSLIP", "", 1, "R", false, 0, "")
+	pdf.SetFont("Helvetica", "B", 11)
+	pdf.SetTextColor(51, 65, 85)
+	pdf.CellFormat(55, 7, "PAYSLIP", "", 1, "R", false, 0, "")
 
 	pdf.SetX(pdfMargin)
 	pdf.SetFont("Helvetica", "", 9)
 	pdf.SetTextColor(100, 116, 139)
-	pdf.CellFormat(125, 5, "Official Monthly Employee Payslip", "", 0, "L", false, 0, "")
+	pdf.CellFormat(125, 5, "Monthly Employee Payslip", "", 0, "L", false, 0, "")
 
-	pdf.SetFont("Helvetica", "B", 10)
+	pdf.SetFont("Helvetica", "B", 9.5)
 	pdf.SetTextColor(51, 65, 85)
 	pdf.CellFormat(55, 5, asciiSafe(periodLabel), "", 1, "R", false, 0, "")
 
 	// status badge pill on top right below period
-	badgeW := 32.0
+	badgeW := 30.0
 	badgeX := pdfMargin + pdfContentWidth - badgeW
 	badgeY := pdf.GetY() + 2
 	pdf.SetDrawColor(22, 163, 74)
 	pdf.SetFillColor(240, 253, 244)
-	pdf.SetLineWidth(0.4)
-	pdf.Rect(badgeX, badgeY, badgeW, 6.5, "DF")
-	pdf.SetXY(badgeX, badgeY)
-	pdf.SetFont("Helvetica", "B", 8)
-	pdf.SetTextColor(21, 128, 61)
-	pdf.CellFormat(badgeW, 6.5, domain.PayrollStatusFinalized, "", 1, "C", false, 0, "")
-
-	lineY := badgeY + 10
-	pdf.SetDrawColor(203, 213, 225)
 	pdf.SetLineWidth(0.3)
+	pdf.Rect(badgeX, badgeY, badgeW, 6, "DF")
+	pdf.SetXY(badgeX, badgeY)
+	pdf.SetFont("Helvetica", "B", 7.5)
+	pdf.SetTextColor(21, 128, 61)
+	pdf.CellFormat(badgeW, 6, domain.PayrollStatusFinalized, "", 1, "C", false, 0, "")
+
+	lineY := badgeY + 9.5
+	pdf.SetDrawColor(203, 213, 225)
+	pdf.SetLineWidth(0.35)
 	pdf.Line(pdfMargin, lineY, pdfMargin+pdfContentWidth, lineY)
-	pdf.SetY(lineY + 5)
+	pdf.SetY(lineY + 5.5)
 }
 
 func (g *PayslipPDFGenerator) renderEmployeeIdentity(pdf *fpdf.Fpdf, p domain.PayslipDetail) {
@@ -157,8 +145,8 @@ func (g *PayslipPDFGenerator) renderBreakdownTables(pdf *fpdf.Fpdf, p domain.Pay
 	totalDeductions := p.AlphaCut + p.BpjsKesCut + p.BpjsTkCut + p.Pph21TerCut
 
 	earningsRows := [][2]string{
-		{"Basic Salary (Gaji Pokok)", formatIDR(p.BasicSalary)},
-		{"Fixed Allowance (Tunjangan)", formatIDR(p.Allowance)},
+		{"Basic Salary", formatIDR(p.BasicSalary)},
+		{"Fixed Allowance", formatIDR(p.Allowance)},
 		{"", ""},
 		{"", ""},
 	}
@@ -169,8 +157,8 @@ func (g *PayslipPDFGenerator) renderBreakdownTables(pdf *fpdf.Fpdf, p domain.Pay
 		{"PPh 21 TER", formatIDR(p.Pph21TerCut)},
 	}
 
-	renderBreakdownColumn(pdf, leftX, startY, "EARNINGS (PENDAPATAN)", earningsRows, "Total Earnings", formatIDR(totalEarnings), false)
-	endY := renderBreakdownColumn(pdf, rightX, startY, "DEDUCTIONS (POTONGAN)", deductionRows, "Total Deductions", formatIDR(totalDeductions), true)
+	renderBreakdownColumn(pdf, leftX, startY, "EARNINGS", earningsRows, "Total Earnings", formatIDR(totalEarnings), false)
+	endY := renderBreakdownColumn(pdf, rightX, startY, "DEDUCTIONS", deductionRows, "Total Deductions", formatIDR(totalDeductions), true)
 
 	pdf.SetY(endY + 8)
 }
@@ -183,12 +171,13 @@ func renderBreakdownColumn(
 	totalLabel, totalValue string,
 	isDeduction bool,
 ) float64 {
-	// header bar
+	// soft corporate header bar with hairline border
 	pdf.SetXY(x, y)
-	pdf.SetFillColor(30, 41, 59)
-	pdf.SetDrawColor(30, 41, 59)
-	pdf.SetTextColor(255, 255, 255)
-	pdf.SetFont("Helvetica", "B", 9)
+	pdf.SetFillColor(241, 245, 249)
+	pdf.SetDrawColor(203, 213, 225)
+	pdf.SetLineWidth(0.25)
+	pdf.SetTextColor(15, 23, 42)
+	pdf.SetFont("Helvetica", "B", 8.5)
 	pdf.CellFormat(pdfHalfColWidth, 8, "  "+asciiSafe(title), "1", 0, "L", true, 0, "")
 
 	curY := y + 8
@@ -212,9 +201,9 @@ func renderBreakdownColumn(
 
 	// total row
 	pdf.SetXY(x, curY)
-	pdf.SetFillColor(241, 245, 249)
+	pdf.SetFillColor(248, 250, 252)
 	pdf.SetDrawColor(203, 213, 225)
-	pdf.SetFont("Helvetica", "B", 9)
+	pdf.SetFont("Helvetica", "B", 8.5)
 	pdf.SetTextColor(15, 23, 42)
 	pdf.CellFormat(pdfLabelSubWidth, 9, "  "+asciiSafe(totalLabel), "LTB", 0, "L", true, 0, "")
 	if isDeduction {
@@ -227,25 +216,26 @@ func renderBreakdownColumn(
 
 func (g *PayslipPDFGenerator) renderTakeHomePay(pdf *fpdf.Fpdf, p domain.PayslipDetail) {
 	y := pdf.GetY()
-	boxH := 20.0
+	boxH := 19.0
 
-	pdf.SetFillColor(15, 23, 42)
-	pdf.SetDrawColor(15, 23, 42)
+	pdf.SetFillColor(248, 250, 252)
+	pdf.SetDrawColor(203, 213, 225)
+	pdf.SetLineWidth(0.3)
 	pdf.Rect(pdfMargin, y, pdfContentWidth, boxH, "DF")
 
 	pdf.SetXY(pdfMargin+5, y+3.5)
-	pdf.SetFont("Helvetica", "B", 11)
-	pdf.SetTextColor(255, 255, 255)
-	pdf.CellFormat(90, 6, "TAKE-HOME PAY (GAJI BERSIH)", "", 0, "L", false, 0, "")
+	pdf.SetFont("Helvetica", "B", 10.5)
+	pdf.SetTextColor(15, 23, 42)
+	pdf.CellFormat(90, 5.5, "NET TAKE-HOME PAY", "", 0, "L", false, 0, "")
 
-	pdf.SetXY(pdfMargin+95, y+4.5)
-	pdf.SetFont("Helvetica", "B", 15)
-	pdf.SetTextColor(134, 239, 172)
+	pdf.SetXY(pdfMargin+95, y+4)
+	pdf.SetFont("Helvetica", "B", 14.5)
+	pdf.SetTextColor(21, 128, 61)
 	pdf.CellFormat(80, 11, asciiSafe(formatIDR(p.TakeHomePay)), "", 0, "R", false, 0, "")
 
-	pdf.SetXY(pdfMargin+5, y+10.5)
+	pdf.SetXY(pdfMargin+5, y+10)
 	pdf.SetFont("Helvetica", "", 8)
-	pdf.SetTextColor(203, 213, 225)
+	pdf.SetTextColor(100, 116, 139)
 	pdf.CellFormat(90, 5, "Net amount payable for this payroll period", "", 1, "L", false, 0, "")
 
 	pdf.SetY(y + boxH + 10)
@@ -260,86 +250,11 @@ func (g *PayslipPDFGenerator) renderFooterStamp(pdf *fpdf.Fpdf, issuedAt time.Ti
 	pdf.Line(pdfMargin, y, pdfMargin+pdfContentWidth, y)
 
 	pdf.SetXY(pdfMargin, y+4)
-	pdf.SetFont("Helvetica", "B", 8.5)
+	pdf.SetFont("Helvetica", "B", 8)
 	pdf.SetTextColor(21, 128, 61)
 	pdf.CellFormat(100, 5, "Status: FINALIZED (Immutable Payroll Snapshot)", "", 0, "L", false, 0, "")
 
-	pdf.SetFont("Helvetica", "", 8.5)
-	pdf.SetTextColor(71, 85, 105)
-	pdf.CellFormat(80, 5, fmt.Sprintf("Issued: %s WIB", wibTime.Format("02 Jan 2006 15:04")), "", 1, "R", false, 0, "")
-
-	pdf.SetX(pdfMargin)
-	pdf.SetFont("Helvetica", "I", 8)
+	pdf.SetFont("Helvetica", "", 8)
 	pdf.SetTextColor(100, 116, 139)
-	pdf.CellFormat(pdfContentWidth, 5, "Generated electronically by Nakama HRIS. Valid without physical signature.", "", 1, "L", false, 0, "")
-}
-
-func formatIDR(amount float64) string {
-	// digits only with id thousand separators — matches ui (no Rp prefix)
-	neg := amount < 0
-	rounded := int64(math.Round(math.Abs(amount)))
-	raw := strconv.FormatInt(rounded, 10)
-
-	var b strings.Builder
-	if neg {
-		b.WriteByte('-')
-	}
-	n := len(raw)
-	for i := 0; i < n; i++ {
-		if i > 0 && (n-i)%3 == 0 {
-			b.WriteByte('.')
-		}
-		b.WriteByte(raw[i])
-	}
-	return b.String()
-}
-
-func englishMonthName(month int) string {
-	if month < 1 || month > 12 {
-		return fmt.Sprintf("Month %d", month)
-	}
-	return time.Month(month).String()
-}
-
-func fallbackText(raw, fallback string) string {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
-		return fallback
-	}
-	return trimmed
-}
-
-func fitPDFText(pdf *fpdf.Fpdf, s string, maxWidthMM float64) string {
-	clean := asciiSafe(s)
-	if pdf.GetStringWidth(clean) <= maxWidthMM {
-		return clean
-	}
-	ellipsis := "..."
-	runes := []rune(clean)
-	for len(runes) > 0 {
-		candidate := string(runes) + ellipsis
-		if pdf.GetStringWidth(candidate) <= maxWidthMM {
-			return candidate
-		}
-		runes = runes[:len(runes)-1]
-	}
-	return ellipsis
-}
-
-// sanitize to printable latin-1/ascii for core helvetica font compatibility in fpdf
-func asciiSafe(s string) string {
-	var b strings.Builder
-	b.Grow(len(s))
-	for _, r := range s {
-		if r >= 32 && r <= 126 {
-			b.WriteRune(r)
-		} else if r >= 160 && r <= 255 {
-			b.WriteRune(r)
-		} else if r == '\t' || r == '\n' {
-			b.WriteRune(' ')
-		} else {
-			b.WriteRune('?')
-		}
-	}
-	return b.String()
+	pdf.CellFormat(80, 5, fmt.Sprintf("Issued on %s WIB", wibTime.Format("02 Jan 2006, 15:04")), "", 1, "R", false, 0, "")
 }

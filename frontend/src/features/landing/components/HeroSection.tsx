@@ -165,15 +165,18 @@ export function HeroSection() {
               aria-labelledby="hero-preview-tab-attendance"
               className="animate-in fade-in-0 mt-5 duration-200"
             >
-              <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+              <figcaption className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-3">
                 <div>
                   <span className="block text-sm font-semibold">{t('hero.preview.attendance.title')}</span>
                   <span className="text-xs text-muted-foreground">{t('hero.preview.attendance.shift')}</span>
                 </div>
-                <Badge variant="success" className="gap-1">
-                  <CheckCircle2 aria-hidden="true" className="size-3" />
-                  {t('hero.preview.attendance.statusBadge')}
-                </Badge>
+                <div className="flex flex-col items-end gap-1">
+                  <Badge variant="success" className="gap-1">
+                    <CheckCircle2 aria-hidden="true" className="size-3" />
+                    {t('hero.preview.attendance.statusBadge')}
+                  </Badge>
+                  <span className="text-[11px] text-muted-foreground">{t('hero.preview.sample')}</span>
+                </div>
               </figcaption>
               <dl className="divide-y divide-border">
                 <PreviewRow
@@ -185,6 +188,10 @@ export function HeroSection() {
                   label={t('hero.preview.attendance.similarityLabel')}
                   value={t('hero.preview.attendance.similarityValue')}
                   highlight
+                />
+                <PreviewRow
+                  label={t('hero.preview.attendance.geofenceLabel')}
+                  value={t('hero.preview.attendance.geofenceValue')}
                 />
                 <PreviewRow
                   label={t('hero.preview.attendance.evidenceLabel')}
@@ -212,7 +219,10 @@ export function HeroSection() {
               className="animate-in fade-in-0 mt-5 duration-200"
             >
               <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                <span className="text-sm font-semibold">{t('hero.preview.recruitment.title')}</span>
+                <div>
+                  <span className="block text-sm font-semibold">{t('hero.preview.recruitment.title')}</span>
+                  <span className="text-xs text-muted-foreground">{t('hero.preview.sample')}</span>
+                </div>
                 <Badge variant="secondary">{t('hero.preview.recruitment.badge')}</Badge>
               </figcaption>
               <dl className="divide-y divide-border">

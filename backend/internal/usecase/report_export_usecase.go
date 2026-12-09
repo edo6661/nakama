@@ -272,7 +272,7 @@ func (u *ReportExportUsecase) buildAttendancePDF(
 	pdf.SetTextColor(15, 23, 42)
 	pdf.CellFormat(contentW*0.65, 7, fitPDFText(pdf, fallbackText(companyName, "Nakama HRIS")+" - Attendance Report", contentW*0.65), "", 0, "L", false, 0, "")
 
-	pdf.SetFont("Helvetica", "B", 11)
+	pdf.SetFont("Helvetica", "B", 10.5)
 	pdf.SetTextColor(51, 65, 85)
 	pdf.CellFormat(contentW*0.35, 7, asciiSafe(periodLabel), "", 1, "R", false, 0, "")
 
@@ -297,22 +297,30 @@ func (u *ReportExportUsecase) buildAttendancePDF(
 		generatedAt, len(rows), presentCount, lateCount, alphaCount, leaveCount,
 	)
 	pdf.CellFormat(contentW, 5.5, asciiSafe(summaryLine), "", 1, "L", false, 0, "")
-	pdf.Ln(3)
+
+	divY := pdf.GetY() + 2
+	pdf.SetDrawColor(203, 213, 225)
+	pdf.SetLineWidth(0.35)
+	pdf.Line(margin, divY, margin+contentW, divY)
+	pdf.SetY(divY + 4)
 
 	colWidths := []float64{10, 24, 48, 36, 36, 25, 22, 22, 22, 28}
 	colHeaders := []string{"No", "NIK", "Employee", "Department", "Branch", "Date", "In (WIB)", "Out (WIB)", "Status", "Notes"}
 
 	drawHeader := func() {
-		pdf.SetFillColor(30, 41, 59)
-		pdf.SetDrawColor(30, 41, 59)
-		pdf.SetTextColor(255, 255, 255)
+		pdf.SetFillColor(241, 245, 249)
+		pdf.SetDrawColor(203, 213, 225)
+		pdf.SetLineWidth(0.25)
+		pdf.SetTextColor(15, 23, 42)
 		pdf.SetFont("Helvetica", "B", 8.5)
 		for i, h := range colHeaders {
 			align := "L"
+			label := " " + asciiSafe(h)
 			if i == 0 || (i >= 5 && i <= 8) {
 				align = "C"
+				label = asciiSafe(h)
 			}
-			pdf.CellFormat(colWidths[i], 7.5, asciiSafe(h), "1", 0, align, true, 0, "")
+			pdf.CellFormat(colWidths[i], 8, label, "1", 0, align, true, 0, "")
 		}
 		pdf.Ln(-1)
 	}
@@ -322,6 +330,7 @@ func (u *ReportExportUsecase) buildAttendancePDF(
 	if len(rows) == 0 {
 		pdf.SetFillColor(248, 250, 252)
 		pdf.SetDrawColor(226, 232, 240)
+		pdf.SetLineWidth(0.25)
 		pdf.SetTextColor(100, 116, 139)
 		pdf.SetFont("Helvetica", "I", 9)
 		pdf.CellFormat(contentW, 10, "No attendance records found for this period.", "1", 1, "C", true, 0, "")
@@ -337,7 +346,8 @@ func (u *ReportExportUsecase) buildAttendancePDF(
 				pdf.SetFillColor(255, 255, 255)
 			}
 			pdf.SetDrawColor(226, 232, 240)
-			pdf.SetTextColor(15, 23, 42)
+			pdf.SetLineWidth(0.25)
+			pdf.SetTextColor(30, 41, 59)
 			pdf.SetFont("Helvetica", "", 8)
 
 			clockInStr := "-"
@@ -370,8 +380,11 @@ func (u *ReportExportUsecase) buildAttendancePDF(
 				if colIdx == 0 || (colIdx >= 5 && colIdx <= 8) {
 					align = "C"
 				}
-				text := fitPDFText(pdf, val, colWidths[colIdx]-2)
-				pdf.CellFormat(colWidths[colIdx], 6.5, text, "1", 0, align, true, 0, "")
+				text := fitPDFText(pdf, val, colWidths[colIdx]-3)
+				if align == "L" {
+					text = " " + text
+				}
+				pdf.CellFormat(colWidths[colIdx], 6.8, text, "1", 0, align, true, 0, "")
 			}
 			pdf.Ln(-1)
 		}

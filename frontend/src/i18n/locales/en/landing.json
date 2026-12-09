@@ -19,7 +19,7 @@
   "hero": {
     "badge": "Multi-Tenant HRIS · Indonesian Compliance Ready",
     "headline": "Modern HRIS Built for Scale, Compliance, and Speed",
-    "subheadline": "Manage multi-company attendance with client-side face recognition, automated PPh 21 TER & BPJS payroll, end-to-end recruitment, KPI tracking, ledger-based leave, and LLM-powered assistants in one unified platform.",
+    "subheadline": "Unify multi-company HR operations—from biometric attendance and automated PPh 21 TER & BPJS payroll to recruitment, KPIs, and leave—in one compliant platform. Built with strict tenant isolation and LLM-powered HR assistants.",
     "primaryCta": "Try Live Demo",
     "contactCta": "Contact Us",
     "dashboardCta": "Go to Dashboard",
@@ -46,6 +46,8 @@
         "clockInValue": "08:24 WIB",
         "similarityLabel": "Face similarity",
         "similarityValue": "98.4% match",
+        "geofenceLabel": "GPS geofence",
+        "geofenceValue": "Within branch radius",
         "evidenceLabel": "Photo evidence",
         "evidenceValue": "Captured & stored",
         "alphaLabel": "Alpha scheduler",
@@ -55,7 +57,7 @@
       },
       "recruitment": {
         "title": "Hiring & performance",
-        "badge": "Synced with Team KPI",
+        "badge": "Hiring & Performance",
         "pipelineLabel": "Active pipeline",
         "pipelineValue": "12 candidates · 3 stages",
         "manpowerLabel": "Manpower request",
@@ -82,7 +84,7 @@
     },
     "hc": {
       "title": "Human Capital (HC)",
-      "description": "Handle employees, attendance, leave, recruitment, KPIs, and full payroll runs."
+      "description": "Manage the employee directory (PTKP/BPJS, branch & shift), attendance, leave, recruitment, KPIs, and full payroll runs."
     },
     "manager": {
       "title": "Manager",
@@ -90,23 +92,23 @@
     },
     "employee": {
       "title": "Employee",
-      "description": "Clock in with face recognition, request leave/corrections, track My KPI, and download PDF payslips."
+      "description": "Enroll your face via self-service, clock in with face & GPS, request leave/corrections, track My KPI, and download PDF payslips."
     }
   },
   "features": {
     "title": "Core Platform Capabilities",
     "subtitle": "Seven integrated modules engineered for operational reliability, Indonesian regulatory compliance, and enterprise clarity.",
     "biometric": {
-      "title": "Biometric Face Attendance",
-      "description": "Client-side face recognition with backend similarity matching, monthly attendance calendar, clock-in/out photo evidence, structured attendance corrections, and an automated daily Alpha scheduler at 23:59 WIB."
+      "title": "Biometric Face Attendance & GPS Geofencing",
+      "description": "Self-service face enrollment, client-side face recognition with backend similarity matching, branch-level GPS geofencing, monthly attendance calendar, clock-in/out photo evidence, structured attendance corrections, and an automated daily Alpha scheduler at 23:59 WIB."
     },
     "payroll": {
       "title": "Automated Indonesian Payroll",
-      "description": "Structured period workflow (Draft → Calculated → Approved → Paid), automatic Alpha deductions, PPh 21 TER (PP 58/2023 Categories A, B, C), BPJS Kesehatan & BPJS Ketenagakerjaan with official wage caps, and instant PDF payslips."
+      "description": "Structured period workflow (Draft → Calculated → Reviewed by HC → Finalized), automatic Alpha deductions, PPh 21 TER (PP 58/2023 Categories A, B, C), BPJS Kesehatan & BPJS Ketenagakerjaan with official wage caps, instant PDF payslips, and Excel (.xlsx) & PDF report exports."
     },
     "recruitment": {
-      "title": "End-to-End Recruitment",
-      "description": "Complete hiring workflow from Manpower Requests with multi-step approvals, Recruitment Pipeline tracking, Public Careers Portal, PDF Offering Letter generation, to one-click Convert to Employee."
+      "title": "End-to-End Recruitment & Employee Directory",
+      "description": "Complete hiring workflow from Manpower Requests with configurable approval policies (Direct Manager or HC), Recruitment Pipeline tracking, Public Careers Portal, PDF Offering Letter generation, to one-click Convert to Employee into the Employee Directory (contracts, PTKP/BPJS, branch & shift assignment)."
     },
     "kpi": {
       "title": "KPI & Performance Management",
@@ -117,12 +119,12 @@
       "description": "Transparent, auditable leave balance ledger with structured approval workflows and mandatory rejection reasons for clear employee communication."
     },
     "masterData": {
-      "title": "Master Data, Audit Logs & Notifications",
-      "description": "Centralized management for Departments, Positions, Shifts, Holiday Calendars, and PTKP/BPJS rules—backed by per-tenant Audit Logs and real-time in-app notifications."
+      "title": "Master Data, Analytics & Audit Logs",
+      "description": "Centralized management for Branches, Departments, Positions, Shifts, Holiday Calendars, and Leave Types—paired with role-based analytics dashboards, Excel (.xlsx) & PDF report exports, per-tenant Audit Logs, and in-app notifications."
     },
     "ai": {
       "title": "Dual AI Mode (LLM-Powered)",
-      "description": "LLM & RAG-powered Public RAG Chatbot for candidates, an authenticated HR AI Assistant with strict RBAC compliance, and AI CV Auto-fill on the careers portal."
+      "description": "LLM & RAG-powered Public RAG Chatbot—ready to try directly on this landing page and the careers portal when the AI service is active—an authenticated HR AI Assistant with strict RBAC compliance, and AI CV Auto-fill on the careers portal."
     }
   },
   "architecture": {
@@ -143,18 +145,6 @@
     "infrastructure": {
       "title": "Cloud or Self-Hosted Deployment",
       "description": "Run on Managed Cloud or deploy Self-Hosted / On-Premise with an isolated LLM gateway and object storage integration."
-    },
-    "backend": {
-      "title": "Tenant Isolation & Compliance",
-      "description": "Strict company_id scoping on every query, automated 23:59 WIB Alpha scheduler, and compliant PPh 21 TER & BPJS calculations."
-    },
-    "frontend": {
-      "title": "Auditability & Bilingual UX",
-      "description": "Per-tenant Audit Logs, role-enforced views (EN/ID), and clear approval trails with mandatory rejection notes."
-    },
-    "aiService": {
-      "title": "Isolated LLM & RAG Gateway",
-      "description": "Dedicated LLM & RAG service isolated behind the API gateway, enforcing RBAC permissions and rate limits on every request."
     }
   },
   "demoCta": {

@@ -11,15 +11,20 @@ import (
 )
 
 type PayslipPDFGenerator struct {
-	wibLoc *time.Location
+	wibLoc          *time.Location
+	frontendBaseURL string
 }
 
-func NewPayslipPDFGenerator() *PayslipPDFGenerator {
+func NewPayslipPDFGenerator(frontendBaseURL ...string) *PayslipPDFGenerator {
 	loc, err := time.LoadLocation("Asia/Jakarta")
 	if err != nil {
 		loc = time.FixedZone("WIB", 7*3600)
 	}
-	return &PayslipPDFGenerator{wibLoc: loc}
+	baseURL := "http://localhost:5173"
+	if len(frontendBaseURL) > 0 && strings.TrimSpace(frontendBaseURL[0]) != "" {
+		baseURL = strings.TrimRight(strings.TrimSpace(frontendBaseURL[0]), "/")
+	}
+	return &PayslipPDFGenerator{wibLoc: loc, frontendBaseURL: baseURL}
 }
 
 // Generate renders a single-page A4 payslip PDF buffer for a finalized payroll snapshot.
@@ -272,6 +277,28 @@ func (g *PayslipPDFGenerator) renderFooterStamp(pdf *fpdf.Fpdf, p domain.Payslip
 	y := pdf.GetY()
 	wibTime := issuedAt.In(g.wibLoc)
 
+	qrBottomY := y
+	if p.VerificationCode != nil && strings.TrimSpace(*p.VerificationCode) != "" {
+		code := strings.TrimSpace(*p.VerificationCode)
+		verifyURL := buildVerificationURL(g.frontendBaseURL, code)
+		if registerAndDrawQRCode(pdf, "payslip_verify_qr", verifyURL, pdfMargin, y, 20) {
+			pdf.SetXY(pdfMargin+23, y+3.5)
+			pdf.SetFont("Helvetica", "B", 7.5)
+			pdf.SetTextColor(15, 23, 42)
+			pdf.CellFormat(80, 4.2, "Verify Document Authenticity", "", 1, "L", false, 0, "")
+
+			pdf.SetX(pdfMargin + 23)
+			pdf.SetFont("Helvetica", "", 7)
+			pdf.SetTextColor(100, 116, 139)
+			pdf.CellFormat(80, 4, "Scan QR code or verify at /verify/"+fitPDFText(pdf, code, 42), "", 1, "L", false, 0, "")
+
+			pdf.SetX(pdfMargin + 23)
+			pdf.CellFormat(80, 3.8, fitPDFText(pdf, verifyURL, 82), "", 1, "L", false, 0, "")
+			qrBottomY = y + 22
+		}
+	}
+
+	sigBottomY := y
 	if p.CompanySignatoryName != nil && strings.TrimSpace(*p.CompanySignatoryName) != "" {
 		sigName := strings.TrimSpace(*p.CompanySignatoryName)
 		sigTitle := "Authorized Signatory"
@@ -292,7 +319,12 @@ func (g *PayslipPDFGenerator) renderFooterStamp(pdf *fpdf.Fpdf, p domain.Payslip
 		pdf.SetFont("Helvetica", "", 8)
 		pdf.SetTextColor(100, 116, 139)
 		pdf.CellFormat(pdfContentWidth, 4.5, fitPDFText(pdf, sigTitle, pdfContentWidth), "", 1, "R", false, 0, "")
-		y = pdf.GetY() + 6
+		sigBottomY = pdf.GetY() + 4
+	}
+
+	y = qrBottomY
+	if sigBottomY > y {
+		y = sigBottomY
 	}
 
 	pdf.SetDrawColor(226, 232, 240)

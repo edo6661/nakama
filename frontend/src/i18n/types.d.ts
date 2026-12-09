@@ -21,6 +21,7 @@ import type recruitment from './locales/en/recruitment.json'
 import type shell from './locales/en/shell.json'
 import type superadmin from './locales/en/superadmin.json'
 import type validation from './locales/en/validation.json'
+import type verify from './locales/en/verify.json'
 
 declare module 'i18next' {
   interface CustomTypeOptions {
@@ -48,6 +49,7 @@ declare module 'i18next' {
       superadmin: typeof superadmin
       chatbot: typeof chatbot
       landing: typeof landing
+      verify: typeof verify
     }
   }
 }

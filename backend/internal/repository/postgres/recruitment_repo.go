@@ -369,6 +369,7 @@ const applicantSelectBase = `
 		a.stage,
 		a.notes,
 		a.offering_letter_url,
+		a.verification_code,
 		a.offered_position_title,
 		a.offered_basic_salary::float8,
 		a.offered_fixed_allowance::float8,
@@ -611,6 +612,7 @@ func (r *RecruitmentRepository) SaveOfferingLetter(
 		UPDATE applicants
 		SET
 			offering_letter_url = $3,
+			verification_code = $12,
 			offered_position_title = $4,
 			offered_basic_salary = $5,
 			offered_fixed_allowance = $6,
@@ -637,6 +639,7 @@ func (r *RecruitmentRepository) SaveOfferingLetter(
 		input.Notes,
 		input.GeneratedAt,
 		input.PromoteToOffering,
+		input.VerificationCode,
 	).Scan(&id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -922,6 +925,7 @@ func scanApplicants(rows pgx.Rows) ([]domain.Applicant, error) {
 			&a.Stage,
 			&a.Notes,
 			&a.OfferingLetterURL,
+			&a.VerificationCode,
 			&offeredPositionTitle,
 			&offeredBasicSalary,
 			&offeredFixedAllowance,

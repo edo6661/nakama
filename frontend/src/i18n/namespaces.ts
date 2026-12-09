@@ -23,6 +23,7 @@ export const ACTIVE_I18N_NAMESPACES = [
   'superadmin',
   'chatbot',
   'landing',
+  'verify',
 ] as const
 
 // central registry of all namespaces planned across i18n scopes; each file is added in its own scope
@@ -48,6 +49,7 @@ export const PLANNED_I18N_NAMESPACES = [
   'superadmin',
   'chatbot',
   'landing',
+  'verify',
 ] as const
 
 export type ActiveI18nNamespace = (typeof ACTIVE_I18N_NAMESPACES)[number]

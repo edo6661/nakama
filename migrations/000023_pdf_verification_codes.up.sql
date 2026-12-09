@@ -1,0 +1,5 @@
+ALTER TABLE payslips
+    ADD COLUMN IF NOT EXISTS verification_code VARCHAR(64) UNIQUE;
+
+ALTER TABLE applicants
+    ADD COLUMN IF NOT EXISTS verification_code VARCHAR(64) UNIQUE;

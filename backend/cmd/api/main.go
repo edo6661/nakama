@@ -107,11 +107,11 @@ func main() {
 	leaveUsecase := usecase.NewLeaveUsecase(leaveRepo, employeeRepo, storageService, auditService, notificationUsecase)
 
 	payrollRepo := postgres.NewPayrollRepository(pool)
-	payslipPDFGen := usecase.NewPayslipPDFGenerator()
+	payslipPDFGen := usecase.NewPayslipPDFGenerator(cfg.FrontendBaseURL)
 	payrollUsecase := usecase.NewPayrollUsecase(payrollRepo, employeeRepo, storageService, auditService, notificationUsecase, payslipPDFGen)
 
 	recruitmentRepo := postgres.NewRecruitmentRepository(pool)
-	offeringPDFGen := usecase.NewOfferingPDFGenerator()
+	offeringPDFGen := usecase.NewOfferingPDFGenerator(cfg.FrontendBaseURL)
 	aiClient := airepo.NewClient(cfg.AIServiceURL, cfg.AIServiceSecret, cfg.AIRequestTimeout)
 	recruitmentUsecase := usecase.NewRecruitmentUsecase(recruitmentRepo, employeeRepo, companyRepo, storageService, auditService, notificationUsecase, offeringPDFGen, aiClient)
 
@@ -121,6 +121,9 @@ func main() {
 	dashboardRepo := postgres.NewDashboardRepository(pool)
 	dashboardUsecase := usecase.NewDashboardUsecase(dashboardRepo)
 	reportExportUsecase := usecase.NewReportExportUsecase(dashboardRepo)
+
+	verifyRepo := postgres.NewVerificationRepository(pool)
+	verifyUsecase := usecase.NewVerificationUsecase(verifyRepo)
 
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)
@@ -143,7 +146,10 @@ func main() {
 	recruitmentHandler := handler.NewRecruitmentHandler(recruitmentUsecase, aiBudget, aiUsage, cfg.AIRequestTimeout)
 	kpiHandler := handler.NewKPIHandler(kpiUsecase)
 	dashboardHandler := handler.NewDashboardHandler(dashboardUsecase, reportExportUsecase)
+	verifyHandler := handler.NewVerifyHandler(verifyUsecase)
 
+	publicVerifyLimiter := middleware.NewRateLimiter(30, time.Minute, 10*time.Minute)
+	publicVerifyLimiter.StartCleanup(bgCtx, time.Minute)
 	aiStatusLimiter := middleware.NewRateLimiter(cfg.AIStatusRatePerMin, time.Minute, 10*time.Minute)
 	aiStatusLimiter.StartCleanup(bgCtx, time.Minute)
 	aiCVLimiter := middleware.NewRateLimiter(cfg.AICVRatePerHour, time.Hour, 2*time.Hour)
@@ -174,7 +180,9 @@ func main() {
 		recruitmentHandler,
 		kpiHandler,
 		dashboardHandler,
+		verifyHandler,
 		aiHandler,
+		publicVerifyLimiter,
 		aiStatusLimiter,
 		aiCVLimiter,
 		aiPublicMinLimiter,

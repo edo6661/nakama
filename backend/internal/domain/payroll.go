@@ -187,6 +187,7 @@ type PayslipDetail struct {
 	Pph21TerCut       float64    `json:"pph21_ter_cut"`
 	TakeHomePay       float64    `json:"take_home_pay"`
 	PayslipPDFURL     *string    `json:"payslip_pdf_url"`
+	VerificationCode  *string    `json:"verification_code,omitempty"`
 	CreatedAt         time.Time  `json:"created_at"`
 	// formula snapshot (ptkp_status above prefers the snapshot too); null for pre-snapshot slips
 	TaxableGross *float64 `json:"taxable_gross"`
@@ -228,7 +229,7 @@ type PayrollRepository interface {
 	SaveCalculatedPayslipsTx(ctx context.Context, companyID, periodID uuid.UUID, payslips []Payslip, totalGross, totalNet float64) (*PayrollPeriod, error)
 	GetPayslipsByPeriod(ctx context.Context, companyID, periodID uuid.UUID) ([]PayslipDetail, error)
 	MarkPeriodReviewed(ctx context.Context, companyID, periodID uuid.UUID) (*PayrollPeriod, error)
-	FinalizePeriodTx(ctx context.Context, companyID, periodID uuid.UUID, finalizedAt time.Time, pdfURLMap map[uuid.UUID]string) (*PayrollPeriod, error)
+	FinalizePeriodTx(ctx context.Context, companyID, periodID uuid.UUID, finalizedAt time.Time, pdfURLMap, verificationCodeMap map[uuid.UUID]string) (*PayrollPeriod, error)
 	GetPayslipByID(ctx context.Context, companyID, periodID, payslipID uuid.UUID) (*PayslipDetail, error)
 	ListMyPayslips(ctx context.Context, companyID, employeeID uuid.UUID) ([]PayslipDetail, error)
 	GetMyPayslipByID(ctx context.Context, companyID, employeeID, payslipID uuid.UUID) (*PayslipDetail, error)

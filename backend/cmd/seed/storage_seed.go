@@ -32,7 +32,7 @@ func syncSeededStorageAssets(ctx context.Context, pool *pgxpool.Pool, cfg *confi
 		return
 	}
 
-	payslipCount, err := backfillSeededPayslipPDFs(ctx, pool, r2Storage, wibLoc)
+	payslipCount, err := backfillSeededPayslipPDFs(ctx, pool, r2Storage, cfg.FrontendBaseURL, wibLoc)
 	if err != nil {
 		log.Printf("seed storage warning: payslip PDF backfill skipped/failed: %v", err)
 	}
@@ -51,6 +51,7 @@ func backfillSeededPayslipPDFs(
 	ctx context.Context,
 	pool *pgxpool.Pool,
 	r2 *storage.R2Storage,
+	frontendBaseURL string,
 	wibLoc *time.Location,
 ) (int, error) {
 	rows, err := pool.Query(ctx, `
@@ -81,6 +82,7 @@ func backfillSeededPayslipPDFs(
 			ps.bpjs_tk_cut::float8,
 			ps.pph21_ter_cut::float8,
 			ps.take_home_pay::float8,
+			ps.verification_code,
 			ps.created_at
 		FROM payslips ps
 		JOIN payroll_periods pp ON pp.id = ps.payroll_period_id
@@ -129,6 +131,7 @@ func backfillSeededPayslipPDFs(
 			&p.BpjsTkCut,
 			&p.Pph21TerCut,
 			&p.TakeHomePay,
+			&p.VerificationCode,
 			&p.CreatedAt,
 		); err != nil {
 			return 0, fmt.Errorf("scan payslip detail: %w", err)
@@ -148,12 +151,16 @@ func backfillSeededPayslipPDFs(
 		return 0, nil
 	}
 
-	pdfGen := usecase.NewPayslipPDFGenerator()
+	pdfGen := usecase.NewPayslipPDFGenerator(frontendBaseURL)
 	uploaded := 0
 	for _, p := range pending {
 		issuedAt := time.Now().In(wibLoc)
 		if p.FinalizedAt != nil {
 			issuedAt = p.FinalizedAt.In(wibLoc)
+		}
+		if p.VerificationCode == nil || strings.TrimSpace(*p.VerificationCode) == "" {
+			code := uuid.NewString()
+			p.VerificationCode = &code
 		}
 		pdfBytes, genErr := pdfGen.Generate(p, issuedAt)
 		if genErr != nil {
@@ -167,8 +174,11 @@ func backfillSeededPayslipPDFs(
 		}
 
 		if _, execErr := pool.Exec(ctx, `
-			UPDATE payslips SET payslip_pdf_url = $1 WHERE company_id = $2 AND id = $3
-		`, uploadedKey, p.CompanyID, p.ID); execErr != nil {
+			UPDATE payslips
+			SET payslip_pdf_url = $1,
+			    verification_code = COALESCE(NULLIF(BTRIM(verification_code), ''), $2)
+			WHERE company_id = $3 AND id = $4
+		`, uploadedKey, *p.VerificationCode, p.CompanyID, p.ID); execErr != nil {
 			return uploaded, fmt.Errorf("update payslip_pdf_url %s: %w", p.ID, execErr)
 		}
 		uploaded++

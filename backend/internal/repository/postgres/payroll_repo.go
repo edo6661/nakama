@@ -601,7 +601,7 @@ func (r *PayrollRepository) FinalizePeriodTx(
 	ctx context.Context,
 	companyID, periodID uuid.UUID,
 	finalizedAt time.Time,
-	pdfURLMap map[uuid.UUID]string,
+	pdfURLMap, verificationCodeMap map[uuid.UUID]string,
 ) (*domain.PayrollPeriod, error) {
 	if companyID == uuid.Nil {
 		return nil, domain.ErrTenantContextRequired
@@ -634,13 +634,15 @@ func (r *PayrollRepository) FinalizePeriodTx(
 	}
 
 	for payslipID, pdfKey := range pdfURLMap {
+		verificationCode := verificationCodeMap[payslipID]
 		if _, err := tx.Exec(ctx, `
 			UPDATE payslips
-			SET payslip_pdf_url = $1
-			WHERE company_id = $2
-			  AND payroll_period_id = $3
-			  AND id = $4
-		`, pdfKey, companyID, periodID, payslipID); err != nil {
+			SET payslip_pdf_url = $1,
+			    verification_code = COALESCE(NULLIF(BTRIM($2), ''), verification_code)
+			WHERE company_id = $3
+			  AND payroll_period_id = $4
+			  AND id = $5
+		`, pdfKey, verificationCode, companyID, periodID, payslipID); err != nil {
 			return nil, fmt.Errorf("update payslip pdf url %s: %w", payslipID, err)
 		}
 	}
@@ -784,6 +786,7 @@ func payslipDetailSelectQuery() string {
 			p.pph21_ter_cut::float8,
 			p.take_home_pay::float8,
 			p.payslip_pdf_url,
+			p.verification_code,
 			p.created_at,
 			p.taxable_gross::float8,
 			p.ter_category,
@@ -843,6 +846,7 @@ func scanPayslipDetailRow(row pgx.Row) (*domain.PayslipDetail, error) {
 		&d.Pph21TerCut,
 		&d.TakeHomePay,
 		&d.PayslipPDFURL,
+		&d.VerificationCode,
 		&d.CreatedAt,
 		&d.TaxableGross,
 		&d.TERCategory,

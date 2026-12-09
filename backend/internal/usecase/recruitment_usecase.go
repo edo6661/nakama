@@ -762,6 +762,7 @@ func (u *RecruitmentUsecase) GenerateOfferingLetter(
 	}
 
 	issuedAt := u.nowWIB()
+	verificationCode := generateVerificationCode()
 	logoBytes, logoType := fetchPDFLogo(ctx, u.storage, company.LogoURL)
 	pdfBytes, err := u.pdfGen.Generate(OfferingLetterData{
 		CompanyName:          company.Name,
@@ -782,6 +783,7 @@ func (u *RecruitmentUsecase) GenerateOfferingLetter(
 		ConfirmationDeadline: confirmationDeadline,
 		Notes:                notes,
 		IssuedAt:             issuedAt,
+		VerificationCode:     &verificationCode,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("generate offering letter pdf: %w", err)
@@ -796,6 +798,7 @@ func (u *RecruitmentUsecase) GenerateOfferingLetter(
 	promote := domain.CanAdvanceStageToOffering(applicant.Stage)
 	updated, err := u.repo.SaveOfferingLetter(ctx, companyID, applicantID, domain.SaveOfferingLetterInput{
 		OfferingKey:          uploadedKey,
+		VerificationCode:     verificationCode,
 		PositionTitle:        positionTitle,
 		BasicSalary:          input.BasicSalary,
 		FixedAllowance:       input.FixedAllowance,

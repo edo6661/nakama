@@ -31,7 +31,9 @@ func NewRouter(
 	recruitmentHandler *handler.RecruitmentHandler,
 	kpiHandler *handler.KPIHandler,
 	dashboardHandler *handler.DashboardHandler,
+	verifyHandler *handler.VerifyHandler,
 	aiHandler *handler.AIHandler,
+	publicVerifyLimiter *middleware.RateLimiter,
 	aiStatusLimiter *middleware.RateLimiter,
 	aiCVLimiter *middleware.RateLimiter,
 	aiPublicMinLimiter *middleware.RateLimiter,
@@ -121,6 +123,9 @@ func NewRouter(
 				middleware.LimitBody(domain.MaxResumeBytes+(1<<20)),
 			).Post("/{companyCode}/cv-parse", recruitmentHandler.ParsePublicCV)
 		})
+
+		r.With(publicVerifyLimiter.Middleware(ipRateKey)).
+			Get("/public/verify/{code}", verifyHandler.VerifyDocument)
 
 		r.Route("/auth", func(r chi.Router) {
 			r.Post("/login", authHandler.Login)

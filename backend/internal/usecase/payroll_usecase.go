@@ -330,6 +330,7 @@ func (u *PayrollUsecase) FinalizePeriod(ctx context.Context, periodID uuid.UUID)
 
 	issuedAt := time.Now().In(u.wibLoc)
 	pdfURLMap := make(map[uuid.UUID]string, len(payslips))
+	verificationCodeMap := make(map[uuid.UUID]string, len(payslips))
 	uploadedKeys := make([]string, 0, len(payslips))
 
 	var logoBytes []byte
@@ -339,6 +340,15 @@ func (u *PayrollUsecase) FinalizePeriod(ctx context.Context, periodID uuid.UUID)
 	}
 
 	for _, ps := range payslips {
+		code := ""
+		if ps.VerificationCode != nil && strings.TrimSpace(*ps.VerificationCode) != "" {
+			code = strings.TrimSpace(*ps.VerificationCode)
+		} else {
+			code = generateVerificationCode()
+		}
+		ps.VerificationCode = &code
+		verificationCodeMap[ps.ID] = code
+
 		ps.CompanyLogoBytes = logoBytes
 		ps.CompanyLogoType = logoType
 		pdfBytes, genErr := u.pdfGen.Generate(ps, issuedAt)
@@ -364,7 +374,7 @@ func (u *PayrollUsecase) FinalizePeriod(ctx context.Context, periodID uuid.UUID)
 		pdfURLMap[ps.ID] = uploadedKey
 	}
 
-	finalized, err := u.repo.FinalizePeriodTx(ctx, companyID, periodID, issuedAt, pdfURLMap)
+	finalized, err := u.repo.FinalizePeriodTx(ctx, companyID, periodID, issuedAt, pdfURLMap, verificationCodeMap)
 	if err != nil {
 		u.cleanupUploadedKeys(ctx, uploadedKeys)
 		return nil, err

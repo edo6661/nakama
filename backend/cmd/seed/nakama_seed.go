@@ -945,18 +945,25 @@ func seedNakamaPayrolls(
 
 		for _, s := range slips {
 			ps := usecase.NewCalculatedPayslip(companyID, periodID, s.input, s.res)
+			var verificationCode *string
+			if p.Status == domain.PayrollStatusFinalized {
+				code := uuid.NewString()
+				verificationCode = &code
+			}
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO payslips (
 					company_id, payroll_period_id, employee_id,
 					basic_salary, allowance, working_days, alpha_count, alpha_cut,
 					bpjs_kes_cut, bpjs_tk_cut, pph21_ter_cut, take_home_pay,
-					taxable_gross, ter_category, ter_rate, ptkp_status, bpjs_kes_basis, bpjs_jp_basis
-				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+					taxable_gross, ter_category, ter_rate, ptkp_status, bpjs_kes_basis, bpjs_jp_basis,
+					verification_code
+				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
 			`,
 				ps.CompanyID, ps.PayrollPeriodID, ps.EmployeeID,
 				ps.BasicSalary, ps.Allowance, ps.WorkingDays, ps.AlphaCount, ps.AlphaCut,
 				ps.BpjsKesCut, ps.BpjsTkCut, ps.Pph21TerCut, ps.TakeHomePay,
 				ps.TaxableGross, ps.TERCategory, ps.TERRate, ps.PTKPStatus, ps.BpjsKesBasis, ps.BpjsJpBasis,
+				verificationCode,
 			); err != nil {
 				return 0, uuid.Nil, fmt.Errorf("insert payslip %d-%02d: %w", year, month, err)
 			}
@@ -1112,11 +1119,25 @@ func seedNakamaRecruitment(
 
 	for i, a := range applicants {
 		createdAt := nowWIB.AddDate(0, 0, -(15 - i*2))
+		var (
+			offeredPosition *string
+			offeredAt       *time.Time
+			verifyCode      *string
+		)
+		if a.Stage == domain.StageOffering {
+			posTitle := "Senior Full-Stack Engineer (Go & React)"
+			offeredAtVal := nowWIB.AddDate(0, 0, -2)
+			code := uuid.NewString()
+			offeredPosition = &posTitle
+			offeredAt = &offeredAtVal
+			verifyCode = &code
+		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO applicants (
-				company_id, manpower_request_id, full_name, email, phone, resume_url, stage, notes, created_at, updated_at
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
-		`, companyID, a.ManpowerID, a.FullName, a.Email, a.Phone, a.ResumeURL, a.Stage, a.Notes, createdAt); err != nil {
+				company_id, manpower_request_id, full_name, email, phone, resume_url, stage, notes,
+				offered_position_title, offered_at, verification_code, created_at, updated_at
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)
+		`, companyID, a.ManpowerID, a.FullName, a.Email, a.Phone, a.ResumeURL, a.Stage, a.Notes, offeredPosition, offeredAt, verifyCode, createdAt); err != nil {
 			return fmt.Errorf("insert applicant %s: %w", a.FullName, err)
 		}
 	}

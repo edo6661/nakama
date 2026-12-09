@@ -17,6 +17,7 @@ type Config struct {
 	AppEnv             string
 	AppPort            string
 	AppTZ              string
+	FrontendBaseURL    string
 	CORSAllowedOrigins []string
 
 	DBHost      string
@@ -180,6 +181,7 @@ func Load() (*Config, error) {
 		AppEnv:               appEnv,
 		AppPort:              getEnv("APP_PORT", "8080"),
 		AppTZ:                appTZ,
+		FrontendBaseURL:      strings.TrimRight(getEnv("FRONTEND_BASE_URL", "http://localhost:5173"), "/"),
 		CORSAllowedOrigins:   parseCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000")),
 		DBHost:               dbHost,
 		DBPort:               dbPort,

@@ -1,0 +1,35 @@
+{
+  "pageTitle": "Verifikasi Dokumen",
+  "header": {
+    "brand": "Nakama HRIS",
+    "subtitle": "Pemeriksaan Keaslian Dokumen Resmi"
+  },
+  "status": {
+    "verifiedBadge": "Dokumen Terverifikasi",
+    "verifiedTitle": "Dokumen HRIS Asli",
+    "verifiedDescription": "Dokumen ini diterbitkan melalui Nakama HRIS dan kode verifikasinya cocok dengan catatan resmi kami.",
+    "notFoundBadge": "Dokumen Tidak Ditemukan",
+    "notFoundTitle": "Kode Verifikasi Tidak Ditemukan",
+    "notFoundDescription": "Kami tidak dapat menemukan dokumen yang cocok dengan kode verifikasi ini. Silakan periksa kembali kode QR atau tautan Anda.",
+    "errorBadge": "Verifikasi Tidak Tersedia",
+    "errorTitle": "Gagal Memverifikasi Dokumen"
+  },
+  "fields": {
+    "documentType": "Jenis Dokumen",
+    "companyName": "Perusahaan Penerbit",
+    "recipientName": "Penerima",
+    "periodLabel": "Periode Penggajian",
+    "positionTitle": "Posisi yang Ditawarkan",
+    "issuedAt": "Diterbitkan Pada",
+    "verificationCode": "Kode Verifikasi"
+  },
+  "documentTypes": {
+    "PAYSLIP": "Slip Gaji Final",
+    "OFFERING_LETTER": "Surat Penawaran Kerja"
+  },
+  "privacyNote": "Demi privasi dan keamanan, nominal gaji, rincian pajak, dan identitas pribadi sengaja tidak ditampilkan pada verifikasi publik.",
+  "actions": {
+    "backHome": "Kembali ke Beranda",
+    "retry": "Coba Lagi"
+  }
+}

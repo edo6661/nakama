@@ -195,6 +195,7 @@ type Applicant struct {
 	Stage               string            `json:"stage"`
 	Notes               *string           `json:"notes"`
 	OfferingLetterURL   *string           `json:"offering_letter_url"`
+	VerificationCode    *string           `json:"verification_code,omitempty"`
 	Offer               *ApplicantOffer   `json:"offer"`
 	Profile             *ApplicantProfile `json:"profile"`
 	ConvertedEmployeeID *uuid.UUID        `json:"converted_employee_id"`
@@ -357,6 +358,7 @@ type GenerateOfferingInput struct {
 
 type SaveOfferingLetterInput struct {
 	OfferingKey          string
+	VerificationCode     string
 	PositionTitle        string
 	BasicSalary          float64
 	FixedAllowance       float64

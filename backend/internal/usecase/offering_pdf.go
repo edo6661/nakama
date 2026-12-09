@@ -28,18 +28,24 @@ type OfferingLetterData struct {
 	ConfirmationDeadline string
 	Notes                *string
 	IssuedAt             time.Time
+	VerificationCode     *string
 }
 
 type OfferingPDFGenerator struct {
-	wibLoc *time.Location
+	wibLoc          *time.Location
+	frontendBaseURL string
 }
 
-func NewOfferingPDFGenerator() *OfferingPDFGenerator {
+func NewOfferingPDFGenerator(frontendBaseURL ...string) *OfferingPDFGenerator {
 	loc, err := time.LoadLocation("Asia/Jakarta")
 	if err != nil {
 		loc = time.FixedZone("WIB", 7*3600)
 	}
-	return &OfferingPDFGenerator{wibLoc: loc}
+	baseURL := "http://localhost:5173"
+	if len(frontendBaseURL) > 0 && strings.TrimSpace(frontendBaseURL[0]) != "" {
+		baseURL = strings.TrimRight(strings.TrimSpace(frontendBaseURL[0]), "/")
+	}
+	return &OfferingPDFGenerator{wibLoc: loc, frontendBaseURL: baseURL}
 }
 
 // Generate renders an official single-page A4 offering letter PDF buffer.
@@ -302,6 +308,25 @@ func (g *OfferingPDFGenerator) renderSignatureBlock(pdf *fpdf.Fpdf, data Offerin
 	pdf.SetDrawColor(226, 232, 240)
 	pdf.SetLineWidth(0.25)
 	pdf.Line(pdfMargin, footerY, pdfMargin+pdfContentWidth, footerY)
+
+	if data.VerificationCode != nil && strings.TrimSpace(*data.VerificationCode) != "" {
+		code := strings.TrimSpace(*data.VerificationCode)
+		verifyURL := buildVerificationURL(g.frontendBaseURL, code)
+		if registerAndDrawQRCode(pdf, "offering_verify_qr", verifyURL, pdfMargin, footerY+3, 18) {
+			pdf.SetXY(pdfMargin+21, footerY+4.5)
+			pdf.SetFont("Helvetica", "B", 7.5)
+			pdf.SetTextColor(15, 23, 42)
+			pdf.CellFormat(85, 4, "Verify Document Authenticity", "", 1, "L", false, 0, "")
+
+			pdf.SetX(pdfMargin + 21)
+			pdf.SetFont("Helvetica", "", 7)
+			pdf.SetTextColor(100, 116, 139)
+			pdf.CellFormat(85, 3.8, "Scan QR code or verify at /verify/"+fitPDFText(pdf, code, 42), "", 1, "L", false, 0, "")
+
+			pdf.SetX(pdfMargin + 21)
+			pdf.CellFormat(85, 3.8, fitPDFText(pdf, verifyURL, 85), "", 1, "L", false, 0, "")
+		}
+	}
 
 	pdf.SetXY(pdfMargin, footerY+3)
 	pdf.SetFont("Helvetica", "", 8)

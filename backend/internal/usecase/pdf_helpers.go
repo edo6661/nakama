@@ -12,7 +12,9 @@ import (
 	"time"
 
 	"github.com/go-pdf/fpdf"
+	"github.com/google/uuid"
 	"github.com/nakama-hris/backend/internal/domain"
+	qrcode "github.com/skip2/go-qrcode"
 )
 
 const (
@@ -181,6 +183,45 @@ func registerAndDrawPDFLogo(pdf *fpdf.Fpdf, logoBytes []byte, imgType string, x,
 		return 0
 	}
 	return drawW
+}
+
+func generateVerificationCode() string {
+	return uuid.NewString()
+}
+
+func buildVerificationURL(frontendBaseURL, code string) string {
+	trimmedCode := strings.TrimSpace(code)
+	if trimmedCode == "" {
+		return ""
+	}
+	base := strings.TrimRight(strings.TrimSpace(frontendBaseURL), "/")
+	if base == "" {
+		base = "http://localhost:5173"
+	}
+	return base + "/verify/" + trimmedCode
+}
+
+// registerAndDrawQRCode generates a QR code PNG for verifyURL and draws it at (x, y) in mm.
+func registerAndDrawQRCode(pdf *fpdf.Fpdf, alias, verifyURL string, x, y, sizeMM float64) bool {
+	if strings.TrimSpace(verifyURL) == "" || sizeMM <= 0 {
+		return false
+	}
+	pngBytes, err := qrcode.Encode(verifyURL, qrcode.Medium, 256)
+	if err != nil || len(pngBytes) == 0 {
+		return false
+	}
+	opts := fpdf.ImageOptions{ImageType: "PNG", ReadDpi: false}
+	info := pdf.RegisterImageOptionsReader(alias, opts, bytes.NewReader(pngBytes))
+	if !pdf.Ok() || info == nil {
+		pdf.ClearError()
+		return false
+	}
+	pdf.ImageOptions(alias, x, y, sizeMM, sizeMM, false, opts, 0, "")
+	if !pdf.Ok() {
+		pdf.ClearError()
+		return false
+	}
+	return true
 }
 
 func parseHexColor(raw *string) (int, int, int, bool) {

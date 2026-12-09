@@ -32,6 +32,7 @@ import { ManpowerRequestsPage } from '@/features/recruitment/components/Manpower
 import { PublicCareersPage } from '@/features/recruitment/components/PublicCareersPage'
 import { RecruitmentPipelinePage } from '@/features/recruitment/components/RecruitmentPipelinePage'
 import { SuperAdminPage } from '@/features/superadmin/components/SuperAdminPage'
+import { PublicVerifyPage } from '@/features/verify/components/PublicVerifyPage'
 import { cn } from '@/lib/utils'
 
 function NotFoundPage() {
@@ -96,7 +97,7 @@ function TeamKpiGate() {
 
 function RouteDocumentTitle() {
   const { pathname } = useLocation()
-  const { t, i18n } = useTranslation(['shell', 'auth'])
+  const { t, i18n } = useTranslation(['shell', 'auth', 'verify'])
 
   useEffect(() => {
     // public careers sets its own company-specific title
@@ -104,6 +105,7 @@ function RouteDocumentTitle() {
 
     let pageTitle: string | null = null
     if (pathname === '/') pageTitle = null
+    else if (pathname.startsWith('/verify/')) pageTitle = t('verify:pageTitle')
     else if (pathname === '/login') pageTitle = t('auth:login.title')
     else if (pathname === '/unauthorized') pageTitle = t('auth:forbidden.title')
     else if (pathname === '/dashboard') pageTitle = t('shell:nav.dashboard')
@@ -145,6 +147,7 @@ export function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/unauthorized" element={<ForbiddenPage />} />
       <Route path="/careers/:companyCode" element={<PublicCareersPage />} />
+      <Route path="/verify/:code" element={<PublicVerifyPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>

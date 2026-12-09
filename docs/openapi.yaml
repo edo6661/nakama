@@ -45,6 +45,8 @@ tags:
     description: Manpower requests, applicant Kanban pipeline, offering letter PDF generation, and auto-onboarding
   - name: PublicCareers
     description: Unauthenticated public company job board and candidate application submission
+  - name: PublicVerify
+    description: Unauthenticated public QR verification for generated Payslip and Offering Letter PDFs
   - name: KPI
     description: Quarterly KPI target setting (100% weight constraint), realization updates, and manager scoring
   - name: DashboardAndReports
@@ -395,6 +397,35 @@ paths:
           $ref: '#/components/responses/AIRateLimited'
         '503':
           $ref: '#/components/responses/AIUnavailable'
+
+  /api/v1/public/verify/{code}:
+    get:
+      tags: [PublicVerify]
+      summary: Verify authenticity of a generated Payslip or Offering Letter PDF
+      description: |
+        Public, unauthenticated endpoint (rate-limited per IP) that validates a PDF QR verification code
+        and returns strictly non-sensitive document metadata (never salary, tax, or PII).
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+            example: 550e8400-e29b-41d4-a716-446655440000
+      responses:
+        '200':
+          description: Document verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDocumentVerificationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          description: Rate limit exceeded
 
   # ===========================================================================
   # Auth
@@ -5683,3 +5714,41 @@ components:
         lang:
           type: string
           example: en
+
+    DocumentVerificationResult:
+      type: object
+      required: [valid, document_type, company_name, recipient_name, issued_at]
+      properties:
+        valid:
+          type: boolean
+          example: true
+        document_type:
+          type: string
+          enum: [PAYSLIP, OFFERING_LETTER]
+          example: PAYSLIP
+        company_name:
+          type: string
+          example: PT Nakama Teknologi Indonesia
+        recipient_name:
+          type: string
+          example: Budi Santoso
+        issued_at:
+          type: string
+          format: date-time
+          nullable: true
+        period_label:
+          type: string
+          nullable: true
+          example: November 2026
+        position_title:
+          type: string
+          nullable: true
+          example: Senior Full-Stack Engineer
+
+    ApiSuccessDocumentVerificationResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/DocumentVerificationResult' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }

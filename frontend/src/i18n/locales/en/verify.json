@@ -1,0 +1,35 @@
+{
+  "pageTitle": "Document Verification",
+  "header": {
+    "brand": "Nakama HRIS",
+    "subtitle": "Official Document Authenticity Check"
+  },
+  "status": {
+    "verifiedBadge": "Verified Document",
+    "verifiedTitle": "Authentic HRIS Document",
+    "verifiedDescription": "This document was issued through Nakama HRIS and its verification code matches our official records.",
+    "notFoundBadge": "Document Not Found",
+    "notFoundTitle": "Verification Code Not Found",
+    "notFoundDescription": "We could not find an issued document matching this verification code. Please check the QR code or URL and try again.",
+    "errorBadge": "Verification Unavailable",
+    "errorTitle": "Unable to Verify Document"
+  },
+  "fields": {
+    "documentType": "Document Type",
+    "companyName": "Issuing Company",
+    "recipientName": "Recipient",
+    "periodLabel": "Payroll Period",
+    "positionTitle": "Offered Position",
+    "issuedAt": "Issued At",
+    "verificationCode": "Verification Code"
+  },
+  "documentTypes": {
+    "PAYSLIP": "Finalized Payslip",
+    "OFFERING_LETTER": "Offering Letter"
+  },
+  "privacyNote": "For privacy and security, compensation figures, tax details, and personal identifiers are intentionally omitted from public verification.",
+  "actions": {
+    "backHome": "Back to Home",
+    "retry": "Try Again"
+  }
+}

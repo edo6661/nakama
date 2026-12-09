@@ -45,6 +45,9 @@
     "allowanceNonNegative": "Tunjangan tetap harus 0 atau lebih",
     "nikRequired": "NIK wajib diisi",
     "nikMax": "NIK maksimal {{max}} karakter",
+    "emailRequired": "Email login wajib diisi",
+    "emailMax": "Email login maksimal {{max}} karakter",
+    "emailInvalid": "Masukkan alamat email yang valid",
     "branchRequired": "Cabang wajib dipilih",
     "departmentRequired": "Departemen wajib dipilih",
     "shiftRequired": "Shift wajib dipilih",
@@ -319,6 +322,9 @@
     "fields": {
       "nik": "NIK Karyawan *",
       "nikPlaceholder": "mis. NKM-2026-042",
+      "email": "Email Login *",
+      "emailPlaceholder": "karyawan@perusahaan.com",
+      "emailHint": "Default dari email kandidat. Ubah jika sudah terhubung ke karyawan lain.",
       "joinDate": "Tanggal Bergabung *",
       "branch": "Cabang *",
       "branchPlaceholder": "Pilih cabang",
@@ -338,6 +344,9 @@
       "passwordPlaceholder": "Minimal 8 karakter",
       "showPassword": "Tampilkan kata sandi",
       "hidePassword": "Sembunyikan kata sandi"
+    },
+    "errors": {
+      "emailConflict": "Email ini sudah terhubung ke profil karyawan lain. Gunakan email lain."
     },
     "converting": "Memproses...",
     "submit": "Konfirmasi & Jadikan Karyawan"

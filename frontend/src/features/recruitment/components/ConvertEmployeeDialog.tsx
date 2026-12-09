@@ -65,6 +65,12 @@ const convertEmployeeSchema = z.object({
     .trim()
     .min(1, recruitmentZodMessage('validation.nikRequired'))
     .max(50, recruitmentZodMessage('validation.nikMax', { max: 50 })),
+  email: z
+    .string()
+    .trim()
+    .min(1, recruitmentZodMessage('validation.emailRequired'))
+    .max(150, recruitmentZodMessage('validation.emailMax', { max: 150 }))
+    .email(recruitmentZodMessage('validation.emailInvalid')),
   branch_id: z.string().min(1, recruitmentZodMessage('validation.branchRequired')),
   department_id: z.string().min(1, recruitmentZodMessage('validation.departmentRequired')),
   position_id: z.string().min(1, recruitmentZodMessage('validation.positionRequired')),
@@ -140,6 +146,7 @@ export function ConvertEmployeeDialog({
     resolver: zodResolver(convertEmployeeSchema),
     defaultValues: {
       nik: '',
+      email: '',
       branch_id: '',
       department_id: '',
       position_id: '',
@@ -162,6 +169,7 @@ export function ConvertEmployeeDialog({
       convertMutation.reset()
       form.reset({
         nik: '',
+        email: '',
         branch_id: '',
         department_id: '',
         position_id: '',
@@ -184,6 +192,7 @@ export function ConvertEmployeeDialog({
     }
     form.reset({
       nik: '',
+      email: applicant.email ?? '',
       branch_id: '',
       department_id: '',
       position_id: '',
@@ -256,6 +265,7 @@ export function ConvertEmployeeDialog({
         applicantId: applicant.id,
         payload: {
           nik: values.nik,
+          email: values.email,
           branch_id: values.branch_id,
           department_id: values.department_id,
           position_id: values.position_id,
@@ -271,24 +281,33 @@ export function ConvertEmployeeDialog({
       })
       setConvertedResult(result)
     } catch (err) {
-      if (err instanceof ApiRequestError && isApiErrorDetail(err.error) && err.error.fields) {
-        for (const [field, message] of Object.entries(err.error.fields)) {
-          if (
-            field === 'nik' ||
-            field === 'branch_id' ||
-            field === 'department_id' ||
-            field === 'position_id' ||
-            field === 'shift_id' ||
-            field === 'reports_to_id' ||
-            field === 'join_date' ||
-            field === 'employment_status' ||
-            field === 'basic_salary' ||
-            field === 'fixed_allowance' ||
-            field === 'ptkp_status' ||
-            field === 'initial_password'
-          ) {
-            form.setError(field, { type: 'server', message })
+      if (err instanceof ApiRequestError && isApiErrorDetail(err.error)) {
+        if (err.error.fields) {
+          for (const [field, message] of Object.entries(err.error.fields)) {
+            if (
+              field === 'nik' ||
+              field === 'email' ||
+              field === 'branch_id' ||
+              field === 'department_id' ||
+              field === 'position_id' ||
+              field === 'shift_id' ||
+              field === 'reports_to_id' ||
+              field === 'join_date' ||
+              field === 'employment_status' ||
+              field === 'basic_salary' ||
+              field === 'fixed_allowance' ||
+              field === 'ptkp_status' ||
+              field === 'initial_password'
+            ) {
+              form.setError(field, { type: 'server', message })
+            }
           }
+        }
+        if (err.error.code === 'EMPLOYEE_USER_CONFLICT') {
+          form.setError('email', {
+            type: 'server',
+            message: t('convert.errors.emailConflict'),
+          })
         }
       }
       form.setError('root', {
@@ -619,39 +638,59 @@ export function ConvertEmployeeDialog({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="conv-password">{t('convert.fields.password')}</Label>
-                <div className="relative">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="conv-email">{t('convert.fields.email')}</Label>
                   <Input
-                    id="conv-password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder={t('convert.fields.passwordPlaceholder')}
-                    className="pr-10"
-                    aria-invalid={Boolean(form.formState.errors.initial_password)}
-                    {...form.register('initial_password')}
+                    id="conv-email"
+                    type="email"
+                    placeholder={t('convert.fields.emailPlaceholder')}
+                    aria-invalid={Boolean(form.formState.errors.email)}
+                    {...form.register('email')}
                   />
-                  <button
-                    type="button"
-                    aria-label={
-                      showPassword
-                        ? t('convert.fields.hidePassword')
-                        : t('convert.fields.showPassword')
-                    }
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
+                  {form.formState.errors.email?.message ? (
+                    <p className="text-xs text-destructive-text">
+                      {form.formState.errors.email.message}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">{t('convert.fields.emailHint')}</p>
+                  )}
                 </div>
-                {form.formState.errors.initial_password?.message ? (
-                  <p className="text-xs text-destructive-text">
-                    {form.formState.errors.initial_password.message}
-                  </p>
-                ) : null}
+
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="conv-password">{t('convert.fields.password')}</Label>
+                  <div className="relative">
+                    <Input
+                      id="conv-password"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder={t('convert.fields.passwordPlaceholder')}
+                      className="pr-10"
+                      aria-invalid={Boolean(form.formState.errors.initial_password)}
+                      {...form.register('initial_password')}
+                    />
+                    <button
+                      type="button"
+                      aria-label={
+                        showPassword
+                          ? t('convert.fields.hidePassword')
+                          : t('convert.fields.showPassword')
+                      }
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  {form.formState.errors.initial_password?.message ? (
+                    <p className="text-xs text-destructive-text">
+                      {form.formState.errors.initial_password.message}
+                    </p>
+                  ) : null}
+                </div>
               </div>
 
               <DialogFooter>

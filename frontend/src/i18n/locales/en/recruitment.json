@@ -45,6 +45,9 @@
     "allowanceNonNegative": "Fixed allowance must be 0 or greater",
     "nikRequired": "NIK is required",
     "nikMax": "NIK must be at most {{max}} characters",
+    "emailRequired": "Login email is required",
+    "emailMax": "Login email must be at most {{max}} characters",
+    "emailInvalid": "Enter a valid email address",
     "branchRequired": "Branch is required",
     "departmentRequired": "Department is required",
     "shiftRequired": "Shift is required",
@@ -319,6 +322,9 @@
     "fields": {
       "nik": "Employee NIK *",
       "nikPlaceholder": "e.g. NKM-2026-042",
+      "email": "Login Email *",
+      "emailPlaceholder": "employee@company.com",
+      "emailHint": "Defaults to candidate email. Change if already linked to another employee.",
       "joinDate": "Join Date *",
       "branch": "Branch *",
       "branchPlaceholder": "Select branch",
@@ -338,6 +344,9 @@
       "passwordPlaceholder": "Minimum 8 characters",
       "showPassword": "Show password",
       "hidePassword": "Hide password"
+    },
+    "errors": {
+      "emailConflict": "This email is already linked to another employee profile. Please use a different email."
     },
     "converting": "Converting...",
     "submit": "Confirm & Onboard Employee"

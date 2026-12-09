@@ -155,6 +155,125 @@ func (r *DashboardRepository) GetPersonalStats(
 	return &stats, nil
 }
 
+func (r *DashboardRepository) GetSidebarCounts(
+	ctx context.Context,
+	companyID, userID uuid.UUID,
+	role string,
+	quarter, year int,
+) (*domain.SidebarCounts, error) {
+	if companyID == uuid.Nil {
+		return nil, domain.ErrTenantContextRequired
+	}
+
+	var empID uuid.UUID
+	var isManager bool
+	hasEmployee := true
+	err := r.pool.QueryRow(ctx, `
+		SELECT
+			e.id,
+			EXISTS(
+				SELECT 1 FROM employees sub
+				WHERE sub.company_id = $1 AND sub.reports_to_id = e.id
+			) AS is_manager
+		FROM employees e
+		WHERE e.company_id = $1 AND e.user_id = $2
+	`, companyID, userID).Scan(&empID, &isManager)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			hasEmployee = false
+		} else {
+			return nil, fmt.Errorf("get sidebar counts employee: %w", err)
+		}
+	}
+
+	counts := &domain.SidebarCounts{}
+	isHC := role == domain.RoleHC
+	if !isHC && !hasEmployee {
+		return counts, nil
+	}
+
+	if hasEmployee {
+		if err := r.pool.QueryRow(ctx, `
+			SELECT COUNT(*)::int
+			FROM kpis
+			WHERE company_id = $1
+			  AND employee_id = $2
+			  AND quarter = $3
+			  AND year = $4
+			  AND (actual_metric IS NULL OR BTRIM(actual_metric) = '')
+		`, companyID, empID, quarter, year).Scan(&counts.PendingMyKPIActuals); err != nil {
+			return nil, fmt.Errorf("get sidebar pending my kpi actuals: %w", err)
+		}
+	}
+
+	if isHC {
+		var excludeEmpID *uuid.UUID
+		if hasEmployee {
+			excludeEmpID = &empID
+		}
+		if err := r.pool.QueryRow(ctx, `
+			SELECT
+				(SELECT COUNT(*)::int FROM attendance_corrections WHERE company_id = $1 AND status = 'PENDING'),
+				(SELECT COUNT(*)::int FROM leave_requests WHERE company_id = $1 AND status = 'PENDING'),
+				(SELECT COUNT(*)::int FROM manpower_requests WHERE company_id = $1 AND status = 'PENDING' AND ($2::uuid IS NULL OR requested_by <> $2)),
+				(SELECT COUNT(*)::int FROM kpis WHERE company_id = $1 AND actual_metric IS NOT NULL AND BTRIM(actual_metric) <> '' AND score = 0 AND ($2::uuid IS NULL OR employee_id <> $2)),
+				(SELECT COUNT(*)::int FROM applicants WHERE company_id = $1 AND stage = 'APPLIED')
+		`, companyID, excludeEmpID).Scan(
+			&counts.PendingCorrections,
+			&counts.PendingLeaveApprovals,
+			&counts.PendingManpowerRequests,
+			&counts.PendingTeamKPIReviews,
+			&counts.AppliedApplicants,
+		); err != nil {
+			return nil, fmt.Errorf("get sidebar hc counts: %w", err)
+		}
+		return counts, nil
+	}
+
+	if isManager {
+		if err := r.pool.QueryRow(ctx, `
+			SELECT
+				(SELECT COUNT(*)::int
+				 FROM attendance_corrections ac
+				 INNER JOIN employees e ON e.id = ac.employee_id AND e.company_id = ac.company_id
+				 WHERE ac.company_id = $1 AND ac.status = 'PENDING' AND e.reports_to_id = $2),
+				(SELECT COUNT(*)::int
+				 FROM leave_requests lr
+				 INNER JOIN employees e ON e.id = lr.employee_id AND e.company_id = lr.company_id
+				 WHERE lr.company_id = $1 AND lr.status = 'PENDING' AND e.reports_to_id = $2),
+				(SELECT COUNT(*)::int
+				 FROM manpower_requests mr
+				 INNER JOIN employees req_emp ON req_emp.id = mr.requested_by AND req_emp.company_id = mr.company_id
+				 WHERE mr.company_id = $1
+				   AND mr.status = 'PENDING'
+				   AND req_emp.reports_to_id = $2
+				   AND mr.requested_by <> $2
+				   AND COALESCE(
+				     (SELECT cs.manpower_approval_policy FROM company_settings cs WHERE cs.company_id = $1 LIMIT 1),
+				     'DIRECT_MANAGER'
+				   ) = 'DIRECT_MANAGER'),
+				(SELECT COUNT(*)::int
+				 FROM kpis k
+				 INNER JOIN employees e ON e.id = k.employee_id AND e.company_id = k.company_id
+				 WHERE k.company_id = $1
+				   AND e.reports_to_id = $2
+				   AND k.employee_id <> $2
+				   AND k.actual_metric IS NOT NULL
+				   AND BTRIM(k.actual_metric) <> ''
+				   AND k.score = 0)
+		`, companyID, empID).Scan(
+			&counts.PendingCorrections,
+			&counts.PendingLeaveApprovals,
+			&counts.PendingManpowerRequests,
+			&counts.PendingTeamKPIReviews,
+		); err != nil {
+			return nil, fmt.Errorf("get sidebar manager counts: %w", err)
+		}
+	}
+
+	return counts, nil
+}
+
 func (r *DashboardRepository) GetOrgStats(ctx context.Context, companyID uuid.UUID, todayDate string) (*domain.OrgDashboardStats, error) {
 	if companyID == uuid.Nil {
 		return nil, domain.ErrTenantContextRequired

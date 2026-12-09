@@ -116,8 +116,18 @@ type ReportFile struct {
 	Filename    string
 }
 
+type SidebarCounts struct {
+	PendingCorrections      int `json:"pending_corrections"`
+	PendingLeaveApprovals   int `json:"pending_leave_approvals"`
+	PendingManpowerRequests int `json:"pending_manpower_requests"`
+	PendingTeamKPIReviews   int `json:"pending_team_kpi_reviews"`
+	PendingMyKPIActuals     int `json:"pending_my_kpi_actuals"`
+	AppliedApplicants       int `json:"applied_applicants"`
+}
+
 type DashboardRepository interface {
 	GetPersonalStats(ctx context.Context, companyID, userID uuid.UUID, todayDate string, month, year int) (*PersonalDashboardStats, error)
+	GetSidebarCounts(ctx context.Context, companyID, userID uuid.UUID, role string, quarter, year int) (*SidebarCounts, error)
 	GetOrgStats(ctx context.Context, companyID uuid.UUID, todayDate string) (*OrgDashboardStats, error)
 	GetAttendanceTrend(ctx context.Context, companyID uuid.UUID, startDate, endDate string) ([]DailyAttendanceStat, error)
 	GetDepartmentBreakdown(ctx context.Context, companyID uuid.UUID) ([]DepartmentStat, error)
@@ -130,6 +140,7 @@ type DashboardRepository interface {
 
 type DashboardUsecase interface {
 	GetSummary(ctx context.Context, days int) (*DashboardSummary, error)
+	GetSidebarCounts(ctx context.Context) (*SidebarCounts, error)
 }
 
 type ReportExportUsecase interface {

@@ -684,7 +684,11 @@ func (r *RecruitmentRepository) ConvertApplicantToEmployeeTx(
 		return nil, uuid.Nil, false, domain.ErrApplicantNotHired
 	}
 
-	normalizedEmail := strings.TrimSpace(strings.ToLower(email))
+	targetEmail := email
+	if strings.TrimSpace(input.Email) != "" {
+		targetEmail = input.Email
+	}
+	normalizedEmail := strings.TrimSpace(strings.ToLower(targetEmail))
 	var userID uuid.UUID
 	var accountCreated bool
 

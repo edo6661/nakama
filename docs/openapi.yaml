@@ -4773,6 +4773,11 @@ components:
       required: [nik, branch_id, department_id, position_id, shift_id, join_date, employment_status, ptkp_status]
       properties:
         nik: { type: string }
+        email:
+          type: string
+          format: email
+          maxLength: 150
+          description: Optional login email override (defaults to applicant email when omitted or empty).
         branch_id: { type: string, format: uuid }
         department_id: { type: string, format: uuid }
         position_id: { type: string, format: uuid }

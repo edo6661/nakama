@@ -257,6 +257,7 @@ export interface GenerateOfferingResult {
 
 export interface ConvertToEmployeePayload {
   nik: string
+  email?: string
   branch_id: string
   department_id: string
   position_id: string

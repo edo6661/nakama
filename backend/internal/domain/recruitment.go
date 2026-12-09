@@ -368,6 +368,7 @@ type SaveOfferingLetterInput struct {
 
 type ConvertToEmployeeInput struct {
 	NIK              string
+	Email            string
 	BranchID         uuid.UUID
 	DepartmentID     uuid.UUID
 	PositionID       uuid.UUID

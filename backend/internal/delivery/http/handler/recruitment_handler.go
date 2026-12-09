@@ -75,6 +75,7 @@ type generateOfferingBody struct {
 
 type convertToEmployeeBody struct {
 	NIK              string   `json:"nik"`
+	Email            string   `json:"email"`
 	BranchID         string   `json:"branch_id"`
 	DepartmentID     string   `json:"department_id"`
 	PositionID       string   `json:"position_id"`
@@ -564,6 +565,7 @@ func (h *RecruitmentHandler) ConvertToEmployee(w http.ResponseWriter, r *http.Re
 
 	res, err := h.recruitmentUsecase.ConvertToEmployee(r.Context(), id, domain.ConvertToEmployeeInput{
 		NIK:              req.NIK,
+		Email:            req.Email,
 		BranchID:         branchID,
 		DepartmentID:     departmentID,
 		PositionID:       positionID,

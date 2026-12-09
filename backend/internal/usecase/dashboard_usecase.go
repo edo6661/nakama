@@ -137,3 +137,23 @@ func (u *DashboardUsecase) GetSummary(ctx context.Context, days int) (*domain.Da
 
 	return summary, nil
 }
+
+func (u *DashboardUsecase) GetSidebarCounts(ctx context.Context) (*domain.SidebarCounts, error) {
+	companyID, err := domain.MustCompanyID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	claims, ok := domain.GetAuthContext(ctx)
+	if !ok || claims.UserID == uuid.Nil {
+		return nil, domain.ErrUserNotFound
+	}
+	if claims.Role != domain.RoleHC && claims.Role != domain.RoleEmployee {
+		return nil, domain.ErrCompanyAccessDenied
+	}
+
+	nowWIB := time.Now().In(u.wibLoc)
+	quarter := (int(nowWIB.Month())-1)/3 + 1
+	year := nowWIB.Year()
+
+	return u.repo.GetSidebarCounts(ctx, companyID, claims.UserID, claims.Role, quarter, year)
+}

@@ -858,6 +858,11 @@ func (u *RecruitmentUsecase) ConvertToEmployee(
 	fields := make(map[string]string)
 	nik := validateRequiredName(input.NIK, "nik", 50, fields)
 
+	var email string
+	if strings.TrimSpace(input.Email) != "" {
+		email = validateEmail(input.Email, "email", fields)
+	}
+
 	joinDate := strings.TrimSpace(input.JoinDate)
 	if joinDate == "" {
 		fields["join_date"] = "required"
@@ -943,6 +948,7 @@ func (u *RecruitmentUsecase) ConvertToEmployee(
 
 	cleaned := domain.ConvertToEmployeeInput{
 		NIK:              nik,
+		Email:            email,
 		BranchID:         input.BranchID,
 		DepartmentID:     input.DepartmentID,
 		PositionID:       input.PositionID,

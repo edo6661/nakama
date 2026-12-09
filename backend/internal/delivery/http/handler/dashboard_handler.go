@@ -56,6 +56,15 @@ func (h *DashboardHandler) GetSummary(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, http.StatusOK, "Dashboard summary fetched", summary)
 }
 
+func (h *DashboardHandler) GetSidebarCounts(w http.ResponseWriter, r *http.Request) {
+	counts, err := h.dashboardUsecase.GetSidebarCounts(r.Context())
+	if err != nil {
+		h.handleDashboardError(w, err)
+		return
+	}
+	response.Success(w, http.StatusOK, "Sidebar counts fetched", counts)
+}
+
 func (h *DashboardHandler) ExportAttendanceReport(w http.ResponseWriter, r *http.Request) {
 	nowWIB := time.Now().In(h.wibLoc)
 	month := int(nowWIB.Month())

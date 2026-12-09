@@ -334,6 +334,11 @@ func NewRouter(
 				r.Get("/dashboard/summary", dashboardHandler.GetSummary)
 			})
 
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleEmployee))
+				r.Get("/dashboard/sidebar-counts", dashboardHandler.GetSidebarCounts)
+			})
+
 			r.Route("/reports", func(r chi.Router) {
 				r.Group(func(r chi.Router) {
 					r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleAdmin))

@@ -37,6 +37,8 @@ tags:
     description: Leave balance ledger, effective working-day calculator, leave submissions, and approval workflow
   - name: Notifications
     description: In-app notification feed, Server-Sent Events (SSE) stream, and read tracking
+  - name: Announcements
+    description: Company-wide announcements and policy feed (ADMIN/HC write, all authenticated company users read)
   - name: Payroll
     description: Indonesian PPh 21 TER (PP 58/2023) & BPJS payroll lifecycle (HC-only) and employee payslips
   - name: Recruitment
@@ -2538,6 +2540,94 @@ paths:
                     properties:
                       updated_count:
                         type: integer
+
+  /api/v1/announcements:
+    get:
+      tags: [Announcements]
+      summary: List company announcements (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Announcements fetched (ordered by is_pinned DESC, created_at DESC)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAnnouncements'
+    post:
+      tags: [Announcements]
+      summary: Create a company announcement (ADMIN, HC)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+      responses:
+        '201':
+          description: Announcement created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAnnouncement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/announcements/{id}:
+    put:
+      tags: [Announcements]
+      summary: Update a company announcement (ADMIN, HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+      responses:
+        '200':
+          description: Announcement updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAnnouncement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Announcements]
+      summary: Delete a company announcement (ADMIN, HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Announcement deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmpty'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
                         format: int64
                   error:
                     $ref: '#/components/schemas/NullableErrorDetail'
@@ -4518,6 +4608,48 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/EmployeeDocument' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    # --- Announcements ---
+    Announcement:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        title: { type: string }
+        content: { type: string }
+        category: { type: string, enum: [GENERAL, POLICY, EVENT, URGENT] }
+        is_pinned: { type: boolean }
+        published_by: { type: string, format: uuid, nullable: true }
+        published_by_name: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    AnnouncementRequest:
+      type: object
+      required: [title, content, category]
+      properties:
+        title: { type: string, maxLength: 150 }
+        content: { type: string, maxLength: 5000 }
+        category: { type: string, enum: [GENERAL, POLICY, EVENT, URGENT] }
+        is_pinned: { type: boolean }
+
+    ApiSuccessAnnouncement:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Announcement' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessAnnouncements:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Announcement' }
         error: { $ref: '#/components/schemas/NullableErrorDetail' }
 
     # --- Attendance & Cron ---

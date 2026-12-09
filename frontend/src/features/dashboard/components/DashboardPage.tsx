@@ -31,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { AnnouncementsWidget } from '@/features/announcements/components/AnnouncementsWidget'
 import { toWibDateInputValue } from '@/features/attendance/components/attendanceUtils'
 import {
   getAuditActionLabel,
@@ -889,6 +890,8 @@ export function DashboardPage() {
           <EmployeeDashboardSection summary={summary} />
         )
       ) : null}
+
+      <AnnouncementsWidget />
     </div>
   )
 }

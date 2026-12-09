@@ -256,5 +256,54 @@
       "payrollError": "Ekspor penggajian gagal",
       "payrollErrorFallback": "Tidak dapat mengekspor laporan penggajian."
     }
+  },
+  "announcements": {
+    "title": "Pengumuman Perusahaan",
+    "description": "Pembaruan kebijakan internal, acara, dan informasi penting perusahaan.",
+    "pinnedBadge": "Disematkan",
+    "unknownAuthor": "Manajemen Perusahaan",
+    "metaByAt": "Dipublikasikan oleh {{author}} pada {{date}}",
+    "loadError": "Tidak dapat memuat pengumuman perusahaan.",
+    "emptyTitle": "Belum ada pengumuman",
+    "emptyDescription": "Pembaruan perusahaan dan informasi kebijakan dari Admin atau HC akan tampil di sini.",
+    "categories": {
+      "GENERAL": "Umum",
+      "POLICY": "Kebijakan",
+      "EVENT": "Acara",
+      "URGENT": "Mendesak"
+    },
+    "actions": {
+      "new": "Buat Pengumuman",
+      "editItem": "Ubah {{title}}",
+      "deleteItem": "Hapus {{title}}",
+      "showAll": "Lihat semua ({{count}})",
+      "showLess": "Tampilkan lebih sedikit"
+    },
+    "form": {
+      "createTitle": "Buat Pengumuman Perusahaan",
+      "createDescription": "Publikasikan pembaruan atau kebijakan yang tampil untuk seluruh karyawan di perusahaan ini.",
+      "editTitle": "Ubah Pengumuman",
+      "editDescription": "Perbarui detail pengumuman atau status sematkan.",
+      "titleLabel": "Judul",
+      "titlePlaceholder": "Contoh: Kebijakan Kerja Hybrid 2026",
+      "categoryLabel": "Kategori",
+      "contentLabel": "Isi Pengumuman",
+      "contentPlaceholder": "Tulis detail pengumuman atau kebijakan secara lengkap...",
+      "pinLabel": "Sematkan pengumuman ini di bagian atas feed",
+      "publishAction": "Publikasikan",
+      "saveAction": "Simpan Perubahan",
+      "submitError": "Gagal menyimpan pengumuman."
+    },
+    "delete": {
+      "title": "Hapus Pengumuman",
+      "description": "Yakin ingin menghapus permanen \"{{title}}\"? Tindakan ini tidak dapat dibatalkan.",
+      "deleting": "Menghapus...",
+      "error": "Gagal menghapus pengumuman."
+    },
+    "toast": {
+      "created": "Pengumuman dipublikasikan",
+      "updated": "Pengumuman diperbarui",
+      "deleted": "Pengumuman dihapus"
+    }
   }
 }

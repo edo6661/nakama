@@ -22,6 +22,7 @@ export const AUDIT_ENTITY_CODES = [
   'manpower_requests',
   'applicants',
   'companies',
+  'announcements',
   'ai_chat',
 ] as const
 
@@ -80,6 +81,9 @@ export const AUDIT_ACTION_CODES = [
   'UPLOAD_COMPANY_LOGO',
   'DELETE_COMPANY_LOGO',
   'DELETE_COMPANY',
+  'CREATE_ANNOUNCEMENT',
+  'UPDATE_ANNOUNCEMENT',
+  'DELETE_ANNOUNCEMENT',
   'AI_CHAT_TOOL',
 ] as const
 
@@ -121,6 +125,7 @@ export const AUDIT_ENTITY_ACTIONS: Record<AuditEntityCode, readonly AuditActionC
     'DELETE_COMPANY_LOGO',
   ],
   ai_chat: ['AI_CHAT_TOOL'],
+  announcements: ['CREATE_ANNOUNCEMENT', 'UPDATE_ANNOUNCEMENT', 'DELETE_ANNOUNCEMENT'],
 }
 
 export function isAuditEntityCode(code: string): code is AuditEntityCode {

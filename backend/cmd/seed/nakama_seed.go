@@ -1450,5 +1450,49 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
+	// demo company announcements (including 1 pinned policy)
+	sampleAnnouncements := []struct {
+		Title       string
+		Content     string
+		Category    string
+		IsPinned    bool
+		PublishedBy uuid.UUID
+		DaysAgo     int
+	}{
+		{
+			Title:       "Updated Hybrid Work & Attendance Policy 2026",
+			Content:     "Starting this quarter, all full-time employees follow a 3-day WFO and 2-day WFH schedule. Please ensure daily clock-in and clock-out are completed via the Nakama attendance module within the designated branch geofence on WFO days.",
+			Category:    domain.AnnouncementCategoryPolicy,
+			IsPinned:    true,
+			PublishedBy: hc.UserID,
+			DaysAgo:     5,
+		},
+		{
+			Title:       "Q2 Town Hall & Engineering Demo Day",
+			Content:     "Join us this Friday at 15:00 WIB in the Main Auditorium (or via Google Meet for remote team members) for our quarterly company updates, KPI highlights, and product showcase.",
+			Category:    domain.AnnouncementCategoryEvent,
+			IsPinned:    false,
+			PublishedBy: adminUserID,
+			DaysAgo:     2,
+		},
+		{
+			Title:       "BPJS & Tax Document Verification Reminder",
+			Content:     "Employees who have recently updated their KTP, NPWP, or family card details are kindly asked to upload the latest copy under Profile → Documents before the 20th of this month for payroll accuracy.",
+			Category:    domain.AnnouncementCategoryGeneral,
+			IsPinned:    false,
+			PublishedBy: hc.UserID,
+			DaysAgo:     1,
+		},
+	}
+	for _, ann := range sampleAnnouncements {
+		createdAt := nowWIB.AddDate(0, 0, -ann.DaysAgo)
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO announcements (company_id, title, content, category, is_pinned, published_by, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
+		`, companyID, ann.Title, ann.Content, ann.Category, ann.IsPinned, ann.PublishedBy, createdAt); err != nil {
+			return fmt.Errorf("insert sample announcement: %w", err)
+		}
+	}
+
 	return nil
 }

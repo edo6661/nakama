@@ -11,6 +11,7 @@
   "code": {
     "ALREADY_CLOCKED_IN": "Anda sudah melakukan absen masuk hari ini.",
     "ALREADY_CLOCKED_OUT": "Anda sudah melakukan absen pulang hari ini.",
+    "ANNOUNCEMENT_NOT_FOUND": "Pengumuman tidak ditemukan.",
     "APPLICANT_CONVERSION_CONFLICT": "Kandidat ini belum memenuhi syarat untuk dikonversi menjadi karyawan.",
     "ATTENDANCE_NOT_FOUND": "Data absensi tidak ditemukan.",
     "CANNOT_REMOVE_SELF": "Anda tidak dapat menghapus keanggotaan perusahaan Anda sendiri.",
@@ -35,6 +36,7 @@
     "FORBIDDEN_LEAVE_ACCESS": "Anda tidak memiliki izin untuk mengakses pengajuan cuti ini.",
     "FORBIDDEN_ROLE": "Peran Anda tidak memiliki izin untuk melakukan tindakan ini.",
     "INSUFFICIENT_LEAVE_BALANCE": "Saldo cuti tidak mencukupi untuk jenis cuti dan hari kerja efektif yang dipilih.",
+    "INVALID_ANNOUNCEMENT_ID": "ID pengumuman tidak valid.",
     "INTERNAL_ENCODING_ERROR": "Gagal memproses respons server.",
     "INTERNAL_ERROR": "Terjadi kesalahan pada server. Silakan coba lagi nanti.",
     "INVALID_CREDENTIALS": "Email atau kata sandi salah.",

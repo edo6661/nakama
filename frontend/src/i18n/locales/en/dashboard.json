@@ -256,5 +256,54 @@
       "payrollError": "Payroll export failed",
       "payrollErrorFallback": "Unable to export payroll report."
     }
+  },
+  "announcements": {
+    "title": "Company Announcements",
+    "description": "Internal policy updates, events, and important company notices.",
+    "pinnedBadge": "Pinned",
+    "unknownAuthor": "Company Management",
+    "metaByAt": "Published by {{author}} on {{date}}",
+    "loadError": "Unable to load company announcements.",
+    "emptyTitle": "No announcements yet",
+    "emptyDescription": "Company-wide updates and policy notices from Admin or HC will appear here.",
+    "categories": {
+      "GENERAL": "General",
+      "POLICY": "Policy",
+      "EVENT": "Event",
+      "URGENT": "Urgent"
+    },
+    "actions": {
+      "new": "New Announcement",
+      "editItem": "Edit {{title}}",
+      "deleteItem": "Delete {{title}}",
+      "showAll": "View all ({{count}})",
+      "showLess": "Show fewer"
+    },
+    "form": {
+      "createTitle": "New Company Announcement",
+      "createDescription": "Publish an update or policy notice visible to all employees in this company.",
+      "editTitle": "Edit Announcement",
+      "editDescription": "Update the announcement details or pinned status.",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g., Updated Hybrid Work Policy 2026",
+      "categoryLabel": "Category",
+      "contentLabel": "Content",
+      "contentPlaceholder": "Write the full announcement or policy details...",
+      "pinLabel": "Pin this announcement to the top of the feed",
+      "publishAction": "Publish Announcement",
+      "saveAction": "Save Changes",
+      "submitError": "Failed to save announcement."
+    },
+    "delete": {
+      "title": "Delete Announcement",
+      "description": "Are you sure you want to permanently delete \"{{title}}\"? This action cannot be undone.",
+      "deleting": "Deleting...",
+      "error": "Failed to delete announcement."
+    },
+    "toast": {
+      "created": "Announcement published",
+      "updated": "Announcement updated",
+      "deleted": "Announcement deleted"
+    }
   }
 }

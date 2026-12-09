@@ -26,6 +26,7 @@ func NewRouter(
 	cronHandler *handler.CronHandler,
 	leaveHandler *handler.LeaveHandler,
 	notificationHandler *handler.NotificationHandler,
+	announcementHandler *handler.AnnouncementHandler,
 	payrollHandler *handler.PayrollHandler,
 	recruitmentHandler *handler.RecruitmentHandler,
 	kpiHandler *handler.KPIHandler,
@@ -298,6 +299,18 @@ func NewRouter(
 				r.Get("/notifications/stream", notificationHandler.Stream)
 				r.Patch("/notifications/{id}/read", notificationHandler.MarkRead)
 				r.Patch("/notifications/read-all", notificationHandler.MarkAllRead)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleAdmin, domain.RoleHC, domain.RoleEmployee))
+				r.Get("/announcements", announcementHandler.List)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleAdmin, domain.RoleHC))
+				r.Post("/announcements", announcementHandler.Create)
+				r.Put("/announcements/{id}", announcementHandler.Update)
+				r.Delete("/announcements/{id}", announcementHandler.Delete)
 			})
 
 			r.Route("/payroll", func(r chi.Router) {

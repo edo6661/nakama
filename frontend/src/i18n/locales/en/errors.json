@@ -11,6 +11,7 @@
   "code": {
     "ALREADY_CLOCKED_IN": "You have already clocked in today.",
     "ALREADY_CLOCKED_OUT": "You have already clocked out today.",
+    "ANNOUNCEMENT_NOT_FOUND": "Announcement not found.",
     "APPLICANT_CONVERSION_CONFLICT": "This applicant is not eligible to be converted to an employee.",
     "ATTENDANCE_NOT_FOUND": "Attendance record not found.",
     "CANNOT_REMOVE_SELF": "You cannot remove your own company membership.",
@@ -35,6 +36,7 @@
     "FORBIDDEN_LEAVE_ACCESS": "You do not have permission to access this leave request.",
     "FORBIDDEN_ROLE": "Your role does not have permission to perform this action.",
     "INSUFFICIENT_LEAVE_BALANCE": "Insufficient leave balance for the selected leave type and effective working days.",
+    "INVALID_ANNOUNCEMENT_ID": "Invalid announcement identifier.",
     "INTERNAL_ENCODING_ERROR": "Failed to process server response.",
     "INTERNAL_ERROR": "An unexpected server error occurred. Please try again later.",
     "INVALID_CREDENTIALS": "Invalid email or password.",

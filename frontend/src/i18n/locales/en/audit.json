@@ -99,6 +99,7 @@
     "manpower_requests": "Manpower requests",
     "applicants": "Applicants",
     "companies": "Companies",
+    "announcements": "Announcements",
     "ai_chat": "AI assistant tools"
   },
   "action": {
@@ -156,6 +157,9 @@
     "UPLOAD_COMPANY_LOGO": "Company logo uploaded",
     "DELETE_COMPANY_LOGO": "Company logo removed",
     "DELETE_COMPANY": "Company deleted",
+    "CREATE_ANNOUNCEMENT": "Announcement created",
+    "UPDATE_ANNOUNCEMENT": "Announcement updated",
+    "DELETE_ANNOUNCEMENT": "Announcement deleted",
     "AI_CHAT_TOOL": "AI chat tool used"
   }
 }

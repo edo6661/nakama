@@ -94,6 +94,9 @@ func main() {
 	notificationRepo := postgres.NewNotificationRepository(pool)
 	notificationUsecase := usecase.NewNotificationUsecase(notificationRepo)
 
+	announcementRepo := postgres.NewAnnouncementRepository(pool)
+	announcementUsecase := usecase.NewAnnouncementUsecase(announcementRepo, auditService, notificationUsecase)
+
 	attendanceRepo := postgres.NewAttendanceRepository(pool)
 	attendanceUsecase := usecase.NewAttendanceUsecase(attendanceRepo, employeeRepo, storageService, auditService, notificationUsecase)
 
@@ -130,6 +133,7 @@ func main() {
 	cronHandler := handler.NewCronHandler(cronUsecase)
 	leaveHandler := handler.NewLeaveHandler(leaveUsecase)
 	notificationHandler := handler.NewNotificationHandler(notificationUsecase)
+	announcementHandler := handler.NewAnnouncementHandler(announcementUsecase)
 	payrollHandler := handler.NewPayrollHandler(payrollUsecase)
 	bgCtx, bgCancel := context.WithCancel(context.Background())
 	defer bgCancel()
@@ -165,6 +169,7 @@ func main() {
 		cronHandler,
 		leaveHandler,
 		notificationHandler,
+		announcementHandler,
 		payrollHandler,
 		recruitmentHandler,
 		kpiHandler,

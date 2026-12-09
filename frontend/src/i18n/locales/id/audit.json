@@ -99,6 +99,7 @@
     "manpower_requests": "Permintaan tenaga kerja",
     "applicants": "Pelamar",
     "companies": "Perusahaan",
+    "announcements": "Pengumuman",
     "ai_chat": "Tool asisten AI"
   },
   "action": {
@@ -156,6 +157,9 @@
     "UPLOAD_COMPANY_LOGO": "Logo perusahaan diunggah",
     "DELETE_COMPANY_LOGO": "Logo perusahaan dihapus",
     "DELETE_COMPANY": "Perusahaan dihapus",
+    "CREATE_ANNOUNCEMENT": "Pengumuman dibuat",
+    "UPDATE_ANNOUNCEMENT": "Pengumuman diperbarui",
+    "DELETE_ANNOUNCEMENT": "Pengumuman dihapus",
     "AI_CHAT_TOOL": "Tool chat AI digunakan"
   }
 }

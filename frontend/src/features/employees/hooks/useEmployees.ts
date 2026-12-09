@@ -15,6 +15,7 @@ import {
   getEmployeeById,
   getEmployeeSalary,
   getMyProfile,
+  listAllEmployees,
   listDirectReports,
   listEmployeeDocuments,
   listEmployeeOnboardingTasks,
@@ -45,6 +46,9 @@ import { notify } from '@/lib/notify'
 export const EMPLOYEE_QUERY_KEYS = {
   all: ['employees'] as const,
   list: (params: EmployeeListParams) => ['employees', 'list', params] as const,
+  orgChart: (params: Omit<EmployeeListParams, 'limit' | 'offset'>) =>
+    ['employees', 'org-chart', params] as const,
+  orgCharts: () => ['employees', 'org-chart'] as const,
   lists: () => ['employees', 'list'] as const,
   directReports: () => ['employees', 'direct-reports'] as const,
   details: () => ['employees', 'detail'] as const,
@@ -65,6 +69,17 @@ export function useEmployeesQuery(params: EmployeeListParams = {}, enabled = tru
   return useQuery({
     queryKey: EMPLOYEE_QUERY_KEYS.list(params),
     queryFn: () => listEmployees(params),
+    enabled,
+  })
+}
+
+export function useOrgChartEmployeesQuery(
+  params: Omit<EmployeeListParams, 'limit' | 'offset'> = {},
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: EMPLOYEE_QUERY_KEYS.orgChart(params),
+    queryFn: () => listAllEmployees(params),
     enabled,
   })
 }
@@ -114,6 +129,7 @@ export function useCreateEmployeeMutation() {
     mutationFn: (payload: CreateEmployeePayload) => createEmployee(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
+      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.orgCharts() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.details() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.directReports() })
       notify.success('employees:toast.created.title', {
@@ -136,6 +152,7 @@ export function useUpdateEmployeeMutation(employeeId: string) {
     mutationFn: (payload: UpdateEmployeePayload) => updateEmployee(employeeId, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
+      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.orgCharts() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.details() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.directReports() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.me() })
@@ -159,6 +176,7 @@ export function useDeleteEmployeeMutation() {
     mutationFn: (employeeId: string) => deleteEmployee(employeeId),
     onSuccess: (_, employeeId) => {
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.lists() })
+      void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.orgCharts() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.details() })
       void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.directReports() })
       queryClient.removeQueries({ queryKey: EMPLOYEE_QUERY_KEYS.detail(employeeId) })

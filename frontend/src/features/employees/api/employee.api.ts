@@ -57,6 +57,62 @@ export async function listEmployees(params: EmployeeListParams = {}): Promise<Em
   return unwrapApiData(response.data.data, 'Empty employees response from server')
 }
 
+const ORG_CHART_BATCH_LIMIT = 100
+const ORG_CHART_MAX_ITEMS = 500
+
+export interface AllEmployeesResult {
+  items: Employee[]
+  total: number
+  truncated: boolean
+}
+
+export async function listAllEmployees(
+  params: Omit<EmployeeListParams, 'limit' | 'offset'> = {},
+): Promise<AllEmployeesResult> {
+  const first = await listEmployees({
+    ...params,
+    limit: ORG_CHART_BATCH_LIMIT,
+    offset: 0,
+  })
+
+  if (first.total <= first.items.length || first.items.length === 0) {
+    return {
+      items: first.items,
+      total: first.total,
+      truncated: false,
+    }
+  }
+
+  const targetTotal = Math.min(first.total, ORG_CHART_MAX_ITEMS)
+  const seenIds = new Set(first.items.map((item) => item.id))
+  const collected = [...first.items]
+  let offset = first.items.length
+
+  while (offset < targetTotal) {
+    const page = await listEmployees({
+      ...params,
+      limit: ORG_CHART_BATCH_LIMIT,
+      offset,
+    })
+    if (page.items.length === 0) {
+      break
+    }
+    for (const item of page.items) {
+      if (!seenIds.has(item.id)) {
+        seenIds.add(item.id)
+        collected.push(item)
+      }
+    }
+    offset += page.items.length
+  }
+
+  return {
+    items: collected,
+    total: first.total,
+    truncated: first.total > collected.length,
+  }
+}
+
 export async function listDirectReports(): Promise<Employee[]> {
   const response = await apiClient.get<ApiEnvelope<Employee[]>>('/employees/direct-reports')
   return unwrapApiData(response.data.data, 'Empty direct reports response from server')

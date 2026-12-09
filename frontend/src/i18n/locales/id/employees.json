@@ -62,6 +62,11 @@
   "list": {
     "title": "Direktori Karyawan",
     "subtitle": "Kelola personel, penempatan organisasi, dan status pendaftaran wajah.",
+    "viewTabs": {
+      "ariaLabel": "Mode tampilan direktori karyawan",
+      "table": "Tabel",
+      "orgChart": "Bagan Organisasi"
+    },
     "actions": {
       "add": "Tambah Karyawan",
       "view": "Lihat detail",
@@ -432,5 +437,25 @@
       "deleting": "Menghapus...",
       "failedFallback": "Tidak dapat menghapus tugas onboarding."
     }
+  },
+  "orgChart": {
+    "summary_one": "{{count}} karyawan",
+    "summary_other": "{{count}} karyawan",
+    "rootsCount_one": "{{count}} pimpinan teratas",
+    "rootsCount_other": "{{count}} pimpinan teratas",
+    "cycleWarning": "Siklus pelaporan terdeteksi dan ditangani dengan aman",
+    "truncatedWarning": "Menampilkan {{shown}} dari {{total}} karyawan pertama",
+    "expandAll": "Buka Semua",
+    "collapseAll": "Tutup Semua",
+    "zoomControls": "Kontrol zoom bagan organisasi",
+    "zoomOut": "Perkecil",
+    "zoomReset": "Atur ulang zoom ke 100%",
+    "zoomIn": "Perbesar",
+    "directReports_one": "{{count}} bawahan langsung",
+    "directReports_other": "{{count}} bawahan langsung",
+    "noDirectReports": "Tidak ada bawahan langsung",
+    "expandBranch": "Buka tim di bawah {{name}}",
+    "collapseBranch": "Tutup tim di bawah {{name}}",
+    "hint": "Klik kartu karyawan mana saja untuk membuka profilnya. Seret area kosong atau gulir untuk menggeser."
   }
 }

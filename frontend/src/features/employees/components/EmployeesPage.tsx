@@ -4,11 +4,13 @@ import {
   ChevronRight,
   Eye,
   Loader2,
+  Network,
   Plus,
   RefreshCw,
   RotateCcw,
   ScanFace,
   Search,
+  Table2,
   Trash2,
   Users,
   X,
@@ -43,6 +45,7 @@ import {
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
 import { EmployeeFormDialog } from '@/features/employees/components/EmployeeFormDialog'
+import { EmployeeOrgChart } from '@/features/employees/components/EmployeeOrgChart'
 import {
   getEmployeeStatusBadgeVariant,
   getEmployeeStatusLabel,
@@ -51,6 +54,7 @@ import {
 import {
   useDeleteEmployeeMutation,
   useEmployeesQuery,
+  useOrgChartEmployeesQuery,
 } from '@/features/employees/hooks/useEmployees'
 import {
   EMPLOYEE_STATUSES,
@@ -71,7 +75,11 @@ import { cn } from '@/lib/utils'
 
 const PAGE_LIMIT = 20
 
+const VIEW_MODES = ['table', 'org-chart'] as const
+type EmployeesViewMode = (typeof VIEW_MODES)[number]
+
 const parseEmployeeStatus = parseEnumParam<EmployeeStatus | ''>(EMPLOYEE_STATUSES)
+const parseViewMode = parseEnumParam<EmployeesViewMode>(VIEW_MODES)
 
 export function EmployeesPage() {
   const { t } = useTranslation('employees')
@@ -90,7 +98,9 @@ export function EmployeesPage() {
   const [rawDepartmentId] = useSearchParamState('department', parseUuidParam, '')
   const [statusFilter] = useSearchParamState('status', parseEmployeeStatus, '')
   const [offset] = useSearchParamState('offset', parseIntParam(0, 100000), 0)
+  const [viewMode] = useSearchParamState('view', parseViewMode, 'table')
   const patchSearchParams = useSearchParamsPatch()
+  const isOrgChart = viewMode === 'org-chart'
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Employee | null>(null)
@@ -121,18 +131,32 @@ export function EmployeesPage() {
     departmentsQuery.data && !departmentsQuery.data.some((dept) => dept.id === rawDepartmentId)
       ? ''
       : rawDepartmentId
-  const employeesQuery = useEmployeesQuery({
-    search: debouncedSearch || undefined,
-    branch_id: branchId || undefined,
-    department_id: departmentId || undefined,
-    status: statusFilter || undefined,
-    limit: PAGE_LIMIT,
-    offset,
-  })
+  const employeesQuery = useEmployeesQuery(
+    {
+      search: debouncedSearch || undefined,
+      branch_id: branchId || undefined,
+      department_id: departmentId || undefined,
+      status: statusFilter || undefined,
+      limit: PAGE_LIMIT,
+      offset,
+    },
+    !isOrgChart,
+  )
+  const orgChartQuery = useOrgChartEmployeesQuery(
+    {
+      search: debouncedSearch || undefined,
+      branch_id: branchId || undefined,
+      department_id: departmentId || undefined,
+      status: statusFilter || undefined,
+    },
+    isOrgChart,
+  )
   const deleteMutation = useDeleteEmployeeMutation()
 
   const items = employeesQuery.data?.items ?? []
   const total = employeesQuery.data?.total ?? 0
+  const activeTotal = isOrgChart ? (orgChartQuery.data?.total ?? 0) : total
+  const isActiveFetching = isOrgChart ? orgChartQuery.isFetching : employeesQuery.isFetching
   const hasActiveFilters = Boolean(
     searchInput.trim() || debouncedSearch || branchId || departmentId || statusFilter,
   )
@@ -177,12 +201,12 @@ export function EmployeesPage() {
           <Button
             variant="outline"
             onClick={() => {
-              void employeesQuery.refetch()
+              void (isOrgChart ? orgChartQuery.refetch() : employeesQuery.refetch())
             }}
-            disabled={employeesQuery.isFetching}
+            disabled={isActiveFetching}
           >
             <RefreshCw
-              className={cn('h-4 w-4', employeesQuery.isFetching && 'animate-spin')}
+              className={cn('h-4 w-4', isActiveFetching && 'animate-spin')}
               aria-hidden="true"
             />
             {tCommon('actions.refresh')}
@@ -308,8 +332,13 @@ export function EmployeesPage() {
 
           {hasActiveFilters ? (
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{t('list.filters.matching', { count: total })}</span>
-              {items.length > 0 || employeesQuery.isLoading || employeesQuery.isError ? (
+              <span>{t('list.filters.matching', { count: activeTotal })}</span>
+              {items.length > 0 ||
+              (orgChartQuery.data?.items.length ?? 0) > 0 ||
+              employeesQuery.isLoading ||
+              orgChartQuery.isLoading ||
+              employeesQuery.isError ||
+              orgChartQuery.isError ? (
                 <Button variant="ghost" size="sm" onClick={handleResetFilters}>
                   {t('list.filters.clear')}
                 </Button>
@@ -319,9 +348,66 @@ export function EmployeesPage() {
         </CardContent>
       </Card>
 
+      <div
+        role="tablist"
+        aria-label={t('list.viewTabs.ariaLabel')}
+        className="inline-flex w-fit rounded-lg border border-border bg-muted/40 p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!isOrgChart}
+          onClick={() => patchSearchParams({ view: null })}
+          className={cn(
+            'inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+            !isOrgChart
+              ? 'bg-background text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <Table2 className="h-4 w-4" aria-hidden="true" />
+          {t('list.viewTabs.table')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={isOrgChart}
+          onClick={() => patchSearchParams({ view: 'org-chart', offset: null })}
+          className={cn(
+            'inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+            isOrgChart
+              ? 'bg-background text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <Network className="h-4 w-4" aria-hidden="true" />
+          {t('list.viewTabs.orgChart')}
+        </button>
+      </div>
+
       <Card>
         <CardContent className="p-4 sm:p-6">
-          {employeesQuery.isLoading ? (
+          {isOrgChart ? (
+            <EmployeeOrgChart
+              employees={orgChartQuery.data?.items ?? []}
+              total={orgChartQuery.data?.total ?? 0}
+              truncated={orgChartQuery.data?.truncated ?? false}
+              isLoading={orgChartQuery.isLoading}
+              isError={orgChartQuery.isError}
+              errorMessage={
+                orgChartQuery.isError
+                  ? getApiErrorMessage(orgChartQuery.error, t('list.error.fallback'))
+                  : undefined
+              }
+              hasActiveFilters={hasActiveFilters}
+              canCreate={isHC}
+              onRetry={() => {
+                void orgChartQuery.refetch()
+              }}
+              onResetFilters={handleResetFilters}
+              onCreateEmployee={() => setCreateDialogOpen(true)}
+            />
+          ) : employeesQuery.isLoading ? (
             <RowsSkeleton rows={6} columns={7} />
           ) : employeesQuery.isError ? (
             <ErrorState

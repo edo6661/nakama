@@ -62,6 +62,11 @@
   "list": {
     "title": "Employee Directory",
     "subtitle": "Manage personnel, organizational placements, and face enrollment.",
+    "viewTabs": {
+      "ariaLabel": "Employee directory view mode",
+      "table": "Table",
+      "orgChart": "Org Chart"
+    },
     "actions": {
       "add": "Add Employee",
       "view": "View details",
@@ -432,5 +437,25 @@
       "deleting": "Deleting...",
       "failedFallback": "Unable to delete onboarding task."
     }
+  },
+  "orgChart": {
+    "summary_one": "{{count}} employee",
+    "summary_other": "{{count}} employees",
+    "rootsCount_one": "{{count}} top-level",
+    "rootsCount_other": "{{count}} top-level",
+    "cycleWarning": "Reporting cycle detected and safely resolved",
+    "truncatedWarning": "Showing first {{shown}} of {{total}} employees",
+    "expandAll": "Expand All",
+    "collapseAll": "Collapse All",
+    "zoomControls": "Org chart zoom controls",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Reset zoom to 100%",
+    "zoomIn": "Zoom in",
+    "directReports_one": "{{count}} direct report",
+    "directReports_other": "{{count}} direct reports",
+    "noDirectReports": "No direct reports",
+    "expandBranch": "Expand team under {{name}}",
+    "collapseBranch": "Collapse team under {{name}}",
+    "hint": "Click any employee card to open their profile. Drag empty space or scroll to pan."
   }
 }

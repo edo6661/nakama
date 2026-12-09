@@ -36,6 +36,12 @@ export function LandingNavbar() {
           <a href="#architecture" className={NAV_LINK_CLASS}>
             {t('nav.architecture')}
           </a>
+          <a href="#faq" className={NAV_LINK_CLASS}>
+            {t('nav.faq')}
+          </a>
+          <a href="#contact" className={NAV_LINK_CLASS}>
+            {t('nav.contact')}
+          </a>
           <Link to="/careers/NAKAMA" className={NAV_LINK_CLASS}>
             {t('nav.careers')}
           </Link>
@@ -75,6 +81,12 @@ export function LandingNavbar() {
         </a>
         <a href="#architecture" className={NAV_LINK_CLASS}>
           {t('nav.architecture')}
+        </a>
+        <a href="#faq" className={NAV_LINK_CLASS}>
+          {t('nav.faq')}
+        </a>
+        <a href="#contact" className={NAV_LINK_CLASS}>
+          {t('nav.contact')}
         </a>
         <Link to="/careers/NAKAMA" className={NAV_LINK_CLASS}>
           {t('nav.careers')}

@@ -205,6 +205,7 @@
     },
     "cta": {
       "whatsapp": "Chat via WhatsApp",
+      "whatsappMessage": "Hello, I am interested in learning more about Nakama HRIS for our company.",
       "email": "Send Email",
       "copyEmail": "Copy Email",
       "emailCopied": "Email copied",

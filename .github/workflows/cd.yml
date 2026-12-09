@@ -173,6 +173,17 @@ jobs:
           export IMAGE_PREFIX="${IMAGE_PREFIX}"
           export IMAGE_TAG="${IMAGE_TAG}"
 
+          # persist deployed image coordinates so manual `docker compose up -d` never falls back to stale :latest
+          for kv in "IMAGE_PREFIX=${IMAGE_PREFIX}" "IMAGE_TAG=${IMAGE_TAG}"; do
+            key="${kv%%=*}"
+            if grep -qE "^${key}=" .env.prod; then
+              sed -i "s|^${key}=.*|${kv}|" .env.prod
+            else
+              [ -n "$(tail -c1 .env.prod)" ] && printf '\n' >> .env.prod
+              printf '%s\n' "${kv}" >> .env.prod
+            fi
+          done
+
           # ai-service hanya dijalankan bila AI aktif, hemat RAM di vps kecil
           if [ "${AI_ENABLED:-false}" = "true" ]; then
             export COMPOSE_PROFILES=ai

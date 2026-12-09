@@ -64,6 +64,7 @@ Salin `.env.prod.example` menjadi `.env.prod` di VPS (`chmod 600 .env.prod`) dan
 - `DB_PASSWORD`: password acak kuat untuk PostgreSQL.
 - `JWT_ACCESS_SECRET` dan `JWT_REFRESH_SECRET`: masing-masing string acak unik ≥ 32 karakter (harus berbeda satu sama lain).
 - `CORS_ALLOWED_ORIGINS`: URL frontend HTTPS persis tanpa trailing slash (`https://hris.domainanda.com`).
+- `FRONTEND_BASE_URL`: origin frontend publik yang sama (tanpa trailing slash); dipakai QR verify di offering letter / payslip PDF.
 - `R2_*`: kredensial Cloudflare R2 di atas.
 
 ### E. Database Migration, Portfolio Seeder & AI Sidecar
@@ -102,6 +103,7 @@ Salin `.env.prod.example` menjadi `.env.prod` di VPS (`chmod 600 .env.prod`) dan
 | VPS `.env.prod` | `IMAGE_PREFIX` | `ghcr.io/<username-huruf-kecil>/<nama-repo>` |
 | VPS `.env.prod` | `DB_PASSWORD`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | `openssl rand -hex 32` (tiga nilai berbeda) |
 | VPS `.env.prod` | `CORS_ALLOWED_ORIGINS` | `https://hris.domainanda.com` |
+| VPS `.env.prod` | `FRONTEND_BASE_URL` | `https://hris.domainanda.com` (QR verify PDF) |
 | VPS `.env.prod` | `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | dari Cloudflare R2 |
 | VPS `.env.prod` | `APP_PORT`, `FRONTEND_PORT` | ganti bila `8080`/`3000` sudah dipakai di VPS teman |
 | VPS `.env.prod` | `GHCR_USERNAME`, `GHCR_PULL_TOKEN` | hanya bila package GHCR private (PAT `read:packages`) |

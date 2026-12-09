@@ -106,6 +106,7 @@
     "companies": "Perusahaan",
     "announcements": "Pengumuman",
     "company_asset": "Aset perusahaan",
+    "payroll_periods": "Periode payroll",
     "ai_chat": "Tool asisten AI"
   },
   "action": {
@@ -195,6 +196,11 @@
     "COMPANY_ASSET_ASSIGNED": "Aset perusahaan diserahkan",
     "COMPANY_ASSET_RETURNED": "Aset perusahaan dikembalikan",
     "COMPANY_ASSET_DELETED": "Aset perusahaan dihapus",
+    "CREATE_PAYROLL_PERIOD": "Periode payroll dibuat",
+    "DELETE_PAYROLL_PERIOD": "Periode payroll dihapus",
+    "CALCULATE_PAYROLL_PERIOD": "Periode payroll dihitung",
+    "REVIEW_PAYROLL_PERIOD": "Periode payroll ditinjau",
+    "FINALIZE_PAYROLL_PERIOD": "Periode payroll difinalisasi",
     "AI_CHAT_TOOL": "Tool chat AI digunakan"
   }
 }

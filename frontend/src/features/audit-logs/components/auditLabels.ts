@@ -200,6 +200,15 @@ export const AUDIT_ENTITY_ACTIONS: Record<AuditEntityCode, readonly AuditActionC
   ],
 }
 
+const EXTRA_AUDIT_ENTITY_CODES = ['payroll_periods'] as const
+const EXTRA_AUDIT_ACTION_CODES = [
+  'CREATE_PAYROLL_PERIOD',
+  'DELETE_PAYROLL_PERIOD',
+  'CALCULATE_PAYROLL_PERIOD',
+  'REVIEW_PAYROLL_PERIOD',
+  'FINALIZE_PAYROLL_PERIOD',
+] as const
+
 export function isAuditEntityCode(code: string): code is AuditEntityCode {
   return (AUDIT_ENTITY_CODES as readonly string[]).includes(code)
 }
@@ -210,9 +219,15 @@ function isAuditActionCode(code: string): code is AuditActionCode {
 
 // returns null when unmapped so callers can show only the raw code
 export function getAuditActionLabel(t: AuditTranslator, code: string): string | null {
-  return isAuditActionCode(code) ? t(`action.${code}`) : null
+  if (isAuditActionCode(code) || (EXTRA_AUDIT_ACTION_CODES as readonly string[]).includes(code)) {
+    return t(`action.${code}` as never)
+  }
+  return null
 }
 
 export function getAuditEntityLabel(t: AuditTranslator, code: string): string | null {
-  return isAuditEntityCode(code) ? t(`entity.${code}`) : null
+  if (isAuditEntityCode(code) || (EXTRA_AUDIT_ENTITY_CODES as readonly string[]).includes(code)) {
+    return t(`entity.${code}` as never)
+  }
+  return null
 }

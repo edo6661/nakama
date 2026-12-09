@@ -16,7 +16,7 @@ const selectEmployeeContractColumns = `
 		c.id,
 		c.company_id,
 		c.employee_id,
-		emp.employee_code,
+		emp.nik,
 		emp.full_name,
 		dept.name,
 		pos.name,

@@ -182,11 +182,12 @@ func (r *OffboardingRepository) UpdateReview(
 		SET status = $3,
 			reviewed_by = $4,
 			review_note = $5,
-			reviewed_at = CASE WHEN $3 IN ('APPROVED', 'REJECTED') THEN NOW() ELSE reviewed_at END,
+			reviewed_at = CASE WHEN $6 THEN NOW() ELSE reviewed_at END,
 			updated_at = NOW()
 		WHERE company_id = $1 AND id = $2
 	`
-	tag, err := r.pool.Exec(ctx, query, companyID, requestID, status, reviewedBy, reviewNote)
+	setReviewedAt := status == domain.OffboardingStatusApproved || status == domain.OffboardingStatusRejected
+	tag, err := r.pool.Exec(ctx, query, companyID, requestID, status, reviewedBy, reviewNote, setReviewedAt)
 	if err != nil {
 		return nil, fmt.Errorf("update offboarding review: %w", err)
 	}

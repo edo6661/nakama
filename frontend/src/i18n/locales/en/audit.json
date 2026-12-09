@@ -106,6 +106,7 @@
     "companies": "Companies",
     "announcements": "Announcements",
     "company_asset": "Company assets",
+    "payroll_periods": "Payroll periods",
     "ai_chat": "AI assistant tools"
   },
   "action": {
@@ -195,6 +196,11 @@
     "COMPANY_ASSET_ASSIGNED": "Company asset assigned",
     "COMPANY_ASSET_RETURNED": "Company asset returned",
     "COMPANY_ASSET_DELETED": "Company asset deleted",
+    "CREATE_PAYROLL_PERIOD": "Payroll period created",
+    "DELETE_PAYROLL_PERIOD": "Payroll period deleted",
+    "CALCULATE_PAYROLL_PERIOD": "Payroll period calculated",
+    "REVIEW_PAYROLL_PERIOD": "Payroll period reviewed",
+    "FINALIZE_PAYROLL_PERIOD": "Payroll period finalized",
     "AI_CHAT_TOOL": "AI chat tool used"
   }
 }

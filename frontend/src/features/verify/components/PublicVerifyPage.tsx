@@ -1,4 +1,3 @@
-import axios from 'axios'
 import {
   Briefcase,
   Building2,
@@ -22,6 +21,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton'
 import { useVerifyDocumentQuery } from '@/features/verify/hooks/useVerifyDocument'
 import { getApiErrorMessage } from '@/lib/api'
+import { ApiRequestError } from '@/lib/apiError'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -60,7 +60,7 @@ export function PublicVerifyPage() {
   const trimmedCode = code.trim()
   const { data, isLoading, isError, error, refetch } = useVerifyDocumentQuery(trimmedCode)
 
-  const httpStatus = axios.isAxiosError(error) ? error.response?.status : undefined
+  const httpStatus = error instanceof ApiRequestError ? error.status : undefined
   const isNotFound = !trimmedCode || (isError && (httpStatus === 404 || httpStatus === 400))
 
   return (

@@ -3749,9 +3749,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-                        format: int64
-                  error:
-                    $ref: '#/components/schemas/NullableErrorDetail'
 
   # ===========================================================================
   # Payroll

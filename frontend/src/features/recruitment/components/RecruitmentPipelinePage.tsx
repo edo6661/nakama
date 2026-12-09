@@ -363,15 +363,14 @@ export function RecruitmentPipelinePage() {
               <IconButton
                 label={t('pipeline.page.copyCareersLink')}
                 variant="outline"
+                icon={<Copy className="h-4 w-4" aria-hidden="true" />}
                 onClick={() => {
                   const url = `${window.location.origin}/careers/${encodeURIComponent(activeCompany.company_code)}`
                   void navigator.clipboard.writeText(url).then(() => {
                     notify.success(t('pipeline.page.careersLinkCopied'))
                   })
                 }}
-              >
-                <Copy className="h-4 w-4" aria-hidden="true" />
-              </IconButton>
+              />
             </>
           ) : null}
 

@@ -114,7 +114,7 @@
       "uploadPrompt": "Unggah surat dokter atau dokumen pendukung",
       "previewFile": "Pratinjau file",
       "removeFile": "Hapus lampiran",
-      "privacyNote": "File disimpan secara privat di Cloudflare R2 dan hanya dapat diakses oleh Anda, atasan langsung, dan HC."
+      "privacyNote": "File disimpan secara aman dan hanya dapat diakses oleh Anda, atasan langsung, dan HC."
     },
     "noLeaveTypes": "Tidak ada jenis cuti tersedia",
     "typeOption": "{{name}} — {{available}}",

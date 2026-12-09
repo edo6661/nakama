@@ -72,11 +72,8 @@ export function LoginPage() {
     <div className="min-h-dvh bg-background text-foreground">
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex min-w-0 flex-col">
+          <div className="flex min-w-0 items-center">
             <BrandMark />
-            <span className="hidden truncate text-xs text-muted-foreground sm:block">
-              {t('login.tagline')}
-            </span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <LanguageSwitcher />
@@ -100,7 +97,7 @@ export function LoginPage() {
 
                 <Separator className="my-5" />
 
-                {/* portfolio demo: public careers needs no auth; NAKAMA is the seeded company code */}
+                {/* public careers needs no auth; NAKAMA is the default company code */}
                 <p className="text-center text-xs text-muted-foreground">
                   <Trans
                     t={t}
@@ -115,9 +112,6 @@ export function LoginPage() {
                     }}
                   />
                   <span className="mt-1 block">{t('login.careersEmployees')}</span>
-                  <span className="mt-1 block text-[11px] text-muted-foreground/80">
-                    {t('login.careersTenantHint')}
-                  </span>
                 </p>
               </CardContent>
             </Card>

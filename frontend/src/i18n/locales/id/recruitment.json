@@ -283,7 +283,7 @@
   },
   "offering": {
     "title": "Buat PDF Surat Penawaran",
-    "description": "Siapkan penawaran kompensasi resmi untuk <name>{{name}}</name>. PDF akan disimpan di Cloudflare R2 dan dibuka otomatis.",
+    "description": "Siapkan penawaran kompensasi resmi untuk <name>{{name}}</name>. PDF akan disimpan secara aman dan dibuka otomatis.",
     "position": "Judul Jabatan yang Ditawarkan *",
     "basicSalary": "Gaji Pokok (IDR / bulan) *",
     "allowance": "Tunjangan Tetap (IDR / bulan)",

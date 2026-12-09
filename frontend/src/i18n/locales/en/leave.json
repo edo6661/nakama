@@ -114,7 +114,7 @@
       "uploadPrompt": "Upload doctor's note or supporting document",
       "previewFile": "Preview file",
       "removeFile": "Remove attachment",
-      "privacyNote": "Files are stored privately in Cloudflare R2 and accessible only to you, your direct manager, and HC."
+      "privacyNote": "Files are stored securely and accessible only to you, your direct manager, and HC."
     },
     "noLeaveTypes": "No leave types available",
     "typeOption": "{{name}} — {{available}}",

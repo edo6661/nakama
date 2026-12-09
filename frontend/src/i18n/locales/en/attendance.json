@@ -77,7 +77,7 @@
       "inside": "Inside geofence",
       "outside": "Outside geofence",
       "bypassOn": "Demo bypass on",
-      "outsideNotice": "You are outside the office radius. For portfolio demos, you can simulate being at <branch>{{branch}}</branch> without changing the real GPS reading.",
+      "outsideNotice": "You are outside the office radius. For testing, you can simulate being at <branch>{{branch}}</branch> without changing the real GPS reading.",
       "enableBypass": "Allow outside geofence (demo)",
       "disableBypass": "Disable demo geofence bypass",
       "moveCloser": "Move closer to the office branch, or enable <option>{{option}}</option> in the Geofence Preview panel.",

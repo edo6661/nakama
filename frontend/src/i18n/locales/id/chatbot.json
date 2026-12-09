@@ -15,7 +15,7 @@
   },
   "welcome": {
     "title": "Halo! Ada yang bisa dibantu?",
-    "public": "Tanyakan tentang Nakama HRIS: fitur, tech stack, akun demo, atau siapa pembuatnya.",
+    "public": "Tanyakan tentang Nakama HRIS: fitur, alur kerja HR, dan lowongan yang tersedia.",
     "auth": "Tanyakan kebijakan dan panduan HR, atau data cuti, absensi, slip gaji, dan KPI milik Anda.",
     "suggestionsLabel": "Pertanyaan yang disarankan"
   },

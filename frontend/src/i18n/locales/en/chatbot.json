@@ -15,7 +15,7 @@
   },
   "welcome": {
     "title": "Hi! How can I help?",
-    "public": "Ask me about Nakama HRIS: its features, tech stack, demo accounts, or who built it.",
+    "public": "Ask me about Nakama HRIS: its features, HR workflows, and open positions.",
     "auth": "Ask about HR policies and how-tos, or about your own leave, attendance, payslips and KPI.",
     "suggestionsLabel": "Suggested questions"
   },

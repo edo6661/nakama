@@ -1,7 +1,6 @@
 {
   "brand": {
-    "appName": "Nakama HRIS",
-    "tagline": "Platform Perusahaan"
+    "appName": "Nakama HRIS"
   },
   "titleFormat": "{{title}} — Nakama HRIS",
   "nav": {

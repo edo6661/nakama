@@ -283,7 +283,7 @@
   },
   "offering": {
     "title": "Generate Offering Letter PDF",
-    "description": "Prepare the official compensation offer for <name>{{name}}</name>. The PDF will be stored in Cloudflare R2 and opened automatically.",
+    "description": "Prepare the official compensation offer for <name>{{name}}</name>. The PDF will be saved securely and opened automatically.",
     "position": "Offered Position Title *",
     "basicSalary": "Basic Salary (IDR / month) *",
     "allowance": "Fixed Allowance (IDR / month)",

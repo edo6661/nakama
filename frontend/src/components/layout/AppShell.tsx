@@ -287,10 +287,9 @@ function SidebarContent({
         <NavLink
           to="/dashboard"
           onClick={onNavigate}
-          className="flex min-w-0 flex-col rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <BrandMark />
-          <span className="truncate text-xs text-muted-foreground">{t('brand.tagline')}</span>
         </NavLink>
         {onClose ? (
           <Button

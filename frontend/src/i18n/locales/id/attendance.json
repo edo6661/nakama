@@ -77,7 +77,7 @@
       "inside": "Di dalam geofence",
       "outside": "Di luar geofence",
       "bypassOn": "Bypass demo aktif",
-      "outsideNotice": "Anda berada di luar radius kantor. Untuk demo portofolio, Anda dapat menyimulasikan berada di <branch>{{branch}}</branch> tanpa mengubah pembacaan GPS sebenarnya.",
+      "outsideNotice": "Anda berada di luar radius kantor. Untuk pengujian, Anda dapat menyimulasikan berada di <branch>{{branch}}</branch> tanpa mengubah pembacaan GPS sebenarnya.",
       "enableBypass": "Izinkan di luar geofence (demo)",
       "disableBypass": "Nonaktifkan bypass geofence demo",
       "moveCloser": "Mendekatlah ke kantor cabang, atau aktifkan <option>{{option}}</option> di panel Pratinjau Geofence.",

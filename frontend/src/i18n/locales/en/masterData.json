@@ -283,9 +283,9 @@
   },
   "users": {
     "title": "Company User Roles & Access",
-    "description": "Assign company accounts and manage RBAC boundaries across Admin, HC, and Employee roles.",
+    "description": "Assign company accounts and manage role permissions across Admin, HC, and Employee roles.",
     "assign": "Assign User",
-    "rbacNote": "RBAC Boundary: <strong>Company Admin</strong> manages organization master data and audit logs without payroll access, while <strong>HC</strong> operates employees, attendance, and payroll.",
+    "rbacNote": "Role Permissions: <strong>Company Admin</strong> manages organization master data and audit logs without payroll access, while <strong>HC</strong> operates employees, attendance, and payroll.",
     "loadErrorTitle": "Failed to Load Company Members",
     "loadErrorFallback": "Unable to load company user roles.",
     "emptyTitle": "No Assigned Users Found",

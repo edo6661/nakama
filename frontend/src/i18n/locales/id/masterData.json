@@ -283,9 +283,9 @@
   },
   "users": {
     "title": "Peran & Akses Pengguna Perusahaan",
-    "description": "Tetapkan akun perusahaan dan kelola batas RBAC untuk peran Admin, HC, dan Karyawan.",
+    "description": "Tetapkan akun perusahaan dan kelola batas akses peran untuk Admin, HC, dan Karyawan.",
     "assign": "Tetapkan Pengguna",
-    "rbacNote": "Batas RBAC: <strong>Admin Perusahaan</strong> mengelola data master organisasi dan log audit tanpa akses penggajian, sedangkan <strong>HC</strong> mengelola karyawan, absensi, dan penggajian.",
+    "rbacNote": "Batas Akses Peran: <strong>Admin Perusahaan</strong> mengelola data master organisasi dan log audit tanpa akses penggajian, sedangkan <strong>HC</strong> mengelola karyawan, absensi, dan penggajian.",
     "loadErrorTitle": "Gagal Memuat Anggota Perusahaan",
     "loadErrorFallback": "Tidak dapat memuat peran pengguna perusahaan.",
     "emptyTitle": "Belum Ada Pengguna yang Ditetapkan",

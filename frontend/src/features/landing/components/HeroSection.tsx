@@ -1,7 +1,9 @@
-import { ArrowRight, ShieldCheck } from 'lucide-react'
+import { ArrowRight, BriefcaseBusiness, CheckCircle2, Receipt, ScanFace, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
+import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { formatIDR } from '@/lib/money'
@@ -16,6 +18,14 @@ const SAMPLE_PPH21 = 450_000
 const SAMPLE_TAKE_HOME =
   SAMPLE_BASE + SAMPLE_ALLOWANCES - SAMPLE_BPJS_HEALTH - SAMPLE_BPJS_JP - SAMPLE_PPH21
 
+type PreviewTab = 'payroll' | 'attendance' | 'recruitment'
+
+const PREVIEW_TABS: ReadonlyArray<{ id: PreviewTab; icon: typeof Receipt }> = [
+  { id: 'payroll', icon: Receipt },
+  { id: 'attendance', icon: ScanFace },
+  { id: 'recruitment', icon: BriefcaseBusiness },
+]
+
 function LedgerRow({ label, amount, sign }: { label: string; amount: number; sign?: '-' | '+' }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
@@ -28,13 +38,39 @@ function LedgerRow({ label, amount, sign }: { label: string; amount: number; sig
   )
 }
 
+function PreviewRow({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2.5">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className={cn('shrink-0 whitespace-nowrap text-sm tabular-nums', highlight && 'font-medium text-foreground')}>
+        {value}
+      </dd>
+    </div>
+  )
+}
+
 export function HeroSection() {
   const { t } = useTranslation('landing')
   const { isAuthenticated } = useAuth()
+  const [activeTab, setActiveTab] = useState<PreviewTab>('payroll')
 
   return (
-    <section className="border-b border-border">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.15fr_1fr]">
+    <section className="relative overflow-hidden border-b border-border bg-background">
+      {/* subtle grid and radial glow keep light and dark modes clean without visual clutter */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:4rem_4rem] opacity-35 [mask-image:radial-gradient(ellipse_75%_60%_at_50%_0%,#000_65%,transparent_100%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-primary/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-primary/5 blur-3xl"
+      />
+
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.15fr_1fr]">
         <div>
           <h1 className="max-w-2xl text-4xl font-bold leading-[1.1] tracking-tight text-balance sm:text-5xl lg:text-6xl">
             {t('hero.headline')}
@@ -54,9 +90,9 @@ export function HeroSection() {
                 <ArrowRight aria-hidden="true" />
               </Link>
             )}
-            <Link to="/careers/NAKAMA" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
-              {t('hero.secondaryCta')}
-            </Link>
+            <a href="#contact" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
+              {t('hero.contactCta')}
+            </a>
           </div>
           <p className="mt-6 flex items-start gap-2 text-sm text-muted-foreground sm:items-center">
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success sm:mt-0" />
@@ -64,25 +100,150 @@ export function HeroSection() {
           </p>
         </div>
 
-        <figure className="rounded-xl border border-border bg-card p-6" aria-label={t('hero.preview.title')}>
-          <figcaption className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
-            <span className="text-sm font-semibold">{t('hero.preview.title')}</span>
-            <span className="text-xs text-muted-foreground">{t('hero.preview.sample')}</span>
-          </figcaption>
-          <dl className="divide-y divide-border">
-            <LedgerRow label={t('hero.preview.baseSalary')} amount={SAMPLE_BASE} />
-            <LedgerRow label={t('hero.preview.allowances')} amount={SAMPLE_ALLOWANCES} />
-            <LedgerRow label={t('hero.preview.bpjsHealth')} amount={SAMPLE_BPJS_HEALTH} sign="-" />
-            <LedgerRow label={t('hero.preview.bpjsJp')} amount={SAMPLE_BPJS_JP} sign="-" />
-            <LedgerRow label={t('hero.preview.pph21')} amount={SAMPLE_PPH21} sign="-" />
-          </dl>
-          <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4">
-            <span className="text-sm font-semibold">{t('hero.preview.takeHome')}</span>
-            <span className="shrink-0 whitespace-nowrap text-2xl font-bold tabular-nums text-primary">
-              {formatIDR(SAMPLE_TAKE_HOME)}
-            </span>
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-md sm:p-6">
+          <div
+            role="tablist"
+            aria-label={t('hero.preview.tablistLabel')}
+            className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
+          >
+            {PREVIEW_TABS.map(({ id, icon: Icon }) => {
+              const isSelected = activeTab === id
+              return (
+                <button
+                  key={id}
+                  id={`hero-preview-tab-${id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-controls={`hero-preview-panel-${id}`}
+                  onClick={() => setActiveTab(id)}
+                  className={cn(
+                    'flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-all sm:px-3',
+                    isSelected
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <Icon aria-hidden="true" className="hidden size-3.5 shrink-0 sm:inline-block" />
+                  <span className="truncate">{t(`hero.preview.tabs.${id}`)}</span>
+                </button>
+              )
+            })}
           </div>
-        </figure>
+
+          {activeTab === 'payroll' && (
+            <figure
+              id="hero-preview-panel-payroll"
+              role="tabpanel"
+              aria-labelledby="hero-preview-tab-payroll"
+              className="mt-5"
+            >
+              <figcaption className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
+                <span className="text-sm font-semibold">{t('hero.preview.title')}</span>
+                <span className="text-xs text-muted-foreground">{t('hero.preview.sample')}</span>
+              </figcaption>
+              <dl className="divide-y divide-border">
+                <LedgerRow label={t('hero.preview.baseSalary')} amount={SAMPLE_BASE} />
+                <LedgerRow label={t('hero.preview.allowances')} amount={SAMPLE_ALLOWANCES} />
+                <LedgerRow label={t('hero.preview.bpjsHealth')} amount={SAMPLE_BPJS_HEALTH} sign="-" />
+                <LedgerRow label={t('hero.preview.bpjsJp')} amount={SAMPLE_BPJS_JP} sign="-" />
+                <LedgerRow label={t('hero.preview.pph21')} amount={SAMPLE_PPH21} sign="-" />
+              </dl>
+              <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4">
+                <span className="text-sm font-semibold">{t('hero.preview.takeHome')}</span>
+                <span className="shrink-0 whitespace-nowrap text-2xl font-bold tabular-nums text-primary">
+                  {formatIDR(SAMPLE_TAKE_HOME)}
+                </span>
+              </div>
+            </figure>
+          )}
+
+          {activeTab === 'attendance' && (
+            <figure
+              id="hero-preview-panel-attendance"
+              role="tabpanel"
+              aria-labelledby="hero-preview-tab-attendance"
+              className="mt-5"
+            >
+              <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                <div>
+                  <span className="block text-sm font-semibold">{t('hero.preview.attendance.title')}</span>
+                  <span className="text-xs text-muted-foreground">{t('hero.preview.attendance.shift')}</span>
+                </div>
+                <Badge variant="success" className="gap-1">
+                  <CheckCircle2 aria-hidden="true" className="size-3" />
+                  {t('hero.preview.attendance.statusBadge')}
+                </Badge>
+              </figcaption>
+              <dl className="divide-y divide-border">
+                <PreviewRow
+                  label={t('hero.preview.attendance.clockInLabel')}
+                  value={t('hero.preview.attendance.clockInValue')}
+                  highlight
+                />
+                <PreviewRow
+                  label={t('hero.preview.attendance.similarityLabel')}
+                  value={t('hero.preview.attendance.similarityValue')}
+                  highlight
+                />
+                <PreviewRow
+                  label={t('hero.preview.attendance.evidenceLabel')}
+                  value={t('hero.preview.attendance.evidenceValue')}
+                />
+                <PreviewRow
+                  label={t('hero.preview.attendance.alphaLabel')}
+                  value={t('hero.preview.attendance.alphaValue')}
+                />
+              </dl>
+              <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4">
+                <span className="text-sm font-semibold">{t('hero.preview.attendance.summaryLabel')}</span>
+                <span className="shrink-0 whitespace-nowrap text-xl font-bold tabular-nums text-primary">
+                  {t('hero.preview.attendance.summaryValue')}
+                </span>
+              </div>
+            </figure>
+          )}
+
+          {activeTab === 'recruitment' && (
+            <figure
+              id="hero-preview-panel-recruitment"
+              role="tabpanel"
+              aria-labelledby="hero-preview-tab-recruitment"
+              className="mt-5"
+            >
+              <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                <span className="text-sm font-semibold">{t('hero.preview.recruitment.title')}</span>
+                <Badge variant="secondary">{t('hero.preview.recruitment.badge')}</Badge>
+              </figcaption>
+              <dl className="divide-y divide-border">
+                <PreviewRow
+                  label={t('hero.preview.recruitment.pipelineLabel')}
+                  value={t('hero.preview.recruitment.pipelineValue')}
+                  highlight
+                />
+                <PreviewRow
+                  label={t('hero.preview.recruitment.manpowerLabel')}
+                  value={t('hero.preview.recruitment.manpowerValue')}
+                />
+                <PreviewRow
+                  label={t('hero.preview.recruitment.offeringLabel')}
+                  value={t('hero.preview.recruitment.offeringValue')}
+                />
+                <PreviewRow
+                  label={t('hero.preview.recruitment.kpiLabel')}
+                  value={t('hero.preview.recruitment.kpiValue')}
+                  highlight
+                />
+              </dl>
+              <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4">
+                <span className="text-sm font-semibold">{t('hero.preview.recruitment.summaryLabel')}</span>
+                <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-primary">
+                  {t('hero.preview.recruitment.summaryValue')}
+                </span>
+              </div>
+            </figure>
+          )}
+        </div>
       </div>
     </section>
   )

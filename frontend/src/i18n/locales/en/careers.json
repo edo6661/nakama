@@ -24,7 +24,7 @@
   },
   "hero": {
     "title": "Join {{company}}",
-    "description": "Explore open roles across our teams. Submit your application directly with your PDF or DOCX resume—no account registration required.",
+    "description": "Explore open roles and apply directly with your PDF or DOCX resume—no account required.",
     "openPositions_one": "Open Position",
     "openPositions_other": "Open Positions"
   },
@@ -50,7 +50,7 @@
       "confirm": "Discard application"
     },
     "title": "Apply for {{title}}",
-    "description": "{{department}} · {{company}}. Complete your application below.",
+    "description": "{{department}} · {{company}}",
     "roleSummary": "Role description",
     "fullName": "Full Name *",
     "fullNamePlaceholder": "e.g. Nadia Kusuma",
@@ -69,7 +69,7 @@
     "submitting": "Submitting...",
     "cvPreview": "CV Preview",
     "moreAboutYou": "More about you (Optional)",
-    "moreAboutYouHint": "Optional profile details to help our hiring team get to know you faster.",
+    "moreAboutYouHint": "Profile links, skills, summary, and work history.",
     "sectionProfileLinks": "Profile & links",
     "sectionSkillsSummary": "Skills & summary",
     "sectionHistory": "Work & education",
@@ -123,8 +123,8 @@
     "button": "Auto-fill from CV",
     "loading": "Analyzing CV...",
     "cancel": "Cancel",
-    "hint": "Tip: upload your CV first and use \"Auto-fill from CV\" to pre-fill this form. You can review and edit everything.",
-    "consent": "Your CV will be analysed by an AI service to prefill this form. Nothing is saved until you submit.",
+    "hint": "Upload your CV first to auto-fill this form—you can edit everything.",
+    "consent": "AI analyses your CV to prefill this form. Nothing is saved until you submit.",
     "badge": "Filled from CV — please verify",
     "prefilledSummary_one": "{{count}} field prefilled — review",
     "prefilledSummary_other": "{{count}} fields prefilled — review",

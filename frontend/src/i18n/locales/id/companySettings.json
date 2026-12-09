@@ -1,0 +1,90 @@
+{
+  "page": {
+    "badge": "Branding Organisasi",
+    "title": "Pengaturan Perusahaan",
+    "description": "Kelola profil perusahaan, logo, penanda tangan PDF, dan warna aksen portal karir publik.",
+    "previewCareers": "Pratinjau Halaman Karir"
+  },
+  "loadFailed": {
+    "title": "Gagal memuat pengaturan perusahaan"
+  },
+  "logo": {
+    "title": "Logo Perusahaan",
+    "description": "Ditampilkan pada slip gaji, surat penawaran kerja, dan portal karir publik.",
+    "previewAlt": "Pratinjau logo {{company}}",
+    "statusUploaded": "Logo terunggah",
+    "statusEmpty": "Belum ada logo",
+    "constraints": "PNG atau JPG maksimal 2 MB.",
+    "fileInputLabel": "Unggah file logo perusahaan",
+    "upload": "Unggah Logo",
+    "replace": "Ganti Logo",
+    "uploading": "Mengunggah...",
+    "remove": "Hapus Logo",
+    "removing": "Menghapus...",
+    "errors": {
+      "invalidType": "Hanya gambar PNG dan JPG yang didukung.",
+      "fileTooLarge": "Ukuran file logo maksimal 2 MB."
+    },
+    "removeDialog": {
+      "title": "Hapus logo perusahaan?",
+      "description": "Logo saat ini akan dihapus dari slip gaji, surat penawaran kerja, dan halaman karir publik berikutnya.",
+      "confirm": "Hapus Logo"
+    }
+  },
+  "profile": {
+    "title": "Profil, Penanda Tangan & Branding",
+    "description": "Perbarui detail legal perusahaan, penanda tangan resmi PDF, dan warna aksen portal karir.",
+    "fields": {
+      "name": "Nama Perusahaan",
+      "code": "Kode Perusahaan",
+      "taxId": "NPWP",
+      "address": "Alamat Perusahaan"
+    },
+    "placeholders": {
+      "name": "mis. PT Nakama Teknologi Indonesia",
+      "taxId": "mis. 01.234.567.8-901.000",
+      "address": "Alamat lengkap, kota, dan kode pos"
+    }
+  },
+  "signatory": {
+    "title": "Penanda Tangan Dokumen PDF",
+    "description": "Ditampilkan di bagian bawah slip gaji dan surat penawaran kerja yang dihasilkan.",
+    "fields": {
+      "name": "Nama Penanda Tangan",
+      "title": "Jabatan Penanda Tangan"
+    },
+    "placeholders": {
+      "name": "mis. Budi Santoso",
+      "title": "mis. Head of Human Capital"
+    }
+  },
+  "branding": {
+    "title": "Branding Portal Karir",
+    "description": "Warna aksen heksadesimal 6 digit opsional yang diterapkan pada halaman karir publik.",
+    "fields": {
+      "brandColor": "Warna Aksen (Hex)"
+    },
+    "placeholders": {
+      "brandColor": "#0F172A"
+    },
+    "pickerLabel": "Pilih warna aksen merek",
+    "presetLabel": "Gunakan warna prasetel {{color}}",
+    "previewLabel": "Pratinjau tombol:",
+    "previewButton": "Lamar Sekarang"
+  },
+  "actions": {
+    "clear": "Bersihkan",
+    "reset": "Reset",
+    "saveChanges": "Simpan Perubahan"
+  },
+  "validation": {
+    "nameRequired": "Nama perusahaan wajib diisi",
+    "maxChars": "Maksimal {{max}} karakter",
+    "invalidBrandColor": "Harus berupa warna hex 6 digit yang valid (mis. #0F172A)"
+  },
+  "toast": {
+    "profileUpdated": "Pengaturan perusahaan disimpan",
+    "logoUploaded": "Logo perusahaan berhasil diunggah",
+    "logoDeleted": "Logo perusahaan berhasil dihapus"
+  }
+}

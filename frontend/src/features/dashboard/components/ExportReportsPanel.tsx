@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { InlineAlert } from '@/components/ui/inline-alert'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -64,7 +64,6 @@ export function ExportReportsPanel({ isHC }: { isHC: boolean }) {
           <Download className="h-4 w-4 text-primary" aria-hidden="true" />
           {t('exports.title')}
         </CardTitle>
-        <CardDescription>{t('exports.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className={isHC ? 'grid gap-6 md:grid-cols-2 md:gap-0 md:divide-x md:divide-border' : 'grid gap-6'}>

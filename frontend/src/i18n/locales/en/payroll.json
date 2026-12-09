@@ -14,10 +14,8 @@
     "thisPeriod": "this period"
   },
   "console": {
-    "badge": "HC Payroll Console",
-    "taxBadge": "PPh 21 TER & BPJS Cap",
     "title": "Monthly Payroll Management",
-    "subtitle": "Run monthly payroll calculations, review statutory deductions, lock finalized runs, and publish PDF payslips to employees.",
+    "subtitle": "Calculate monthly payroll, review deductions, and publish employee payslips.",
     "guideTrigger": "How payroll works",
     "refresh": "Refresh",
     "createPeriod": "Create Period",
@@ -37,11 +35,9 @@
     },
     "sidebar": {
       "title": "Payroll Periods",
-      "description": "Select a month to inspect or run payroll.",
       "netThp": "Net THP"
     },
     "active": {
-      "immutable": "Immutable Snapshot",
       "finalizedOn": "Finalized and locked on {{date}}.",
       "createdOn": "Created on {{date}}."
     },
@@ -59,7 +55,7 @@
     "summary": {
       "employees": {
         "label": "Calculated Employees",
-        "hint": "Active employees included in run"
+        "hint": "Active in this period"
       },
       "gross": {
         "label": "Total Gross Earnings",
@@ -71,12 +67,11 @@
       },
       "net": {
         "label": "Total Net THP",
-        "hint": "Total net payout to disburse"
+        "hint": "Gross − deductions"
       }
     },
     "payslips": {
       "title": "Employee Payslip Breakdown",
-      "description": "Review individual salary components, Alpha deductions, BPJS employee contributions, PPh 21 TER, and net Take-Home Pay.",
       "searchAria": "Filter employees by name or NIK",
       "searchPlaceholder": "Search name or NIK...",
       "clearSearch": "Clear search",
@@ -116,25 +111,25 @@
     },
     "finalizeDialog": {
       "title": "Finalize & Publish Payslips?",
-      "description": "This action permanently locks payroll figures for <period>{{period}}</period>. Once finalized, figures become immutable and cannot be recalculated or deleted.",
+      "description": "Permanently lock <period>{{period}}</period>? Finalized figures cannot be recalculated or deleted.",
       "employees": "Employees",
       "totalGross": "Total Gross",
       "totalNet": "Total Net Take-Home Pay",
-      "pdfNote": "PDF payslips will be generated, stored securely, and published to each employee's self-service portal.",
+      "pdfNote": "PDF payslips will be generated and published to employees.",
       "cancel": "Cancel",
       "pending": "Finalizing & Generating PDFs...",
       "confirm": "Confirm Finalize"
     },
     "deleteDialog": {
       "title": "Delete Payroll Draft",
-      "description": "Are you sure you want to delete <period>{{period}}</period>? Any unfinalized payslip calculations for this period will be permanently deleted.",
+      "description": "Delete <period>{{period}}</period> and its unfinalized calculations? This cannot be undone.",
       "keep": "Keep Period",
       "pending": "Deleting...",
       "confirm": "Confirm Delete"
     },
     "recalculateDialog": {
       "title": "Recalculate Reviewed Period?",
-      "description": "Recalculating <period>{{period}}</period> will recompute all employee payslips and reset the period status back to Calculated. You will need to mark it as reviewed again before finalizing.",
+      "description": "Recompute all payslips for <period>{{period}}</period> and reset status to Calculated? You will need to mark it as reviewed again.",
       "cancel": "Keep Reviewed",
       "pending": "Recalculating...",
       "confirm": "Confirm Recalculate"
@@ -142,7 +137,7 @@
   },
   "createPeriod": {
     "title": "Create Payroll Period",
-    "description": "Initialize a new monthly payroll period in Draft status before running salary, BPJS, and PPh 21 TER calculations.",
+    "description": "Create a new monthly payroll period in Draft status.",
     "month": "Period Month",
     "year": "Period Year",
     "cancel": "Cancel",
@@ -161,10 +156,10 @@
     }
   },
   "nextStep": {
-    "draft": "Run Calculate Payroll to compute Alpha days, BPJS, and PPh 21 TER for all active employees.",
-    "calculated": "Review the payslips (or recalculate if data changed), then mark the period as reviewed.",
-    "reviewedByHc": "Finalize to lock the period and publish PDF payslips to employees.",
-    "finalized": "This period is locked and payslips are available in My Payslips."
+    "draft": "Calculate payroll to compute Alpha, BPJS, and PPh 21 TER.",
+    "calculated": "Review payslips, then mark as reviewed by HC.",
+    "reviewedByHc": "Finalize to lock figures and publish PDF payslips.",
+    "finalized": "Locked. Payslips are available in My Payslips."
   },
   "guide": {
     "dialogTitle": "How Payroll Works",
@@ -233,8 +228,7 @@
       "terBrackets": {
         "label": "Monthly PPh 21 TER brackets",
         "detail": "PPh 21 TER is looked up from that month's taxable gross and PTKP status, so changes in salary, Alpha deduction, or PTKP can shift the effective TER rate."
-      },
-      "formulaPointer": "Use \"Formula details\" inside the payslip breakdown dialog to compare inputs from one month to another."
+      }
     },
     "visibility": {
       "title": "4. Who Can See What",
@@ -278,14 +272,12 @@
     },
     "earnings": {
       "title": "Earnings",
-      "badge": "Income",
       "basicSalary": "Basic Salary",
       "fixedAllowance": "Fixed Allowance",
       "total": "Total Gross Earnings"
     },
     "deductions": {
       "title": "Deductions",
-      "badge": "Statutory & Alpha",
       "alpha": "Alpha Deduction ({{days}}d)",
       "bpjsKes": "BPJS Kesehatan (1%)",
       "bpjsTk": "BPJS TK (JHT 2% + JP 1%)",
@@ -293,10 +285,9 @@
       "total": "Total Deductions"
     },
     "netPay": {
-      "title": "Net Take-Home Pay",
-      "description": "Gross earnings minus Alpha, BPJS employee shares, and PPh 21 TER withholding."
+      "title": "Net Take-Home Pay"
     },
-    "legalNote": "Calculated under Perpres 64/2020 (BPJS Kesehatan), PP 45/2015 (BPJS JP), and PP 58/2023 (PPh 21 TER). Open Formula details for the exact bases used."
+    "legalNote": "Calculated per Perpres 64/2020 (BPJS Kesehatan), PP 45/2015 (BPJS JP), and PP 58/2023 (PPh 21 TER)."
   },
   "formula": {
     "title": "Formula details",
@@ -340,7 +331,7 @@
   },
   "myPayslips": {
     "title": "My Payslips",
-    "subtitle": "Review your finalized monthly salary breakdowns (Earnings, Alpha, BPJS, and PPh 21 TER) and download official PDF payslips.",
+    "subtitle": "View your finalized monthly payslips and download official PDFs.",
     "yearFilterAria": "Filter payslips by year",
     "allYears": "All Years",
     "refresh": "Refresh",

@@ -1,13 +1,11 @@
 {
   "header": {
-    "scope": "Company Admin Scope",
     "title": "Audit Logs",
-    "description": "Inspect tenant-scoped immutable activity records across master data, HR workflows, and role assignments.",
+    "description": "Immutable activity records across master data, HR workflows, and roles.",
     "refresh": "Refresh"
   },
   "card": {
     "title": "Activity Trail",
-    "description": "Filter by entity, action, or date range and inspect event details.",
     "resetFilters": "Reset Filters"
   },
   "filters": {
@@ -58,7 +56,6 @@
   },
   "dialog": {
     "title": "Audit Event Payload",
-    "description": "Immutable event record captured during administrative mutations.",
     "action": "Action",
     "entity": "Entity",
     "timestamp": "Timestamp (WIB)",
@@ -152,6 +149,9 @@
     "DELETE_KPI": "KPI deleted",
     "CREATE_COMPANY": "Company created",
     "UPDATE_COMPANY": "Company updated",
+    "UPDATE_COMPANY_PROFILE": "Company profile updated",
+    "UPLOAD_COMPANY_LOGO": "Company logo uploaded",
+    "DELETE_COMPANY_LOGO": "Company logo removed",
     "DELETE_COMPANY": "Company deleted",
     "AI_CHAT_TOOL": "AI chat tool used"
   }

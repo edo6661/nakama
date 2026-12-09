@@ -21,7 +21,7 @@
   "hero": {
     "badge": "HRIS Multi-Tenant · Siap Kepatuhan Regulasi Indonesia",
     "headline": "HRIS Modern untuk Skala Bisnis, Kepatuhan Regulasi, dan Kecepatan",
-    "subheadline": "Satukan operasional HR multi-perusahaan—mulai dari absensi biometrik dan payroll PPh 21 TER & BPJS otomatis hingga rekrutmen, KPI, dan cuti—dalam satu platform patuh regulasi. Dirancang dengan isolasi tenant ketat dan asisten HR berbasis LLM.",
+    "subheadline": "Satukan operasional HR multi-perusahaan—mulai dari absensi biometrik dan payroll PPh 21 TER & BPJS hingga rekrutmen, KPI, dan cuti—dengan isolasi tenant ketat dan asisten AI.",
     "primaryCta": "Coba Live Demo",
     "contactCta": "Hubungi Saya",
     "dashboardCta": "Buka Dashboard",
@@ -59,7 +59,6 @@
       },
       "recruitment": {
         "title": "Rekrutmen & performa",
-        "badge": "Rekrutmen & Performa",
         "pipelineLabel": "Pipeline aktif",
         "pipelineValue": "12 kandidat · 3 tahap",
         "manpowerLabel": "Manpower request",
@@ -102,31 +101,31 @@
     "subtitle": "Tujuh modul terintegrasi yang dirancang untuk keandalan operasional, kepatuhan regulasi Indonesia, dan kemudahan pengelolaan.",
     "biometric": {
       "title": "Absensi Biometrik Wajah & GPS Geofencing",
-      "description": "Pendaftaran wajah mandiri, pengenalan wajah di sisi klien dengan pencocokan matematis di backend, GPS geofencing per cabang, kalender absensi bulanan, foto bukti clock-in/out, koreksi absensi terstruktur, serta scheduler Alpha otomatis setiap pukul 23:59 WIB."
+      "description": "Pendaftaran wajah mandiri, pencocokan wajah di backend, GPS geofencing per cabang, bukti foto, koreksi absensi, dan scheduler Alpha 23:59 WIB."
     },
     "payroll": {
       "title": "Payroll Indonesia Otomatis",
-      "description": "Alur periode terstruktur (Draft → Calculated → Reviewed by HC → Finalized), potongan Alpha otomatis, perhitungan PPh 21 TER (PP 58/2023 Kategori A, B, C), BPJS Kesehatan & BPJS Ketenagakerjaan dengan batas atas upah, slip gaji PDF instan, serta ekspor laporan Excel (.xlsx) & PDF."
+      "description": "Alur periode terstruktur (Draft → Calculated → Reviewed → Finalized), potongan Alpha, PPh 21 TER (PP 58/2023), batas atas BPJS, slip gaji PDF, serta ekspor Excel/PDF."
     },
     "recruitment": {
       "title": "Rekrutmen End-to-End & Direktori Karyawan",
-      "description": "Alur rekrutmen lengkap mulai dari Manpower Request dengan kebijakan persetujuan fleksibel per perusahaan (Direct Manager atau HC), Recruitment Pipeline, Portal Karir Publik, pembuatan Offering Letter PDF, hingga Convert to Employee ke Direktori Karyawan (kontrak, konfigurasi PTKP/BPJS, penempatan cabang & shift)."
+      "description": "Manpower request dengan persetujuan fleksibel, pipeline pelamar, portal karir publik, Offering Letter PDF, dan konversi ke karyawan dalam 1 klik."
     },
     "kpi": {
       "title": "KPI & Manajemen Performa",
-      "description": "Selaraskan target individu dan tim melalui tampilan My KPI dan Team KPI yang terstruktur untuk pemantauan pencapaian dan evaluasi berkala."
+      "description": "Selaraskan target individu dan tim lewat tampilan My KPI dan Team KPI dengan pemantauan pencapaian dan evaluasi berkala."
     },
     "leave": {
       "title": "Manajemen Cuti Berbasis Ledger",
-      "description": "Saldo cuti berbasis ledger yang transparan dan mudah diaudit dengan alur persetujuan terstruktur serta alasan penolakan wajib."
+      "description": "Saldo cuti berbasis ledger yang mudah diaudit dengan alur persetujuan terstruktur dan alasan penolakan wajib."
     },
     "masterData": {
       "title": "Master Data, Analitik & Audit Logs",
-      "description": "Pengelolaan terpusat untuk Cabang (Branches), Departemen, Jabatan, Shift, Kalender Hari Libur, dan Jenis Cuti (Leave Types)—dilengkapi dashboard analitik per peran, ekspor laporan Excel (.xlsx) & PDF, Audit Trail per tenant, dan notifikasi in-app."
+      "description": "Pengelolaan terpusat untuk cabang, departemen, jabatan, shift, hari libur, dan jenis cuti—dilengkapi dashboard analitik, ekspor laporan, dan audit logs."
     },
     "ai": {
       "title": "Dual AI Mode Berbasis LLM",
-      "description": "Public RAG Chatbot berbasis LLM & RAG yang dapat langsung dicoba di landing page ini maupun portal karir (saat layanan AI aktif), Authenticated HR AI Assistant yang patuh RBAC untuk tim internal, serta AI CV Auto-fill di portal karir."
+      "description": "Public RAG Chatbot di landing page dan portal karir, Asisten AI HR patuh RBAC untuk tim internal, serta AI CV Auto-fill."
     }
   },
   "architecture": {
@@ -179,7 +178,7 @@
   },
   "contact": {
     "title": "Tertarik dengan Proyek Ini atau Ingin Berdiskusi?",
-    "subtitle": "Dibangun oleh Muhammad Ridho sebagai portofolio HRIS full-stack. Hubungi saya untuk diskusi teknis, rekrutmen, atau kolaborasi—dan jelajahi tiga opsi arsitektur deployment yang didukung di bawah ini.",
+    "subtitle": "Dibangun oleh Muhammad Ridho sebagai portofolio HRIS full-stack. Hubungi saya untuk diskusi teknis, rekrutmen, atau kolaborasi.",
     "options": {
       "managedCloud": {
         "title": "Managed Cloud",

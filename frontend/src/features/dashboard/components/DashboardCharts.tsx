@@ -332,7 +332,6 @@ export function DepartmentBreakdownChart({
     <Card>
       <CardHeader>
         <CardTitle as="h2" className="text-base">{t('charts.department.title')}</CardTitle>
-        <CardDescription>{t('charts.department.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {data.length === 0 ? (
@@ -439,7 +438,6 @@ export function RecruitmentFunnelChart({
     <Card>
       <CardHeader>
         <CardTitle as="h2" className="text-base">{t('charts.funnel.title')}</CardTitle>
-        <CardDescription>{t('charts.funnel.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
@@ -649,7 +647,6 @@ export function PersonalMonthlyAttendanceChart({
     <Card>
       <CardHeader>
         <CardTitle as="h2" className="text-base">{t('charts.personal.title')}</CardTitle>
-        <CardDescription>{t('charts.personal.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {!hasData ? (

@@ -773,7 +773,6 @@ export function ManpowerRequestsPage() {
           <div>
             <CardTitle as="h2">{t('manpower.queue.title')}</CardTitle>
             <CardDescription>{t('manpower.queue.description')}</CardDescription>
-            <p className="mt-1 text-xs text-muted-foreground">{t('manpower.queue.policyHint')}</p>
           </div>
 
           <div className="flex items-center gap-2">

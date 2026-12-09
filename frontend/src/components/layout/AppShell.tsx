@@ -11,6 +11,8 @@ import {
   Menu,
   ReceiptText,
   ScrollText,
+  Search,
+  Settings,
   Target,
   UserCheck,
   UserPlus,
@@ -23,6 +25,7 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { BrandMark } from '@/components/layout/BrandMark'
+import { CommandPalette } from '@/components/layout/CommandPalette'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
@@ -42,6 +45,7 @@ export type ShellNavLabelKey =
   | 'nav.dashboard'
   | 'nav.tenantCompanies'
   | 'nav.organizationMaster'
+  | 'nav.companySettings'
   | 'nav.employees'
   | 'nav.auditLogs'
   | 'nav.myProfile'
@@ -108,6 +112,7 @@ const ADMIN_GROUPS: ReadonlyArray<AppShellNavGroup> = [
     labelKey: 'sidebar.groups.administration',
     items: [
       { labelKey: 'nav.organizationMaster', to: '/master-data', icon: ClipboardList },
+      { labelKey: 'nav.companySettings', to: '/company-settings', icon: Settings },
       { labelKey: 'nav.employees', to: '/employees', icon: Users },
       { labelKey: 'nav.auditLogs', to: '/audit-logs', icon: ScrollText },
     ],
@@ -488,6 +493,7 @@ export function AppShell({
   const { t: tCommon } = useTranslation('common')
   const { user, logout, switchCompany, isLoggingOut, isSwitchingCompany } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const drawerId = useId()
   const drawerRef = useRef<HTMLDialogElement>(null)
   const pressedOutsideDrawerRef = useRef(false)
@@ -745,6 +751,25 @@ export function AppShell({
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={t('commandPalette.triggerAria', {
+                    shortcut: t('commandPalette.shortcutHint'),
+                  })}
+                  onClick={() => setCommandPaletteOpen(true)}
+                  className="h-9 w-9 p-0 text-muted-foreground sm:w-auto sm:gap-2 sm:px-2.5"
+                >
+                  <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden text-xs font-normal sm:inline">
+                    {t('commandPalette.trigger')}
+                  </span>
+                  <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground md:inline-block">
+                    {t('commandPalette.shortcutHint')}
+                  </kbd>
+                </Button>
+
                 {showCompanySwitcher ? (
                   <div className="hidden w-40 sm:block sm:w-52">{renderCompanySelect()}</div>
                 ) : null}
@@ -768,6 +793,13 @@ export function AppShell({
           </main>
         </div>
       </div>
+
+      <CommandPalette
+        open={commandPaletteOpen}
+        onOpenChange={setCommandPaletteOpen}
+        navGroups={resolvedNavGroups}
+        user={user}
+      />
     </div>
   )
 }

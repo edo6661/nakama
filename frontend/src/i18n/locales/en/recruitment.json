@@ -111,7 +111,7 @@
   "manpower": {
     "page": {
       "title": "Manpower Requests",
-      "description": "Submit headcount requisitions, approve staffing requests, and publish open vacancies to your public career portal.",
+      "description": "Request headcount, review approvals, and publish open vacancies.",
       "copyLink": "Copy Careers Link",
       "openCareers": "Open Public Careers Page",
       "pipeline": "Applicant Pipeline",
@@ -126,7 +126,6 @@
     "queue": {
       "title": "Requisition Queue",
       "description": "Review pending requests and control public job board visibility.",
-      "policyHint": "Approval routing follows your company's manpower approval policy (HC team or direct manager / HC).",
       "filterLabel": "Filter by request status",
       "allStatuses": "All Statuses",
       "refresh": "Refresh manpower requests",
@@ -172,7 +171,7 @@
     },
     "create": {
       "title": "New Manpower Request",
-      "description": "Request additional headcount for your team. Approved requests can be published by HC to the Public Careers portal.",
+      "description": "Request headcount for your team. Approved requests can be published to Careers.",
       "position": "Position *",
       "positionLoading": "Loading positions...",
       "positionPlaceholder": "Select a position",
@@ -183,13 +182,13 @@
       "jobDescriptionPlaceholder": "Outline key responsibilities, required stack, and qualifications...",
       "reason": "Business Justification / Reason *",
       "reasonPlaceholder": "Explain why this headcount is needed (e.g. Q3 product roadmap expansion)...",
-      "policyHint": "Once submitted, this request is routed for approval based on your company's manpower approval policy.",
+      "policyHint": "Routed for approval per your company's manpower policy.",
       "submit": "Submit Request",
       "submitting": "Submitting..."
     },
     "publish": {
       "title": "Publish Vacancy to Public Careers",
-      "description": "Confirm the public job title and description shown to external candidates for {{position}}.",
+      "description": "Set the public title and description for {{position}}.",
       "jobTitle": "Public Job Title *",
       "jobDescription": "Job Description",
       "jobDescriptionPlaceholder": "Responsibilities, requirements, and perks...",
@@ -200,7 +199,7 @@
   "pipeline": {
     "page": {
       "title": "Recruitment Pipeline",
-      "description": "Track candidates across hiring stages, issue PDF offering letters, and onboard hired talent into active employees.",
+      "description": "Track candidates across stages, issue offering letters, and onboard hires.",
       "openCareers": "Open Public Careers",
       "copyCareersLink": "Copy Careers Link",
       "careersLinkCopied": "Careers link copied",
@@ -246,8 +245,8 @@
       "moveStage": "Move Stage",
       "offeringLetter": "Offering Letter",
       "regenerateOffering": "Regenerate Offering Letter",
-      "offerStatusGenerated": "Offering letter generated — view PDF or move to Hired",
-      "offerStatusPending": "Offering letter pending — generate PDF below",
+      "offerStatusGenerated": "Offer letter ready",
+      "offerStatusPending": "Offer letter not yet generated",
       "convert": "Convert to Employee",
       "viewEmployee": "View Employee Profile"
     },
@@ -267,7 +266,6 @@
       "saving": "Saving..."
     },
     "profile": {
-      "description": "Application profile details for <name>{{name}}</name>.",
       "aiNote": "Filled by AI from the candidate's CV — verify before deciding.",
       "appliedRole": "Applied Role",
       "yearsExperience": "{{years}} yrs experience",
@@ -286,7 +284,7 @@
   },
   "offering": {
     "title": "Generate Offering Letter PDF",
-    "description": "Prepare the official compensation offer for <name>{{name}}</name>. The PDF will be saved securely and opened automatically.",
+    "description": "Prepare the compensation offer PDF for <name>{{name}}</name>.",
     "position": "Offered Position Title *",
     "basicSalary": "Basic Salary (IDR / month) *",
     "allowance": "Fixed Allowance (IDR / month)",
@@ -309,7 +307,7 @@
       "openProfile": "Open Employee Profile & Enroll Face"
     },
     "title": "Convert Candidate to Active Employee",
-    "description": "Complete onboarding details to provision user access, salary, PTKP, and leave balances in a single atomic transaction.",
+    "description": "Complete onboarding details to provision user access, salary, PTKP, and leave balances.",
     "summary": {
       "candidate": "Candidate",
       "email": "Email",
@@ -324,7 +322,7 @@
       "nikPlaceholder": "e.g. NKM-2026-042",
       "email": "Login Email *",
       "emailPlaceholder": "employee@company.com",
-      "emailHint": "Defaults to candidate email. Change if already linked to another employee.",
+      "emailHint": "Defaults to candidate email. Change if already in use.",
       "joinDate": "Join Date *",
       "branch": "Branch *",
       "branchPlaceholder": "Select branch",

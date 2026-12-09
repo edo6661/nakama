@@ -80,6 +80,7 @@ import {
 import i18n, { getActiveLanguage } from '@/i18n'
 import { useRevalidateOnLanguageChange } from '@/i18n/zod'
 import { ApiRequestError, getApiErrorCode, isApiErrorDetail } from '@/lib/api'
+import { getAccessibleContrastColor, normalizeHexColor } from '@/lib/brandColor'
 import { formatPreviewFileSize } from '@/lib/filePreview'
 import { cn } from '@/lib/utils'
 
@@ -1186,6 +1187,8 @@ export function PublicCareersPage() {
   const isCvAutofillEnabled = Boolean(aiStatusQuery.data?.features.cv_autofill)
 
   const company = careersQuery.data?.company
+  const brandAccent = normalizeHexColor(company?.brand_color)
+  const brandForeground = brandAccent ? getAccessibleContrastColor(brandAccent) : null
   const vacancies = careersQuery.data?.vacancies ?? []
   const isNotFound =
     careersQuery.error instanceof ApiRequestError && careersQuery.error.status === 404
@@ -1213,7 +1216,10 @@ export function PublicCareersPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border bg-card">
+      <header
+        className="sticky top-0 z-30 border-b border-border bg-card"
+        style={brandAccent ? { borderTopWidth: '3px', borderTopColor: brandAccent } : undefined}
+      >
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             {company?.logo_url ? (
@@ -1226,6 +1232,15 @@ export function PublicCareersPage() {
               <div
                 aria-hidden="true"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-sm font-semibold text-foreground"
+                style={
+                  brandAccent && brandForeground
+                    ? {
+                        backgroundColor: brandAccent,
+                        borderColor: brandAccent,
+                        color: brandForeground,
+                      }
+                    : undefined
+                }
               >
                 {getCompanyInitials(company.name)}
               </div>
@@ -1324,7 +1339,10 @@ export function PublicCareersPage() {
           </Card>
         ) : (
           <div className="flex flex-col gap-8">
-            <section className="rounded-lg border border-border bg-card p-6 sm:p-8">
+            <section
+              className="rounded-lg border border-border bg-card p-6 sm:p-8"
+              style={brandAccent ? { borderTopWidth: '3px', borderTopColor: brandAccent } : undefined}
+            >
               <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
                 <div className="space-y-2">
                   <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -1335,7 +1353,11 @@ export function PublicCareersPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3 border-t border-border pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
-                  <BriefcaseBusiness className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                  <BriefcaseBusiness
+                    className="h-5 w-5 text-muted-foreground"
+                    style={brandAccent ? { color: brandAccent } : undefined}
+                    aria-hidden="true"
+                  />
                   <div>
                     <p className="text-xl font-bold leading-none tabular-nums text-foreground">
                       {openCount}
@@ -1436,7 +1458,18 @@ export function PublicCareersPage() {
 
                       <CardFooter className="border-t border-border pt-4">
                         {hasQuota ? (
-                          <Button className="w-full" onClick={() => handleOpenApply(vacancy)}>
+                          <Button
+                            className={cn('w-full', brandAccent && 'hover:opacity-90')}
+                            style={
+                              brandAccent && brandForeground
+                                ? {
+                                    backgroundColor: brandAccent,
+                                    color: brandForeground,
+                                  }
+                                : undefined
+                            }
+                            onClick={() => handleOpenApply(vacancy)}
+                          >
                             {t('card.apply')}
                           </Button>
                         ) : (

@@ -34,7 +34,11 @@ export function isPathAllowedForUser(user: AuthUser, pathname: string): boolean 
     return user.is_super_admin
   }
 
-  if (matchesPath(pathname, '/master-data') || matchesPath(pathname, '/audit-logs')) {
+  if (
+    matchesPath(pathname, '/master-data') ||
+    matchesPath(pathname, '/company-settings') ||
+    matchesPath(pathname, '/audit-logs')
+  ) {
     return hasRole(user, ['ADMIN'])
   }
 

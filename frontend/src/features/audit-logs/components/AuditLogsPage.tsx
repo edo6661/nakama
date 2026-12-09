@@ -19,14 +19,12 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -228,7 +226,6 @@ function AuditPayloadDialog({
             <FileJson className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             {t('dialog.title')}
           </DialogTitle>
-          <DialogDescription>{t('dialog.description')}</DialogDescription>
         </DialogHeader>
 
         {log ? (
@@ -485,12 +482,6 @@ export function AuditLogsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-1 flex items-center gap-2">
-            <Badge variant="secondary">
-              <ScrollText className="h-3 w-3" aria-hidden="true" />
-              {t('header.scope')}
-            </Badge>
-          </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {t('header.title')}
           </h1>
@@ -515,10 +506,7 @@ export function AuditLogsPage() {
       <Card>
         <CardHeader className="gap-4">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <div>
-              <CardTitle as="h2" className="text-lg">{t('card.title')}</CardTitle>
-              <CardDescription>{t('card.description')}</CardDescription>
-            </div>
+            <CardTitle as="h2" className="text-lg">{t('card.title')}</CardTitle>
             {hasActiveFilters ? (
               <Button variant="ghost" size="sm" onClick={handleResetFilters}>
                 <FilterX className="h-4 w-4" aria-hidden="true" />

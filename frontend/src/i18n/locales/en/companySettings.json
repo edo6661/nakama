@@ -1,0 +1,90 @@
+{
+  "page": {
+    "badge": "Organization Branding",
+    "title": "Company Settings",
+    "description": "Manage your company profile, logo, PDF signatory details, and public careers accent color.",
+    "previewCareers": "Preview Careers Page"
+  },
+  "loadFailed": {
+    "title": "Unable to load company settings"
+  },
+  "logo": {
+    "title": "Company Logo",
+    "description": "Displayed on generated payslips, offering letters, and the public careers portal.",
+    "previewAlt": "{{company}} logo preview",
+    "statusUploaded": "Logo uploaded",
+    "statusEmpty": "No logo uploaded yet",
+    "constraints": "PNG or JPG up to 2 MB.",
+    "fileInputLabel": "Upload company logo file",
+    "upload": "Upload Logo",
+    "replace": "Replace Logo",
+    "uploading": "Uploading...",
+    "remove": "Remove Logo",
+    "removing": "Removing...",
+    "errors": {
+      "invalidType": "Only PNG and JPG images are supported.",
+      "fileTooLarge": "Logo file must be 2 MB or smaller."
+    },
+    "removeDialog": {
+      "title": "Remove company logo?",
+      "description": "This will remove the current logo from future payslips, offering letters, and your public careers page.",
+      "confirm": "Remove Logo"
+    }
+  },
+  "profile": {
+    "title": "Profile, Signatory & Branding",
+    "description": "Update legal company details, official PDF signatory, and careers portal accent.",
+    "fields": {
+      "name": "Company Name",
+      "code": "Company Code",
+      "taxId": "NPWP",
+      "address": "Company Address"
+    },
+    "placeholders": {
+      "name": "e.g. PT Nakama Teknologi Indonesia",
+      "taxId": "e.g. 01.234.567.8-901.000",
+      "address": "Street address, city, and postal code"
+    }
+  },
+  "signatory": {
+    "title": "PDF Document Signatory",
+    "description": "Shown at the bottom of generated payslips and offering letters.",
+    "fields": {
+      "name": "Signatory Name",
+      "title": "Signatory Title"
+    },
+    "placeholders": {
+      "name": "e.g. Budi Santoso",
+      "title": "e.g. Head of Human Capital"
+    }
+  },
+  "branding": {
+    "title": "Careers Portal Branding",
+    "description": "Optional 6-digit hex accent color applied to your public careers page.",
+    "fields": {
+      "brandColor": "Accent Color (Hex)"
+    },
+    "placeholders": {
+      "brandColor": "#0F172A"
+    },
+    "pickerLabel": "Pick brand accent color",
+    "presetLabel": "Use preset color {{color}}",
+    "previewLabel": "Button preview:",
+    "previewButton": "Apply Now"
+  },
+  "actions": {
+    "clear": "Clear",
+    "reset": "Reset",
+    "saveChanges": "Save Changes"
+  },
+  "validation": {
+    "nameRequired": "Company name is required",
+    "maxChars": "Must be at most {{max}} characters",
+    "invalidBrandColor": "Must be a valid 6-digit hex color (e.g. #0F172A)"
+  },
+  "toast": {
+    "profileUpdated": "Company settings saved",
+    "logoUploaded": "Company logo uploaded",
+    "logoDeleted": "Company logo removed"
+  }
+}

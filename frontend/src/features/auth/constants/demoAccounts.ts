@@ -5,15 +5,12 @@ export const DEMO_ACCOUNT_PASSWORD = 'Password123!'
 type DemoPersonaKey =
   | 'demo.personas.superAdmin.label'
   | 'demo.personas.superAdmin.scope'
-  | 'demo.personas.superAdmin.hint'
   | 'demo.personas.admin.label'
   | 'demo.personas.admin.scope'
   | 'demo.personas.admin.chip'
-  | 'demo.personas.admin.hint'
   | 'demo.personas.hc.label'
   | 'demo.personas.hc.scope'
   | 'demo.personas.hc.chip'
-  | 'demo.personas.hc.hint'
   | 'demo.personas.manager.label'
   | 'demo.personas.manager.scope'
   | 'demo.personas.employee.label'
@@ -28,8 +25,6 @@ export interface DemoAccount {
   scopeKey: DemoPersonaKey
   // chip states the payroll boundary only where it differs between personas
   chipKey?: DemoPersonaKey
-  // hint tells the evaluator what to try so the claim is proven in-app, not stated on the form
-  hintKey?: DemoPersonaKey
 }
 
 // credentials stay aligned with cmd/seed/main.go for 1-click portfolio evaluation
@@ -41,7 +36,6 @@ export const DEMO_ACCOUNTS: ReadonlyArray<DemoAccount> = [
     email: 'superadmin@nakama.id',
     password: DEMO_ACCOUNT_PASSWORD,
     scopeKey: 'demo.personas.superAdmin.scope',
-    hintKey: 'demo.personas.superAdmin.hint',
   },
   {
     id: 'admin',
@@ -51,7 +45,6 @@ export const DEMO_ACCOUNTS: ReadonlyArray<DemoAccount> = [
     password: DEMO_ACCOUNT_PASSWORD,
     scopeKey: 'demo.personas.admin.scope',
     chipKey: 'demo.personas.admin.chip',
-    hintKey: 'demo.personas.admin.hint',
   },
   {
     id: 'hc',
@@ -61,7 +54,6 @@ export const DEMO_ACCOUNTS: ReadonlyArray<DemoAccount> = [
     password: DEMO_ACCOUNT_PASSWORD,
     scopeKey: 'demo.personas.hc.scope',
     chipKey: 'demo.personas.hc.chip',
-    hintKey: 'demo.personas.hc.hint',
   },
   {
     id: 'manager',

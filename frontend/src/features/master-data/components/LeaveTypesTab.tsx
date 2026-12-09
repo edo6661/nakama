@@ -7,11 +7,10 @@ import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -145,7 +144,6 @@ function LeaveTypeFormDialog({
             <CalendarCheck className="h-5 w-5 text-primary" aria-hidden="true" />
             {isEditing ? t('leaveTypes.form.editTitle') : t('leaveTypes.form.createTitle')}
           </DialogTitle>
-          <DialogDescription>{t('leaveTypes.form.description')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -258,10 +256,7 @@ export function LeaveTypesTab() {
   return (
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <CardTitle as="h2" className="text-lg">{t('leaveTypes.title')}</CardTitle>
-          <CardDescription>{t('leaveTypes.description')}</CardDescription>
-        </div>
+        <CardTitle as="h2" className="text-lg">{t('leaveTypes.title')}</CardTitle>
         <Button
           onClick={() => {
             setEditingLeaveType(null)

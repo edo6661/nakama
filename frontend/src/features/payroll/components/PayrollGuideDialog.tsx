@@ -121,9 +121,6 @@ export function PayrollGuideDialog({ open, onOpenChange }: PayrollGuideDialogPro
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-muted-foreground">
-              {t('payroll:guide.differences.formulaPointer')}
-            </p>
           </section>
 
           <Separator />

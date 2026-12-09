@@ -1,7 +1,7 @@
 {
   "widget": {
     "title": "Face Biometric Enrollment",
-    "description": "Capture a clear, front-facing webcam photo. Exactly one face must be visible to extract your biometric vector.",
+    "description": "Capture a clear, front-facing photo for attendance matching.",
     "badge": {
       "enrolled": "Face Enrolled",
       "notEnrolled": "Not Enrolled"
@@ -15,15 +15,12 @@
     "altGeneric": "Enrolled face photo",
     "vectorStoredNoPreview": "Face vector is stored, but photo preview URL is unavailable.",
     "notEnrolledTitle": "Not enrolled yet",
-    "notEnrolledDescription": "No biometric master photo registered yet.",
     "replace": "Replace Photo",
-    "delete": "Delete Photo",
-    "privacyNote": "Face descriptors are extracted locally in your browser with TensorFlow.js before uploading a compressed JPEG template."
+    "delete": "Delete Photo"
   },
   "capture": {
     "registerHeading": "Register New Biometric",
-    "replaceHeading": "Replace Master Photo",
-    "replaceHint": "Capture a new photo to replace the current master face."
+    "replaceHeading": "Replace Master Photo"
   },
   "status": {
     "ready": "1 face detected — Ready to capture",

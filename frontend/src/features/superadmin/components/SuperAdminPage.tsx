@@ -20,7 +20,6 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -186,9 +185,6 @@ export function SuperAdminPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-1 flex items-center gap-2">
-            <Badge variant="secondary">{t('page.scope')}</Badge>
-          </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {t('page.title')}
           </h1>
@@ -230,11 +226,11 @@ export function SuperAdminPage() {
             ) : (
               <div className="text-2xl font-bold tabular-nums text-foreground">{totalTenants}</div>
             )}
-            <p className="mt-1 text-xs text-muted-foreground">
-              {hasActiveSearch
-                ? t('stats.matchingSearch', { query: debouncedSearch })
-                : t('stats.activeTenants')}
-            </p>
+            {hasActiveSearch ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t('stats.matchingSearch', { query: debouncedSearch })}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
 
@@ -251,26 +247,23 @@ export function SuperAdminPage() {
             ) : (
               <div className="text-2xl font-bold tabular-nums text-foreground">{totalAccounts}</div>
             )}
-            <p className="mt-1 text-xs text-muted-foreground">
-              {isTruncated
-                ? t('stats.combinedAccountsPartial', {
-                    shown: companies.length,
-                    total: totalTenants,
-                  })
-                : hasActiveSearch
-                  ? t('stats.combinedAccountsSearch', { count: companies.length })
-                  : t('stats.combinedAccounts')}
-            </p>
+            {isTruncated || hasActiveSearch ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {isTruncated
+                  ? t('stats.combinedAccountsPartial', {
+                      shown: companies.length,
+                      total: totalTenants,
+                    })
+                  : t('stats.combinedAccountsSearch', { count: companies.length })}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       </div>
 
       <Card>
         <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle as="h2" className="text-lg">{t('directory.title')}</CardTitle>
-            <CardDescription>{t('directory.description')}</CardDescription>
-          </div>
+          <CardTitle as="h2" className="text-lg">{t('directory.title')}</CardTitle>
 
           <div className="relative w-full sm:w-72">
             <Search

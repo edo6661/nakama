@@ -8,14 +8,13 @@ import {
   Phone,
   Sparkles,
 } from 'lucide-react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -77,16 +76,8 @@ export function ApplicantProfileDialog({
       <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <div className="flex flex-wrap items-start justify-between gap-2 pr-6">
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0">
               <DialogTitle className="truncate">{applicant.full_name}</DialogTitle>
-              <DialogDescription>
-                <Trans
-                  t={t}
-                  i18nKey="pipeline.profile.description"
-                  values={{ name: applicant.full_name }}
-                  components={{ name: <span className="font-medium text-foreground" /> }}
-                />
-              </DialogDescription>
             </div>
             <Badge variant={getApplicantStageBadgeVariant(applicant.stage)}>
               {getApplicantStageLabel(t, applicant.stage)}

@@ -1,8 +1,6 @@
 {
   "page": {
-    "badge": "Company Admin Scope",
     "title": "Organization Master Data",
-    "description": "Configure office geofence branches, organizational hierarchy, shifts, holidays, leave categories, and tenant user roles.",
     "refresh": "Refresh Data",
     "tabsLabel": "Master data sections",
     "tabs": {
@@ -69,7 +67,7 @@
   },
   "branches": {
     "title": "Office Branches & Geofences",
-    "description": "Configure office coordinates and Haversine GPS radius thresholds for attendance clock-in.",
+    "description": "Office locations and GPS geofence radii for attendance clock-in.",
     "new": "New Branch",
     "loadErrorTitle": "Failed to Load Branches",
     "loadErrorFallback": "Unable to load office branches.",
@@ -95,7 +93,6 @@
     "form": {
       "createTitle": "Add Office Branch",
       "editTitle": "Edit Branch & Geofence",
-      "description": "Define the office location coordinates and GPS geofence radius used for biometric clock-in validation.",
       "presetsHint": "Quick-fill Jakarta geofence demo coordinates:",
       "name": "Branch Name",
       "namePlaceholder": "Jakarta HQ (SCBD)",
@@ -110,7 +107,7 @@
     },
     "delete": {
       "title": "Delete Office Branch",
-      "warning": "This executes a direct hard delete. Deletion will be blocked if employees are currently assigned to this branch."
+      "warning": "Deletion is blocked if employees are currently assigned to this branch."
     }
   },
   "org": {
@@ -130,19 +127,17 @@
       "form": {
         "createTitle": "Create Department",
         "editTitle": "Edit Department",
-        "description": "Organize functional teams across your company structure.",
         "name": "Department Name",
         "namePlaceholder": "Engineering"
       },
       "delete": {
         "title": "Delete Department",
         "confirm": "Delete department \"{{name}}\"?",
-        "warning": "Deleting a department will also remove its positions (CASCADE), or fail with 409 Conflict if active employees still reference it."
+        "warning": "Deleting a department also removes its positions, and is blocked if active employees still reference it."
       }
     },
     "position": {
       "title": "Positions",
-      "description": "Job roles scoped to your company's departments.",
       "new": "New Position",
       "filterLabel": "Filter positions by department",
       "loadErrorTitle": "Failed to Load Positions",
@@ -159,7 +154,6 @@
       "form": {
         "createTitle": "Create Position",
         "editTitle": "Edit Position",
-        "description": "Assign job titles under an existing department.",
         "department": "Department",
         "selectDepartment": "Select department...",
         "name": "Position Title",
@@ -174,7 +168,7 @@
   },
   "shifts": {
     "title": "Work Shifts",
-    "description": "Define working hours and late arrival grace windows for attendance evaluation.",
+    "description": "Working hours and late arrival grace periods.",
     "new": "New Shift",
     "loadErrorTitle": "Failed to Load Shifts",
     "loadErrorFallback": "Unable to load work shifts.",
@@ -194,7 +188,6 @@
     "form": {
       "createTitle": "Create Work Shift",
       "editTitle": "Edit Work Shift",
-      "description": "Set standard shift start/end times (HH:MM) and grace period before late penalties apply.",
       "name": "Shift Name",
       "namePlaceholder": "Regular Office (09:00 - 18:00)",
       "startTime": "Start Time (HH:MM)",
@@ -211,7 +204,7 @@
   },
   "holidays": {
     "title": "Company & National Holidays",
-    "description": "Manage non-working dates referenced by leave calculation and daily attendance cron jobs.",
+    "description": "Non-working dates excluded from leave and attendance calculations.",
     "yearFilterLabel": "Filter holidays by year",
     "allYears": "All Years",
     "new": "New Holiday",
@@ -235,7 +228,6 @@
     "form": {
       "createTitle": "Add Holiday",
       "editTitle": "Edit Holiday",
-      "description": "Holidays are excluded from effective working-day leave deductions and daily Auto-Alpha checks.",
       "date": "Date",
       "name": "Holiday Name",
       "namePlaceholder": "Independence Day",
@@ -249,7 +241,6 @@
   },
   "leaveTypes": {
     "title": "Leave Types & Annual Quotas",
-    "description": "Define available leave categories and default yearly day allocations.",
     "new": "New Leave Type",
     "loadErrorTitle": "Failed to Load Leave Types",
     "loadErrorFallback": "Unable to load leave types.",
@@ -269,7 +260,6 @@
     "form": {
       "createTitle": "Create Leave Type",
       "editTitle": "Edit Leave Type",
-      "description": "Configure leave categories and default annual allowance per employee.",
       "name": "Leave Type Name",
       "namePlaceholder": "Annual Leave",
       "quota": "Default Annual Quota (days)",
@@ -283,7 +273,6 @@
   },
   "users": {
     "title": "Company User Roles & Access",
-    "description": "Assign company accounts and manage role permissions across Admin, HC, and Employee roles.",
     "assign": "Assign User",
     "rbacNote": "Role Permissions: <strong>Company Admin</strong> manages organization master data and audit logs without payroll access, while <strong>HC</strong> operates employees, attendance, and payroll.",
     "loadErrorTitle": "Failed to Load Company Members",
@@ -301,7 +290,6 @@
     "changeRoleFor": "Change role for {{email}}",
     "form": {
       "title": "Assign User Access",
-      "description": "Grant a user account access to this company with a specific role.",
       "email": "User Email",
       "role": "Company Role",
       "roleOption": "{{label}} ({{code}})",

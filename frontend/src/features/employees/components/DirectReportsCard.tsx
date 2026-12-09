@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -27,7 +26,6 @@ export interface DirectReportsCardProps {
   isError?: boolean
   errorMessage?: string
   onRetry?: () => void
-  description?: string
 }
 
 export function DirectReportsCard({
@@ -38,7 +36,6 @@ export function DirectReportsCard({
   isError = false,
   errorMessage,
   onRetry,
-  description,
 }: DirectReportsCardProps) {
   const { t } = useTranslation('employees')
   const { t: tCommon } = useTranslation('common')
@@ -52,15 +49,10 @@ export function DirectReportsCard({
   return (
     <Card>
       <CardHeader className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-        <div>
-          <CardTitle as="h2" className="flex items-center gap-2 text-lg">
-            <Users className="h-5 w-5 text-primary" aria-hidden="true" />
-            {t('directReports.title')}
-          </CardTitle>
-          <CardDescription className="mt-1">
-            {description ?? t('directReports.defaultDescription')}
-          </CardDescription>
-        </div>
+        <CardTitle as="h2" className="flex items-center gap-2 text-lg">
+          <Users className="h-5 w-5 text-primary" aria-hidden="true" />
+          {t('directReports.title')}
+        </CardTitle>
         {!isLoading && !isError ? (
           <Badge variant="secondary" className="w-fit">
             {t('directReports.count', { count: displayTotal })}

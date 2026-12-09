@@ -1,23 +1,19 @@
 {
   "page": {
-    "scope": "Lingkup Super Admin",
     "title": "Perusahaan Tenant",
-    "description": "Siapkan organisasi tenant, atur kebijakan biometrik dan payroll, serta kelola siklus hidup perusahaan.",
+    "description": "Kelola organisasi tenant dan kebijakan HR masing-masing.",
     "refresh": "Muat Ulang",
     "newTenant": "Tenant Baru"
   },
   "stats": {
     "totalTenants": "Total Tenant",
     "matchingSearch": "Sesuai kata kunci pencarian \"{{query}}\"",
-    "activeTenants": "Perusahaan tenant yang terdaftar aktif",
     "totalAccounts": "Total Akun Terdaftar",
-    "combinedAccounts": "Gabungan keanggotaan pengguna dihitung dari tenant yang dimuat",
     "combinedAccountsPartial": "Dihitung dari {{shown}} dari {{total}} tenant yang dimuat",
     "combinedAccountsSearch": "Dihitung dari {{count}} tenant yang cocok dan dimuat"
   },
   "directory": {
     "title": "Organisasi Terdaftar",
-    "description": "Tinjau parameter kebijakan tenant atau ubah pengaturan perusahaan per organisasi.",
     "searchLabel": "Cari perusahaan tenant",
     "searchPlaceholder": "Cari berdasarkan nama atau kode...",
     "clearSearchLabel": "Hapus pencarian",
@@ -60,20 +56,19 @@
       "HC_DEPARTMENT": "Departemen HC"
     },
     "help": {
-      "DIRECT_MANAGER": "Atasan Langsung: atasan langsung pemohon atau HC dapat menyetujui atau menolak permintaan tenaga kerja.",
-      "HC_DEPARTMENT": "Departemen HC: hanya HC yang dapat menyetujui atau menolak permintaan tenaga kerja."
+      "DIRECT_MANAGER": "Atasan Langsung: atasan langsung atau HC dapat menyetujui/menolak.",
+      "HC_DEPARTMENT": "Departemen HC: hanya HC yang dapat menyetujui/menolak."
     }
   },
   "policyFields": {
     "title": "Pengaturan Kebijakan Tenant",
-    "description": "Atur biometrik absensi, jadwal cutoff payroll, dan alur persetujuan permintaan tenaga kerja.",
     "workDays": "Hari Kerja per Minggu",
     "workDays5": "5 Hari (Sen - Jum)",
     "workDays6": "6 Hari (Sen - Sab)",
     "cutoffDay": "Tanggal Cutoff Payroll (1 - 28)",
     "faceThreshold": "Ambang Batas Kemiripan Wajah",
     "faceThresholdSlider": "Penggeser ambang batas kemiripan wajah",
-    "faceThresholdHelp": "Skor kecocokan wajah minimum (0.50 - 0.99) yang diperlukan untuk verifikasi absen masuk lewat webcam. Nilai lebih tinggi menuntut kecocokan lebih ketat.",
+    "faceThresholdHelp": "Skor kecocokan wajah minimum (0.50 - 0.99) untuk absen webcam. Nilai lebih tinggi berarti lebih ketat.",
     "manpowerPolicy": "Kebijakan Persetujuan Tenaga Kerja"
   },
   "form": {
@@ -90,7 +85,7 @@
   },
   "create": {
     "title": "Buat Perusahaan Tenant",
-    "description": "Siapkan workspace perusahaan baru, kebijakan HR bawaan, dan akun Admin Perusahaan awalnya dalam satu transaksi.",
+    "description": "Siapkan workspace perusahaan baru, kebijakan HR, dan akun Admin Perusahaan awal.",
     "submit": "Buat Tenant",
     "submitting": "Membuat Tenant...",
     "cancel": "Batal",
@@ -98,7 +93,7 @@
   },
   "edit": {
     "title": "Ubah Tenant & Kebijakan",
-    "description": "Perbarui identitas perusahaan dan pengaturan kebijakan HR tingkat tenant untuk <name>{{name}}</name>.",
+    "description": "Perbarui detail dan kebijakan HR untuk <name>{{name}}</name>.",
     "thisTenant": "tenant ini",
     "submit": "Simpan Perubahan",
     "submitting": "Menyimpan Perubahan...",
@@ -107,12 +102,12 @@
   },
   "delete": {
     "title": "Hapus Tenant Secara Permanen",
-    "description": "Tindakan ini menjalankan penghapusan permanen (hard delete) yang tidak dapat dibatalkan pada <name>{{name}}</name>.",
-    "warningTitle": "Peringatan: Penghapusan CASCADE yang Tidak Dapat Dibatalkan",
-    "warningRecords": "Seluruh data perusahaan terkait—termasuk keanggotaan pengguna ({{accounts}}), data master, profil karyawan, log absensi, saldo cuti, dan riwayat payroll—akan dihapus secara permanen.",
+    "description": "Hapus <name>{{name}}</name> secara permanen.",
+    "warningTitle": "Peringatan: Penghapusan Permanen",
+    "warningRecords": "Seluruh data perusahaan—keanggotaan pengguna ({{accounts}}), data master, karyawan, absensi, cuti, dan payroll—akan dihapus permanen.",
     "accounts_one": "{{count}} akun terdaftar",
     "accounts_other": "{{count}} akun terdaftar",
-    "warningUsers": "Akun pengguna yang hanya tergabung di tenant ini juga ikut dihapus, sehingga email-nya dapat didaftarkan kembali. Akun yang masih tergabung di tenant lain tetap dipertahankan.",
+    "warningUsers": "Akun yang hanya ada di tenant ini ikut dihapus sehingga email-nya dapat digunakan kembali; akun di tenant lain tetap dipertahankan.",
     "confirmLabel": "Ketik <code>{{code}}</code> untuk mengonfirmasi",
     "cancel": "Batal",
     "deleting": "Menghapus Tenant...",

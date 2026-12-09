@@ -1,8 +1,6 @@
 {
   "page": {
-    "badge": "Cakupan Admin Perusahaan",
     "title": "Data Master Organisasi",
-    "description": "Atur cabang kantor beserta geofence, struktur organisasi, shift, hari libur, kategori cuti, dan peran pengguna perusahaan.",
     "refresh": "Muat Ulang Data",
     "tabsLabel": "Bagian data master",
     "tabs": {
@@ -69,7 +67,7 @@
   },
   "branches": {
     "title": "Cabang Kantor & Geofence",
-    "description": "Atur koordinat kantor dan batas radius GPS Haversine untuk absen masuk.",
+    "description": "Lokasi kantor dan radius geofence GPS untuk absen masuk.",
     "new": "Cabang Baru",
     "loadErrorTitle": "Gagal Memuat Cabang",
     "loadErrorFallback": "Tidak dapat memuat cabang kantor.",
@@ -95,7 +93,6 @@
     "form": {
       "createTitle": "Tambah Cabang Kantor",
       "editTitle": "Ubah Cabang & Geofence",
-      "description": "Tentukan koordinat lokasi kantor dan radius geofence GPS yang dipakai untuk validasi absen masuk biometrik.",
       "presetsHint": "Isi cepat koordinat geofence demo Jakarta:",
       "name": "Nama Cabang",
       "namePlaceholder": "Kantor Pusat Jakarta (SCBD)",
@@ -110,7 +107,7 @@
     },
     "delete": {
       "title": "Hapus Cabang Kantor",
-      "warning": "Tindakan ini menghapus data secara permanen (hard delete). Penghapusan akan ditolak jika masih ada karyawan yang ditempatkan di cabang ini."
+      "warning": "Penghapusan ditolak jika masih ada karyawan yang ditempatkan di cabang ini."
     }
   },
   "org": {
@@ -130,19 +127,17 @@
       "form": {
         "createTitle": "Buat Departemen",
         "editTitle": "Ubah Departemen",
-        "description": "Kelompokkan tim fungsional dalam struktur perusahaan Anda.",
         "name": "Nama Departemen",
         "namePlaceholder": "Engineering"
       },
       "delete": {
         "title": "Hapus Departemen",
         "confirm": "Hapus departemen \"{{name}}\"?",
-        "warning": "Menghapus departemen juga akan menghapus jabatan di dalamnya (CASCADE), atau gagal dengan 409 Conflict jika masih ada karyawan aktif yang terkait."
+        "warning": "Menghapus departemen juga menghapus jabatan di dalamnya, dan ditolak jika masih ada karyawan aktif yang terkait."
       }
     },
     "position": {
       "title": "Jabatan",
-      "description": "Jabatan yang terikat pada departemen perusahaan Anda.",
       "new": "Jabatan Baru",
       "filterLabel": "Filter jabatan berdasarkan departemen",
       "loadErrorTitle": "Gagal Memuat Jabatan",
@@ -159,7 +154,6 @@
       "form": {
         "createTitle": "Buat Jabatan",
         "editTitle": "Ubah Jabatan",
-        "description": "Tetapkan nama jabatan di bawah departemen yang sudah ada.",
         "department": "Departemen",
         "selectDepartment": "Pilih departemen...",
         "name": "Nama Jabatan",
@@ -174,7 +168,7 @@
   },
   "shifts": {
     "title": "Shift Kerja",
-    "description": "Tentukan jam kerja dan masa toleransi keterlambatan untuk evaluasi absensi.",
+    "description": "Jam kerja dan masa toleransi keterlambatan.",
     "new": "Shift Baru",
     "loadErrorTitle": "Gagal Memuat Shift",
     "loadErrorFallback": "Tidak dapat memuat shift kerja.",
@@ -194,7 +188,6 @@
     "form": {
       "createTitle": "Buat Shift Kerja",
       "editTitle": "Ubah Shift Kerja",
-      "description": "Atur jam mulai/selesai shift standar (HH:MM) dan masa toleransi sebelum dihitung terlambat.",
       "name": "Nama Shift",
       "namePlaceholder": "Kantor Reguler (09:00 - 18:00)",
       "startTime": "Jam Mulai (HH:MM)",
@@ -211,7 +204,7 @@
   },
   "holidays": {
     "title": "Hari Libur Perusahaan & Nasional",
-    "description": "Kelola tanggal non-kerja yang dipakai dalam perhitungan cuti dan cron job absensi harian.",
+    "description": "Tanggal non-kerja yang dikecualikan dari perhitungan cuti dan absensi.",
     "yearFilterLabel": "Filter hari libur berdasarkan tahun",
     "allYears": "Semua Tahun",
     "new": "Hari Libur Baru",
@@ -235,7 +228,6 @@
     "form": {
       "createTitle": "Tambah Hari Libur",
       "editTitle": "Ubah Hari Libur",
-      "description": "Hari libur tidak dihitung dalam potongan hari kerja efektif untuk cuti dan pengecekan Auto-Alpha harian.",
       "date": "Tanggal",
       "name": "Nama Hari Libur",
       "namePlaceholder": "Hari Kemerdekaan",
@@ -249,7 +241,6 @@
   },
   "leaveTypes": {
     "title": "Jenis Cuti & Kuota Tahunan",
-    "description": "Tentukan kategori cuti yang tersedia beserta alokasi hari default per tahun.",
     "new": "Jenis Cuti Baru",
     "loadErrorTitle": "Gagal Memuat Jenis Cuti",
     "loadErrorFallback": "Tidak dapat memuat jenis cuti.",
@@ -269,7 +260,6 @@
     "form": {
       "createTitle": "Buat Jenis Cuti",
       "editTitle": "Ubah Jenis Cuti",
-      "description": "Atur kategori cuti dan jatah tahunan default per karyawan.",
       "name": "Nama Jenis Cuti",
       "namePlaceholder": "Cuti Tahunan",
       "quota": "Kuota Tahunan Default (hari)",
@@ -283,7 +273,6 @@
   },
   "users": {
     "title": "Peran & Akses Pengguna Perusahaan",
-    "description": "Tetapkan akun perusahaan dan kelola batas akses peran untuk Admin, HC, dan Karyawan.",
     "assign": "Tetapkan Pengguna",
     "rbacNote": "Batas Akses Peran: <strong>Admin Perusahaan</strong> mengelola data master organisasi dan log audit tanpa akses penggajian, sedangkan <strong>HC</strong> mengelola karyawan, absensi, dan penggajian.",
     "loadErrorTitle": "Gagal Memuat Anggota Perusahaan",
@@ -301,7 +290,6 @@
     "changeRoleFor": "Ubah peran untuk {{email}}",
     "form": {
       "title": "Tetapkan Akses Pengguna",
-      "description": "Berikan akses perusahaan ini ke akun pengguna dengan peran tertentu.",
       "email": "Email Pengguna",
       "role": "Peran Perusahaan",
       "roleOption": "{{label}} ({{code}})",

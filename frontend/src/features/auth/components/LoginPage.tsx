@@ -111,7 +111,6 @@ export function LoginPage() {
                       ),
                     }}
                   />
-                  <span className="mt-1 block">{t('login.careersEmployees')}</span>
                 </p>
               </CardContent>
             </Card>

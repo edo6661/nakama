@@ -15,8 +15,8 @@
   },
   "welcome": {
     "title": "Halo! Ada yang bisa dibantu?",
-    "public": "Tanyakan tentang Nakama HRIS: fitur, alur kerja HR, dan lowongan yang tersedia.",
-    "auth": "Tanyakan kebijakan dan panduan HR, atau data cuti, absensi, slip gaji, dan KPI milik Anda.",
+    "public": "Tanyakan fitur Nakama HRIS, alur kerja HR, atau lowongan terbuka.",
+    "auth": "Tanyakan kebijakan HR, atau cuti, absensi, slip gaji, dan KPI Anda.",
     "suggestionsLabel": "Pertanyaan yang disarankan"
   },
   "suggestions": {
@@ -51,8 +51,8 @@
     "stop": "Hentikan jawaban"
   },
   "disclaimer": {
-    "general": "AI bisa keliru. Jangan bagikan informasi sensitif.",
-    "public": "Asisten demo — hanya menjawab seputar proyek ini."
+    "general": "AI bisa keliru. Hindari berbagi info sensitif.",
+    "public": "Jawaban hanya mencakup proyek ini."
   },
   "errors": {
     "rateLimited": "Anda mengirim pesan terlalu cepat. Coba lagi dalam {{seconds}} detik.",

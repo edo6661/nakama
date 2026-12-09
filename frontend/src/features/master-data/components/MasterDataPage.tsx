@@ -1,7 +1,6 @@
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import type { ParseKeys } from 'i18next'
 import {
-  Building2,
   CalendarCheck,
   CalendarDays,
   Clock,
@@ -13,7 +12,6 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BranchesTab } from '@/features/master-data/components/BranchesTab'
 import { HolidaysTab } from '@/features/master-data/components/HolidaysTab'
@@ -68,16 +66,7 @@ export function MasterDataPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="mb-1 flex items-center gap-2">
-            <Badge variant="secondary">
-              <Building2 className="h-3 w-3" aria-hidden="true" />
-              {t('page.badge')}
-            </Badge>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('page.title')}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t('page.description')}</p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('page.title')}</h1>
 
         <Button variant="outline" onClick={handleRefreshAll} disabled={isRefreshing}>
           <RefreshCw

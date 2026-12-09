@@ -24,7 +24,7 @@
   },
   "hero": {
     "title": "Bergabung dengan {{company}}",
-    "description": "Jelajahi posisi terbuka di berbagai tim kami. Kirim lamaran langsung dengan resume PDF atau DOCX—tanpa perlu mendaftar akun.",
+    "description": "Jelajahi posisi terbuka dan lamar langsung dengan resume PDF atau DOCX—tanpa perlu akun.",
     "openPositions_one": "Posisi Terbuka",
     "openPositions_other": "Posisi Terbuka"
   },
@@ -50,7 +50,7 @@
       "confirm": "Buang lamaran"
     },
     "title": "Lamar Posisi {{title}}",
-    "description": "{{department}} · {{company}}. Lengkapi lamaran Anda di bawah ini.",
+    "description": "{{department}} · {{company}}",
     "roleSummary": "Deskripsi posisi",
     "fullName": "Nama Lengkap *",
     "fullNamePlaceholder": "mis. Nadia Kusuma",
@@ -69,7 +69,7 @@
     "submitting": "Mengirim...",
     "cvPreview": "Pratinjau CV",
     "moreAboutYou": "Informasi tambahan (Opsional)",
-    "moreAboutYouHint": "Detail profil opsional untuk membantu tim rekrutmen mengenal Anda lebih cepat.",
+    "moreAboutYouHint": "Tautan profil, keahlian, ringkasan, dan riwayat kerja.",
     "sectionProfileLinks": "Profil & tautan",
     "sectionSkillsSummary": "Keahlian & ringkasan",
     "sectionHistory": "Pengalaman & pendidikan",
@@ -123,8 +123,8 @@
     "button": "Isi otomatis dari CV",
     "loading": "Menganalisis CV...",
     "cancel": "Batal",
-    "hint": "Tips: unggah CV Anda terlebih dahulu lalu gunakan \"Isi otomatis dari CV\" untuk mengisi formulir ini. Anda tetap dapat memeriksa dan mengubah semuanya.",
-    "consent": "CV Anda akan dianalisis oleh layanan AI untuk mengisi formulir ini secara otomatis. Tidak ada data yang disimpan sampai Anda mengirim lamaran.",
+    "hint": "Unggah CV terlebih dahulu untuk mengisi otomatis formulir ini—semuanya tetap bisa diubah.",
+    "consent": "AI menganalisis CV Anda untuk mengisi formulir ini. Tidak ada data yang disimpan sebelum dikirim.",
     "badge": "Diisi dari CV — harap periksa",
     "prefilledSummary_one": "{{count}} kolom terisi dari CV — periksa",
     "prefilledSummary_other": "{{count}} kolom terisi dari CV — periksa",

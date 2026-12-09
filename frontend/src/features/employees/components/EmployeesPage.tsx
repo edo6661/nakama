@@ -19,7 +19,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -169,12 +169,6 @@ export function EmployeesPage() {
     <div className="flex flex-col gap-6 pb-16">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-1 flex items-center gap-2">
-            <Badge variant="secondary">
-              <Users className="h-3 w-3" aria-hidden="true" />
-              {isHC ? t('list.badge.hc') : t('list.badge.readOnly')}
-            </Badge>
-          </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('list.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('list.subtitle')}</p>
         </div>
@@ -204,11 +198,7 @@ export function EmployeesPage() {
       </div>
 
       <Card>
-        <CardHeader className="pb-4">
-          <CardTitle as="h2" className="text-base">{t('list.filters.title')}</CardTitle>
-          <CardDescription>{t('list.filters.description')}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-4 pt-6">
           <div className="grid gap-3 md:grid-cols-12">
             <div className="flex flex-col gap-1.5 md:col-span-5">
               <Label htmlFor="emp-search" className="text-xs font-medium text-muted-foreground">

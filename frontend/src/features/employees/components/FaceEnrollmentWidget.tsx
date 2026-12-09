@@ -445,12 +445,9 @@ export function FaceEnrollmentWidget({
                 {isEnrolled ? (
                   <p className="text-xs">{t('masterPhoto.vectorStoredNoPreview')}</p>
                 ) : (
-                  <>
-                    <p className="text-sm font-medium text-foreground">
-                      {t('masterPhoto.notEnrolledTitle')}
-                    </p>
-                    <p className="text-xs">{t('masterPhoto.notEnrolledDescription')}</p>
-                  </>
+                  <p className="text-sm font-medium text-foreground">
+                    {t('masterPhoto.notEnrolledTitle')}
+                  </p>
                 )}
               </div>
             )}
@@ -482,22 +479,14 @@ export function FaceEnrollmentWidget({
               ) : null}
             </div>
           ) : null}
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {t('masterPhoto.privacyNote')}
-          </p>
         </div>
 
         {/* interactive webcam capture panel */}
         <div ref={captureSectionRef} className="flex scroll-mt-24 flex-col gap-4 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-col gap-1">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                {isEnrolled ? t('capture.replaceHeading') : t('capture.registerHeading')}
-              </p>
-              {canReplacePhoto ? (
-                <p className="text-xs text-muted-foreground">{t('capture.replaceHint')}</p>
-              ) : null}
-            </div>
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              {isEnrolled ? t('capture.replaceHeading') : t('capture.registerHeading')}
+            </p>
             {isCameraActive ? (
               <Badge variant={statusMeta.variant} aria-live="polite">
                 <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />

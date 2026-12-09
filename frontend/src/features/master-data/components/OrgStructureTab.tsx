@@ -19,7 +19,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -149,9 +148,6 @@ function DepartmentFormDialog({
             <Building className="h-5 w-5 text-primary" aria-hidden="true" />
             {isEditing ? t('org.department.form.editTitle') : t('org.department.form.createTitle')}
           </DialogTitle>
-          <DialogDescription>
-            {t('org.department.form.description')}
-          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -294,9 +290,6 @@ function PositionFormDialog({
             <Briefcase className="h-5 w-5 text-primary" aria-hidden="true" />
             {isEditing ? t('org.position.form.editTitle') : t('org.position.form.createTitle')}
           </DialogTitle>
-          <DialogDescription>
-            {t('org.position.form.description')}
-          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -551,12 +544,7 @@ export function OrgStructureTab() {
       {/* Positions Panel */}
       <Card className="lg:col-span-7">
         <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle as="h2" className="text-lg">{t('org.position.title')}</CardTitle>
-            <CardDescription>
-              {t('org.position.description')}
-            </CardDescription>
-          </div>
+          <CardTitle as="h2" className="text-lg">{t('org.position.title')}</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-44">
               <Select

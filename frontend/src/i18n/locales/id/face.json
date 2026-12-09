@@ -1,7 +1,7 @@
 {
   "widget": {
     "title": "Pendaftaran Biometrik Wajah",
-    "description": "Ambil foto webcam yang jelas dan menghadap depan. Tepat satu wajah harus terlihat agar vektor biometrik dapat diekstraksi.",
+    "description": "Ambil foto menghadap depan yang jelas untuk pencocokan absensi.",
     "badge": {
       "enrolled": "Wajah Terdaftar",
       "notEnrolled": "Belum Terdaftar"
@@ -15,15 +15,12 @@
     "altGeneric": "Foto wajah terdaftar",
     "vectorStoredNoPreview": "Vektor wajah tersimpan, tetapi URL pratinjau foto tidak tersedia.",
     "notEnrolledTitle": "Belum terdaftar",
-    "notEnrolledDescription": "Belum ada foto master biometrik yang didaftarkan.",
     "replace": "Ganti Foto",
-    "delete": "Hapus Foto",
-    "privacyNote": "Deskriptor wajah diekstraksi secara lokal di browser Anda dengan TensorFlow.js sebelum templat JPEG terkompresi diunggah."
+    "delete": "Hapus Foto"
   },
   "capture": {
     "registerHeading": "Daftarkan Biometrik Baru",
-    "replaceHeading": "Ganti Foto Master",
-    "replaceHint": "Ambil foto baru untuk menggantikan wajah master saat ini."
+    "replaceHeading": "Ganti Foto Master"
   },
   "status": {
     "ready": "1 wajah terdeteksi — Siap diambil",

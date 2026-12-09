@@ -5,11 +5,6 @@
       "admin": "Company Operations Dashboard",
       "employee": "My Workspace Dashboard"
     },
-    "subtitle": {
-      "hc": "Workforce metrics, attendance trends, recruitment funnel, payroll analytics, and report exports.",
-      "admin": "Organization headcount, attendance monitoring, operational audit trail, and attendance exports.",
-      "employee": "Daily attendance status, leave balance, quarterly KPI progress, and quick self-service actions."
-    },
     "loadErrorTitle": "Unable to load dashboard analytics",
     "loadErrorDescription": "Please try refreshing the dashboard."
   },
@@ -90,7 +85,6 @@
     },
     "shortcuts": {
       "title": "Quick Workspace Shortcuts",
-      "description": "Jump directly to your daily self-service tools",
       "face": {
         "title": "Face Enrollment",
         "description": "Manage your biometric clock-in profile"
@@ -167,7 +161,6 @@
     },
     "audit": {
       "title": "Recent Audit Activity",
-      "description": "Latest configuration and administrative actions in this company",
       "viewAll": "View All",
       "empty": "No audit log events recorded yet.",
       "columns": {
@@ -199,7 +192,6 @@
     },
     "department": {
       "title": "Headcount by Department",
-      "description": "Active employees distributed across company departments",
       "empty": "No departments configured yet.",
       "series": "Active Employees",
       "value_one": "{{count}} active",
@@ -207,7 +199,6 @@
     },
     "funnel": {
       "title": "Recruitment Pipeline Funnel",
-      "description": "Applicant distribution across hiring stages",
       "empty": "No applicants recorded yet.",
       "series": "Applicants",
       "value_one": "{{count}} applicant",
@@ -215,14 +206,13 @@
     },
     "payrollTrend": {
       "title": "Monthly Payroll Trend (IDR)",
-      "description": "Gross earnings vs net take-home pay in IDR across finalized periods (up to 6 periods)",
+      "description": "Gross vs net take-home pay across up to 6 finalized periods",
       "empty": "No finalized payroll periods available yet.",
       "gross": "Total Gross",
       "net": "Total Net (THP)"
     },
     "personal": {
       "title": "My Attendance This Month",
-      "description": "Monthly summary of your recorded workdays",
       "empty": "No attendance recorded this month yet.",
       "series": "Days",
       "value_one": "{{count}} day",
@@ -238,10 +228,9 @@
   },
   "exports": {
     "title": "Report Exports",
-    "description": "Download formatted Excel spreadsheets or printable PDF operational reports.",
     "attendance": {
       "title": "Monthly Attendance Recap",
-      "description": "Export employee clock-in/out logs, status, and notes for any month.",
+      "description": "Clock-in/out logs, status, and notes by month.",
       "month": "Month",
       "year": "Year",
       "excel": "Export Excel (.xlsx)",
@@ -249,7 +238,7 @@
     },
     "payroll": {
       "title": "Payroll & Tax Recapitulation",
-      "description": "HC-only export covering salary, alpha deductions, BPJS, PPh 21 TER, and Take-Home Pay.",
+      "description": "Salary, alpha deductions, BPJS, PPh 21 TER, and take-home pay.",
       "period": "Payroll Period",
       "loadingPeriods": "Loading payroll periods...",
       "noPeriods": "No payroll periods available",

@@ -21,7 +21,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -235,7 +234,6 @@ function BranchFormDialog({
             <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
             {isEditing ? t('branches.form.editTitle') : t('branches.form.createTitle')}
           </DialogTitle>
-          <DialogDescription>{t('branches.form.description')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">

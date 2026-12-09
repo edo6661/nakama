@@ -1,13 +1,11 @@
 {
   "header": {
-    "scope": "Lingkup Admin Perusahaan",
     "title": "Log Audit",
-    "description": "Tinjau catatan aktivitas permanen per tenant untuk data master, alur kerja HR, dan penetapan peran.",
+    "description": "Catatan aktivitas permanen untuk data master, alur kerja HR, dan peran.",
     "refresh": "Muat Ulang"
   },
   "card": {
     "title": "Jejak Aktivitas",
-    "description": "Filter berdasarkan entitas, aksi, atau rentang tanggal, lalu periksa detail setiap kejadian.",
     "resetFilters": "Reset Filter"
   },
   "filters": {
@@ -58,7 +56,6 @@
   },
   "dialog": {
     "title": "Payload Kejadian Audit",
-    "description": "Catatan kejadian permanen yang tercatat saat perubahan administratif.",
     "action": "Aksi",
     "entity": "Entitas",
     "timestamp": "Waktu (WIB)",
@@ -152,6 +149,9 @@
     "DELETE_KPI": "KPI dihapus",
     "CREATE_COMPANY": "Perusahaan dibuat",
     "UPDATE_COMPANY": "Perusahaan diperbarui",
+    "UPDATE_COMPANY_PROFILE": "Profil perusahaan diperbarui",
+    "UPLOAD_COMPANY_LOGO": "Logo perusahaan diunggah",
+    "DELETE_COMPANY_LOGO": "Logo perusahaan dihapus",
     "DELETE_COMPANY": "Perusahaan dihapus",
     "AI_CHAT_TOOL": "Tool chat AI digunakan"
   }

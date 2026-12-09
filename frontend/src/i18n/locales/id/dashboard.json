@@ -5,11 +5,6 @@
       "admin": "Dasbor Operasional Perusahaan",
       "employee": "Dasbor Ruang Kerja Saya"
     },
-    "subtitle": {
-      "hc": "Metrik tenaga kerja, tren absensi, funnel rekrutmen, analitik penggajian, dan ekspor laporan.",
-      "admin": "Jumlah karyawan, pemantauan absensi, jejak audit operasional, dan ekspor absensi.",
-      "employee": "Status absensi harian, saldo cuti, progres KPI kuartalan, dan aksi layanan mandiri cepat."
-    },
     "loadErrorTitle": "Gagal memuat analitik dasbor",
     "loadErrorDescription": "Silakan muat ulang dasbor."
   },
@@ -90,7 +85,6 @@
     },
     "shortcuts": {
       "title": "Pintasan Ruang Kerja",
-      "description": "Akses langsung ke layanan mandiri harian Anda",
       "face": {
         "title": "Pendaftaran Wajah",
         "description": "Kelola profil biometrik untuk absen masuk"
@@ -167,7 +161,6 @@
     },
     "audit": {
       "title": "Aktivitas Audit Terbaru",
-      "description": "Aksi konfigurasi dan administratif terbaru di perusahaan ini",
       "viewAll": "Lihat Semua",
       "empty": "Belum ada peristiwa log audit yang tercatat.",
       "columns": {
@@ -199,7 +192,6 @@
     },
     "department": {
       "title": "Jumlah Karyawan per Departemen",
-      "description": "Sebaran karyawan aktif di seluruh departemen perusahaan",
       "empty": "Belum ada departemen yang dikonfigurasi.",
       "series": "Karyawan Aktif",
       "value_one": "{{count}} aktif",
@@ -207,7 +199,6 @@
     },
     "funnel": {
       "title": "Funnel Pipeline Rekrutmen",
-      "description": "Sebaran kandidat di setiap tahap rekrutmen",
       "empty": "Belum ada kandidat yang tercatat.",
       "series": "Kandidat",
       "value_one": "{{count}} kandidat",
@@ -215,14 +206,13 @@
     },
     "payrollTrend": {
       "title": "Tren Penggajian Bulanan (IDR)",
-      "description": "Penghasilan bruto vs gaji bersih dalam IDR pada periode final (maksimal 6 periode)",
+      "description": "Penghasilan bruto vs gaji bersih hingga 6 periode final",
       "empty": "Belum ada periode penggajian final.",
       "gross": "Total Bruto",
       "net": "Total Gaji Bersih (THP)"
     },
     "personal": {
       "title": "Absensi Saya Bulan Ini",
-      "description": "Ringkasan bulanan hari kerja Anda yang tercatat",
       "empty": "Belum ada catatan absensi bulan ini.",
       "series": "Hari",
       "value_one": "{{count}} hari",
@@ -238,10 +228,9 @@
   },
   "exports": {
     "title": "Ekspor Laporan",
-    "description": "Unduh spreadsheet Excel atau laporan operasional PDF siap cetak.",
     "attendance": {
       "title": "Rekap Absensi Bulanan",
-      "description": "Ekspor log absen masuk/pulang, status, dan catatan karyawan untuk bulan apa pun.",
+      "description": "Log absen masuk/pulang, status, dan catatan per bulan.",
       "month": "Bulan",
       "year": "Tahun",
       "excel": "Ekspor Excel (.xlsx)",
@@ -249,7 +238,7 @@
     },
     "payroll": {
       "title": "Rekap Penggajian & Pajak",
-      "description": "Ekspor khusus HC berisi gaji, potongan alpha, BPJS, PPh 21 TER, dan gaji bersih.",
+      "description": "Gaji, potongan alpha, BPJS, PPh 21 TER, dan gaji bersih.",
       "period": "Periode Penggajian",
       "loadingPeriods": "Memuat periode penggajian...",
       "noPeriods": "Belum ada periode penggajian",

@@ -1,23 +1,19 @@
 {
   "page": {
-    "scope": "Super Admin Scope",
     "title": "Tenant Companies",
-    "description": "Provision tenant organizations, configure biometric and payroll policies, and manage company lifecycles.",
+    "description": "Manage tenant organizations and their HR policies.",
     "refresh": "Refresh",
     "newTenant": "New Tenant"
   },
   "stats": {
     "totalTenants": "Total Tenants",
     "matchingSearch": "Matching search query \"{{query}}\"",
-    "activeTenants": "Active registered tenant companies",
     "totalAccounts": "Total Registered Accounts",
-    "combinedAccounts": "Combined user memberships calculated from loaded tenants",
     "combinedAccountsPartial": "Calculated from {{shown}} of {{total}} loaded tenants",
     "combinedAccountsSearch": "Calculated from {{count}} matching loaded tenants"
   },
   "directory": {
     "title": "Registered Organizations",
-    "description": "Review tenant policy parameters or update company settings per organization.",
     "searchLabel": "Search tenant companies",
     "searchPlaceholder": "Search by name or code...",
     "clearSearchLabel": "Clear search",
@@ -60,20 +56,19 @@
       "HC_DEPARTMENT": "HC Department"
     },
     "help": {
-      "DIRECT_MANAGER": "Direct Manager: the requester's direct manager or HC can approve or reject manpower requests.",
-      "HC_DEPARTMENT": "HC Department: only HC can approve or reject manpower requests."
+      "DIRECT_MANAGER": "Direct Manager: direct manager or HC can approve/reject.",
+      "HC_DEPARTMENT": "HC Department: only HC can approve/reject."
     }
   },
   "policyFields": {
     "title": "Tenant Policy Settings",
-    "description": "Configure attendance biometrics, payroll cutoff schedule, and manpower approval routing.",
     "workDays": "Work Days per Week",
     "workDays5": "5 Days (Mon - Fri)",
     "workDays6": "6 Days (Mon - Sat)",
     "cutoffDay": "Payroll Cutoff Day (1 - 28)",
     "faceThreshold": "Face Similarity Threshold",
     "faceThresholdSlider": "Face similarity threshold slider",
-    "faceThresholdHelp": "Minimum face match score (0.50 - 0.99) required for webcam clock-in verification. Higher values require a closer match.",
+    "faceThresholdHelp": "Minimum webcam clock-in match score (0.50 - 0.99). Higher means stricter.",
     "manpowerPolicy": "Manpower Approval Policy"
   },
   "form": {
@@ -90,7 +85,7 @@
   },
   "create": {
     "title": "Create Tenant Company",
-    "description": "Provision a new company workspace, default HR policies, and its initial Company Admin account in a single transaction.",
+    "description": "Set up a new company workspace, HR policies, and initial Company Admin.",
     "submit": "Create Tenant",
     "submitting": "Creating Tenant...",
     "cancel": "Cancel",
@@ -98,7 +93,7 @@
   },
   "edit": {
     "title": "Edit Tenant & Policies",
-    "description": "Update company identity and tenant-level HR policy settings for <name>{{name}}</name>.",
+    "description": "Update details and HR policies for <name>{{name}}</name>.",
     "thisTenant": "this tenant",
     "submit": "Save Changes",
     "submitting": "Saving Changes...",
@@ -107,12 +102,12 @@
   },
   "delete": {
     "title": "Permanently Delete Tenant",
-    "description": "This action executes an irreversible hard delete on <name>{{name}}</name>.",
-    "warningTitle": "Warning: Irreversible CASCADE Deletion",
-    "warningRecords": "All associated company records—including user memberships ({{accounts}}), master data, employee profiles, attendance logs, leave balances, and payroll history—will be permanently erased.",
+    "description": "Permanently delete <name>{{name}}</name>.",
+    "warningTitle": "Warning: Permanent Deletion",
+    "warningRecords": "All company records—user memberships ({{accounts}}), master data, employees, attendance, leave, and payroll—will be permanently erased.",
     "accounts_one": "{{count}} registered account",
     "accounts_other": "{{count}} registered accounts",
-    "warningUsers": "User accounts that belong only to this tenant are deleted too, so their emails can be registered again. Accounts that still belong to another tenant are kept.",
+    "warningUsers": "Users belonging only to this tenant are deleted too so their emails can be reused; accounts in other tenants are kept.",
     "confirmLabel": "Type <code>{{code}}</code> to confirm",
     "cancel": "Cancel",
     "deleting": "Deleting Tenant...",

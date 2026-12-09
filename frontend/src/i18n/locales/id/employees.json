@@ -51,19 +51,14 @@
   },
   "directReports": {
     "title": "Bawahan Langsung",
-    "defaultDescription": "Karyawan yang melapor langsung kepada atasan ini.",
     "count_one": "{{count}} bawahan",
     "count_other": "{{count}} bawahan",
     "loadFailed": "Tidak dapat memuat bawahan langsung.",
     "showing": "Menampilkan {{shown}} dari {{total}} bawahan langsung."
   },
   "list": {
-    "badge": {
-      "hc": "Manajemen HC",
-      "readOnly": "Direktori (Hanya Baca)"
-    },
     "title": "Direktori Karyawan",
-    "subtitle": "Telusuri personel perusahaan, penempatan organisasi, dan kesiapan pendaftaran biometrik wajah.",
+    "subtitle": "Kelola personel, penempatan organisasi, dan status pendaftaran wajah.",
     "actions": {
       "add": "Tambah Karyawan",
       "view": "Lihat detail",
@@ -72,8 +67,6 @@
       "deleteFor": "Hapus {{name}}"
     },
     "filters": {
-      "title": "Filter Direktori",
-      "description": "Filter berdasarkan NIK atau nama, kantor cabang, departemen, dan status kepegawaian.",
       "searchPlaceholder": "Cari berdasarkan nama karyawan atau NIK...",
       "searchLabel": "Cari karyawan berdasarkan nama atau NIK",
       "clearSearch": "Hapus pencarian",
@@ -114,8 +107,8 @@
     },
     "delete": {
       "title": "Hapus Karyawan Secara Permanen",
-      "description": "Konfirmasi penghapusan permanen untuk <name>{{name}}</name> (<nik>{{nik}}</nik>).",
-      "warning": "Tindakan ini menjalankan penghapusan CASCADE permanen pada data karyawan, termasuk profil bank & pajak, pengaturan gaji, log absensi, saldo cuti, dan foto biometrik.",
+      "description": "Hapus <name>{{name}}</name> (<nik>{{nik}}</nik>)?",
+      "warning": "Tindakan ini menghapus data karyawan secara permanen, termasuk profil bank & pajak, pengaturan gaji, log absensi, saldo cuti, dan foto biometrik.",
       "cancel": "Batal",
       "deleting": "Menghapus...",
       "confirm": "Hapus Permanen"
@@ -140,7 +133,6 @@
     "biometricsReadOnlyMessage": "Admin Perusahaan hanya memiliki akses baca untuk status biometrik karyawan. Hanya HC atau karyawan yang bersangkutan di halaman profilnya sendiri yang dapat mendaftarkan atau mengganti templat wajah.",
     "personal": {
       "title": "Informasi Pribadi & Identitas",
-      "description": "Detail identitas utama dan kontrak kerja.",
       "edit": "Ubah Profil",
       "nik": "NIK Karyawan",
       "fullName": "Nama Lengkap",
@@ -153,7 +145,6 @@
     },
     "org": {
       "title": "Penempatan Organisasi",
-      "description": "Penugasan geofence cabang, struktur pelaporan, dan shift terjadwal.",
       "branch": "Kantor Cabang",
       "radius": "Radius Geofence Cabang",
       "radiusValue_one": "{{count}} meter",
@@ -166,8 +157,7 @@
     },
     "bankTax": {
       "title": "Bank, NPWP, PTKP & BPJS",
-      "description": "Status pajak (PPh 21 TER / PP 58/2023), nomor BPJS, dan rekening bank untuk pencairan.",
-      "readOnlyBadge": "Hanya Baca (Hanya HC yang Dapat Mengubah)",
+      "readOnlyBadge": "Hanya Baca (Khusus HC)",
       "bankName": "Nama Bank",
       "bankNamePlaceholder": "BCA / Mandiri / BNI",
       "accountNumber": "Nomor Rekening Bank",
@@ -180,12 +170,11 @@
       "saveFallback": "Tidak dapat menyimpan pengaturan bank, pajak, dan BPJS."
     },
     "salary": {
-      "title": "Konfigurasi Gaji (Rahasia HC)",
-      "description": "Kompensasi bulanan dasar yang digunakan untuk PPh 21 TER, batas perhitungan BPJS, dan proporsi Alpha.",
-      "badge": "Akses Khusus HC",
+      "title": "Konfigurasi Gaji",
+      "description": "Kompensasi bulanan dasar untuk PPh 21 TER, batas BPJS, dan proporsi Alpha.",
+      "badge": "Khusus HC",
       "basic": "Gaji Pokok (IDR)",
       "allowance": "Tunjangan Tetap (IDR)",
-      "preview": "Pratinjau:",
       "total": "Total Kompensasi Tetap Bulanan",
       "save": "Simpan Konfigurasi Gaji",
       "saving": "Menyimpan Gaji...",
@@ -199,15 +188,11 @@
       "create": "Daftarkan Karyawan Baru",
       "edit": "Ubah Karyawan — {{name}}"
     },
-    "description": {
-      "create": "Buat profil karyawan dan sediakan atau tautkan akun login ruang kerjanya.",
-      "edit": "Perbarui detail kepegawaian, penempatan cabang, jalur pelaporan, dan penugasan shift."
-    },
     "account": {
       "title": "Akun Login Ruang Kerja",
       "createNew": "Buat Pengguna Baru",
       "linkExisting": "Tautkan Pengguna yang Ada",
-      "linkHint": "Menautkan akun pengguna yang sudah ditetapkan ke perusahaan ini tanpa membuat login ganda."
+      "linkHint": "Menautkan pengguna perusahaan yang sudah ada tanpa membuat login ganda."
     },
     "fields": {
       "workEmail": "Email Kerja",
@@ -235,7 +220,7 @@
       "directManager": "Atasan Langsung (Opsional)",
       "noManager": "Tanpa atasan langsung",
       "managerInactive": "nonaktif",
-      "managerHint": "Wajib diisi sebelum karyawan ini dapat mengajukan cuti. Seseorang tidak dapat melapor kepada dirinya sendiri.",
+      "managerHint": "Wajib diisi sebelum karyawan ini dapat mengajukan cuti.",
       "accountStatus": "Status Akun"
     },
     "actions": {
@@ -259,8 +244,7 @@
     },
     "loadErrorTitle": "Tidak dapat memuat profil Anda",
     "loadErrorFallback": "Gagal mengambil profil karyawan Anda.",
-    "badge": "Profil Layanan Mandiri",
-    "subtitle": "Verifikasi penugasan ruang kerja Anda dan daftarkan biometrik wajah untuk absensi webcam berbasis geofence.",
+    "subtitle": "Lihat detail kepegawaian dan kelola pendaftaran wajah Anda.",
     "unassignedHintHc": "Atur Melapor Kepada di profil karyawan Anda",
     "unassignedHintEmployee": "Minta HC untuk menetapkan atasan langsung Anda",
     "openProfile": "Buka profil karyawan",
@@ -277,10 +261,8 @@
       "notAssigned": "Belum ditetapkan",
       "ptkp": "Status Pajak PTKP"
     },
-    "directReportsDescription": "Karyawan yang melapor langsung kepada Anda untuk cuti, koreksi absensi, dan penilaian KPI.",
     "directReportsLoadFailed": "Gagal memuat bawahan langsung Anda.",
-    "faceTitle": "Pendaftaran Wajah Mandiri",
-    "faceDescription": "Posisikan hanya wajah Anda di dalam bingkai kamera. Setelah 1 wajah terdeteksi, klik Daftarkan Wajah untuk menyimpan templat Anda."
+    "faceTitle": "Pendaftaran Wajah Mandiri"
   },
   "toast": {
     "created": {

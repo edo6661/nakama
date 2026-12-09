@@ -413,7 +413,6 @@ function QuickWorkspaceShortcutsCard({ columns = 2 }: { columns?: 2 | 4 }) {
     <Card>
       <CardHeader>
         <CardTitle as="h2" className="text-base">{t('employee.shortcuts.title')}</CardTitle>
-        <CardDescription>{t('employee.shortcuts.description')}</CardDescription>
       </CardHeader>
       <CardContent
         className={cn(
@@ -755,10 +754,7 @@ function OrgDashboardSection({
       ) : (
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle as="h2" className="text-base">{t('org.audit.title')}</CardTitle>
-              <CardDescription>{t('org.audit.description')}</CardDescription>
-            </div>
+            <CardTitle as="h2" className="text-base">{t('org.audit.title')}</CardTitle>
             <Link to="/audit-logs" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
               {t('org.audit.viewAll')}
             </Link>
@@ -833,14 +829,9 @@ export function DashboardPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {t(`page.title.${headerVariant}`)}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t(`page.subtitle.${headerVariant}`)}
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          {t(`page.title.${headerVariant}`)}
+        </h1>
 
         <Button
           type="button"

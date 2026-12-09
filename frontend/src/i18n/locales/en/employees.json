@@ -51,19 +51,14 @@
   },
   "directReports": {
     "title": "Direct Reports",
-    "defaultDescription": "Employees who report directly to this manager.",
     "count_one": "{{count}} report",
     "count_other": "{{count}} reports",
     "loadFailed": "Unable to load direct reports.",
     "showing": "Showing {{shown}} of {{total}} direct reports."
   },
   "list": {
-    "badge": {
-      "hc": "HC Management",
-      "readOnly": "Read-Only Directory"
-    },
     "title": "Employee Directory",
-    "subtitle": "Browse company personnel, organizational placements, and face biometric enrollment readiness.",
+    "subtitle": "Manage personnel, organizational placements, and face enrollment.",
     "actions": {
       "add": "Add Employee",
       "view": "View details",
@@ -72,8 +67,6 @@
       "deleteFor": "Delete {{name}}"
     },
     "filters": {
-      "title": "Directory Filters",
-      "description": "Filter by NIK or name, branch office, department, and employment status.",
       "searchPlaceholder": "Search by employee name or NIK...",
       "searchLabel": "Search employees by name or NIK",
       "clearSearch": "Clear search",
@@ -114,8 +107,8 @@
     },
     "delete": {
       "title": "Delete Employee Permanently",
-      "description": "Confirm hard deletion for <name>{{name}}</name> (<nik>{{nik}}</nik>).",
-      "warning": "This executes a permanent CASCADE delete on the employee record, including their bank & tax profile, salary settings, attendance logs, leave balances, and biometric photo.",
+      "description": "Delete <name>{{name}}</name> (<nik>{{nik}}</nik>)?",
+      "warning": "This permanently deletes the employee record, including bank & tax details, salary settings, attendance logs, leave balances, and biometric photo.",
       "cancel": "Cancel",
       "deleting": "Deleting...",
       "confirm": "Delete Permanently"
@@ -140,7 +133,6 @@
     "biometricsReadOnlyMessage": "Company Admins have read-only access to employee biometric status. Only HC or the employee on their own profile page can register or replace face templates.",
     "personal": {
       "title": "Personal & Identity Info",
-      "description": "Core identity and employment contract details.",
       "edit": "Edit Profile",
       "nik": "Employee NIK",
       "fullName": "Full Name",
@@ -153,7 +145,6 @@
     },
     "org": {
       "title": "Organizational Placement",
-      "description": "Branch geofence assignment, reporting structure, and scheduled shift.",
       "branch": "Branch Office",
       "radius": "Branch Geofence Radius",
       "radiusValue_one": "{{count}} meter",
@@ -166,8 +157,7 @@
     },
     "bankTax": {
       "title": "Bank, NPWP, PTKP & BPJS",
-      "description": "Statutory tax status (PPh 21 TER / PP 58/2023), BPJS numbers, and disbursement bank account.",
-      "readOnlyBadge": "Read-Only (HC Only Edit)",
+      "readOnlyBadge": "Read-Only (HC Only)",
       "bankName": "Bank Name",
       "bankNamePlaceholder": "BCA / Mandiri / BNI",
       "accountNumber": "Bank Account Number",
@@ -180,12 +170,11 @@
       "saveFallback": "Unable to save bank, tax, and BPJS settings."
     },
     "salary": {
-      "title": "Salary Configuration (HC Confidential)",
-      "description": "Base monthly compensation used for PPh 21 TER, BPJS calculation caps, and Alpha proration.",
-      "badge": "HC Only Access",
+      "title": "Salary Configuration",
+      "description": "Base monthly pay for PPh 21 TER, BPJS caps, and Alpha proration.",
+      "badge": "HC Only",
       "basic": "Basic Salary (IDR)",
       "allowance": "Fixed Allowance (IDR)",
-      "preview": "Preview:",
       "total": "Total Fixed Monthly Compensation",
       "save": "Save Salary Config",
       "saving": "Saving Salary...",
@@ -199,15 +188,11 @@
       "create": "Onboard New Employee",
       "edit": "Edit Employee — {{name}}"
     },
-    "description": {
-      "create": "Create an employee profile and provision or link their workspace login account.",
-      "edit": "Update employment details, branch placement, reporting line, and shift assignment."
-    },
     "account": {
       "title": "Workspace Login Account",
       "createNew": "Create New User",
       "linkExisting": "Link Existing User",
-      "linkHint": "Links an existing user account already assigned to this company without creating a duplicate login."
+      "linkHint": "Links an existing company user without creating a duplicate login."
     },
     "fields": {
       "workEmail": "Work Email",
@@ -235,7 +220,7 @@
       "directManager": "Direct Manager (Optional)",
       "noManager": "No direct manager",
       "managerInactive": "inactive",
-      "managerHint": "Required before this employee can request leave. Nobody can report to themself.",
+      "managerHint": "Required before this employee can request leave.",
       "accountStatus": "Account Status"
     },
     "actions": {
@@ -259,8 +244,7 @@
     },
     "loadErrorTitle": "Unable to load your profile",
     "loadErrorFallback": "Failed to fetch your employee profile.",
-    "badge": "Self-Service Profile",
-    "subtitle": "Verify your workspace assignment and register your face biometric for geofence webcam attendance.",
+    "subtitle": "View your employment details and manage face enrollment.",
     "unassignedHintHc": "Set your Reports To in your employee profile",
     "unassignedHintEmployee": "Ask HC to assign your direct manager",
     "openProfile": "Open employee profile",
@@ -277,10 +261,8 @@
       "notAssigned": "Not assigned",
       "ptkp": "PTKP Tax Status"
     },
-    "directReportsDescription": "Employees who report directly to you for leave, attendance corrections, and KPI reviews.",
     "directReportsLoadFailed": "Failed to load your direct reports.",
-    "faceTitle": "Self-Service Face Enrollment",
-    "faceDescription": "Position only your face inside the camera frame. Once 1 face is detected, click Register Face to save your template."
+    "faceTitle": "Self-Service Face Enrollment"
   },
   "toast": {
     "created": {

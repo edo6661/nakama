@@ -111,7 +111,7 @@
   "manpower": {
     "page": {
       "title": "Permintaan Tenaga Kerja",
-      "description": "Ajukan permintaan kebutuhan karyawan, setujui permintaan staf, dan publikasikan lowongan ke portal karier publik Anda.",
+      "description": "Ajukan kebutuhan karyawan, tinjau persetujuan, dan publikasikan lowongan.",
       "copyLink": "Salin Tautan Karier",
       "openCareers": "Buka Halaman Karier Publik",
       "pipeline": "Alur Kandidat",
@@ -126,7 +126,6 @@
     "queue": {
       "title": "Antrean Permintaan",
       "description": "Tinjau permintaan yang menunggu dan atur visibilitas di papan lowongan publik.",
-      "policyHint": "Alur persetujuan mengikuti kebijakan persetujuan tenaga kerja perusahaan (tim HC atau atasan langsung / HC).",
       "filterLabel": "Filter berdasarkan status permintaan",
       "allStatuses": "Semua Status",
       "refresh": "Muat ulang permintaan tenaga kerja",
@@ -172,7 +171,7 @@
     },
     "create": {
       "title": "Permintaan Tenaga Kerja Baru",
-      "description": "Ajukan tambahan karyawan untuk tim Anda. Permintaan yang disetujui dapat dipublikasikan HC ke portal Karier Publik.",
+      "description": "Ajukan kebutuhan karyawan untuk tim Anda. Permintaan yang disetujui dapat dipublikasikan ke Karier.",
       "position": "Jabatan *",
       "positionLoading": "Memuat jabatan...",
       "positionPlaceholder": "Pilih jabatan",
@@ -183,13 +182,13 @@
       "jobDescriptionPlaceholder": "Uraikan tanggung jawab utama, teknologi yang dibutuhkan, dan kualifikasi...",
       "reason": "Justifikasi Bisnis / Alasan *",
       "reasonPlaceholder": "Jelaskan mengapa kebutuhan ini diperlukan (mis. perluasan roadmap produk Q3)...",
-      "policyHint": "Setelah diajukan, permintaan ini diteruskan untuk persetujuan sesuai kebijakan perusahaan.",
+      "policyHint": "Diteruskan untuk persetujuan sesuai kebijakan perusahaan.",
       "submit": "Ajukan Permintaan",
       "submitting": "Mengajukan..."
     },
     "publish": {
       "title": "Publikasikan Lowongan ke Karier Publik",
-      "description": "Konfirmasi judul dan deskripsi lowongan publik yang ditampilkan kepada kandidat eksternal untuk {{position}}.",
+      "description": "Atur judul dan deskripsi publik untuk {{position}}.",
       "jobTitle": "Judul Lowongan Publik *",
       "jobDescription": "Deskripsi Pekerjaan",
       "jobDescriptionPlaceholder": "Tanggung jawab, persyaratan, dan benefit...",
@@ -200,7 +199,7 @@
   "pipeline": {
     "page": {
       "title": "Alur Rekrutmen",
-      "description": "Pantau kandidat di setiap tahap rekrutmen, terbitkan surat penawaran PDF, dan jadikan kandidat yang diterima sebagai karyawan aktif.",
+      "description": "Pantau kandidat di setiap tahap, terbitkan surat penawaran, dan jadikan karyawan aktif.",
       "openCareers": "Buka Karier Publik",
       "copyCareersLink": "Salin Link Karier",
       "careersLinkCopied": "Link karier disalin",
@@ -246,8 +245,8 @@
       "moveStage": "Pindahkan Tahap",
       "offeringLetter": "Surat Penawaran",
       "regenerateOffering": "Buat Ulang Surat Penawaran",
-      "offerStatusGenerated": "Surat penawaran dibuat — lihat PDF atau pindah ke Diterima",
-      "offerStatusPending": "Surat penawaran belum dibuat — buat PDF di bawah",
+      "offerStatusGenerated": "Surat penawaran siap",
+      "offerStatusPending": "Surat penawaran belum dibuat",
       "convert": "Jadikan Karyawan",
       "viewEmployee": "Lihat Profil Karyawan"
     },
@@ -267,7 +266,6 @@
       "saving": "Menyimpan..."
     },
     "profile": {
-      "description": "Detail profil lamaran untuk <name>{{name}}</name>.",
       "aiNote": "Diisi oleh AI dari CV kandidat — periksa kembali sebelum mengambil keputusan.",
       "appliedRole": "Posisi yang Dilamar",
       "yearsExperience": "{{years}} tahun pengalaman",
@@ -286,7 +284,7 @@
   },
   "offering": {
     "title": "Buat PDF Surat Penawaran",
-    "description": "Siapkan penawaran kompensasi resmi untuk <name>{{name}}</name>. PDF akan disimpan secara aman dan dibuka otomatis.",
+    "description": "Siapkan PDF penawaran kompensasi untuk <name>{{name}}</name>.",
     "position": "Judul Jabatan yang Ditawarkan *",
     "basicSalary": "Gaji Pokok (IDR / bulan) *",
     "allowance": "Tunjangan Tetap (IDR / bulan)",
@@ -309,7 +307,7 @@
       "openProfile": "Buka Profil Karyawan & Daftarkan Wajah"
     },
     "title": "Jadikan Kandidat Karyawan Aktif",
-    "description": "Lengkapi detail onboarding untuk menyiapkan akses pengguna, gaji, PTKP, dan saldo cuti dalam satu transaksi atomik.",
+    "description": "Lengkapi detail onboarding untuk menyiapkan akses pengguna, gaji, PTKP, dan saldo cuti.",
     "summary": {
       "candidate": "Kandidat",
       "email": "Email",
@@ -324,7 +322,7 @@
       "nikPlaceholder": "mis. NKM-2026-042",
       "email": "Email Login *",
       "emailPlaceholder": "karyawan@perusahaan.com",
-      "emailHint": "Default dari email kandidat. Ubah jika sudah terhubung ke karyawan lain.",
+      "emailHint": "Default dari email kandidat. Ubah jika sudah digunakan.",
       "joinDate": "Tanggal Bergabung *",
       "branch": "Cabang *",
       "branchPlaceholder": "Pilih cabang",

@@ -16,11 +16,10 @@ import { z } from 'zod'
 
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -159,7 +158,6 @@ function AssignUserDialog({
             <UserPlus className="h-5 w-5 text-primary" aria-hidden="true" />
             {t('users.form.title')}
           </DialogTitle>
-          <DialogDescription>{t('users.form.description')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
@@ -324,10 +322,7 @@ export function UserRolesTab() {
   return (
     <Card>
       <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <CardTitle as="h2" className="text-lg">{t('users.title')}</CardTitle>
-          <CardDescription>{t('users.description')}</CardDescription>
-        </div>
+        <CardTitle as="h2" className="text-lg">{t('users.title')}</CardTitle>
         <Button onClick={() => setAssignOpen(true)}>
           <UserPlus className="h-4 w-4" aria-hidden="true" />
           {t('users.assign')}

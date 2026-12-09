@@ -14,10 +14,8 @@
     "thisPeriod": "periode ini"
   },
   "console": {
-    "badge": "Konsol Penggajian HC",
-    "taxBadge": "PPh 21 TER & Batas BPJS",
     "title": "Manajemen Penggajian Bulanan",
-    "subtitle": "Jalankan perhitungan gaji bulanan, tinjau potongan wajib, kunci penggajian yang sudah final, dan terbitkan slip gaji PDF kepada karyawan.",
+    "subtitle": "Hitung penggajian bulanan, tinjau potongan, dan terbitkan slip gaji karyawan.",
     "guideTrigger": "Cara kerja penggajian",
     "refresh": "Muat Ulang",
     "createPeriod": "Buat Periode",
@@ -37,11 +35,9 @@
     },
     "sidebar": {
       "title": "Periode Penggajian",
-      "description": "Pilih bulan untuk meninjau atau menjalankan penggajian.",
       "netThp": "THP Bersih"
     },
     "active": {
-      "immutable": "Snapshot Permanen",
       "finalizedOn": "Difinalisasi dan dikunci pada {{date}}.",
       "createdOn": "Dibuat pada {{date}}."
     },
@@ -59,7 +55,7 @@
     "summary": {
       "employees": {
         "label": "Karyawan Terhitung",
-        "hint": "Karyawan aktif yang termasuk dalam proses"
+        "hint": "Aktif pada periode ini"
       },
       "gross": {
         "label": "Total Penghasilan Bruto",
@@ -71,12 +67,11 @@
       },
       "net": {
         "label": "Total THP Bersih",
-        "hint": "Total gaji bersih yang akan dibayarkan"
+        "hint": "Bruto − potongan"
       }
     },
     "payslips": {
       "title": "Rincian Slip Gaji Karyawan",
-      "description": "Tinjau komponen gaji per karyawan, potongan Alpha, iuran BPJS karyawan, PPh 21 TER, dan Gaji Bersih.",
       "searchAria": "Filter karyawan berdasarkan nama atau NIK",
       "searchPlaceholder": "Cari nama atau NIK...",
       "clearSearch": "Hapus pencarian",
@@ -116,25 +111,25 @@
     },
     "finalizeDialog": {
       "title": "Finalisasi & Terbitkan Slip Gaji?",
-      "description": "Tindakan ini mengunci angka penggajian secara permanen untuk <period>{{period}}</period>. Setelah difinalisasi, angka tidak dapat diubah, dihitung ulang, atau dihapus.",
+      "description": "Kunci permanen <period>{{period}}</period>? Angka yang sudah final tidak dapat dihitung ulang atau dihapus.",
       "employees": "Karyawan",
       "totalGross": "Total Bruto",
       "totalNet": "Total Gaji Bersih",
-      "pdfNote": "Slip gaji PDF akan dibuat, disimpan dengan aman, dan diterbitkan ke portal layanan mandiri setiap karyawan.",
+      "pdfNote": "Slip gaji PDF akan dibuat dan diterbitkan kepada karyawan.",
       "cancel": "Batal",
       "pending": "Memfinalisasi & Membuat PDF...",
       "confirm": "Konfirmasi Finalisasi"
     },
     "deleteDialog": {
       "title": "Hapus Draf Penggajian",
-      "description": "Apakah Anda yakin ingin menghapus <period>{{period}}</period>? Semua perhitungan slip gaji yang belum final untuk periode ini akan dihapus permanen.",
+      "description": "Hapus <period>{{period}}</period> beserta perhitungan yang belum final? Tindakan ini tidak dapat dibatalkan.",
       "keep": "Pertahankan Periode",
       "pending": "Menghapus...",
       "confirm": "Konfirmasi Hapus"
     },
     "recalculateDialog": {
       "title": "Hitung Ulang Periode yang Sudah Ditinjau?",
-      "description": "Menghitung ulang <period>{{period}}</period> akan menghitung ulang semua slip gaji karyawan dan mengembalikan status periode ke Terhitung. Anda perlu menandainya sebagai sudah ditinjau lagi sebelum finalisasi.",
+      "description": "Hitung ulang semua slip gaji untuk <period>{{period}}</period> dan kembalikan status ke Terhitung? Anda perlu menandainya sebagai sudah ditinjau lagi.",
       "cancel": "Pertahankan Status",
       "pending": "Menghitung Ulang...",
       "confirm": "Konfirmasi Hitung Ulang"
@@ -142,7 +137,7 @@
   },
   "createPeriod": {
     "title": "Buat Periode Penggajian",
-    "description": "Inisialisasi periode penggajian bulanan baru dengan status Draf sebelum menjalankan perhitungan gaji, BPJS, dan PPh 21 TER.",
+    "description": "Buat periode penggajian bulanan baru berstatus Draf.",
     "month": "Bulan Periode",
     "year": "Tahun Periode",
     "cancel": "Batal",
@@ -161,10 +156,10 @@
     }
   },
   "nextStep": {
-    "draft": "Jalankan Hitung Penggajian untuk menghitung hari Alpha, BPJS, dan PPh 21 TER bagi semua karyawan aktif.",
-    "calculated": "Tinjau slip gaji (atau hitung ulang jika data berubah), lalu tandai periode sebagai sudah ditinjau.",
-    "reviewedByHc": "Finalisasi untuk mengunci periode dan menerbitkan slip gaji PDF kepada karyawan.",
-    "finalized": "Periode ini terkunci dan slip gaji sudah tersedia di Slip Gaji Saya."
+    "draft": "Hitung penggajian untuk menghitung Alpha, BPJS, dan PPh 21 TER.",
+    "calculated": "Tinjau slip gaji, lalu tandai sudah ditinjau oleh HC.",
+    "reviewedByHc": "Finalisasi untuk mengunci angka dan menerbitkan slip gaji PDF.",
+    "finalized": "Terkunci. Slip gaji tersedia di Slip Gaji Saya."
   },
   "guide": {
     "dialogTitle": "Cara Kerja Penggajian",
@@ -233,8 +228,7 @@
       "terBrackets": {
         "label": "Lapisan PPh 21 TER bulanan",
         "detail": "PPh 21 TER ditentukan dari penghasilan bruto kena pajak bulan itu dan status PTKP, sehingga perubahan gaji, potongan Alpha, atau PTKP dapat menggeser tarif TER efektif."
-      },
-      "formulaPointer": "Gunakan \"Detail rumus\" di dialog rincian slip gaji untuk membandingkan masukan antarbulan."
+      }
     },
     "visibility": {
       "title": "4. Siapa Dapat Melihat Apa",
@@ -278,14 +272,12 @@
     },
     "earnings": {
       "title": "Penghasilan",
-      "badge": "Pendapatan",
       "basicSalary": "Gaji Pokok",
       "fixedAllowance": "Tunjangan Tetap",
       "total": "Total Penghasilan Bruto"
     },
     "deductions": {
       "title": "Potongan",
-      "badge": "Wajib & Alpha",
       "alpha": "Potongan Alpha ({{days}}h)",
       "bpjsKes": "BPJS Kesehatan (1%)",
       "bpjsTk": "BPJS TK (JHT 2% + JP 1%)",
@@ -293,10 +285,9 @@
       "total": "Total Potongan"
     },
     "netPay": {
-      "title": "Gaji Bersih",
-      "description": "Penghasilan bruto dikurangi Alpha, iuran BPJS karyawan, dan pemotongan PPh 21 TER."
+      "title": "Gaji Bersih"
     },
-    "legalNote": "Dihitung berdasarkan Perpres 64/2020 (BPJS Kesehatan), PP 45/2015 (BPJS JP), dan PP 58/2023 (PPh 21 TER). Buka Detail rumus untuk melihat dasar perhitungan yang dipakai."
+    "legalNote": "Dihitung sesuai Perpres 64/2020 (BPJS Kesehatan), PP 45/2015 (BPJS JP), dan PP 58/2023 (PPh 21 TER)."
   },
   "formula": {
     "title": "Detail rumus",
@@ -340,7 +331,7 @@
   },
   "myPayslips": {
     "title": "Slip Gaji Saya",
-    "subtitle": "Tinjau rincian gaji bulanan Anda yang sudah final (Penghasilan, Alpha, BPJS, dan PPh 21 TER) dan unduh slip gaji PDF resmi.",
+    "subtitle": "Lihat slip gaji bulanan yang sudah final dan unduh PDF resmi.",
     "yearFilterAria": "Filter slip gaji berdasarkan tahun",
     "allYears": "Semua Tahun",
     "refresh": "Muat Ulang",

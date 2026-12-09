@@ -28,7 +28,6 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -248,13 +247,6 @@ export function PayrollConsolePage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">
-              <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('console.badge')}
-            </Badge>
-            <Badge variant="outline">{t('console.taxBadge')}</Badge>
-          </div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               {t('console.title')}
@@ -391,9 +383,6 @@ export function PayrollConsolePage() {
                   <CardTitle as="h2" className="text-sm">{t('console.sidebar.title')}</CardTitle>
                   <Badge variant="secondary">{periods.length}</Badge>
                 </div>
-                <CardDescription className="text-xs">
-                  {t('console.sidebar.description')}
-                </CardDescription>
               </CardHeader>
               <CardContent className="max-h-[65dvh] divide-y divide-border overflow-y-auto p-0">
                 {periods.map((period) => {
@@ -453,12 +442,6 @@ export function PayrollConsolePage() {
                           <Badge variant={getPayrollStatusBadgeVariant(activePeriod.status)}>
                             {getPayrollStatusLabel(t, activePeriod.status)}
                           </Badge>
-                          {activePeriod.status === 'FINALIZED' ? (
-                            <Badge variant="outline">
-                              <Lock className="h-3 w-3" aria-hidden="true" />
-                              {t('console.active.immutable')}
-                            </Badge>
-                          ) : null}
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {activePeriod.status === 'FINALIZED' && activePeriod.finalized_at
@@ -669,7 +652,6 @@ export function PayrollConsolePage() {
                   <CardHeader className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
                       <CardTitle as="h2" className="text-base">{t('console.payslips.title')}</CardTitle>
-                      <CardDescription>{t('console.payslips.description')}</CardDescription>
                     </div>
 
                     {payslips.length > 0 ? (

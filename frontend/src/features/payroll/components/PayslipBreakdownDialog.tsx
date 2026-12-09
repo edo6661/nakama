@@ -219,7 +219,6 @@ function PayslipBreakdownContent({
               <h3 className="text-sm font-semibold text-foreground">
                 {t('breakdown.earnings.title')}
               </h3>
-              <Badge variant="success">{t('breakdown.earnings.badge')}</Badge>
             </div>
             <Separator />
             <dl className="space-y-2 text-sm">
@@ -252,7 +251,6 @@ function PayslipBreakdownContent({
               <h3 className="text-sm font-semibold text-foreground">
                 {t('breakdown.deductions.title')}
               </h3>
-              <Badge variant="outline">{t('breakdown.deductions.badge')}</Badge>
             </div>
             <Separator />
             <dl className="space-y-2 text-sm">
@@ -307,7 +305,6 @@ function PayslipBreakdownContent({
             <p className="text-sm font-semibold text-foreground">
               {t('breakdown.netPay.title')}
             </p>
-            <p className="text-xs text-muted-foreground">{t('breakdown.netPay.description')}</p>
           </div>
         </div>
         <p className="shrink-0 text-xl font-bold tracking-tight whitespace-nowrap text-foreground tabular-nums sm:text-2xl">

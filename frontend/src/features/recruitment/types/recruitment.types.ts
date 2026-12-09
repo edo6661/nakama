@@ -90,6 +90,7 @@ export interface PublicCompanyProfile {
   name: string
   code: string
   logo_url: string | null
+  brand_color: string | null
 }
 
 export interface PublicVacancy {

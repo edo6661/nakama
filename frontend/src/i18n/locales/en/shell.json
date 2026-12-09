@@ -7,6 +7,7 @@
     "dashboard": "Dashboard",
     "tenantCompanies": "Tenant Companies",
     "organizationMaster": "Organization Master",
+    "companySettings": "Company Settings",
     "employees": "Employees",
     "auditLogs": "Audit Logs",
     "myProfile": "My Profile",
@@ -75,5 +76,38 @@
     "dark": "Dark theme",
     "system": "System theme",
     "cycle": "Switch color theme ({{theme}})"
+  },
+  "commandPalette": {
+    "title": "Command Palette",
+    "trigger": "Search...",
+    "triggerAria": "Open command palette ({{shortcut}})",
+    "shortcutHint": "Ctrl+K",
+    "placeholder": "Type a command, page, or employee name...",
+    "searchLabel": "Command palette search",
+    "resultsLabel": "Command palette results",
+    "groups": {
+      "navigation": "Navigation",
+      "employees": "Employees",
+      "actions": "Quick Actions"
+    },
+    "actions": {
+      "themeLight": "Switch to Light theme",
+      "themeDark": "Switch to Dark theme",
+      "themeSystem": "Switch to System theme",
+      "langEn": "Switch language to English",
+      "langId": "Switch language to Bahasa Indonesia"
+    },
+    "status": {
+      "searchingEmployees": "Searching employees...",
+      "employeeSearchError": "Could not load employee results.",
+      "empty": "No matching commands or employees found."
+    },
+    "employeeMeta": "{{nik}} · {{department}}",
+    "hints": {
+      "navigate": "Navigate",
+      "select": "Select",
+      "close": "Close",
+      "escKey": "Esc"
+    }
   }
 }

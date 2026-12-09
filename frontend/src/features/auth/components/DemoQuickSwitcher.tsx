@@ -95,10 +95,7 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
   return (
     <Card className="border-border bg-card">
       <CardHeader className="pb-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <CardTitle as="h2" className="text-xl">{t('demo.title')}</CardTitle>
-          <span className="text-xs font-medium text-muted-foreground">{t('demo.hint')}</span>
-        </div>
+        <CardTitle as="h2" className="text-xl">{t('demo.title')}</CardTitle>
         <CardDescription className="text-pretty">{t('demo.description')}</CardDescription>
       </CardHeader>
 
@@ -145,9 +142,6 @@ export function DemoQuickSwitcher({ onStart, onSuccess, onError }: DemoQuickSwit
                     <p className="mt-0.5 text-pretty text-xs text-muted-foreground">
                       {t(account.scopeKey)}
                     </p>
-                    {account.hintKey ? (
-                      <p className="mt-0.5 text-xs text-muted-foreground">{t(account.hintKey)}</p>
-                    ) : null}
                     <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
                       {account.email}
                     </p>

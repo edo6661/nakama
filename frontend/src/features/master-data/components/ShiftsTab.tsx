@@ -11,7 +11,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -163,7 +162,6 @@ function ShiftFormDialog({
             <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
             {isEditing ? t('shifts.form.editTitle') : t('shifts.form.createTitle')}
           </DialogTitle>
-          <DialogDescription>{t('shifts.form.description')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">

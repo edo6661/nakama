@@ -73,6 +73,9 @@ export const AUDIT_ACTION_CODES = [
   'DELETE_KPI',
   'CREATE_COMPANY',
   'UPDATE_COMPANY',
+  'UPDATE_COMPANY_PROFILE',
+  'UPLOAD_COMPANY_LOGO',
+  'DELETE_COMPANY_LOGO',
   'DELETE_COMPANY',
   'AI_CHAT_TOOL',
 ] as const
@@ -106,7 +109,13 @@ export const AUDIT_ENTITY_ACTIONS: Record<AuditEntityCode, readonly AuditActionC
     'GENERATE_OFFERING_LETTER',
     'CONVERT_APPLICANT_TO_EMPLOYEE',
   ],
-  companies: ['CREATE_COMPANY', 'UPDATE_COMPANY'],
+  companies: [
+    'CREATE_COMPANY',
+    'UPDATE_COMPANY',
+    'UPDATE_COMPANY_PROFILE',
+    'UPLOAD_COMPANY_LOGO',
+    'DELETE_COMPANY_LOGO',
+  ],
   ai_chat: ['AI_CHAT_TOOL'],
 }
 

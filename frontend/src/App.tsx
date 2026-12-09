@@ -15,6 +15,7 @@ import {
   ProtectedRoute,
 } from '@/features/auth/components/ProtectedRoute'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { CompanySettingsPage } from '@/features/company-settings/components/CompanySettingsPage'
 import { DashboardPage } from '@/features/dashboard/components/DashboardPage'
 import { EmployeeDetailPage } from '@/features/employees/components/EmployeeDetailPage'
 import { EmployeesPage } from '@/features/employees/components/EmployeesPage'
@@ -108,6 +109,7 @@ function RouteDocumentTitle() {
     else if (pathname === '/dashboard') pageTitle = t('shell:nav.dashboard')
     else if (pathname === '/superadmin/companies') pageTitle = t('shell:nav.tenantCompanies')
     else if (pathname === '/master-data') pageTitle = t('shell:nav.organizationMaster')
+    else if (pathname === '/company-settings') pageTitle = t('shell:nav.companySettings')
     else if (pathname === '/audit-logs') pageTitle = t('shell:nav.auditLogs')
     else if (pathname === '/employees' || pathname.startsWith('/employees/')) {
       pageTitle = t('shell:nav.employees')
@@ -154,6 +156,7 @@ export function App() {
 
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
             <Route path="/master-data" element={<MasterDataPage />} />
+            <Route path="/company-settings" element={<CompanySettingsPage />} />
             <Route path="/audit-logs" element={<AuditLogsPage />} />
           </Route>
 

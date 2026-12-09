@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -391,9 +390,6 @@ export function EmployeeFormDialog({
               ? t('form.title.edit', { name: employee?.full_name ?? '' })
               : t('form.title.create')}
           </DialogTitle>
-          <DialogDescription>
-            {isEdit ? t('form.description.edit') : t('form.description.create')}
-          </DialogDescription>
         </DialogHeader>
 
         <form

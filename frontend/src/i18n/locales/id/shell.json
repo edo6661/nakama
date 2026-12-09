@@ -7,6 +7,7 @@
     "dashboard": "Dasbor",
     "tenantCompanies": "Perusahaan Tenant",
     "organizationMaster": "Master Organisasi",
+    "companySettings": "Pengaturan Perusahaan",
     "employees": "Karyawan",
     "auditLogs": "Log Audit",
     "myProfile": "Profil Saya",
@@ -75,5 +76,38 @@
     "dark": "Tema gelap",
     "system": "Tema sistem",
     "cycle": "Ganti tema warna ({{theme}})"
+  },
+  "commandPalette": {
+    "title": "Palet Perintah",
+    "trigger": "Cari...",
+    "triggerAria": "Buka palet perintah ({{shortcut}})",
+    "shortcutHint": "Ctrl+K",
+    "placeholder": "Ketik perintah, halaman, atau nama karyawan...",
+    "searchLabel": "Pencarian palet perintah",
+    "resultsLabel": "Hasil palet perintah",
+    "groups": {
+      "navigation": "Navigasi",
+      "employees": "Karyawan",
+      "actions": "Aksi Cepat"
+    },
+    "actions": {
+      "themeLight": "Ganti ke Tema Terang",
+      "themeDark": "Ganti ke Tema Gelap",
+      "themeSystem": "Ganti ke Tema Sistem",
+      "langEn": "Ganti bahasa ke English",
+      "langId": "Ganti bahasa ke Bahasa Indonesia"
+    },
+    "status": {
+      "searchingEmployees": "Mencari karyawan...",
+      "employeeSearchError": "Gagal memuat hasil karyawan.",
+      "empty": "Tidak ada perintah atau karyawan yang cocok."
+    },
+    "employeeMeta": "{{nik}} · {{department}}",
+    "hints": {
+      "navigate": "Navigasi",
+      "select": "Pilih",
+      "close": "Tutup",
+      "escKey": "Esc"
+    }
   }
 }

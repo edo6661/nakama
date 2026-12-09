@@ -134,7 +134,6 @@ function ProfileTabPanel({
               <User className="h-5 w-5 text-primary" aria-hidden="true" />
               {t('detail.personal.title')}
             </CardTitle>
-            <CardDescription className="mt-1">{t('detail.personal.description')}</CardDescription>
           </div>
           {canEdit ? (
             <Button variant="outline" size="sm" onClick={onEditClick}>
@@ -175,7 +174,6 @@ function ProfileTabPanel({
             <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
             {t('detail.org.title')}
           </CardTitle>
-          <CardDescription>{t('detail.org.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -297,13 +295,10 @@ function BankTaxTabPanel({
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle as="h2" className="flex items-center gap-2 text-lg">
-              <Landmark className="h-5 w-5 text-primary" aria-hidden="true" />
-              {t('detail.bankTax.title')}
-            </CardTitle>
-            <CardDescription className="mt-1">{t('detail.bankTax.description')}</CardDescription>
-          </div>
+          <CardTitle as="h2" className="flex items-center gap-2 text-lg">
+            <Landmark className="h-5 w-5 text-primary" aria-hidden="true" />
+            {t('detail.bankTax.title')}
+          </CardTitle>
           {!canEdit ? <Badge variant="outline">{t('detail.bankTax.readOnlyBadge')}</Badge> : null}
         </div>
       </CardHeader>
@@ -582,10 +577,6 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
                   />
                 )}
               />
-              <p className="text-xs text-muted-foreground">
-                {t('detail.salary.preview')}{' '}
-                <span className="font-medium text-foreground">{formatCurrencyIDR(safeBasic)}</span>
-              </p>
               {errors.basic_salary?.message ? (
                 <p id="basic-salary-error" className="text-xs text-destructive-text">
                   {errors.basic_salary.message}
@@ -612,10 +603,6 @@ function SalaryTabPanel({ employeeId }: { employeeId: string }) {
                   />
                 )}
               />
-              <p className="text-xs text-muted-foreground">
-                {t('detail.salary.preview')}{' '}
-                <span className="font-medium text-foreground">{formatCurrencyIDR(safeAllowance)}</span>
-              </p>
               {errors.fixed_allowance?.message ? (
                 <p id="fixed-allowance-error" className="text-xs text-destructive-text">
                   {errors.fixed_allowance.message}

@@ -62,10 +62,7 @@ export function CompanyPolicyFields<TFormValues extends CompanyPolicyFieldShape>
 
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
-      <div className="flex flex-col gap-0.5">
-        <p className="text-sm font-semibold text-foreground">{t('policyFields.title')}</p>
-        <p className="text-xs text-muted-foreground">{t('policyFields.description')}</p>
-      </div>
+      <p className="text-sm font-semibold text-foreground">{t('policyFields.title')}</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">

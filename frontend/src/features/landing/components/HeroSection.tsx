@@ -226,7 +226,6 @@ export function HeroSection() {
                   <span className="block text-sm font-semibold">{t('hero.preview.recruitment.title')}</span>
                   <span className="text-xs text-muted-foreground">{t('hero.preview.sample')}</span>
                 </div>
-                <Badge variant="secondary">{t('hero.preview.recruitment.badge')}</Badge>
               </figcaption>
               <dl className="divide-y divide-border">
                 <PreviewRow

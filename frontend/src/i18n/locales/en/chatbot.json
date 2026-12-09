@@ -15,8 +15,8 @@
   },
   "welcome": {
     "title": "Hi! How can I help?",
-    "public": "Ask me about Nakama HRIS: its features, HR workflows, and open positions.",
-    "auth": "Ask about HR policies and how-tos, or about your own leave, attendance, payslips and KPI.",
+    "public": "Ask about Nakama HRIS features, HR workflows, or open positions.",
+    "auth": "Ask about HR policies, or your leave, attendance, payslips, and KPI.",
     "suggestionsLabel": "Suggested questions"
   },
   "suggestions": {
@@ -51,8 +51,8 @@
     "stop": "Stop generating"
   },
   "disclaimer": {
-    "general": "AI can make mistakes. Don't share sensitive information.",
-    "public": "Demo assistant — answers only about this project."
+    "general": "AI can make mistakes. Avoid sharing sensitive info.",
+    "public": "Answers cover this project only."
   },
   "errors": {
     "rateLimited": "You're sending messages too fast. Try again in {{seconds}} s.",

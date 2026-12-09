@@ -101,18 +101,14 @@ export function MyProfileFacePage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary">
-              <UserCheck className="h-3 w-3" aria-hidden="true" />
-              {t('profile.badge')}
-            </Badge>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              {t('profile.title')}
+            </h1>
             <Badge variant={getEmployeeStatusBadgeVariant(profile.status)}>
               {getEmployeeStatusLabel(t, profile.status)}
             </Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {t('profile.title')}
-          </h1>
           <p className="text-sm text-muted-foreground">{t('profile.subtitle')}</p>
           <ReportsToLabel
             reportsToId={profile.reports_to_id}
@@ -214,7 +210,6 @@ export function MyProfileFacePage() {
           onRetry={() => {
             void directReportsQuery.refetch()
           }}
-          description={t('profile.directReportsDescription')}
         />
       ) : null}
 
@@ -224,7 +219,6 @@ export function MyProfileFacePage() {
         employeeName={profile.full_name}
         isSubmitting={enrollMyFaceMutation.isPending}
         title={t('profile.faceTitle')}
-        description={t('profile.faceDescription')}
         onEnroll={(payload) => enrollMyFaceMutation.mutateAsync(payload)}
         onDelete={() => deleteMyFaceMutation.mutateAsync()}
         isDeleting={deleteMyFaceMutation.isPending}

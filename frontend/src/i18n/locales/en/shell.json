@@ -23,7 +23,8 @@
     "teamKpis": "Team KPIs",
     "myAttendance": "My Attendance",
     "kpi": "KPI",
-    "teamApprovals": "Team Approvals"
+    "teamApprovals": "Team Approvals",
+    "offboarding": "Offboarding"
   },
   "sidebar": {
     "menu": "Workspace Menu",

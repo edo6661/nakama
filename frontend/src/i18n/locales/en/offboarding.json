@@ -1,0 +1,124 @@
+{
+  "page": {
+    "title": "Offboarding & Resignation",
+    "subtitle": "Submit your resignation request, track approval status, and manage HC clearance.",
+    "employeeSubtitle": "Submit your resignation request and track its approval and clearance status."
+  },
+  "tabs": {
+    "queue": "Approval Queue",
+    "myRequests": "My Resignation"
+  },
+  "status": {
+    "ALL": "All Statuses",
+    "PENDING": "Pending",
+    "APPROVED": "Approved",
+    "REJECTED": "Rejected",
+    "CANCELLED": "Cancelled",
+    "COMPLETED": "Completed"
+  },
+  "actions": {
+    "submitResignation": "Submit Resignation",
+    "submitting": "Submitting...",
+    "cancelRequest": "Cancel Request",
+    "cancelling": "Cancelling...",
+    "approve": "Approve Request",
+    "approving": "Approving...",
+    "reject": "Reject Request",
+    "rejecting": "Rejecting...",
+    "clearance": "Clearance Checklist",
+    "saveClearance": "Save Checklist",
+    "savingClearance": "Saving...",
+    "addClearanceItem": "Add Item",
+    "completeOffboarding": "Complete Offboarding",
+    "completing": "Completing...",
+    "refresh": "Refresh"
+  },
+  "filters": {
+    "searchPlaceholder": "Search employee name, NIK, or department...",
+    "statusLabel": "Status"
+  },
+  "table": {
+    "employee": "Employee",
+    "dates": "Resignation Dates",
+    "resignationDate": "Resignation Date",
+    "lastWorkingDay": "Last Working Day",
+    "reason": "Reason",
+    "status": "Status",
+    "clearance": "Clearance",
+    "actions": "Actions",
+    "clearanceCount": "{{done}}/{{total}} done",
+    "reviewedBy": "Reviewed by {{name}}",
+    "completedAt": "Completed {{date}}"
+  },
+  "empty": {
+    "myTitle": "No resignation requests",
+    "myDescription": "You have not submitted any resignation requests yet.",
+    "queueTitle": "No offboarding requests found",
+    "queueDescription": "No resignation requests match the current filter."
+  },
+  "errors": {
+    "loadMy": "Failed to load your resignation requests.",
+    "loadQueue": "Failed to load the offboarding approval queue.",
+    "submit": "Failed to submit resignation request.",
+    "cancel": "Failed to cancel resignation request.",
+    "review": "Failed to review offboarding request.",
+    "clearance": "Failed to update clearance checklist.",
+    "complete": "Failed to complete offboarding."
+  },
+  "toast": {
+    "submitted": "Resignation request submitted.",
+    "cancelled": "Resignation request cancelled.",
+    "approved": "Offboarding request approved.",
+    "rejected": "Offboarding request rejected.",
+    "clearanceUpdated": "Clearance checklist updated.",
+    "completed": "Offboarding completed and employee deactivated."
+  },
+  "hints": {
+    "activeExists": "You already have an active resignation request."
+  },
+  "form": {
+    "title": "Submit Resignation Request",
+    "description": "Provide your planned resignation date, last working day, and reason.",
+    "resignationDate": "Resignation Date",
+    "lastWorkingDay": "Last Working Day",
+    "reason": "Reason for Resignation",
+    "reasonPlaceholder": "Explain your reason for resigning and any handover notes...",
+    "validation": {
+      "lastDayBeforeResign": "Last working day must be on or after the resignation date."
+    }
+  },
+  "cancelDialog": {
+    "title": "Cancel Resignation Request",
+    "description": "Are you sure you want to withdraw this pending resignation request?",
+    "confirm": "Yes, Cancel Request"
+  },
+  "approveDialog": {
+    "title": "Approve Resignation Request",
+    "description": "Approving this request allows HC to proceed with offboarding clearance.",
+    "confirm": "Approve Request"
+  },
+  "rejectDialog": {
+    "title": "Reject Resignation Request",
+    "description": "Provide a clear reason for rejecting this resignation request (5–500 characters).",
+    "label": "Rejection Reason",
+    "placeholder": "Explain why this resignation request is rejected...",
+    "confirm": "Reject Request"
+  },
+  "clearanceDialog": {
+    "title": "HC Clearance Checklist",
+    "description": "Track asset return, access revocation, and handover completion before finalizing offboarding.",
+    "readOnlyHint": "This request is locked and the checklist can no longer be edited.",
+    "notePlaceholder": "Optional note (e.g., laptop serial, PIC)...",
+    "newItemPlaceholder": "New checklist item label...",
+    "emptyItems": "No clearance items yet. Add an item below."
+  },
+  "completeDialog": {
+    "title": "Complete Offboarding",
+    "description": "This action finalizes the employee's offboarding and cannot be undone.",
+    "incompleteWarning": "{{remaining}} of {{total}} clearance items are still unchecked. You can still complete offboarding, or update the checklist first.",
+    "consequenceDeactivate": "Employee status will be changed to RESIGNED.",
+    "consequenceSessions": "Active login sessions (refresh tokens) will be revoked immediately.",
+    "consequenceHistory": "Historical attendance, leave, and payroll records will remain preserved.",
+    "confirm": "Complete Offboarding"
+  }
+}

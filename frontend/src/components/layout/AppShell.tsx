@@ -15,6 +15,7 @@ import {
   Settings,
   Target,
   UserCheck,
+  UserMinus,
   UserPlus,
   Users,
   Wallet,
@@ -62,6 +63,7 @@ export type ShellNavLabelKey =
   | 'nav.myAttendance'
   | 'nav.kpi'
   | 'nav.teamApprovals'
+  | 'nav.offboarding'
 
 export interface AppShellNavItem {
   labelKey: ShellNavLabelKey
@@ -128,6 +130,7 @@ const HC_GROUPS: ReadonlyArray<AppShellNavGroup> = [
     labelKey: 'sidebar.groups.operations',
     items: [
       { labelKey: 'nav.employees', to: '/employees', icon: Users },
+      { labelKey: 'nav.offboarding', to: '/offboarding', icon: UserMinus },
       { labelKey: 'nav.attendanceMonitor', to: '/attendance/manage', icon: ClipboardList },
       { labelKey: 'nav.leaveApprovals', to: '/leaves/approvals', icon: CheckSquare },
       { labelKey: 'nav.payroll', to: '/payroll', icon: Wallet },
@@ -159,6 +162,7 @@ const EMPLOYEE_PERSONAL_ITEMS: ReadonlyArray<AppShellNavItem> = [
   { labelKey: 'nav.leave', to: '/leaves', icon: CalendarClock },
   { labelKey: 'nav.myPayslips', to: '/my-payslips', icon: ReceiptText },
   { labelKey: 'nav.myKpis', to: '/kpi', icon: Target },
+  { labelKey: 'nav.offboarding', to: '/offboarding', icon: UserMinus },
 ]
 
 const EMPLOYEE_GROUPS: ReadonlyArray<AppShellNavGroup> = [

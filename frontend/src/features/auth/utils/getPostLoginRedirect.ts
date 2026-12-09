@@ -100,6 +100,10 @@ export function isPathAllowedForUser(user: AuthUser, pathname: string): boolean 
     return hasRole(user, ['HC', 'KARYAWAN'])
   }
 
+  if (matchesPath(pathname, '/offboarding')) {
+    return hasRole(user, ['HC', 'KARYAWAN'])
+  }
+
   return false
 }
 

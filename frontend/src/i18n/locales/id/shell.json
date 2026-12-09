@@ -23,7 +23,8 @@
     "teamKpis": "KPI Tim",
     "myAttendance": "Absensi Saya",
     "kpi": "KPI",
-    "teamApprovals": "Persetujuan Tim"
+    "teamApprovals": "Persetujuan Tim",
+    "offboarding": "Offboarding"
   },
   "sidebar": {
     "menu": "Menu Kerja",

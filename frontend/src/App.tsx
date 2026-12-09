@@ -26,6 +26,7 @@ import { LandingPage } from '@/features/landing/LandingPage'
 import { LeaveApprovalPage } from '@/features/leave/components/LeaveApprovalPage'
 import { LeavePage } from '@/features/leave/components/LeavePage'
 import { MasterDataPage } from '@/features/master-data/components/MasterDataPage'
+import { OffboardingPage } from '@/features/offboarding/components/OffboardingPage'
 import { MyPayslipsPage } from '@/features/payroll/components/MyPayslipsPage'
 import { PayrollConsolePage } from '@/features/payroll/components/PayrollConsolePage'
 import { ManpowerRequestsPage } from '@/features/recruitment/components/ManpowerRequestsPage'
@@ -128,6 +129,7 @@ function RouteDocumentTitle() {
     else if (pathname === '/kpi/team') pageTitle = t('shell:nav.teamKpis')
     else if (pathname === '/recruitment/manpower') pageTitle = t('shell:nav.manpowerRequests')
     else if (pathname === '/recruitment/pipeline') pageTitle = t('shell:nav.recruitment')
+    else if (pathname === '/offboarding') pageTitle = t('shell:nav.offboarding')
     else pageTitle = t('auth:notFound.title')
 
     document.title = pageTitle
@@ -187,6 +189,7 @@ export function App() {
             <Route path="/leaves/approvals" element={<LeaveApprovalsGate />} />
             <Route path="/recruitment" element={<RecruitmentIndexGate />} />
             <Route path="/recruitment/manpower" element={<ManpowerRequestsGate />} />
+            <Route path="/offboarding" element={<OffboardingPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['HC']} />}>

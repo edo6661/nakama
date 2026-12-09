@@ -16,6 +16,7 @@ import type landing from './locales/en/landing.json'
 import type leave from './locales/en/leave.json'
 import type masterData from './locales/en/masterData.json'
 import type notifications from './locales/en/notifications.json'
+import type offboarding from './locales/en/offboarding.json'
 import type payroll from './locales/en/payroll.json'
 import type recruitment from './locales/en/recruitment.json'
 import type shell from './locales/en/shell.json'
@@ -50,6 +51,7 @@ declare module 'i18next' {
       chatbot: typeof chatbot
       landing: typeof landing
       verify: typeof verify
+      offboarding: typeof offboarding
     }
   }
 }

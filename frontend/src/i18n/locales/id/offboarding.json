@@ -1,0 +1,124 @@
+{
+  "page": {
+    "title": "Offboarding & Resign",
+    "subtitle": "Ajukan pengunduran diri, pantau persetujuan, dan kelola daftar periksa clearance HC.",
+    "employeeSubtitle": "Ajukan pengunduran diri dan pantau status persetujuan serta clearance Anda."
+  },
+  "tabs": {
+    "queue": "Antrean Persetujuan",
+    "myRequests": "Pengajuan Saya"
+  },
+  "status": {
+    "ALL": "Semua Status",
+    "PENDING": "Menunggu",
+    "APPROVED": "Disetujui",
+    "REJECTED": "Ditolak",
+    "CANCELLED": "Dibatalkan",
+    "COMPLETED": "Selesai"
+  },
+  "actions": {
+    "submitResignation": "Ajukan Resign",
+    "submitting": "Mengirim...",
+    "cancelRequest": "Batalkan Pengajuan",
+    "cancelling": "Membatalkan...",
+    "approve": "Setujui Pengajuan",
+    "approving": "Menyetujui...",
+    "reject": "Tolak Pengajuan",
+    "rejecting": "Menolak...",
+    "clearance": "Daftar Periksa Clearance",
+    "saveClearance": "Simpan Daftar Periksa",
+    "savingClearance": "Menyimpan...",
+    "addClearanceItem": "Tambah Item",
+    "completeOffboarding": "Selesaikan Offboarding",
+    "completing": "Menyelesaikan...",
+    "refresh": "Muat Ulang"
+  },
+  "filters": {
+    "searchPlaceholder": "Cari nama karyawan, NIK, atau departemen...",
+    "statusLabel": "Status"
+  },
+  "table": {
+    "employee": "Karyawan",
+    "dates": "Tanggal Resign",
+    "resignationDate": "Tanggal Pengajuan",
+    "lastWorkingDay": "Hari Kerja Terakhir",
+    "reason": "Alasan",
+    "status": "Status",
+    "clearance": "Clearance",
+    "actions": "Aksi",
+    "clearanceCount": "{{done}}/{{total}} selesai",
+    "reviewedBy": "Ditinjau oleh {{name}}",
+    "completedAt": "Selesai {{date}}"
+  },
+  "empty": {
+    "myTitle": "Belum ada pengajuan resign",
+    "myDescription": "Anda belum pernah mengajukan pengunduran diri.",
+    "queueTitle": "Tidak ada pengajuan offboarding",
+    "queueDescription": "Tidak ada pengajuan resign yang sesuai dengan filter saat ini."
+  },
+  "errors": {
+    "loadMy": "Gagal memuat pengajuan resign Anda.",
+    "loadQueue": "Gagal memuat antrean persetujuan offboarding.",
+    "submit": "Gagal mengirim pengajuan resign.",
+    "cancel": "Gagal membatalkan pengajuan resign.",
+    "review": "Gagal meninjau pengajuan offboarding.",
+    "clearance": "Gagal memperbarui daftar periksa clearance.",
+    "complete": "Gagal menyelesaikan offboarding."
+  },
+  "toast": {
+    "submitted": "Pengajuan resign berhasil dikirim.",
+    "cancelled": "Pengajuan resign dibatalkan.",
+    "approved": "Pengajuan offboarding disetujui.",
+    "rejected": "Pengajuan offboarding ditolak.",
+    "clearanceUpdated": "Daftar periksa clearance diperbarui.",
+    "completed": "Offboarding selesai dan karyawan dinonaktifkan."
+  },
+  "hints": {
+    "activeExists": "Anda sudah memiliki pengajuan resign yang masih aktif."
+  },
+  "form": {
+    "title": "Ajukan Pengunduran Diri",
+    "description": "Isi tanggal pengunduran diri, hari kerja terakhir, dan alasan Anda.",
+    "resignationDate": "Tanggal Pengunduran Diri",
+    "lastWorkingDay": "Hari Kerja Terakhir",
+    "reason": "Alasan Pengunduran Diri",
+    "reasonPlaceholder": "Jelaskan alasan Anda mengundurkan diri serta catatan serah terima...",
+    "validation": {
+      "lastDayBeforeResign": "Hari kerja terakhir harus sama dengan atau setelah tanggal pengunduran diri."
+    }
+  },
+  "cancelDialog": {
+    "title": "Batalkan Pengajuan Resign",
+    "description": "Apakah Anda yakin ingin membatalkan pengajuan resign yang masih menunggu ini?",
+    "confirm": "Ya, Batalkan"
+  },
+  "approveDialog": {
+    "title": "Setujui Pengajuan Resign",
+    "description": "Menyetujui pengajuan ini memungkinkan HC melanjutkan proses clearance offboarding.",
+    "confirm": "Setujui Pengajuan"
+  },
+  "rejectDialog": {
+    "title": "Tolak Pengajuan Resign",
+    "description": "Berikan alasan yang jelas mengapa pengajuan resign ini ditolak (5–500 karakter).",
+    "label": "Alasan Penolakan",
+    "placeholder": "Jelaskan alasan penolakan pengajuan resign...",
+    "confirm": "Tolak Pengajuan"
+  },
+  "clearanceDialog": {
+    "title": "Daftar Periksa Clearance HC",
+    "description": "Pantau pengembalian aset, pencabutan akses, dan serah terima sebelum menyelesaikan offboarding.",
+    "readOnlyHint": "Pengajuan ini sudah dikunci dan daftar periksa tidak dapat diubah lagi.",
+    "notePlaceholder": "Catatan opsional (mis. nomor seri laptop, PIC)...",
+    "newItemPlaceholder": "Label item daftar periksa baru...",
+    "emptyItems": "Belum ada item clearance. Tambahkan item di bawah."
+  },
+  "completeDialog": {
+    "title": "Selesaikan Offboarding",
+    "description": "Tindakan ini menyelesaikan offboarding karyawan dan tidak dapat dibatalkan.",
+    "incompleteWarning": "{{remaining}} dari {{total}} item clearance belum dicentang. Anda tetap dapat menyelesaikan offboarding, atau perbarui daftar periksa terlebih dahulu.",
+    "consequenceDeactivate": "Status karyawan akan diubah menjadi RESIGNED.",
+    "consequenceSessions": "Sesi login aktif (refresh token) akan langsung dicabut.",
+    "consequenceHistory": "Histori absensi, cuti, dan penggajian lama tetap tersimpan aman.",
+    "confirm": "Selesaikan Offboarding"
+  }
+}

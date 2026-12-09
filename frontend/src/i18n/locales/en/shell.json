@@ -46,7 +46,8 @@
       "pendingManpowerRequests": "{{count}} pending manpower requests",
       "pendingTeamKpiReviews": "{{count}} team KPIs submitted and awaiting review",
       "pendingMyKpiActuals": "{{count}} KPIs awaiting your realization this quarter",
-      "appliedApplicants": "{{count}} new applicants in Applied stage"
+      "appliedApplicants": "{{count}} new applicants in Applied stage",
+      "pendingOffboardingRequests": "{{count}} pending offboarding requests"
     }
   },
   "actions": {

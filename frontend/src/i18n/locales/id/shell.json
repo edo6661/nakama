@@ -46,7 +46,8 @@
       "pendingManpowerRequests": "{{count}} permintaan tenaga kerja menunggu persetujuan",
       "pendingTeamKpiReviews": "{{count}} KPI tim sudah diisi dan menunggu penilaian",
       "pendingMyKpiActuals": "{{count}} KPI menunggu realisasi Anda kuartal ini",
-      "appliedApplicants": "{{count}} pelamar baru di tahap Applied"
+      "appliedApplicants": "{{count}} pelamar baru di tahap Applied",
+      "pendingOffboardingRequests": "{{count}} pengajuan offboarding menunggu persetujuan"
     }
   },
   "actions": {

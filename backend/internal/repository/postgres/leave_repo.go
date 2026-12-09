@@ -525,7 +525,7 @@ func (r *LeaveRepository) ListApprovalQueue(
 		}
 		monthEnd := monthStart.AddDate(0, 1, -1)
 		args = append(args, monthStart.Format("2006-01-02"), monthEnd.Format("2006-01-02"))
-		query += fmt.Sprintf(" AND lr.start_date <= $%d AND lr.end_date >= $%d", len(args)-1, len(args))
+		query += fmt.Sprintf(" AND lr.start_date <= $%d AND lr.end_date >= $%d", len(args), len(args)-1)
 	}
 
 	if isHC {

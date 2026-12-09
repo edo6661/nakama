@@ -16,7 +16,7 @@ import {
   Trash2,
   UserCheck,
 } from 'lucide-react'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -526,6 +526,14 @@ export function TeamKpiPage() {
   const [reviewTarget, setReviewTarget] = useState<KpiItem | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<KpiItem | null>(null)
   const [isGuideOpen, setIsGuideOpen] = useState(false)
+  const [highlightedKpiId, setHighlightedKpiId] = useState<string | null>(null)
+  const kpiSectionRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!highlightedKpiId) return
+    const timer = window.setTimeout(() => setHighlightedKpiId(null), 1800)
+    return () => window.clearTimeout(timer)
+  }, [highlightedKpiId])
 
   // a deep-linked older year must stay selectable
   const yearOptions = useMemo(() => {
@@ -738,6 +746,10 @@ export function TeamKpiPage() {
                           quarter: item.quarter === initialPeriod.quarter ? null : item.quarter,
                           year: item.year === initialPeriod.year ? null : item.year,
                         })
+                        setHighlightedKpiId(item.id)
+                        requestAnimationFrame(() => {
+                          kpiSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                        })
                       }}
                     >
                       {t('team.pendingReviews.open')}
@@ -759,7 +771,7 @@ export function TeamKpiPage() {
       ) : null}
 
       {!hasNoEmployees ? (
-        <Card>
+        <Card ref={kpiSectionRef}>
           <CardContent className="grid gap-4 pt-6 sm:grid-cols-4">
             <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Label htmlFor="team-kpi-employee">
@@ -1191,7 +1203,11 @@ export function TeamKpiPage() {
                                 if ((e.target as HTMLElement).closest('button, a')) return
                                 setDetailKpi(item)
                               }}
-                              className="cursor-pointer hover:bg-muted/40"
+                              className={cn(
+                                'cursor-pointer transition-colors hover:bg-muted/40',
+                                highlightedKpiId === item.id &&
+                                  'bg-primary/10 ring-1 ring-inset ring-primary/40',
+                              )}
                             >
                               <TableCell className="align-top">
                                 <p className="font-medium text-foreground">{item.title}</p>

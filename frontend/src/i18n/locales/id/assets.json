@@ -132,6 +132,7 @@
     "loadErrorFallback": "Tidak dapat mengambil daftar aset yang dipinjam.",
     "emptyTitle": "Belum ada aset yang dipinjam",
     "emptyDescriptionEmployee": "Karyawan ini belum memiliki aset perusahaan yang ditugaskan.",
+    "manageAssets": "Kelola di Aset Perusahaan",
     "emptyDescriptionMe": "Anda belum memiliki aset perusahaan yang ditugaskan.",
     "assignedOn": "Diserahkan {{date}}",
     "serial": "S/N: {{serial}}"

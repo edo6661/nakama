@@ -102,17 +102,9 @@ export function LandingNavbar() {
               {t('nav.goToDashboard')}
             </Link>
           ) : (
-            <>
-              <Link
-                to="/login"
-                className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'hidden sm:inline-flex')}
-              >
-                {t('nav.signIn')}
-              </Link>
-              <Link to="/login" className={cn(buttonVariants({ variant: 'default', size: 'sm' }))}>
-                {t('nav.tryDemo')}
-              </Link>
-            </>
+            <Link to="/login" className={cn(buttonVariants({ variant: 'default', size: 'sm' }))}>
+              {t('nav.tryDemo')}
+            </Link>
           )}
         </div>
       </div>
@@ -223,22 +215,13 @@ export function LandingNavbar() {
                 {t('nav.goToDashboard')}
               </Link>
             ) : (
-              <div className="flex flex-col gap-2">
-                <Link
-                  to="/login"
-                  onClick={closeDrawer}
-                  className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'w-full justify-center')}
-                >
-                  {t('nav.tryDemo')}
-                </Link>
-                <Link
-                  to="/login"
-                  onClick={closeDrawer}
-                  className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-full justify-center sm:hidden')}
-                >
-                  {t('nav.signIn')}
-                </Link>
-              </div>
+              <Link
+                to="/login"
+                onClick={closeDrawer}
+                className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'w-full justify-center')}
+              >
+                {t('nav.tryDemo')}
+              </Link>
             )}
           </div>
         </div>

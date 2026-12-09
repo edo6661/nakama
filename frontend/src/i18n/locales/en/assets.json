@@ -132,6 +132,7 @@
     "loadErrorFallback": "Unable to fetch assigned assets.",
     "emptyTitle": "No assets assigned",
     "emptyDescriptionEmployee": "This employee currently has no company assets assigned.",
+    "manageAssets": "Manage in Company Assets",
     "emptyDescriptionMe": "You currently have no company assets assigned.",
     "assignedOn": "Assigned {{date}}",
     "serial": "S/N: {{serial}}"

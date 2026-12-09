@@ -1,5 +1,6 @@
 import { Laptop } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -7,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/state-views'
 import { getAssetCategoryIcon, getAssetStatusVariant } from '@/features/assets/components/AssetUtils'
 import { useEmployeeAssets, useMyAssets } from '@/features/assets/hooks/useAssets'
+import { useAuth } from '@/features/auth/hooks/useAuth'
 import { getApiErrorMessage } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 
@@ -17,6 +19,9 @@ export interface EmployeeAssetsPanelProps {
 
 export function EmployeeAssetsPanel({ mode, employeeId }: EmployeeAssetsPanelProps) {
   const { t } = useTranslation('assets')
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const canManageAssets = mode === 'employee' && user?.active_role === 'HC'
   const myQuery = useMyAssets(mode === 'me')
   const employeeQuery = useEmployeeAssets(employeeId ?? '', mode === 'employee' && Boolean(employeeId))
   const query = mode === 'me' ? myQuery : employeeQuery
@@ -55,6 +60,8 @@ export function EmployeeAssetsPanel({ mode, employeeId }: EmployeeAssetsPanelPro
             icon={<Laptop className="h-5 w-5" />}
             title={t('panel.emptyTitle')}
             description={mode === 'me' ? t('panel.emptyDescriptionMe') : t('panel.emptyDescriptionEmployee')}
+            actionLabel={canManageAssets ? t('panel.manageAssets') : undefined}
+            onAction={canManageAssets ? () => navigate('/assets') : undefined}
           />
         ) : (
           <div className="space-y-3">

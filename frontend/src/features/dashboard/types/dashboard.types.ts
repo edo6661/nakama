@@ -89,6 +89,7 @@ export interface SidebarCounts {
   pending_team_kpi_reviews: number
   pending_my_kpi_actuals: number
   applied_applicants: number
+  pending_offboarding_requests: number
 }
 
 export type AttendanceExportFormat = 'xlsx' | 'pdf'

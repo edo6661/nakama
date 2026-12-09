@@ -117,12 +117,13 @@ type ReportFile struct {
 }
 
 type SidebarCounts struct {
-	PendingCorrections      int `json:"pending_corrections"`
-	PendingLeaveApprovals   int `json:"pending_leave_approvals"`
-	PendingManpowerRequests int `json:"pending_manpower_requests"`
-	PendingTeamKPIReviews   int `json:"pending_team_kpi_reviews"`
-	PendingMyKPIActuals     int `json:"pending_my_kpi_actuals"`
-	AppliedApplicants       int `json:"applied_applicants"`
+	PendingCorrections         int `json:"pending_corrections"`
+	PendingLeaveApprovals      int `json:"pending_leave_approvals"`
+	PendingManpowerRequests    int `json:"pending_manpower_requests"`
+	PendingTeamKPIReviews      int `json:"pending_team_kpi_reviews"`
+	PendingMyKPIActuals        int `json:"pending_my_kpi_actuals"`
+	AppliedApplicants          int `json:"applied_applicants"`
+	PendingOffboardingRequests int `json:"pending_offboarding_requests"`
 }
 
 type DashboardRepository interface {

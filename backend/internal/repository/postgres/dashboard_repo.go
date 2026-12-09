@@ -217,13 +217,15 @@ func (r *DashboardRepository) GetSidebarCounts(
 				(SELECT COUNT(*)::int FROM leave_requests WHERE company_id = $1 AND status = 'PENDING'),
 				(SELECT COUNT(*)::int FROM manpower_requests WHERE company_id = $1 AND status = 'PENDING' AND ($2::uuid IS NULL OR requested_by <> $2)),
 				(SELECT COUNT(*)::int FROM kpis WHERE company_id = $1 AND actual_metric IS NOT NULL AND BTRIM(actual_metric) <> '' AND score = 0 AND ($2::uuid IS NULL OR employee_id <> $2)),
-				(SELECT COUNT(*)::int FROM applicants WHERE company_id = $1 AND stage = 'APPLIED')
+				(SELECT COUNT(*)::int FROM applicants WHERE company_id = $1 AND stage = 'APPLIED'),
+				(SELECT COUNT(*)::int FROM offboarding_requests WHERE company_id = $1 AND status = 'PENDING' AND ($2::uuid IS NULL OR employee_id <> $2))
 		`, companyID, excludeEmpID).Scan(
 			&counts.PendingCorrections,
 			&counts.PendingLeaveApprovals,
 			&counts.PendingManpowerRequests,
 			&counts.PendingTeamKPIReviews,
 			&counts.AppliedApplicants,
+			&counts.PendingOffboardingRequests,
 		); err != nil {
 			return nil, fmt.Errorf("get sidebar hc counts: %w", err)
 		}

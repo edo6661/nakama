@@ -528,8 +528,14 @@ export function AppShell({
           | 'sidebar.badges.pendingTeamKpiReviews'
           | 'sidebar.badges.pendingMyKpiActuals'
           | 'sidebar.badges.appliedApplicants'
+          | 'sidebar.badges.pendingOffboardingRequests'
       }
     > = {
+      '/offboarding': {
+        count: sidebarCounts.pending_offboarding_requests,
+        variant: 'warning',
+        tooltipKey: 'sidebar.badges.pendingOffboardingRequests',
+      },
       '/attendance/manage': {
         count: sidebarCounts.pending_corrections,
         variant: 'warning',

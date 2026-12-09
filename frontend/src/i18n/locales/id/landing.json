@@ -41,26 +41,83 @@
   },
   "roles": {
     "title": "Dirancang untuk Setiap Peran",
-    "subtitle": "Setiap perusahaan hanya melihat datanya sendiri. Peran memisahkan payroll, admin, dan pekerjaan HR harian dengan jelas.",
+    "subtitle": "Setiap perusahaan hanya melihat datanya sendiri. Pilih peran untuk melihat batas aksesnya lalu masuk ke live demo.",
+    "tablistLabel": "Peran workspace",
+    "canLabel": "Apa yang dapat dilakukan",
+    "cannotLabel": "Batasan akses",
+    "enterAs": "Masuk sebagai {{role}}",
+    "demoHint": "Quick-Login satu klik untuk kelima peran tersedia di halaman login. Data demo di-reset setiap hari.",
+    "commandShortcut": "Ctrl + K",
+    "commandHint": "Setelah login, tekan Ctrl+K di mana saja untuk loncat antar modul.",
     "superAdmin": {
       "title": "Super Admin",
-      "description": "Mendaftarkan dan mengaktifkan perusahaan tenant di seluruh platform—tanpa akses ke data karyawan individu."
+      "scope": "Operator platform · Tata kelola lintas tenant",
+      "summary": "Mendaftarkan dan mengaktifkan perusahaan tenant di seluruh platform tanpa menyentuh data karyawan perusahaan mana pun.",
+      "can": {
+        "tenants": "Membuat, mengatur, serta mengaktifkan atau menonaktifkan perusahaan tenant",
+        "quotas": "Mengatur kode perusahaan, jadwal kerja, cutoff payroll, ambang wajah, dan kebijakan manpower",
+        "bootstrap": "Membuat akun Admin Perusahaan awal saat onboarding tenant"
+      },
+      "cannot": {
+        "pii": "Membaca data pribadi (PII), absensi, cuti, atau slip gaji karyawan di tenant mana pun",
+        "hr": "Menjalankan payroll perusahaan atau menyetujui alur HR tenant"
+      }
     },
     "companyAdmin": {
       "title": "Admin Perusahaan",
-      "description": "Mengelola akun pengguna, master data perusahaan, dan branding per tenant (logo, penandatangan, warna brand untuk PDF dan Careers)—terisolasi penuh dari data payroll."
+      "scope": "Administrasi tenant · Master data & audit",
+      "summary": "Mengelola akun pengguna, master data perusahaan, dan branding per tenant—terisolasi penuh dari payroll.",
+      "can": {
+        "users": "Mengelola akun pengguna, peran, cabang, departemen, shift, dan jenis cuti",
+        "branding": "Mengatur logo perusahaan, warna brand, dan penandatangan PDF untuk slip gaji dan Careers",
+        "audit": "Memeriksa audit logs per tenant lintas master data dan alur HR"
+      },
+      "cannot": {
+        "payroll": "Melihat proses payroll, nominal gaji, atau slip gaji karyawan",
+        "crossTenant": "Mengakses atau mengubah data milik perusahaan tenant lain"
+      }
     },
     "hc": {
       "title": "Human Capital (HC)",
-      "description": "Mengelola direktori karyawan (PTKP/BPJS, cabang & shift), absensi, cuti, rekrutmen, KPI, dan proses payroll lengkap."
+      "scope": "Operasional HR penuh · Rekrutmen hingga payroll final",
+      "summary": "Mengelola direktori karyawan, alur HR harian, pipeline rekrutmen, dan siklus payroll bulanan.",
+      "can": {
+        "directory": "Mengelola karyawan (PTKP, BPJS, cabang, shift), kontrak, aset, dan offboarding",
+        "workflows": "Memantau absensi, memproses cuti, dan mengonversi kandidat diterima menjadi karyawan",
+        "payroll": "Menghitung, meninjau, memfinalisasi, dan mengekspor payroll bulanan (PPh 21 TER & BPJS)"
+      },
+      "cannot": {
+        "system": "Mengelola perusahaan tenant tingkat platform atau pengaturan peran Admin Perusahaan",
+        "crossTenant": "Melihat atau mengelola karyawan dan payroll di luar perusahaan yang sedang login"
+      }
     },
     "manager": {
       "title": "Manager",
-      "description": "Memantau absensi tim, menyetujui pengajuan cuti tim, mengajukan manpower request, dan mengevaluasi Team KPI."
+      "scope": "Atasan langsung tim · Approval & layanan mandiri",
+      "summary": "Menyetujui pengajuan tim bawahan langsung, mengajukan kebutuhan rekrutmen, dan menilai Team KPI bersama fitur mandiri.",
+      "can": {
+        "approvals": "Menyetujui atau menolak pengajuan cuti dan koreksi absensi tim dengan alasan wajib",
+        "team": "Mengajukan manpower request dan mengevaluasi Team KPI bawahan langsung",
+        "selfService": "Menggunakan seluruh fitur mandiri karyawan: absen wajah, cuti, My KPI, dan My Payslips"
+      },
+      "cannot": {
+        "payroll": "Menjalankan payroll perusahaan atau melihat gaji dan slip gaji karyawan lain",
+        "masterData": "Mengubah master data perusahaan, peran pengguna, atau pengaturan pipeline rekrutmen"
+      }
     },
     "employee": {
       "title": "Karyawan",
-      "description": "Daftarkan wajah secara mandiri, absen dengan wajah & GPS, ajukan cuti/koreksi, pantau My KPI, dan unduh slip gaji PDF."
+      "scope": "Ruang kerja pribadi · Absensi, cuti & slip gaji",
+      "summary": "Ruang kerja mandiri untuk absensi biometrik, pengajuan cuti, target pribadi, dan slip gaji yang teraudit.",
+      "can": {
+        "attendance": "Mendaftarkan wajah sekali lalu absen dengan pencocokan wajah di perangkat dan GPS cabang",
+        "requests": "Mengajukan cuti, koreksi absensi, dan memantau target My KPI",
+        "payslips": "Melihat rincian rumus perhitungan dan mengunduh PDF slip gaji pribadi"
+      },
+      "cannot": {
+        "peers": "Melihat absensi, riwayat cuti, KPI, atau slip gaji karyawan lain",
+        "admin": "Menyetujui pengajuan atau mengubah pengaturan perusahaan, rekrutmen, maupun payroll"
+      }
     }
   },
   "features": {
@@ -188,31 +245,23 @@
     }
   },
   "architecture": {
-    "title": "Keamanan, kepatuhan & stack",
-    "subtitle": "Isolasi antar perusahaan, payroll regulasi Indonesia, dan stack yang bisa dijalankan sebagai demo atau self-host.",
-    "tenantIsolation": {
-      "title": "Tanpa kebocoran antar perusahaan",
-      "description": "Setiap kueri bisnis dibatasi ke perusahaan yang sedang login. Tiap PT punya logo, warna brand, dan penandatangan PDF sendiri."
-    },
-    "compliance": {
-      "title": "Kepatuhan regulasi Indonesia",
-      "description": "PPh 21 TER (PP 58/2023), batas atas upah BPJS Kesehatan & BPJS Ketenagakerjaan, pengaturan PTKP, dan jadwal standar WIB."
-    },
-    "auditTrail": {
-      "title": "Audit logs & batasan peran",
-      "description": "Jejak audit per tenant dan RBAC yang menjaga Admin Perusahaan jauh dari payroll, sementara HC menjalankan siklus penuh."
-    },
-    "infrastructure": {
-      "title": "Siap dijalankan dua cara",
-      "description": "API Go, aplikasi React, dan gateway AI terisolasi yang sama cocok untuk demo ter-host atau deploy self-hosted dengan object storage."
+    "title": "Jaminan teknis, bukan daftar pemasaran",
+    "subtitle": "Tiga batasan terverifikasi yang ditegakkan di API, database, dan mesin payroll.",
+    "stackLabel": "Stack",
+    "proofs": {
+      "tenantIsolation": {
+        "title": "Isolasi tenant yang ketat",
+        "description": "Setiap kueri bisnis menyaring company_id dari JWT, dilengkapi audit logs per tenant tanpa kebocoran antar-PT."
+      },
+      "onDeviceFace": {
+        "title": "Embedding wajah di perangkat",
+        "description": "TensorFlow.js mengekstrak vektor wajah di browser; API Go hanya menghitung kemiripan kosinus tanpa melatih model biometrik."
+      },
+      "explainablePayroll": {
+        "title": "Payroll Indonesia yang teraudit",
+        "description": "PPh 21 TER (PP 58/2023) dan batas atas upah BPJS dihitung dari tarif DB serta disimpan dengan snapshot rumus per slip gaji."
+      }
     }
-  },
-  "demoCta": {
-    "title": "Coba Semua Peran dalam Satu Klik",
-    "description": "Gunakan Demo Switcher di halaman login untuk mencoba tampilan Super Admin, Admin Perusahaan, HC, Manager, dan Karyawan. Data demo di-reset setiap hari.",
-    "cta": "Jalankan Demo",
-    "commandShortcut": "Ctrl + K",
-    "commandHint": "Setelah login, tekan Ctrl+K di mana saja untuk loncat antar modul."
   },
   "faq": {
     "title": "Pertanyaan yang Sering Diajukan",
@@ -245,9 +294,9 @@
     }
   },
   "contact": {
-    "title": "Tertarik dengan Proyek Ini atau Ingin Berdiskusi?",
-    "subtitle": "Dibangun oleh Muhammad Ridho sebagai portofolio HRIS full-stack. Hubungi saya untuk diskusi teknis, rekrutmen, atau kolaborasi.",
-    "note": "Lebih baik coba live demo dulu—lalu hubungi jika ingin membahas arsitektur, hitungan kepatuhan, atau peluang kerja sama.",
+    "title": "Sedang merekrut atau ingin membahas kodenya?",
+    "subtitle": "Dibangun oleh Muhammad Ridho sebagai portofolio HRIS end-to-end.",
+    "note": "Coba live demo lebih dulu, lalu hubungi saya untuk membahas arsitektur atau peluang kerja.",
     "cta": {
       "whatsapp": "Chat via WhatsApp",
       "whatsappMessage": "Halo Ridho, saya melihat portofolio Nakama HRIS Anda dan ingin berdiskusi lebih lanjut.",

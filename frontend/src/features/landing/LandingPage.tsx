@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 
 import { ArchitectureSection } from './components/ArchitectureSection'
 import { ContactSection } from './components/ContactSection'
-import { DemoCtaSection } from './components/DemoCtaSection'
 import { FaqSection } from './components/FaqSection'
 import { FeaturesSection } from './components/FeaturesSection'
 import { HeroSection } from './components/HeroSection'
@@ -30,7 +29,6 @@ export function LandingPage() {
         <RolesSection />
         <ArchitectureSection />
         <FaqSection />
-        <DemoCtaSection />
         <ContactSection />
       </main>
       <LandingFooter />

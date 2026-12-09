@@ -41,26 +41,83 @@
   },
   "roles": {
     "title": "Built for Every Role",
-    "subtitle": "Each company sees only its own data. Roles keep payroll, admin, and day-to-day HR work cleanly separated.",
+    "subtitle": "Each company sees only its own data. Select a role to inspect its permissions and launch the live demo.",
+    "tablistLabel": "Workspace roles",
+    "canLabel": "What this role can do",
+    "cannotLabel": "Boundaries",
+    "enterAs": "Enter as {{role}}",
+    "demoHint": "One-click Quick-Login for all five roles is on the login page. Demo data resets daily.",
+    "commandShortcut": "Ctrl + K",
+    "commandHint": "After login, press Ctrl+K anywhere to jump modules.",
     "superAdmin": {
       "title": "Super Admin",
-      "description": "Register and enable tenant companies across the platform—without access to individual employee records."
+      "scope": "Platform operator · Cross-tenant governance",
+      "summary": "Registers and enables tenant companies across the platform without accessing any company's employee records.",
+      "can": {
+        "tenants": "Create, configure, and enable or disable tenant companies",
+        "quotas": "Configure company codes, work schedules, payroll cutoffs, face thresholds, and manpower policies",
+        "bootstrap": "Provision initial Company Admin accounts during tenant setup"
+      },
+      "cannot": {
+        "pii": "Read individual employee PII, attendance, leave, or payslip data inside any tenant",
+        "hr": "Run company payroll or approve tenant HR requests"
+      }
     },
     "companyAdmin": {
       "title": "Company Admin",
-      "description": "Manage users, company master data, and per-tenant branding (logo, signatory, brand color for PDFs and Careers)—strictly isolated from payroll data."
+      "scope": "Tenant administration · Master data & audit",
+      "summary": "Manages user accounts, company master data, and per-tenant branding—strictly isolated from payroll.",
+      "can": {
+        "users": "Manage user accounts, role assignments, branches, departments, shifts, and leave types",
+        "branding": "Configure company logo, brand color, and PDF signatory for payslips and Careers",
+        "audit": "Inspect per-tenant audit logs across master data and HR workflows"
+      },
+      "cannot": {
+        "payroll": "View payroll runs, salary figures, or employee payslips",
+        "crossTenant": "Access or modify records belonging to another tenant company"
+      }
     },
     "hc": {
       "title": "Human Capital (HC)",
-      "description": "Manage the employee directory (PTKP/BPJS, branch & shift), attendance, leave, recruitment, KPIs, and full payroll runs."
+      "scope": "Full HR operations · Recruitment to finalized payroll",
+      "summary": "Runs the employee directory, daily HR workflows, hiring pipeline, and monthly payroll cycles.",
+      "can": {
+        "directory": "Manage employees (PTKP, BPJS, branch, shift), contracts, assets, and offboarding",
+        "workflows": "Monitor attendance, process leave, and convert hired candidates into employees",
+        "payroll": "Calculate, review, finalize, and export monthly payroll (PPh 21 TER & BPJS)"
+      },
+      "cannot": {
+        "system": "Manage platform tenant companies or Company Admin user-role settings",
+        "crossTenant": "View or manage employees and payroll outside the signed-in company"
+      }
     },
     "manager": {
       "title": "Manager",
-      "description": "Monitor team attendance, approve team leave requests, submit manpower requests, and evaluate Team KPIs."
+      "scope": "Direct team supervisor · Approvals & self-service",
+      "summary": "Approves direct-report requests, plans team hiring, and evaluates Team KPIs alongside personal self-service.",
+      "can": {
+        "approvals": "Approve or reject direct-report leave and attendance corrections with reasons",
+        "team": "Submit manpower requests and review direct-report Team KPIs",
+        "selfService": "Use all employee self-service tools: face clock-in, leave, My KPI, and My Payslips"
+      },
+      "cannot": {
+        "payroll": "Run company payroll or view salaries and payslips of other employees",
+        "masterData": "Edit company master data, user roles, or recruitment pipeline settings"
+      }
     },
     "employee": {
       "title": "Employee",
-      "description": "Enroll your face via self-service, clock in with face & GPS, request leave/corrections, track My KPI, and download PDF payslips."
+      "scope": "Personal workspace · Attendance, leave & payslips",
+      "summary": "Self-service workspace for biometric clock-ins, leave requests, personal KPIs, and audited payslips.",
+      "can": {
+        "attendance": "Enroll face template once and clock in/out with on-device face match and branch GPS",
+        "requests": "Submit leave requests, attendance corrections, and track My KPI goals",
+        "payslips": "Inspect formula breakdowns and download personal PDF payslips"
+      },
+      "cannot": {
+        "peers": "View other employees' attendance, leave records, KPIs, or payslips",
+        "admin": "Approve requests or change company, recruitment, or payroll settings"
+      }
     }
   },
   "features": {
@@ -188,31 +245,23 @@
     }
   },
   "architecture": {
-    "title": "Security, compliance & stack",
-    "subtitle": "Isolation between companies, Indonesian statutory payroll, and a stack you can run as a demo or self-host.",
-    "tenantIsolation": {
-      "title": "No cross-company leakage",
-      "description": "Every business query is scoped to the signed-in company. Each PT keeps its own logo, brand color, and PDF signatory."
-    },
-    "compliance": {
-      "title": "Indonesian regulatory compliance",
-      "description": "PPh 21 TER (PP 58/2023), BPJS Kesehatan & BPJS Ketenagakerjaan wage caps, PTKP settings, and WIB-standardized schedules."
-    },
-    "auditTrail": {
-      "title": "Audit logs & role boundaries",
-      "description": "Per-tenant audit trails and RBAC that keep Company Admins away from payroll while HC runs the full cycle."
-    },
-    "infrastructure": {
-      "title": "Built to deploy either way",
-      "description": "The same Go API, React app, and isolated AI gateway work for a hosted demo or a self-hosted portfolio deploy with object storage."
+    "title": "Technical guarantees, not marketing bullets",
+    "subtitle": "Three verifiable boundaries enforced across the API, database, and payroll engine.",
+    "stackLabel": "Stack",
+    "proofs": {
+      "tenantIsolation": {
+        "title": "Strict tenant isolation",
+        "description": "Every business query filters by company_id from the JWT, with per-tenant audit logs and zero cross-PT data leakage."
+      },
+      "onDeviceFace": {
+        "title": "On-device face embeddings",
+        "description": "TensorFlow.js extracts face vectors in the browser; the Go API only compares cosine similarity—never storing raw biometric models."
+      },
+      "explainablePayroll": {
+        "title": "Auditable Indonesian payroll",
+        "description": "PPh 21 TER (PP 58/2023) and BPJS wage caps are calculated from DB rates and saved with formula snapshots per payslip."
+      }
     }
-  },
-  "demoCta": {
-    "title": "Test Every Role in One Click",
-    "description": "Use the Demo Switcher on the login page to explore Super Admin, Company Admin, HC, Manager, and Employee views. Demo data resets daily.",
-    "cta": "Launch Demo",
-    "commandShortcut": "Ctrl + K",
-    "commandHint": "After login, press Ctrl+K anywhere to jump modules."
   },
   "faq": {
     "title": "Frequently Asked Questions",
@@ -245,9 +294,9 @@
     }
   },
   "contact": {
-    "title": "Interested in This Project or Hiring?",
-    "subtitle": "Built by Muhammad Ridho as a full-stack HRIS portfolio. Reach out for technical discussions, hiring, or collaboration.",
-    "note": "Prefer the live demo first—then message if you want to talk through the architecture, compliance math, or a hire conversation.",
+    "title": "Hiring or want to review the codebase?",
+    "subtitle": "Built by Muhammad Ridho as an end-to-end HRIS portfolio.",
+    "note": "Try the live demo first, then message me to walk through the architecture or discuss a role.",
     "cta": {
       "whatsapp": "Chat via WhatsApp",
       "whatsappMessage": "Hello Ridho, I saw your Nakama HRIS portfolio and would like to connect.",

@@ -45,49 +45,53 @@ export function ContactSection() {
   const whatsappUrl = `https://wa.me/${CONTACT_WHATSAPP}?text=${encodeURIComponent(t('contact.cta.whatsappMessage'))}`
 
   return (
-    <section id="contact" className="scroll-mt-16 border-b border-border bg-background">
-      <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-        <div className="max-w-2xl">
-          <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('contact.title')}</h2>
-          <p className="mt-4 text-base leading-relaxed text-muted-foreground">{t('contact.subtitle')}</p>
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t('contact.note')}</p>
+    <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-16 border-b border-border bg-background">
+      <Reveal className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 sm:px-6 md:py-16 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-xl">
+          <h2 id="contact-heading" className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
+            {t('contact.title')}
+          </h2>
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">{t('contact.subtitle')}</p>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{t('contact.note')}</p>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'w-full justify-center sm:w-auto')}
-          >
-            <MessageCircle aria-hidden="true" />
-            {t('contact.cta.whatsapp')}
-          </a>
+        <div className="flex flex-col items-start gap-4 lg:items-end">
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(buttonVariants({ variant: 'default', size: 'default' }), 'w-full justify-center sm:w-auto')}
+            >
+              <MessageCircle aria-hidden="true" />
+              {t('contact.cta.whatsapp')}
+            </a>
 
-          <a
-            href={`mailto:${CONTACT_EMAIL}`}
-            className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full justify-center sm:w-auto')}
-          >
-            <Mail aria-hidden="true" />
-            {t('contact.cta.email')}
-          </a>
-        </div>
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className={cn(buttonVariants({ variant: 'outline', size: 'default' }), 'w-full justify-center sm:w-auto')}
+            >
+              <Mail aria-hidden="true" />
+              {t('contact.cta.email')}
+            </a>
+          </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Button type="button" variant="ghost" size="sm" onClick={handleCopyEmail} className="h-auto px-0">
-            {copied ? <Check aria-hidden="true" className="text-success" /> : <Copy aria-hidden="true" />}
-            {copied ? t('contact.cta.emailCopied') : t('contact.cta.copyEmail')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Button type="button" variant="ghost" size="sm" onClick={handleCopyEmail} className="h-auto px-0">
+              {copied ? <Check aria-hidden="true" className="text-success" /> : <Copy aria-hidden="true" />}
+              {copied ? t('contact.cta.emailCopied') : t('contact.cta.copyEmail')}
+            </Button>
 
-          <a href="/cv.pdf" target="_blank" rel="noopener noreferrer" className={TEXT_LINK_CLASS}>
-            <FileText aria-hidden="true" className="size-3.5" />
-            {t('contact.cta.viewCv')}
-          </a>
+            <a href="/cv.pdf" target="_blank" rel="noopener noreferrer" className={TEXT_LINK_CLASS}>
+              <FileText aria-hidden="true" className="size-3.5" />
+              {t('contact.cta.viewCv')}
+            </a>
 
-          <a href={CONTACT_LINKEDIN} target="_blank" rel="noopener noreferrer" className={TEXT_LINK_CLASS}>
-            {t('contact.cta.linkedin')}
-            <ExternalLink aria-hidden="true" className="size-3.5" />
-          </a>
+            <a href={CONTACT_LINKEDIN} target="_blank" rel="noopener noreferrer" className={TEXT_LINK_CLASS}>
+              {t('contact.cta.linkedin')}
+              <ExternalLink aria-hidden="true" className="size-3.5" />
+            </a>
+          </div>
         </div>
       </Reveal>
     </section>

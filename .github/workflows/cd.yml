@@ -151,8 +151,13 @@ jobs:
           ssh -p "$VPS_PORT" "${VPS_USER}@${VPS_HOST}" bash -s -- "$VPS_APP_DIR" "$IMAGE_PREFIX" "$IMAGE_TAG" <<'EOF'
           set -euo pipefail
           VPS_APP_DIR="$1"
-          IMAGE_PREFIX="$2"
-          IMAGE_TAG="$3"
+          # capture deploy pins before sourcing .env.prod (which also defines IMAGE_* and would overwrite)
+          DEPLOY_IMAGE_PREFIX="$2"
+          DEPLOY_IMAGE_TAG="$3"
+          if [ -z "${DEPLOY_IMAGE_PREFIX}" ] || [ -z "${DEPLOY_IMAGE_TAG}" ]; then
+            echo "ERROR: deploy IMAGE_PREFIX/IMAGE_TAG args are empty." >&2
+            exit 1
+          fi
 
           cd "${VPS_APP_DIR}"
 
@@ -170,11 +175,12 @@ jobs:
             printf '%s\n' "${GHCR_PULL_TOKEN}" | docker login ghcr.io -u "${GHCR_USERNAME}" --password-stdin
           fi
 
-          export IMAGE_PREFIX="${IMAGE_PREFIX}"
-          export IMAGE_TAG="${IMAGE_TAG}"
+          # redeploy pins must win over whatever IMAGE_* lived in .env.prod
+          export IMAGE_PREFIX="${DEPLOY_IMAGE_PREFIX}"
+          export IMAGE_TAG="${DEPLOY_IMAGE_TAG}"
 
           # persist deployed image coordinates so manual `docker compose up -d` never falls back to stale :latest
-          for kv in "IMAGE_PREFIX=${IMAGE_PREFIX}" "IMAGE_TAG=${IMAGE_TAG}"; do
+          for kv in "IMAGE_PREFIX=${DEPLOY_IMAGE_PREFIX}" "IMAGE_TAG=${DEPLOY_IMAGE_TAG}"; do
             key="${kv%%=*}"
             if grep -qE "^${key}=" .env.prod; then
               sed -i "s|^${key}=.*|${kv}|" .env.prod
@@ -183,6 +189,18 @@ jobs:
               printf '%s\n' "${kv}" >> .env.prod
             fi
           done
+
+          # belt-and-suspenders: refuse to continue if .env.prod still has a stale pin
+          env_prefix="$(grep -E '^IMAGE_PREFIX=' .env.prod | tail -n1 | cut -d= -f2- | tr -d '\r')"
+          env_tag="$(grep -E '^IMAGE_TAG=' .env.prod | tail -n1 | cut -d= -f2- | tr -d '\r')"
+          if [ "$env_prefix" != "${DEPLOY_IMAGE_PREFIX}" ] || [ "$env_tag" != "${DEPLOY_IMAGE_TAG}" ]; then
+            echo "ERROR: failed to persist deploy pins into .env.prod." >&2
+            echo "  wanted IMAGE_PREFIX=${DEPLOY_IMAGE_PREFIX} IMAGE_TAG=${DEPLOY_IMAGE_TAG}" >&2
+            echo "  got    IMAGE_PREFIX=${env_prefix} IMAGE_TAG=${env_tag}" >&2
+            exit 1
+          fi
+
+          echo "Deploying images: ${DEPLOY_IMAGE_PREFIX}-*:${DEPLOY_IMAGE_TAG}"
 
           # ai-service hanya dijalankan bila AI aktif, hemat RAM di vps kecil
           if [ "${AI_ENABLED:-false}" = "true" ]; then
@@ -212,6 +230,11 @@ jobs:
             -database "postgres://${DB_USER:-nakama}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-nakama_hris}?sslmode=${DB_SSLMODE:-disable}&x-migrations-table=schema_migrations" \
             up </dev/null
 
+          # recreate app containers even if compose thinks nothing changed
+          $COMPOSE up -d --remove-orphans --force-recreate backend frontend
+          if [ "${AI_ENABLED:-false}" = "true" ]; then
+            $COMPOSE up -d --remove-orphans --force-recreate ai-service
+          fi
           $COMPOSE up -d --remove-orphans
 
           healthy=0
@@ -230,6 +253,20 @@ jobs:
             exit 1
           fi
 
+          # fail hard if compose kept a stale tag (compare against DEPLOY_* args, not re-sourced IMAGE_*)
+          expected_backend="${DEPLOY_IMAGE_PREFIX}-backend:${DEPLOY_IMAGE_TAG}"
+          expected_frontend="${DEPLOY_IMAGE_PREFIX}-frontend:${DEPLOY_IMAGE_TAG}"
+          be_image="$(docker inspect --format='{{.Config.Image}}' nakama_backend)"
+          fe_image="$(docker inspect --format='{{.Config.Image}}' nakama_frontend)"
+          if [ "$be_image" != "$expected_backend" ] || [ "$fe_image" != "$expected_frontend" ]; then
+            echo "Deployed image tag mismatch." >&2
+            echo "  expected backend=${expected_backend} frontend=${expected_frontend}" >&2
+            echo "  actual   backend=${be_image} frontend=${fe_image}" >&2
+            echo "  .env.prod pins:" >&2
+            grep -E '^(IMAGE_PREFIX|IMAGE_TAG)=' .env.prod >&2 || true
+            exit 1
+          fi
+
           if [ "${AI_ENABLED:-false}" = "true" ] && [ -n "${GEMINI_API_KEY:-}" ]; then
             for i in $(seq 1 15); do
               if docker inspect --format='{{.State.Health.Status}}' nakama_ai_service 2>/dev/null | grep -qx healthy; then
@@ -243,5 +280,5 @@ jobs:
           # buang image lama agar disk vps tidak penuh
           docker image prune -f >/dev/null || true
 
-          echo "Deployment verified: backend and frontend are healthy."
+          echo "Deployment verified: backend and frontend healthy on ${DEPLOY_IMAGE_TAG}."
           EOF

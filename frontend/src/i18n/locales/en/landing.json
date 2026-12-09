@@ -23,15 +23,12 @@
     "primaryCta": "Try Live Demo",
     "contactCta": "Contact Me",
     "dashboardCta": "Go to Dashboard",
-    "commandShortcut": "Ctrl + K",
-    "commandHint": "Jump anywhere after login with the command palette.",
+    "chips": {
+      "prefix": "Explore modules:",
+      "attendance": "Face attendance",
+      "hiring": "Hiring pipeline"
+    },
     "preview": {
-      "tablistLabel": "Product preview modules",
-      "tabs": {
-        "payroll": "Payroll PPh 21",
-        "attendance": "Face Attendance",
-        "recruitment": "Hiring & KPI"
-      },
       "title": "Payslip formula",
       "sample": "Illustrative sample data",
       "baseSalary": "Base salary",
@@ -39,37 +36,7 @@
       "bpjsHealth": "BPJS Kesehatan (1%)",
       "bpjsJp": "BPJS JP (1%)",
       "pph21": "PPh 21 TER · Category A",
-      "takeHome": "Take-home pay",
-      "attendance": {
-        "title": "Biometric clock-in",
-        "shift": "Regular Shift (08:30 – 17:30 WIB)",
-        "statusBadge": "Verified · On Time",
-        "clockInLabel": "Clock-in time",
-        "clockInValue": "08:24 WIB",
-        "similarityLabel": "Face similarity",
-        "similarityValue": "98.4% match",
-        "geofenceLabel": "GPS geofence",
-        "geofenceValue": "Within branch radius",
-        "evidenceLabel": "Photo evidence",
-        "evidenceValue": "Captured & stored",
-        "alphaLabel": "Alpha scheduler",
-        "alphaValue": "Auto-check 23:59 WIB",
-        "summaryLabel": "Monthly attendance",
-        "summaryValue": "21 / 22 days"
-      },
-      "recruitment": {
-        "title": "Hiring & performance",
-        "pipelineLabel": "Active pipeline",
-        "pipelineValue": "12 candidates · 3 stages",
-        "manpowerLabel": "Manpower request",
-        "manpowerValue": "Approved by HC",
-        "offeringLabel": "Offering letter PDF",
-        "offeringValue": "Generated & ready",
-        "kpiLabel": "Team KPI achievement",
-        "kpiValue": "92.5%",
-        "summaryLabel": "Onboarding",
-        "summaryValue": "1-click Convert to Employee"
-      }
+      "takeHome": "Take-home pay"
     }
   },
   "roles": {

@@ -23,15 +23,12 @@
     "primaryCta": "Coba Live Demo",
     "contactCta": "Hubungi Saya",
     "dashboardCta": "Buka Dashboard",
-    "commandShortcut": "Ctrl + K",
-    "commandHint": "Setelah login, loncat ke modul mana pun lewat command palette.",
+    "chips": {
+      "prefix": "Lihat modul:",
+      "attendance": "Absensi wajah",
+      "hiring": "Pipeline rekrutmen"
+    },
     "preview": {
-      "tablistLabel": "Pratinjau modul produk",
-      "tabs": {
-        "payroll": "Payroll PPh 21",
-        "attendance": "Absensi Wajah",
-        "recruitment": "Rekrutmen & KPI"
-      },
       "title": "Rumus slip gaji",
       "sample": "Data contoh ilustratif",
       "baseSalary": "Gaji pokok",
@@ -39,37 +36,7 @@
       "bpjsHealth": "BPJS Kesehatan (1%)",
       "bpjsJp": "BPJS JP (1%)",
       "pph21": "PPh 21 TER · Kategori A",
-      "takeHome": "Gaji bersih",
-      "attendance": {
-        "title": "Clock-in biometrik",
-        "shift": "Shift Reguler (08.30 – 17.30 WIB)",
-        "statusBadge": "Terverifikasi · Tepat Waktu",
-        "clockInLabel": "Waktu clock-in",
-        "clockInValue": "08.24 WIB",
-        "similarityLabel": "Kemiripan wajah",
-        "similarityValue": "98,4% cocok",
-        "geofenceLabel": "Geofence GPS",
-        "geofenceValue": "Dalam radius cabang",
-        "evidenceLabel": "Bukti foto",
-        "evidenceValue": "Terekam & tersimpan",
-        "alphaLabel": "Scheduler Alpha",
-        "alphaValue": "Cek otomatis 23.59 WIB",
-        "summaryLabel": "Kehadiran bulanan",
-        "summaryValue": "21 / 22 hari"
-      },
-      "recruitment": {
-        "title": "Rekrutmen & performa",
-        "pipelineLabel": "Pipeline aktif",
-        "pipelineValue": "12 kandidat · 3 tahap",
-        "manpowerLabel": "Manpower request",
-        "manpowerValue": "Disetujui HC",
-        "offeringLabel": "Offering letter PDF",
-        "offeringValue": "Siap dikirim",
-        "kpiLabel": "Pencapaian Team KPI",
-        "kpiValue": "92,5%",
-        "summaryLabel": "Onboarding",
-        "summaryValue": "1-klik Convert to Employee"
-      }
+      "takeHome": "Gaji bersih"
     }
   },
   "roles": {

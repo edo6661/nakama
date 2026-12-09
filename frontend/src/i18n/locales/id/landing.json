@@ -159,7 +159,7 @@
         "employeesLabel": "Karyawan terhitung",
         "employeesValue": "48 aktif",
         "alphaLabel": "Potongan Alpha",
-        "alphaValue": "3 hari · cron 23:59 WIB",
+        "alphaValue": "3 hari (contoh)",
         "netLabel": "Total THP Bersih",
         "complianceNote": "PPh 21 TER (PP 58/2023) · Batas atas BPJS",
         "exportsNote": "Ekspor: PDF · Excel"
@@ -247,7 +247,6 @@
   "architecture": {
     "title": "Jaminan teknis, bukan daftar pemasaran",
     "subtitle": "Tiga batasan terverifikasi yang ditegakkan di API, database, dan mesin payroll.",
-    "stackLabel": "Stack",
     "proofs": {
       "tenantIsolation": {
         "title": "Isolasi tenant yang ketat",
@@ -289,7 +288,7 @@
       },
       "aiPrivacy": {
         "question": "Bagaimana asisten AI menjaga privasi data HR yang sensitif?",
-        "answer": "Pertanyaan AI yang terautentikasi melewati API gateway dengan izin RBAC masing-masing pengguna, sedangkan chatbot publik hanya mengakses pengetahuan umum tanpa menyentuh data tenant."
+        "answer": "CV auto-fill, bantuan RAG, dan chatbot berjalan di layanan AI Python terpisah dengan tools LangChain dan alur agen LangGraph, selalu di belakang API gateway Go—tool terautentikasi memakai JWT dan RBAC pengguna sendiri, bersifat read-only, dan tidak menyentuh perhitungan payroll. Chatbot publik Careers hanya menjawab dari pengetahuan umum, tanpa data tenant."
       }
     }
   },

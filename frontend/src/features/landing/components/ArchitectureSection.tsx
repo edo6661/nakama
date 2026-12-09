@@ -8,8 +8,6 @@ const PROOF_ITEMS = [
   { key: 'explainablePayroll', code: 'PP 58/2023 · Audit' },
 ] as const
 
-const STACK_ITEMS = ['Go', 'React', 'PostgreSQL / pgvector', 'Cloudflare R2'] as const
-
 export function ArchitectureSection() {
   const { t } = useTranslation('landing')
 
@@ -37,13 +35,6 @@ export function ArchitectureSection() {
               <p className="font-mono text-xs text-muted-foreground">{code}</p>
             </div>
           ))}
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md border border-border bg-muted/50 px-4 py-2.5 text-xs">
-          <span className="font-mono uppercase tracking-wider text-muted-foreground">
-            {t('architecture.stackLabel')}
-          </span>
-          <p className="font-mono text-foreground">{STACK_ITEMS.join(' · ')}</p>
         </div>
       </Reveal>
     </section>

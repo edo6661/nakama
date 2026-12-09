@@ -159,7 +159,7 @@
         "employeesLabel": "Calculated employees",
         "employeesValue": "48 active",
         "alphaLabel": "Alpha deductions",
-        "alphaValue": "3 days · 23:59 WIB cron",
+        "alphaValue": "3 days (sample)",
         "netLabel": "Total Net THP",
         "complianceNote": "PPh 21 TER (PP 58/2023) · BPJS wage caps",
         "exportsNote": "Exports: PDF · Excel"
@@ -247,7 +247,6 @@
   "architecture": {
     "title": "Technical guarantees, not marketing bullets",
     "subtitle": "Three verifiable boundaries enforced across the API, database, and payroll engine.",
-    "stackLabel": "Stack",
     "proofs": {
       "tenantIsolation": {
         "title": "Strict tenant isolation",
@@ -289,7 +288,7 @@
       },
       "aiPrivacy": {
         "question": "How does the AI Assistant protect sensitive HR data?",
-        "answer": "Authenticated AI queries run through the API gateway using the user's own RBAC permissions, while the public careers chatbot only accesses public knowledge without tenant data."
+        "answer": "CV auto-fill, RAG help, and the chatbot run in a separate Python AI service with LangChain tools and a LangGraph agent flow, always behind the Go API gateway—authenticated tools use the user's own JWT and RBAC, stay read-only, and never touch payroll math. The public careers chatbot only answers from public knowledge, with no tenant data."
       }
     }
   },

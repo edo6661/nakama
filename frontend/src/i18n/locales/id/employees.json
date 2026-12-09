@@ -22,6 +22,8 @@
   },
   "fieldNames": {
     "docTitle": "Judul dokumen",
+    "onboardingTitle": "Judul tugas",
+    "onboardingDescription": "Deskripsi",
     "email": "Email",
     "workEmail": "Email kerja",
     "password": "Kata sandi",
@@ -127,7 +129,8 @@
       "bankTax": "Bank, NPWP & BPJS",
       "salary": "Konfigurasi Gaji",
       "biometrics": "Biometrik Wajah",
-      "documents": "Dokumen"
+      "documents": "Dokumen",
+      "onboarding": "Onboarding"
     },
     "faceEnrolled": "Wajah Terdaftar",
     "facePending": "Wajah Menunggu",
@@ -324,6 +327,20 @@
       "deletedDescription": "Dokumen telah dihapus secara permanen.",
       "deleteFailedTitle": "Gagal menghapus dokumen",
       "deleteFailedFallback": "Tidak dapat menghapus dokumen karyawan."
+    },
+    "onboarding": {
+      "completedTitle": "Tugas onboarding selesai",
+      "reopenedTitle": "Tugas onboarding dibuka kembali",
+      "toggleFailedTitle": "Gagal memperbarui tugas",
+      "toggleFailedFallback": "Tidak dapat memperbarui status tugas onboarding.",
+      "createdTitle": "Tugas onboarding ditambahkan",
+      "createdDescription": "Tugas telah ditambahkan ke daftar periksa karyawan.",
+      "createFailedTitle": "Gagal menambahkan tugas",
+      "createFailedFallback": "Tidak dapat membuat tugas onboarding.",
+      "deletedTitle": "Tugas onboarding dihapus",
+      "deletedDescription": "Tugas telah dihapus dari daftar periksa.",
+      "deleteFailedTitle": "Gagal menghapus tugas",
+      "deleteFailedFallback": "Tidak dapat menghapus tugas onboarding."
     }
   },
   "documents": {
@@ -378,6 +395,42 @@
       "title": "Hapus Dokumen",
       "description": "Apakah Anda yakin ingin menghapus \"{{title}}\" secara permanen? Tindakan ini tidak dapat dibatalkan.",
       "deleting": "Menghapus..."
+    }
+  },
+  "onboarding": {
+    "completedAt": "Selesai {{date}}",
+    "widget": {
+      "title": "Daftar Periksa Onboarding",
+      "subtitle": "Selesaikan langkah persiapan minggu pertama Anda untuk menuntaskan onboarding.",
+      "progressBadge": "{{done}} / {{total}} ({{percent}}%)",
+      "progressLabel": "Progres penyelesaian onboarding"
+    },
+    "panel": {
+      "title": "Daftar Periksa Onboarding",
+      "subtitle": "Pantau dan kelola tugas onboarding hari pertama untuk karyawan ini.",
+      "addButton": "Tambah Tugas",
+      "loadErrorTitle": "Gagal memuat daftar onboarding",
+      "loadErrorFallback": "Tidak dapat mengambil daftar tugas onboarding.",
+      "emptyTitle": "Belum ada tugas onboarding",
+      "emptyDescription": "Tambahkan tugas untuk mulai memantau progres onboarding karyawan ini.",
+      "deleteAction": "Hapus tugas {{title}}"
+    },
+    "addDialog": {
+      "title": "Tambah Tugas Onboarding",
+      "description": "Tetapkan langkah onboarding baru untuk karyawan ini.",
+      "titleLabel": "Judul Tugas",
+      "titlePlaceholder": "mis. Ambil Laptop & Kartu Akses",
+      "descriptionLabel": "Deskripsi (opsional)",
+      "descriptionPlaceholder": "Tambahkan instruksi atau tautan yang membantu untuk karyawan baru...",
+      "submit": "Tambah Tugas",
+      "saving": "Menyimpan...",
+      "saveFallback": "Tidak dapat membuat tugas onboarding."
+    },
+    "deleteDialog": {
+      "title": "Hapus Tugas Onboarding",
+      "description": "Apakah Anda yakin ingin menghapus \"{{title}}\"? Tindakan ini tidak dapat dibatalkan.",
+      "deleting": "Menghapus...",
+      "failedFallback": "Tidak dapat menghapus tugas onboarding."
     }
   }
 }

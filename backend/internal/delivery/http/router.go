@@ -22,6 +22,7 @@ func NewRouter(
 	masterHandler *handler.MasterHandler,
 	employeeHandler *handler.EmployeeHandler,
 	employeeDocHandler *handler.EmployeeDocumentHandler,
+	onboardingHandler *handler.OnboardingHandler,
 	attendanceHandler *handler.AttendanceHandler,
 	cronHandler *handler.CronHandler,
 	leaveHandler *handler.LeaveHandler,
@@ -224,6 +225,8 @@ func NewRouter(
 				r.Get("/employees/me/documents", employeeDocHandler.ListMyDocuments)
 				r.Post("/employees/me/documents", employeeDocHandler.UploadMyDocument)
 				r.Delete("/employees/me/documents/{docId}", employeeDocHandler.DeleteMyDocument)
+				r.Get("/employees/me/onboarding-tasks", onboardingHandler.ListMyTasks)
+				r.Patch("/employees/me/onboarding-tasks/{taskId}", onboardingHandler.ToggleMyTask)
 				r.Get("/employees/direct-reports", employeeHandler.ListDirectReports)
 			})
 
@@ -238,6 +241,7 @@ func NewRouter(
 				r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleAdmin))
 				r.Get("/employees", employeeHandler.ListEmployees)
 				r.Get("/employees/{id}", employeeHandler.GetEmployeeByID)
+				r.Get("/employees/{id}/onboarding-tasks", onboardingHandler.ListEmployeeTasks)
 			})
 
 			r.Group(func(r chi.Router) {
@@ -248,6 +252,9 @@ func NewRouter(
 				r.Put("/employees/{id}/bank-tax", employeeHandler.UpsertBankTax)
 				r.Post("/employees/{id}/face-enrollment", employeeHandler.EnrollEmployeeFace)
 				r.Delete("/employees/{id}/face-enrollment", employeeHandler.ClearEmployeeFace)
+				r.Post("/employees/{id}/onboarding-tasks", onboardingHandler.CreateEmployeeTask)
+				r.Patch("/employees/{id}/onboarding-tasks/{taskId}", onboardingHandler.ToggleEmployeeTask)
+				r.Delete("/employees/{id}/onboarding-tasks/{taskId}", onboardingHandler.DeleteEmployeeTask)
 			})
 
 			r.Group(func(r chi.Router) {

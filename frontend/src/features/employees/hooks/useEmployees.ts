@@ -3,9 +3,11 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { ATTENDANCE_QUERY_KEYS } from '@/features/attendance/hooks/useAttendance'
 import {
   createEmployee,
+  createEmployeeOnboardingTask,
   deleteEmployee,
   deleteEmployeeDocument,
   deleteEmployeeFace,
+  deleteEmployeeOnboardingTask,
   deleteMyDocument,
   deleteMyFace,
   enrollEmployeeFace,
@@ -15,8 +17,12 @@ import {
   getMyProfile,
   listDirectReports,
   listEmployeeDocuments,
+  listEmployeeOnboardingTasks,
   listEmployees,
   listMyDocuments,
+  listMyOnboardingTasks,
+  toggleEmployeeOnboardingTask,
+  toggleMyOnboardingTask,
   updateEmployee,
   uploadEmployeeDocument,
   uploadMyDocument,
@@ -25,6 +31,7 @@ import {
 } from '@/features/employees/api/employee.api'
 import type {
   CreateEmployeePayload,
+  CreateOnboardingTaskPayload,
   EmployeeListParams,
   FaceEnrollmentPayload,
   UpdateEmployeePayload,
@@ -46,6 +53,8 @@ export const EMPLOYEE_QUERY_KEYS = {
   me: () => ['employees', 'me'] as const,
   documents: (id: string) => ['employees', 'documents', id] as const,
   myDocuments: () => ['employees', 'documents', 'me'] as const,
+  onboarding: (id: string) => ['employees', 'onboarding', id] as const,
+  myOnboarding: () => ['employees', 'onboarding', 'me'] as const,
 }
 
 export function getEmployeeErrorMessage(err: unknown, fallback: string): string {
@@ -399,6 +408,127 @@ export function useDeleteMyDocumentMutation() {
     onError: (err) => {
       notify.error('employees:toast.documents.deleteFailedTitle', {
         description: 'employees:toast.documents.deleteFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+function invalidateOnboardingQueries(queryClient: QueryClient, employeeId?: string) {
+  void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.myOnboarding() })
+  if (employeeId) {
+    void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.onboarding(employeeId) })
+  }
+}
+
+export function useMyOnboardingTasksQuery(enabled = true) {
+  return useQuery({
+    queryKey: EMPLOYEE_QUERY_KEYS.myOnboarding(),
+    queryFn: async () => {
+      try {
+        return await listMyOnboardingTasks()
+      } catch (err) {
+        if (err instanceof ApiRequestError && err.status === 404) {
+          return []
+        }
+        throw err
+      }
+    },
+    enabled,
+    retry: (failureCount, error) => {
+      if (error instanceof ApiRequestError && error.status === 404) {
+        return false
+      }
+      return failureCount < 2
+    },
+  })
+}
+
+export function useEmployeeOnboardingTasksQuery(employeeId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: EMPLOYEE_QUERY_KEYS.onboarding(employeeId ?? ''),
+    queryFn: () => listEmployeeOnboardingTasks(employeeId as string),
+    enabled: Boolean(employeeId) && enabled,
+  })
+}
+
+export function useToggleMyOnboardingTaskMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ taskId, isDone }: { taskId: string; isDone: boolean }) =>
+      toggleMyOnboardingTask(taskId, isDone),
+    onSuccess: (updated) => {
+      invalidateOnboardingQueries(queryClient, updated.employee_id)
+      notify.success(
+        updated.is_done
+          ? 'employees:toast.onboarding.completedTitle'
+          : 'employees:toast.onboarding.reopenedTitle',
+      )
+    },
+    onError: (err) => {
+      notify.error('employees:toast.onboarding.toggleFailedTitle', {
+        description: 'employees:toast.onboarding.toggleFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useCreateEmployeeOnboardingTaskMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: CreateOnboardingTaskPayload) =>
+      createEmployeeOnboardingTask(employeeId, payload),
+    onSuccess: () => {
+      invalidateOnboardingQueries(queryClient, employeeId)
+      notify.success('employees:toast.onboarding.createdTitle', {
+        description: 'employees:toast.onboarding.createdDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.onboarding.createFailedTitle', {
+        description: 'employees:toast.onboarding.createFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useToggleEmployeeOnboardingTaskMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ taskId, isDone }: { taskId: string; isDone: boolean }) =>
+      toggleEmployeeOnboardingTask(employeeId, taskId, isDone),
+    onSuccess: (updated) => {
+      invalidateOnboardingQueries(queryClient, employeeId)
+      notify.success(
+        updated.is_done
+          ? 'employees:toast.onboarding.completedTitle'
+          : 'employees:toast.onboarding.reopenedTitle',
+      )
+    },
+    onError: (err) => {
+      notify.error('employees:toast.onboarding.toggleFailedTitle', {
+        description: 'employees:toast.onboarding.toggleFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useDeleteEmployeeOnboardingTaskMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (taskId: string) => deleteEmployeeOnboardingTask(employeeId, taskId),
+    onSuccess: () => {
+      invalidateOnboardingQueries(queryClient, employeeId)
+      notify.success('employees:toast.onboarding.deletedTitle', {
+        description: 'employees:toast.onboarding.deletedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.onboarding.deleteFailedTitle', {
+        description: 'employees:toast.onboarding.deleteFailedFallback',
         error: err,
       })
     },

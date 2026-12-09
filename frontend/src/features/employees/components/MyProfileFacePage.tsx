@@ -18,6 +18,7 @@ import {
   getEmploymentTypeLabel,
 } from '@/features/employees/components/employeeUtils'
 import { FaceEnrollmentWidget } from '@/features/employees/components/FaceEnrollmentWidget'
+import { OnboardingProgressWidget } from '@/features/employees/components/OnboardingProgressWidget'
 import { ReportsToLabel } from '@/features/employees/components/ReportsToLabel'
 import {
   useDeleteMyFaceMutation,
@@ -300,6 +301,8 @@ export function MyProfileFacePage() {
               onDelete={() => deleteMyFaceMutation.mutateAsync()}
               isDeleting={deleteMyFaceMutation.isPending}
             />
+
+            <OnboardingProgressWidget />
           </div>
         ) : (
           <EmployeeDocumentsPanel mode="me" canManage />

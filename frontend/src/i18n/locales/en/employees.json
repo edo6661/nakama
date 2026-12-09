@@ -22,6 +22,8 @@
   },
   "fieldNames": {
     "docTitle": "Document title",
+    "onboardingTitle": "Task title",
+    "onboardingDescription": "Description",
     "email": "Email",
     "workEmail": "Work email",
     "password": "Password",
@@ -127,7 +129,8 @@
       "bankTax": "Bank, NPWP & BPJS",
       "salary": "Salary Configuration",
       "biometrics": "Face Biometrics",
-      "documents": "Documents"
+      "documents": "Documents",
+      "onboarding": "Onboarding"
     },
     "faceEnrolled": "Face Enrolled",
     "facePending": "Face Pending",
@@ -324,6 +327,20 @@
       "deletedDescription": "The document has been permanently removed.",
       "deleteFailedTitle": "Failed to delete document",
       "deleteFailedFallback": "Unable to delete employee document."
+    },
+    "onboarding": {
+      "completedTitle": "Onboarding task completed",
+      "reopenedTitle": "Onboarding task marked as incomplete",
+      "toggleFailedTitle": "Failed to update task",
+      "toggleFailedFallback": "Unable to update onboarding task status.",
+      "createdTitle": "Onboarding task added",
+      "createdDescription": "The task has been added to the employee's checklist.",
+      "createFailedTitle": "Failed to add task",
+      "createFailedFallback": "Unable to create onboarding task.",
+      "deletedTitle": "Onboarding task deleted",
+      "deletedDescription": "The task has been removed from the checklist.",
+      "deleteFailedTitle": "Failed to delete task",
+      "deleteFailedFallback": "Unable to delete onboarding task."
     }
   },
   "documents": {
@@ -378,6 +395,42 @@
       "title": "Delete Document",
       "description": "Are you sure you want to permanently delete \"{{title}}\"? This action cannot be undone.",
       "deleting": "Deleting..."
+    }
+  },
+  "onboarding": {
+    "completedAt": "Completed {{date}}",
+    "widget": {
+      "title": "Onboarding Checklist",
+      "subtitle": "Complete your first-week setup steps to finish onboarding.",
+      "progressBadge": "{{done}} / {{total}} ({{percent}}%)",
+      "progressLabel": "Onboarding completion progress"
+    },
+    "panel": {
+      "title": "Onboarding Checklist",
+      "subtitle": "Track and manage day-one onboarding tasks for this employee.",
+      "addButton": "Add Task",
+      "loadErrorTitle": "Failed to load onboarding checklist",
+      "loadErrorFallback": "Unable to fetch onboarding tasks.",
+      "emptyTitle": "No onboarding tasks",
+      "emptyDescription": "Add a task to start tracking this employee's onboarding progress.",
+      "deleteAction": "Delete task {{title}}"
+    },
+    "addDialog": {
+      "title": "Add Onboarding Task",
+      "description": "Assign a new onboarding step for this employee.",
+      "titleLabel": "Task Title",
+      "titlePlaceholder": "e.g. Collect Laptop & Access Badge",
+      "descriptionLabel": "Description (optional)",
+      "descriptionPlaceholder": "Add helpful instructions or links for the new hire...",
+      "submit": "Add Task",
+      "saving": "Saving...",
+      "saveFallback": "Unable to create onboarding task."
+    },
+    "deleteDialog": {
+      "title": "Delete Onboarding Task",
+      "description": "Are you sure you want to delete \"{{title}}\"? This action cannot be undone.",
+      "deleting": "Deleting...",
+      "failedFallback": "Unable to delete onboarding task."
     }
   }
 }

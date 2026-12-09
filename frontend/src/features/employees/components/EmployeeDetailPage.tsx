@@ -6,6 +6,7 @@ import {
   Edit3,
   FileText,
   Landmark,
+  ListChecks,
   Loader2,
   Save,
   ScanFace,
@@ -38,6 +39,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { DirectReportsCard } from '@/features/employees/components/DirectReportsCard'
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
 import { EmployeeDocumentsPanel } from '@/features/employees/components/EmployeeDocumentsPanel'
+import { EmployeeOnboardingPanel } from '@/features/employees/components/EmployeeOnboardingPanel'
 import { EmployeeFormDialog } from '@/features/employees/components/EmployeeFormDialog'
 import {
   applyEmployeeServerErrors,
@@ -69,7 +71,7 @@ import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-type EmployeeDetailTab = 'profile' | 'bank-tax' | 'salary' | 'biometrics' | 'documents'
+type EmployeeDetailTab = 'profile' | 'bank-tax' | 'salary' | 'biometrics' | 'documents' | 'onboarding'
 
 const bankTaxSchema = z.object({
   bank_name: z
@@ -677,6 +679,9 @@ export function EmployeeDetailPage() {
     ...(canAccessDocuments
       ? [{ id: 'documents' as const, label: t('detail.tabs.documents'), icon: FileText }]
       : []),
+    ...(canViewEmployeeDetail
+      ? [{ id: 'onboarding' as const, label: t('detail.tabs.onboarding'), icon: ListChecks }]
+      : []),
   ]
 
   const rawTab = searchParams.get('tab')
@@ -891,6 +896,10 @@ export function EmployeeDetailPage() {
 
         {activeTab === 'documents' && canAccessDocuments ? (
           <EmployeeDocumentsPanel mode="employee" employeeId={employee.id} canManage />
+        ) : null}
+
+        {activeTab === 'onboarding' && canViewEmployeeDetail ? (
+          <EmployeeOnboardingPanel employeeId={employee.id} canManage={isHC} />
         ) : null}
       </div>
 

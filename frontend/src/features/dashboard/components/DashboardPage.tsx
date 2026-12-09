@@ -32,6 +32,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { AnnouncementsWidget } from '@/features/announcements/components/AnnouncementsWidget'
+import { OnboardingProgressWidget } from '@/features/employees/components/OnboardingProgressWidget'
 import { toWibDateInputValue } from '@/features/attendance/components/attendanceUtils'
 import {
   getAuditActionLabel,
@@ -890,6 +891,10 @@ export function DashboardPage() {
           <EmployeeDashboardSection summary={summary} />
         )
       ) : null}
+
+      <OnboardingProgressWidget
+        enabled={user?.active_role === 'KARYAWAN' || user?.active_role === 'HC'}
+      />
 
       <AnnouncementsWidget />
     </div>

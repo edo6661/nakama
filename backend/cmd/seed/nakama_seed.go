@@ -1515,5 +1515,44 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
+	// demo onboarding tasks for 2 employees (idempotent per employee)
+	nadia := empByEmail["nadia@nakamatech.id"]
+	onboardingSeeds := []struct {
+		EmployeeID uuid.UUID
+		DoneCount  int
+	}{
+		{EmployeeID: karyawan.ID, DoneCount: 3},
+		{EmployeeID: nadia.ID, DoneCount: 0},
+	}
+	defaultTasks := domain.DefaultOnboardingTaskTemplates()
+	for _, seedEmp := range onboardingSeeds {
+		if seedEmp.EmployeeID == uuid.Nil {
+			continue
+		}
+		var exists bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS(SELECT 1 FROM onboarding_tasks WHERE company_id = $1 AND employee_id = $2)
+		`, companyID, seedEmp.EmployeeID).Scan(&exists); err != nil {
+			return fmt.Errorf("check existing onboarding_tasks: %w", err)
+		}
+		if exists {
+			continue
+		}
+		for idx, tmpl := range defaultTasks {
+			isDone := idx < seedEmp.DoneCount
+			var completedAt *time.Time
+			if isDone {
+				t := nowWIB.AddDate(0, 0, -(3 - idx))
+				completedAt = &t
+			}
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO onboarding_tasks (company_id, employee_id, title, description, is_done, completed_at, sort_order)
+				VALUES ($1, $2, $3, $4, $5, $6, $7)
+			`, companyID, seedEmp.EmployeeID, tmpl.Title, tmpl.Description, isDone, completedAt, tmpl.SortOrder); err != nil {
+				return fmt.Errorf("insert sample onboarding_task: %w", err)
+			}
+		}
+	}
+
 	return nil
 }

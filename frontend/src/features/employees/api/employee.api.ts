@@ -10,6 +10,8 @@ import type {
   FaceClearResult,
   FaceEnrollmentPayload,
   FaceEnrollmentResult,
+  CreateOnboardingTaskPayload,
+  OnboardingTask,
   UpdateEmployeePayload,
   UploadEmployeeDocumentPayload,
   UpsertBankTaxPayload,
@@ -196,4 +198,59 @@ export async function deleteEmployeeDocument(employeeId: string, docId: string):
 
 export async function deleteMyDocument(docId: string): Promise<void> {
   await apiClient.delete(`/employees/me/documents/${docId}`)
+}
+
+export async function listMyOnboardingTasks(): Promise<OnboardingTask[]> {
+  const response = await apiClient.get<ApiEnvelope<OnboardingTask[]>>(
+    '/employees/me/onboarding-tasks',
+  )
+  return response.data.data ?? []
+}
+
+export async function toggleMyOnboardingTask(
+  taskId: string,
+  isDone: boolean,
+): Promise<OnboardingTask> {
+  const response = await apiClient.patch<ApiEnvelope<OnboardingTask>>(
+    `/employees/me/onboarding-tasks/${taskId}`,
+    { is_done: isDone },
+  )
+  return unwrapApiData(response.data.data, 'Empty onboarding task response from server')
+}
+
+export async function listEmployeeOnboardingTasks(employeeId: string): Promise<OnboardingTask[]> {
+  const response = await apiClient.get<ApiEnvelope<OnboardingTask[]>>(
+    `/employees/${employeeId}/onboarding-tasks`,
+  )
+  return response.data.data ?? []
+}
+
+export async function createEmployeeOnboardingTask(
+  employeeId: string,
+  payload: CreateOnboardingTaskPayload,
+): Promise<OnboardingTask> {
+  const response = await apiClient.post<ApiEnvelope<OnboardingTask>>(
+    `/employees/${employeeId}/onboarding-tasks`,
+    payload,
+  )
+  return unwrapApiData(response.data.data, 'Empty create onboarding task response from server')
+}
+
+export async function toggleEmployeeOnboardingTask(
+  employeeId: string,
+  taskId: string,
+  isDone: boolean,
+): Promise<OnboardingTask> {
+  const response = await apiClient.patch<ApiEnvelope<OnboardingTask>>(
+    `/employees/${employeeId}/onboarding-tasks/${taskId}`,
+    { is_done: isDone },
+  )
+  return unwrapApiData(response.data.data, 'Empty onboarding task response from server')
+}
+
+export async function deleteEmployeeOnboardingTask(
+  employeeId: string,
+  taskId: string,
+): Promise<void> {
+  await apiClient.delete(`/employees/${employeeId}/onboarding-tasks/${taskId}`)
 }

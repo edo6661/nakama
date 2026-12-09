@@ -237,3 +237,21 @@ export interface UploadEmployeeDocumentPayload {
   title: string
   file: File
 }
+
+export interface OnboardingTask {
+  id: string
+  company_id: string
+  employee_id: string
+  title: string
+  description: string | null
+  is_done: boolean
+  completed_at: string | null
+  sort_order: number
+  created_at: string
+}
+
+export interface CreateOnboardingTaskPayload {
+  title: string
+  description?: string
+  sort_order?: number
+}

@@ -803,6 +803,16 @@ func (r *RecruitmentRepository) ConvertApplicantToEmployeeTx(
 		return nil, uuid.Nil, false, fmt.Errorf("initialize leave balances for onboarded employee: %w", err)
 	}
 
+	// seed default day-one onboarding tasks inside the same conversion transaction
+	for _, tmpl := range domain.DefaultOnboardingTaskTemplates() {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO onboarding_tasks (company_id, employee_id, title, description, sort_order)
+			VALUES ($1, $2, $3, $4, $5)
+		`, companyID, newEmployeeID, tmpl.Title, tmpl.Description, tmpl.SortOrder); err != nil {
+			return nil, uuid.Nil, false, fmt.Errorf("seed onboarding tasks for onboarded employee: %w", err)
+		}
+	}
+
 	if _, err := tx.Exec(ctx, `
 		UPDATE applicants
 		SET converted_employee_id = $3, converted_at = NOW(), updated_at = NOW()

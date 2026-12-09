@@ -22,6 +22,7 @@ func NewRouter(
 	masterHandler *handler.MasterHandler,
 	employeeHandler *handler.EmployeeHandler,
 	employeeDocHandler *handler.EmployeeDocumentHandler,
+	employeeContractHandler *handler.EmployeeContractHandler,
 	onboardingHandler *handler.OnboardingHandler,
 	attendanceHandler *handler.AttendanceHandler,
 	cronHandler *handler.CronHandler,
@@ -225,6 +226,7 @@ func NewRouter(
 				r.Get("/employees/me/documents", employeeDocHandler.ListMyDocuments)
 				r.Post("/employees/me/documents", employeeDocHandler.UploadMyDocument)
 				r.Delete("/employees/me/documents/{docId}", employeeDocHandler.DeleteMyDocument)
+				r.Get("/employees/me/contracts", employeeContractHandler.ListMyContracts)
 				r.Get("/employees/me/onboarding-tasks", onboardingHandler.ListMyTasks)
 				r.Patch("/employees/me/onboarding-tasks/{taskId}", onboardingHandler.ToggleMyTask)
 				r.Get("/employees/direct-reports", employeeHandler.ListDirectReports)
@@ -255,6 +257,13 @@ func NewRouter(
 				r.Post("/employees/{id}/onboarding-tasks", onboardingHandler.CreateEmployeeTask)
 				r.Patch("/employees/{id}/onboarding-tasks/{taskId}", onboardingHandler.ToggleEmployeeTask)
 				r.Delete("/employees/{id}/onboarding-tasks/{taskId}", onboardingHandler.DeleteEmployeeTask)
+				r.Get("/employees/{id}/contracts", employeeContractHandler.ListEmployeeContracts)
+				r.Post("/employees/{id}/contracts", employeeContractHandler.CreateEmployeeContract)
+				r.Put("/employees/{id}/contracts/{contractId}", employeeContractHandler.UpdateEmployeeContract)
+				r.Delete("/employees/{id}/contracts/{contractId}", employeeContractHandler.DeleteEmployeeContract)
+				r.Post("/employees/{id}/contracts/{contractId}/document", employeeContractHandler.UploadContractDocument)
+				r.Delete("/employees/{id}/contracts/{contractId}/document", employeeContractHandler.DeleteContractDocument)
+				r.Get("/contracts/expiring", employeeContractHandler.ListExpiringContracts)
 			})
 
 			r.Group(func(r chi.Router) {

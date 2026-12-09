@@ -20,6 +20,7 @@ const (
 	FolderPayslip          = "payslips"
 	FolderCompanyLogo      = "company-logos"
 	FolderEmployeeDoc      = "employee-docs"
+	FolderEmployeeContract = "contracts"
 )
 
 var (
@@ -30,8 +31,9 @@ var (
 )
 
 const (
-	MaxCompanyLogoBytes = 2 * 1024 * 1024
-	MaxEmployeeDocBytes = 5 * 1024 * 1024
+	MaxCompanyLogoBytes      = 2 * 1024 * 1024
+	MaxEmployeeDocBytes      = 5 * 1024 * 1024
+	MaxEmployeeContractBytes = 5 * 1024 * 1024
 )
 
 var (

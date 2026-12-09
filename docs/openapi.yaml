@@ -1504,7 +1504,21 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /api/v1/employees/me/onboarding-tasks:
+  /api/v1/employees/me/contracts:
+    get:
+      tags: [Employees]
+      summary: List own employee contracts (read-only, ADMIN/HC/KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Employee contracts fetched (with short-lived presigned document_url when available)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeContracts'
+        '404':
+          $ref: '#/components/responses/NotFound'
     get:
       tags: [Employees]
       summary: List own onboarding tasks (ADMIN, HC, KARYAWAN)
@@ -1935,6 +1949,191 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/{id}/contracts:
+    get:
+      tags: [Employees]
+      summary: List employee contracts (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Employee contracts fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeContracts'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Employees]
+      summary: Create employee contract with optional PDF upload to R2 (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertEmployeeContractRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpsertEmployeeContractMultipart'
+      responses:
+        '201':
+          description: Employee contract created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeContract'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+
+  /api/v1/employees/{id}/contracts/{contractId}:
+    put:
+      tags: [Employees]
+      summary: Update employee contract with optional PDF replacement (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: contractId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertEmployeeContractRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpsertEmployeeContractMultipart'
+      responses:
+        '200':
+          description: Employee contract updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeContract'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Employees]
+      summary: Hard-delete employee contract and remove R2 PDF if present (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: contractId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Employee contract deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessNullable'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/{id}/contracts/{contractId}/document:
+    post:
+      tags: [Employees]
+      summary: Upload or replace contract PDF in R2 (HC only, PDF max 5MB)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: contractId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadContractDocumentMultipart'
+      responses:
+        '200':
+          description: Contract document uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeContract'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+    delete:
+      tags: [Employees]
+      summary: Remove contract PDF from contract and R2 (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: contractId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Contract document deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeContract'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/contracts/expiring:
+    get:
+      tags: [Employees]
+      summary: List active contracts expiring within N days (HC only, default 30)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
+      responses:
+        '200':
+          description: Expiring employee contracts fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeContracts'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /api/v1/employees/{id}/salary:
     get:
@@ -4786,6 +4985,75 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/EmployeeDocument' }
+
+    EmployeeContract:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        employee_code: { type: string, nullable: true }
+        employee_name: { type: string, nullable: true }
+        department_name: { type: string, nullable: true }
+        position_name: { type: string, nullable: true }
+        contract_type: { type: string, enum: [PKWT, PKWTT, PROBATION, INTERNSHIP] }
+        contract_number: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date, nullable: true }
+        days_remaining: { type: integer, nullable: true }
+        status: { type: string, enum: [ACTIVE, EXPIRED, RENEWED, TERMINATED] }
+        document_url: { type: string, format: uri, nullable: true }
+        notes: { type: string, nullable: true }
+        created_by: { type: string, format: uuid, nullable: true }
+        created_by_name: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    UpsertEmployeeContractRequest:
+      type: object
+      required: [contract_type, contract_number, start_date]
+      properties:
+        contract_type: { type: string, enum: [PKWT, PKWTT, PROBATION, INTERNSHIP] }
+        contract_number: { type: string, maxLength: 100 }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date, nullable: true }
+        status: { type: string, enum: [ACTIVE, EXPIRED, RENEWED, TERMINATED] }
+        notes: { type: string, maxLength: 2000, nullable: true }
+
+    UpsertEmployeeContractMultipart:
+      type: object
+      required: [contract_type, contract_number, start_date]
+      properties:
+        contract_type: { type: string, enum: [PKWT, PKWTT, PROBATION, INTERNSHIP] }
+        contract_number: { type: string, maxLength: 100 }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date, nullable: true }
+        status: { type: string, enum: [ACTIVE, EXPIRED, RENEWED, TERMINATED] }
+        notes: { type: string, maxLength: 2000, nullable: true }
+        file: { type: string, format: binary, description: 'Optional contract PDF (max 5MB)' }
+
+    UploadContractDocumentMultipart:
+      type: object
+      required: [file]
+      properties:
+        file: { type: string, format: binary, description: 'Contract PDF (max 5MB)' }
+
+    ApiSuccessEmployeeContract:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/EmployeeContract' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessEmployeeContracts:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/EmployeeContract' }
 
     OnboardingTask:
       type: object

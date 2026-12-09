@@ -1554,5 +1554,56 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
+	// demo employee contracts (PKWTT + PKWT including 1 expiring within 30 days, idempotent per employee)
+	expiringEnd := nowWIB.AddDate(0, 0, 14).Format("2006-01-02")
+	contractSeeds := []struct {
+		EmployeeID     uuid.UUID
+		ContractType   string
+		ContractNumber string
+		StartDate      string
+		EndDate        *string
+		Status         string
+		Notes          string
+	}{
+		{
+			EmployeeID:     karyawan.ID,
+			ContractType:   domain.ContractTypePKWTT,
+			ContractNumber: "PKWTT/NKM/2025/001",
+			StartDate:      "2025-01-15",
+			EndDate:        nil,
+			Status:         domain.ContractStatusActive,
+			Notes:          "Permanent employment contract after successful probation period.",
+		},
+		{
+			EmployeeID:     nadia.ID,
+			ContractType:   domain.ContractTypePKWT,
+			ContractNumber: "PKWT/NKM/2026/014",
+			StartDate:      nowWIB.AddDate(0, -11, -15).Format("2006-01-02"),
+			EndDate:        &expiringEnd,
+			Status:         domain.ContractStatusActive,
+			Notes:          "Fixed-term contract due for renewal review within 14 days.",
+		},
+	}
+	for _, cs := range contractSeeds {
+		if cs.EmployeeID == uuid.Nil {
+			continue
+		}
+		var exists bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS(SELECT 1 FROM employee_contracts WHERE company_id = $1 AND employee_id = $2 AND contract_number = $3)
+		`, companyID, cs.EmployeeID, cs.ContractNumber).Scan(&exists); err != nil {
+			return fmt.Errorf("check existing employee_contracts: %w", err)
+		}
+		if exists {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO employee_contracts (company_id, employee_id, contract_type, contract_number, start_date, end_date, status, document_key, notes, created_by)
+			VALUES ($1, $2, $3, $4, $5::date, $6::date, $7, NULL, $8, $9)
+		`, companyID, cs.EmployeeID, cs.ContractType, cs.ContractNumber, cs.StartDate, cs.EndDate, cs.Status, cs.Notes, hc.UserID); err != nil {
+			return fmt.Errorf("insert sample employee_contract: %w", err)
+		}
+	}
+
 	return nil
 }

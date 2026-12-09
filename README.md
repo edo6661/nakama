@@ -1,12 +1,12 @@
 # Nakama HRIS — Multi-Tenant Human Resource Information System
 
 [![CI](https://github.com/edo6661/nakama/actions/workflows/ci.yml/badge.svg)](https://github.com/edo6661/nakama/actions/workflows/ci.yml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-nakama.globalindo.tech-0f766e?style=flat)](https://nakama.globalindo.tech/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-hris.edawg.my.id-0f766e?style=flat)](https://hris.edawg.my.id/)
 [![Go 1.26](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](backend/go.mod)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](frontend/package.json)
 [![License: All Rights Reserved](https://img.shields.io/badge/License-Portfolio%20Only-64748b)](LICENSE)
 
-**Live Demo:** [https://nakama.globalindo.tech/](https://nakama.globalindo.tech/) *(includes 1-Click Quick-Login Demo Switcher across all roles)*
+**Live Demo:** [https://hris.edawg.my.id/](https://hris.edawg.my.id/) *(includes 1-Click Quick-Login Demo Switcher across all roles)*
 
 **Nakama HRIS** is an end-to-end, multi-company Human Resource Information System engineered for Indonesian regulatory compliance (**PPh 21 TER PP 58/2023**, **BPJS Kesehatan & Ketenagakerjaan caps**), biometric geofenced attendance, hierarchical leave & KPI workflows, and recruitment-to-employee auto-onboarding.
 

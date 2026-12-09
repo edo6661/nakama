@@ -12,6 +12,6 @@ If you discover a security vulnerability in **Nakama HRIS**, please report it re
 
 ## Scope & Demo Environment Notes
 
-- The live demo at `https://nakama.globalindo.tech/` runs with intentionally public **Quick-Login Demo Switcher** accounts (`Password123!`) and a daily database reset for portfolio evaluation.
+- The live demo at `https://hris.edawg.my.id/` runs with intentionally public **Quick-Login Demo Switcher** accounts (`Password123!`) and a daily database reset for portfolio evaluation.
 - Please **do not** run automated scanners, brute-force attacks, or denial-of-service / token-exhaustion tests against the live demo environment.
 - Security controls for the optional AI sidecar are documented in [`docs/ai_security_checklist.md`](docs/ai_security_checklist.md).

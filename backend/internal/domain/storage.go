@@ -22,6 +22,7 @@ const (
 	FolderEmployeeDoc      = "employee-docs"
 	FolderEmployeeContract = "contracts"
 	FolderEmployeeMovement = "movements"
+	FolderDisciplinary     = "disciplinary"
 )
 
 var (
@@ -36,6 +37,7 @@ const (
 	MaxEmployeeDocBytes      = 5 * 1024 * 1024
 	MaxEmployeeContractBytes = 5 * 1024 * 1024
 	MaxEmployeeMovementBytes = 5 * 1024 * 1024
+	MaxDisciplinaryDocBytes  = 5 * 1024 * 1024
 )
 
 var (

@@ -1538,6 +1538,22 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/employees/me/disciplinary:
+    get:
+      tags: [Employees]
+      summary: List own disciplinary records (read-only, ADMIN/HC/KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Disciplinary records fetched (with short-lived presigned document_url when available)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDisciplinaryRecords'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/v1/employees/me/assets:
     get:
       tags: [Assets]
@@ -2488,6 +2504,172 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessEmployeeMovement'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/{id}/disciplinary:
+    get:
+      tags: [Employees]
+      summary: List disciplinary records for an employee (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Disciplinary records fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDisciplinaryRecords'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Employees]
+      summary: Issue a disciplinary record / warning letter with optional PDF attachment (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertDisciplinaryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpsertDisciplinaryMultipart'
+      responses:
+        '201':
+          description: Disciplinary record created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDisciplinaryRecord'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+
+  /api/v1/employees/{id}/disciplinary/{recordId}:
+    put:
+      tags: [Employees]
+      summary: Update a disciplinary record with optional PDF attachment replacement (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: recordId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertDisciplinaryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpsertDisciplinaryMultipart'
+      responses:
+        '200':
+          description: Disciplinary record updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDisciplinaryRecord'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+    delete:
+      tags: [Employees]
+      summary: Delete a disciplinary record and its R2 PDF object if present (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: recordId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Disciplinary record deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessNull'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/{id}/disciplinary/{recordId}/document:
+    post:
+      tags: [Employees]
+      summary: Upload or replace warning letter PDF for a disciplinary record (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: recordId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadDisciplinaryDocumentMultipart'
+      responses:
+        '200':
+          description: Disciplinary document uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDisciplinaryRecord'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+    delete:
+      tags: [Employees]
+      summary: Remove PDF attachment from disciplinary record and R2 (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: recordId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Disciplinary document deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDisciplinaryRecord'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -5677,6 +5859,64 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/EmployeeMovement' }
+
+    DisciplinaryRecord:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        level: { type: string, enum: [VERBAL, SP1, SP2, SP3] }
+        issued_date: { type: string, format: date }
+        valid_until: { type: string, format: date, nullable: true }
+        reason: { type: string }
+        document_url: { type: string, format: uri, nullable: true }
+        issued_by: { type: string, format: uuid, nullable: true }
+        issued_by_name: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    UpsertDisciplinaryRequest:
+      type: object
+      required: [level, issued_date, reason]
+      properties:
+        level: { type: string, enum: [VERBAL, SP1, SP2, SP3] }
+        issued_date: { type: string, format: date }
+        valid_until: { type: string, format: date, nullable: true }
+        reason: { type: string, maxLength: 2000 }
+
+    UpsertDisciplinaryMultipart:
+      type: object
+      required: [level, issued_date, reason]
+      properties:
+        level: { type: string, enum: [VERBAL, SP1, SP2, SP3] }
+        issued_date: { type: string, format: date }
+        valid_until: { type: string, format: date, nullable: true }
+        reason: { type: string, maxLength: 2000 }
+        file: { type: string, format: binary, description: 'Optional warning letter PDF (max 5MB)' }
+
+    UploadDisciplinaryDocumentMultipart:
+      type: object
+      required: [file]
+      properties:
+        file: { type: string, format: binary, description: 'Warning letter PDF (max 5MB)' }
+
+    ApiSuccessDisciplinaryRecord:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/DisciplinaryRecord' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessDisciplinaryRecords:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/DisciplinaryRecord' }
 
     # --- Company Assets ---
     CompanyAsset:

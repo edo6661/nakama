@@ -29,6 +29,8 @@
     "fromLabel": "Dari",
     "toLabel": "Ke",
     "movementNotes": "Catatan",
+    "disciplinaryIssuedDate": "Tanggal terbit",
+    "disciplinaryReason": "Alasan",
     "onboardingTitle": "Judul tugas",
     "onboardingDescription": "Deskripsi",
     "email": "Email",
@@ -144,6 +146,7 @@
       "documents": "Dokumen",
       "contracts": "Kontrak",
       "movements": "Riwayat Karir",
+      "disciplinary": "Catatan Disiplin",
       "assets": "Aset",
       "onboarding": "Onboarding"
     },
@@ -400,6 +403,28 @@
       "deletedDescription": "Catatan riwayat karir telah dihapus secara permanen.",
       "deleteFailedTitle": "Gagal menghapus riwayat karir",
       "deleteFailedFallback": "Tidak dapat menghapus catatan riwayat karir."
+    },
+    "disciplinary": {
+      "createdTitle": "Catatan disiplin diterbitkan",
+      "createdDescription": "Catatan disiplin telah disimpan dan notifikasi dikirim ke karyawan.",
+      "createFailedTitle": "Gagal menerbitkan catatan disiplin",
+      "createFailedFallback": "Tidak dapat membuat catatan disiplin.",
+      "updatedTitle": "Catatan disiplin diperbarui",
+      "updatedDescription": "Perubahan catatan disiplin telah disimpan.",
+      "updateFailedTitle": "Gagal memperbarui catatan disiplin",
+      "updateFailedFallback": "Tidak dapat memperbarui catatan disiplin.",
+      "documentUploadedTitle": "PDF surat peringatan diunggah",
+      "documentUploadedDescription": "Berkas PDF surat peringatan telah dilampirkan.",
+      "documentUploadFailedTitle": "Gagal mengunggah PDF surat peringatan",
+      "documentUploadFailedFallback": "Tidak dapat mengunggah PDF surat peringatan.",
+      "documentDeletedTitle": "PDF surat peringatan dihapus",
+      "documentDeletedDescription": "Lampiran PDF surat peringatan telah dihapus.",
+      "documentDeleteFailedTitle": "Gagal menghapus PDF surat peringatan",
+      "documentDeleteFailedFallback": "Tidak dapat menghapus PDF surat peringatan.",
+      "deletedTitle": "Catatan disiplin dihapus",
+      "deletedDescription": "Catatan disiplin telah dihapus permanen.",
+      "deleteFailedTitle": "Gagal menghapus catatan disiplin",
+      "deleteFailedFallback": "Tidak dapat menghapus catatan disiplin."
     }
   },
   "documents": {
@@ -648,6 +673,67 @@
       "deleting": "Menghapus...",
       "confirm": "Hapus",
       "failedFallback": "Tidak dapat menghapus catatan riwayat karir."
+    }
+  },
+  "disciplinary": {
+    "title": "Catatan Disiplin & Surat Peringatan",
+    "subtitleHC": "Terbitkan dan kelola teguran lisan atau Surat Peringatan (SP 1–3) dengan lampiran PDF opsional.",
+    "subtitleMe": "Catatan baca-saja atas teguran atau surat peringatan resmi pada profil Anda.",
+    "addButton": "Terbitkan Surat Peringatan",
+    "loadErrorTitle": "Gagal memuat catatan disiplin",
+    "loadErrorFallback": "Tidak dapat mengambil daftar catatan disiplin.",
+    "emptyTitle": "Belum ada catatan disiplin",
+    "emptyDescriptionHC": "Belum ada teguran lisan atau surat peringatan yang tercatat untuk karyawan ini.",
+    "emptyDescriptionMe": "Anda tidak memiliki catatan disiplin pada profil.",
+    "issuedOn": "Diterbitkan {{date}}",
+    "validUntil": "Berlaku hingga {{date}}",
+    "noExpiry": "Tanpa tanggal kedaluwarsa",
+    "issuedBy": "Diterbitkan oleh {{name}}",
+    "status": {
+      "active": "Aktif",
+      "expired": "Kedaluwarsa"
+    },
+    "levels": {
+      "VERBAL": "Teguran Lisan",
+      "SP1": "SP 1 (Peringatan Pertama)",
+      "SP2": "SP 2 (Peringatan Kedua)",
+      "SP3": "SP 3 (Peringatan Terakhir)"
+    },
+    "actions": {
+      "previewPdf": "Pratinjau PDF surat peringatan",
+      "downloadPdf": "Unduh PDF surat peringatan",
+      "edit": "Ubah catatan",
+      "delete": "Hapus catatan"
+    },
+    "validation": {
+      "validUntilAfterIssued": "Tanggal berlaku hingga harus sama dengan atau setelah tanggal terbit."
+    },
+    "dialog": {
+      "createTitle": "Terbitkan Surat Peringatan",
+      "editTitle": "Ubah Catatan Disiplin",
+      "description": "Catat teguran lisan atau surat peringatan resmi (SP 1–3). Menerbitkan catatan baru akan mengirim notifikasi dalam aplikasi ke karyawan.",
+      "levelLabel": "Tingkat Peringatan",
+      "issuedDateLabel": "Tanggal Terbit",
+      "validUntilLabel": "Berlaku Hingga (opsional)",
+      "reasonLabel": "Alasan / Ringkasan Kejadian",
+      "reasonPlaceholder": "Jelaskan pelanggaran kebijakan, tanggal, dan tindakan perbaikan yang diharapkan...",
+      "fileLabel": "PDF Surat Peringatan (maks 5MB, opsional)",
+      "fileKeepExisting": "Biarkan kosong untuk mempertahankan PDF yang ada, atau pilih PDF baru untuk menggantinya.",
+      "removePdf": "Hapus PDF",
+      "fileSelected": "Dipilih: {{name}} ({{size}} KB)",
+      "fileTypeInvalid": "Hanya berkas PDF yang diperbolehkan.",
+      "fileTooLarge": "Berkas PDF tidak boleh melebihi 5 MB.",
+      "submitCreate": "Terbitkan Catatan",
+      "submitSave": "Simpan Perubahan",
+      "saving": "Menyimpan...",
+      "saveFallback": "Tidak dapat menyimpan catatan disiplin."
+    },
+    "deleteDialog": {
+      "title": "Hapus Catatan Disiplin",
+      "description": "Apakah Anda yakin ingin menghapus catatan {{level}} yang diterbitkan pada {{date}}? Lampiran PDF juga akan dihapus.",
+      "deleting": "Menghapus...",
+      "confirm": "Hapus",
+      "failedFallback": "Tidak dapat menghapus catatan disiplin."
     }
   }
 }

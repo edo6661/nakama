@@ -29,6 +29,8 @@
     "fromLabel": "From",
     "toLabel": "To",
     "movementNotes": "Notes",
+    "disciplinaryIssuedDate": "Issued date",
+    "disciplinaryReason": "Reason",
     "onboardingTitle": "Task title",
     "onboardingDescription": "Description",
     "email": "Email",
@@ -144,6 +146,7 @@
       "documents": "Documents",
       "contracts": "Contracts",
       "movements": "Career History",
+      "disciplinary": "Disciplinary",
       "assets": "Assets",
       "onboarding": "Onboarding"
     },
@@ -400,6 +403,28 @@
       "deletedDescription": "The career movement entry has been permanently removed.",
       "deleteFailedTitle": "Failed to delete movement",
       "deleteFailedFallback": "Unable to delete career movement."
+    },
+    "disciplinary": {
+      "createdTitle": "Disciplinary record issued",
+      "createdDescription": "The disciplinary record has been saved and the employee notified.",
+      "createFailedTitle": "Failed to issue disciplinary record",
+      "createFailedFallback": "Unable to create disciplinary record.",
+      "updatedTitle": "Disciplinary record updated",
+      "updatedDescription": "Changes to the disciplinary record have been saved.",
+      "updateFailedTitle": "Failed to update disciplinary record",
+      "updateFailedFallback": "Unable to update disciplinary record.",
+      "documentUploadedTitle": "Warning letter PDF uploaded",
+      "documentUploadedDescription": "The warning letter PDF has been attached.",
+      "documentUploadFailedTitle": "Failed to upload warning letter PDF",
+      "documentUploadFailedFallback": "Unable to upload warning letter PDF.",
+      "documentDeletedTitle": "Warning letter PDF removed",
+      "documentDeletedDescription": "The attached warning letter PDF has been removed.",
+      "documentDeleteFailedTitle": "Failed to remove warning letter PDF",
+      "documentDeleteFailedFallback": "Unable to remove warning letter PDF.",
+      "deletedTitle": "Disciplinary record deleted",
+      "deletedDescription": "The disciplinary record has been permanently removed.",
+      "deleteFailedTitle": "Failed to delete disciplinary record",
+      "deleteFailedFallback": "Unable to delete disciplinary record."
     }
   },
   "documents": {
@@ -648,6 +673,67 @@
       "deleting": "Deleting...",
       "confirm": "Delete",
       "failedFallback": "Unable to delete career movement."
+    }
+  },
+  "disciplinary": {
+    "title": "Disciplinary Records & Warning Letters",
+    "subtitleHC": "Issue and manage verbal warnings or formal warning letters (SP 1–3) with optional PDF attachments.",
+    "subtitleMe": "Read-only record of formal disciplinary notices issued for your profile.",
+    "addButton": "Issue Warning Letter",
+    "loadErrorTitle": "Failed to load disciplinary records",
+    "loadErrorFallback": "Unable to fetch disciplinary records.",
+    "emptyTitle": "No disciplinary records",
+    "emptyDescriptionHC": "No verbal warnings or warning letters have been recorded for this employee.",
+    "emptyDescriptionMe": "You have no disciplinary records on file.",
+    "issuedOn": "Issued {{date}}",
+    "validUntil": "Valid until {{date}}",
+    "noExpiry": "No expiry date",
+    "issuedBy": "Issued by {{name}}",
+    "status": {
+      "active": "Active",
+      "expired": "Expired"
+    },
+    "levels": {
+      "VERBAL": "Verbal Warning",
+      "SP1": "SP 1 (First Warning)",
+      "SP2": "SP 2 (Second Warning)",
+      "SP3": "SP 3 (Final Warning)"
+    },
+    "actions": {
+      "previewPdf": "Preview warning letter PDF",
+      "downloadPdf": "Download warning letter PDF",
+      "edit": "Edit record",
+      "delete": "Delete record"
+    },
+    "validation": {
+      "validUntilAfterIssued": "Valid until date must be on or after the issued date."
+    },
+    "dialog": {
+      "createTitle": "Issue Warning Letter",
+      "editTitle": "Edit Disciplinary Record",
+      "description": "Record a verbal warning or formal warning letter (SP 1–3). Issuing a new record sends an in-app notification to the employee.",
+      "levelLabel": "Warning Level",
+      "issuedDateLabel": "Issued Date",
+      "validUntilLabel": "Valid Until (optional)",
+      "reasonLabel": "Reason / Incident Summary",
+      "reasonPlaceholder": "Describe the policy violation, dates, and expected corrective action...",
+      "fileLabel": "Warning Letter PDF (max 5MB, optional)",
+      "fileKeepExisting": "Leave empty to keep the existing PDF, or choose a new PDF to replace it.",
+      "removePdf": "Remove PDF",
+      "fileSelected": "Selected: {{name}} ({{size}} KB)",
+      "fileTypeInvalid": "Only PDF files are allowed.",
+      "fileTooLarge": "PDF file must not exceed 5 MB.",
+      "submitCreate": "Issue Record",
+      "submitSave": "Save Changes",
+      "saving": "Saving...",
+      "saveFallback": "Unable to save disciplinary record."
+    },
+    "deleteDialog": {
+      "title": "Delete Disciplinary Record",
+      "description": "Are you sure you want to delete this {{level}} record issued on {{date}}? Any attached PDF will also be removed.",
+      "deleting": "Deleting...",
+      "confirm": "Delete",
+      "failedFallback": "Unable to delete disciplinary record."
     }
   }
 }

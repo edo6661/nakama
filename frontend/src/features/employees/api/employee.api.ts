@@ -11,12 +11,14 @@ import type {
   FaceEnrollmentPayload,
   FaceEnrollmentResult,
   CreateOnboardingTaskPayload,
+  DisciplinaryRecord,
   EmployeeContract,
   EmployeeMovement,
   OnboardingTask,
   UpdateEmployeePayload,
   UploadEmployeeDocumentPayload,
   UpsertBankTaxPayload,
+  UpsertDisciplinaryPayload,
   UpsertEmployeeContractPayload,
   UpsertEmployeeMovementPayload,
   UpsertSalaryPayload,
@@ -504,4 +506,101 @@ export async function deleteEmployeeMovement(
   movementId: string,
 ): Promise<void> {
   await apiClient.delete(`/employees/${employeeId}/movements/${movementId}`)
+}
+
+export async function listEmployeeDisciplinary(employeeId: string): Promise<DisciplinaryRecord[]> {
+  const response = await apiClient.get<ApiEnvelope<DisciplinaryRecord[]>>(
+    `/employees/${employeeId}/disciplinary`,
+  )
+  return response.data.data ?? []
+}
+
+export async function listMyDisciplinary(): Promise<DisciplinaryRecord[]> {
+  const response = await apiClient.get<ApiEnvelope<DisciplinaryRecord[]>>(
+    '/employees/me/disciplinary',
+  )
+  return response.data.data ?? []
+}
+
+function buildDisciplinaryRequestBody(
+  payload: UpsertDisciplinaryPayload,
+): FormData | Record<string, string | null> {
+  if (payload.file) {
+    const formData = new FormData()
+    formData.append('level', payload.level)
+    formData.append('issued_date', payload.issued_date)
+    if (payload.valid_until) {
+      formData.append('valid_until', payload.valid_until)
+    }
+    formData.append('reason', payload.reason)
+    formData.append('file', payload.file)
+    return formData
+  }
+
+  return {
+    level: payload.level,
+    issued_date: payload.issued_date,
+    valid_until: payload.valid_until || null,
+    reason: payload.reason,
+  }
+}
+
+export async function createEmployeeDisciplinary(
+  employeeId: string,
+  payload: UpsertDisciplinaryPayload,
+): Promise<DisciplinaryRecord> {
+  const response = await apiClient.post<ApiEnvelope<DisciplinaryRecord>>(
+    `/employees/${employeeId}/disciplinary`,
+    buildDisciplinaryRequestBody(payload),
+  )
+  return unwrapApiData(response.data.data, 'Empty create disciplinary record response from server')
+}
+
+export async function updateEmployeeDisciplinary(
+  employeeId: string,
+  recordId: string,
+  payload: UpsertDisciplinaryPayload,
+): Promise<DisciplinaryRecord> {
+  const response = await apiClient.put<ApiEnvelope<DisciplinaryRecord>>(
+    `/employees/${employeeId}/disciplinary/${recordId}`,
+    buildDisciplinaryRequestBody(payload),
+  )
+  return unwrapApiData(response.data.data, 'Empty update disciplinary record response from server')
+}
+
+export async function uploadDisciplinaryDocument(
+  employeeId: string,
+  recordId: string,
+  file: File,
+): Promise<DisciplinaryRecord> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await apiClient.post<ApiEnvelope<DisciplinaryRecord>>(
+    `/employees/${employeeId}/disciplinary/${recordId}/document`,
+    formData,
+  )
+  return unwrapApiData(
+    response.data.data,
+    'Empty disciplinary document upload response from server',
+  )
+}
+
+export async function deleteDisciplinaryDocument(
+  employeeId: string,
+  recordId: string,
+): Promise<DisciplinaryRecord> {
+  const response = await apiClient.delete<ApiEnvelope<DisciplinaryRecord>>(
+    `/employees/${employeeId}/disciplinary/${recordId}/document`,
+  )
+  return unwrapApiData(
+    response.data.data,
+    'Empty disciplinary document deletion response from server',
+  )
+}
+
+export async function deleteEmployeeDisciplinary(
+  employeeId: string,
+  recordId: string,
+): Promise<void> {
+  await apiClient.delete(`/employees/${employeeId}/disciplinary/${recordId}`)
 }

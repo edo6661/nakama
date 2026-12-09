@@ -1748,5 +1748,31 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
+	// demo disciplinary record (idempotent per company_id + employee_id + level + issued_date; document_key = NULL)
+	if karyawan.ID != uuid.Nil {
+		issuedDate := nowWIB.AddDate(0, 0, -14).Format("2006-01-02")
+		validUntil := nowWIB.AddDate(0, 6, -14).Format("2006-01-02")
+		var disciplinaryExists bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS(
+				SELECT 1 FROM disciplinary_records
+				WHERE company_id = $1 AND employee_id = $2 AND level = $3 AND issued_date = $4::date
+			)
+		`, companyID, karyawan.ID, domain.DisciplinaryLevelSP1, issuedDate).Scan(&disciplinaryExists); err != nil {
+			return fmt.Errorf("check existing disciplinary_records: %w", err)
+		}
+		if !disciplinaryExists {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO disciplinary_records (
+					company_id, employee_id, level, issued_date, valid_until, reason, document_key, issued_by
+				)
+				VALUES ($1, $2, $3, $4::date, $5::date, $6, NULL, $7)
+			`, companyID, karyawan.ID, domain.DisciplinaryLevelSP1, issuedDate, validUntil,
+				"Repeated tardiness exceeding 30 minutes without prior notice during sprint reviews.", hc.UserID); err != nil {
+				return fmt.Errorf("insert sample disciplinary_record: %w", err)
+			}
+		}
+	}
+
 	return nil
 }

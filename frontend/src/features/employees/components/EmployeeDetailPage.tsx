@@ -13,6 +13,7 @@ import {
   Save,
   ScanFace,
   ScrollText,
+  ShieldAlert,
   ShieldCheck,
   User,
   Wallet,
@@ -43,6 +44,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { DirectReportsCard } from '@/features/employees/components/DirectReportsCard'
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
 import { EmployeeContractsPanel } from '@/features/employees/components/EmployeeContractsPanel'
+import { EmployeeDisciplinaryPanel } from '@/features/employees/components/EmployeeDisciplinaryPanel'
 import { EmployeeDocumentsPanel } from '@/features/employees/components/EmployeeDocumentsPanel'
 import { EmployeeMovementsPanel } from '@/features/employees/components/EmployeeMovementsPanel'
 import { EmployeeOnboardingPanel } from '@/features/employees/components/EmployeeOnboardingPanel'
@@ -85,6 +87,7 @@ type EmployeeDetailTab =
   | 'documents'
   | 'contracts'
   | 'movements'
+  | 'disciplinary'
   | 'assets'
   | 'onboarding'
 
@@ -700,6 +703,9 @@ export function EmployeeDetailPage() {
     ...(isHC
       ? [{ id: 'movements' as const, label: t('detail.tabs.movements'), icon: History }]
       : []),
+    ...(isHC
+      ? [{ id: 'disciplinary' as const, label: t('detail.tabs.disciplinary'), icon: ShieldAlert }]
+      : []),
     ...(canViewEmployeeDetail
       ? [{ id: 'assets' as const, label: t('detail.tabs.assets'), icon: Laptop }]
       : []),
@@ -928,6 +934,10 @@ export function EmployeeDetailPage() {
 
         {activeTab === 'movements' && isHC ? (
           <EmployeeMovementsPanel mode="employee" employeeId={employee.id} canManage />
+        ) : null}
+
+        {activeTab === 'disciplinary' && isHC ? (
+          <EmployeeDisciplinaryPanel mode="employee" employeeId={employee.id} canManage />
         ) : null}
 
         {activeTab === 'assets' && canViewEmployeeDetail ? (

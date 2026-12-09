@@ -1,4 +1,4 @@
-import { Building2, FileText, History, Laptop, RefreshCw, ScanFace, ScrollText, User, UserCheck } from 'lucide-react'
+import { Building2, FileText, History, Laptop, RefreshCw, ScanFace, ScrollText, ShieldAlert, User, UserCheck } from 'lucide-react'
 import { type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
@@ -12,6 +12,10 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { DirectReportsCard } from '@/features/employees/components/DirectReportsCard'
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
 import { EmployeeContractsPanel } from '@/features/employees/components/EmployeeContractsPanel'
+import {
+  EmployeeDisciplinaryPanel,
+  isDisciplinaryRecordActive,
+} from '@/features/employees/components/EmployeeDisciplinaryPanel'
 import { EmployeeDocumentsPanel } from '@/features/employees/components/EmployeeDocumentsPanel'
 import { EmployeeMovementsPanel } from '@/features/employees/components/EmployeeMovementsPanel'
 import {
@@ -27,6 +31,7 @@ import {
   useDeleteMyFaceMutation,
   useDirectReportsQuery,
   useEnrollMyFaceMutation,
+  useMyDisciplinaryQuery,
   useMyProfileQuery,
 } from '@/features/employees/hooks/useEmployees'
 import { EmptyState, ErrorState } from '@/components/ui/state-views'
@@ -49,12 +54,17 @@ export function MyProfileFacePage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const profileQuery = useMyProfileQuery()
   const profile = profileQuery.data
+  const myDisciplinaryQuery = useMyDisciplinaryQuery(Boolean(profile))
   const directReportsQuery = useDirectReportsQuery(Boolean(profile?.is_manager))
   const enrollMyFaceMutation = useEnrollMyFaceMutation()
   const deleteMyFaceMutation = useDeleteMyFaceMutation()
 
   const isHC = user?.active_role === 'HC'
   const canLinkToDetail = user?.active_role === 'HC' || user?.active_role === 'ADMIN'
+  const rawTab = searchParams.get('tab')
+  const hasActiveDisciplinary = (myDisciplinaryQuery.data ?? []).some((rec) =>
+    isDisciplinaryRecordActive(rec.valid_until),
+  )
 
   const profileTabs = [
     { id: 'profile' as const, label: t('detail.tabs.profile'), icon: User },
@@ -62,9 +72,11 @@ export function MyProfileFacePage() {
     { id: 'contracts' as const, label: t('detail.tabs.contracts'), icon: ScrollText },
     { id: 'movements' as const, label: t('detail.tabs.movements'), icon: History },
     { id: 'assets' as const, label: t('detail.tabs.assets'), icon: Laptop },
+    ...(hasActiveDisciplinary || rawTab === 'disciplinary'
+      ? [{ id: 'disciplinary' as const, label: t('detail.tabs.disciplinary'), icon: ShieldAlert }]
+      : []),
   ]
-  const rawTab = searchParams.get('tab')
-  const activeTab: 'profile' | 'documents' | 'contracts' | 'movements' | 'assets' =
+  const activeTab: 'profile' | 'documents' | 'contracts' | 'movements' | 'assets' | 'disciplinary' =
     rawTab === 'documents'
       ? 'documents'
       : rawTab === 'contracts'
@@ -73,9 +85,13 @@ export function MyProfileFacePage() {
           ? 'movements'
           : rawTab === 'assets'
             ? 'assets'
-            : 'profile'
+            : rawTab === 'disciplinary'
+              ? 'disciplinary'
+              : 'profile'
 
-  const handleSelectTab = (tabId: 'profile' | 'documents' | 'contracts' | 'movements' | 'assets') => {
+  const handleSelectTab = (
+    tabId: 'profile' | 'documents' | 'contracts' | 'movements' | 'assets' | 'disciplinary',
+  ) => {
     setSearchParams({ tab: tabId }, { replace: true })
   }
 
@@ -325,6 +341,8 @@ export function MyProfileFacePage() {
           <EmployeeContractsPanel mode="me" canManage={false} />
         ) : activeTab === 'movements' ? (
           <EmployeeMovementsPanel mode="me" canManage={false} />
+        ) : activeTab === 'disciplinary' ? (
+          <EmployeeDisciplinaryPanel mode="me" canManage={false} />
         ) : (
           <EmployeeAssetsPanel mode="me" />
         )}

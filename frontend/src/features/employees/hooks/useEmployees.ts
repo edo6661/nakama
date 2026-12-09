@@ -4,11 +4,14 @@ import { ATTENDANCE_QUERY_KEYS } from '@/features/attendance/hooks/useAttendance
 import {
   createEmployee,
   createEmployeeContract,
+  createEmployeeDisciplinary,
   createEmployeeMovement,
   createEmployeeOnboardingTask,
   deleteContractDocument,
+  deleteDisciplinaryDocument,
   deleteEmployee,
   deleteEmployeeContract,
+  deleteEmployeeDisciplinary,
   deleteEmployeeDocument,
   deleteEmployeeFace,
   deleteEmployeeMovement,
@@ -24,12 +27,14 @@ import {
   listAllEmployees,
   listDirectReports,
   listEmployeeContracts,
+  listEmployeeDisciplinary,
   listEmployeeDocuments,
   listEmployeeMovements,
   listEmployeeOnboardingTasks,
   listEmployees,
   listExpiringContracts,
   listMyContracts,
+  listMyDisciplinary,
   listMyDocuments,
   listMyMovements,
   listMyOnboardingTasks,
@@ -37,8 +42,10 @@ import {
   toggleMyOnboardingTask,
   updateEmployee,
   updateEmployeeContract,
+  updateEmployeeDisciplinary,
   updateEmployeeMovement,
   uploadContractDocument,
+  uploadDisciplinaryDocument,
   uploadEmployeeDocument,
   uploadMovementDocument,
   uploadMyDocument,
@@ -55,6 +62,7 @@ import type {
   UpsertBankTaxPayload,
   UpsertEmployeeContractPayload,
   UpsertEmployeeMovementPayload,
+  UpsertDisciplinaryPayload,
   UpsertSalaryPayload,
 } from '@/features/employees/types/employee.types'
 import { ApiRequestError, getApiErrorMessage } from '@/lib/api'
@@ -78,6 +86,8 @@ export const EMPLOYEE_QUERY_KEYS = {
   myContracts: () => ['employees', 'contracts', 'me'] as const,
   movements: (id: string) => ['employees', 'movements', id] as const,
   myMovements: () => ['employees', 'movements', 'me'] as const,
+  disciplinary: (id: string) => ['employees', 'disciplinary', id] as const,
+  myDisciplinary: () => ['employees', 'disciplinary', 'me'] as const,
   expiringContractsAll: () => ['employees', 'contracts', 'expiring'] as const,
   expiringContracts: (days: number) => ['employees', 'contracts', 'expiring', days] as const,
   onboarding: (id: string) => ['employees', 'onboarding', id] as const,
@@ -861,6 +871,132 @@ export function useDeleteEmployeeMovementMutation(employeeId: string) {
     onError: (err) => {
       notify.error('employees:toast.movements.deleteFailedTitle', {
         description: 'employees:toast.movements.deleteFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useEmployeeDisciplinaryQuery(employeeId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: EMPLOYEE_QUERY_KEYS.disciplinary(employeeId ?? ''),
+    queryFn: () => listEmployeeDisciplinary(employeeId!),
+    enabled: Boolean(employeeId) && enabled,
+  })
+}
+
+export function useMyDisciplinaryQuery(enabled = true) {
+  return useQuery({
+    queryKey: EMPLOYEE_QUERY_KEYS.myDisciplinary(),
+    queryFn: () => listMyDisciplinary(),
+    enabled,
+  })
+}
+
+function invalidateDisciplinaryQueries(queryClient: QueryClient, employeeId?: string) {
+  void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.myDisciplinary() })
+  if (employeeId) {
+    void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.disciplinary(employeeId) })
+  }
+}
+
+export function useCreateEmployeeDisciplinaryMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: UpsertDisciplinaryPayload) =>
+      createEmployeeDisciplinary(employeeId, payload),
+    onSuccess: () => {
+      invalidateDisciplinaryQueries(queryClient, employeeId)
+      notify.success('employees:toast.disciplinary.createdTitle', {
+        description: 'employees:toast.disciplinary.createdDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.disciplinary.createFailedTitle', {
+        description: 'employees:toast.disciplinary.createFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useUpdateEmployeeDisciplinaryMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      recordId,
+      payload,
+    }: {
+      recordId: string
+      payload: UpsertDisciplinaryPayload
+    }) => updateEmployeeDisciplinary(employeeId, recordId, payload),
+    onSuccess: () => {
+      invalidateDisciplinaryQueries(queryClient, employeeId)
+      notify.success('employees:toast.disciplinary.updatedTitle', {
+        description: 'employees:toast.disciplinary.updatedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.disciplinary.updateFailedTitle', {
+        description: 'employees:toast.disciplinary.updateFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useUploadDisciplinaryDocumentMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ recordId, file }: { recordId: string; file: File }) =>
+      uploadDisciplinaryDocument(employeeId, recordId, file),
+    onSuccess: () => {
+      invalidateDisciplinaryQueries(queryClient, employeeId)
+      notify.success('employees:toast.disciplinary.documentUploadedTitle', {
+        description: 'employees:toast.disciplinary.documentUploadedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.disciplinary.documentUploadFailedTitle', {
+        description: 'employees:toast.disciplinary.documentUploadFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useDeleteDisciplinaryDocumentMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (recordId: string) => deleteDisciplinaryDocument(employeeId, recordId),
+    onSuccess: () => {
+      invalidateDisciplinaryQueries(queryClient, employeeId)
+      notify.success('employees:toast.disciplinary.documentDeletedTitle', {
+        description: 'employees:toast.disciplinary.documentDeletedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.disciplinary.documentDeleteFailedTitle', {
+        description: 'employees:toast.disciplinary.documentDeleteFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useDeleteEmployeeDisciplinaryMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (recordId: string) => deleteEmployeeDisciplinary(employeeId, recordId),
+    onSuccess: () => {
+      invalidateDisciplinaryQueries(queryClient, employeeId)
+      notify.success('employees:toast.disciplinary.deletedTitle', {
+        description: 'employees:toast.disciplinary.deletedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.disciplinary.deleteFailedTitle', {
+        description: 'employees:toast.disciplinary.deleteFailedFallback',
         error: err,
       })
     },

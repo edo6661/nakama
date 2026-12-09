@@ -22,6 +22,7 @@ const (
 	NotificationTypeOffboardingSubmitted    = "OFFBOARDING_SUBMITTED"
 	NotificationTypeOffboardingReviewed     = "OFFBOARDING_REVIEWED"
 	NotificationTypeOffboardingCompleted    = "OFFBOARDING_COMPLETED"
+	NotificationTypeDisciplinaryIssued      = "DISCIPLINARY_ISSUED"
 )
 
 var (

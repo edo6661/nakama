@@ -334,3 +334,30 @@ export interface UpsertEmployeeMovementPayload {
   notes?: string | null
   file?: File | null
 }
+
+export const DISCIPLINARY_LEVELS = ['VERBAL', 'SP1', 'SP2', 'SP3'] as const
+
+export type DisciplinaryLevel = (typeof DISCIPLINARY_LEVELS)[number]
+
+export interface DisciplinaryRecord {
+  id: string
+  company_id: string
+  employee_id: string
+  level: DisciplinaryLevel
+  issued_date: string
+  valid_until: string | null
+  reason: string
+  document_url: string | null
+  issued_by: string | null
+  issued_by_name?: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface UpsertDisciplinaryPayload {
+  level: DisciplinaryLevel
+  issued_date: string
+  valid_until?: string | null
+  reason: string
+  file?: File | null
+}

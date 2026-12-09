@@ -139,33 +139,29 @@
       "onboard": {
         "title": "Onboarding",
         "items": {
-          "checklist": "Checklist onboarding otomatis saat Convert to Employee",
-          "contracts": "Kontrak PKWT / PKWTT / probation dengan peringatan segera berakhir",
-          "documents": "Brankas dokumen karyawan yang aman dengan pratinjau langsung"
+          "checklist": "Checklist onboarding otomatis & brankas dokumen saat konversi",
+          "contracts": "Kontrak PKWT / PKWTT / probation dengan pengingat berakhir"
         }
       },
       "grow": {
         "title": "Berkembang",
         "items": {
-          "movements": "Timeline promosi, mutasi & penyesuaian",
-          "orgChart": "Bagan organisasi visual interaktif"
+          "movements": "Riwayat promosi, mutasi & penyesuaian gaji",
+          "kpi": "Target kerja & siklus evaluasi KPI tim"
         }
       },
       "manage": {
         "title": "Kelola",
         "items": {
-          "assets": "Pelacakan peminjaman & pengembalian aset perusahaan",
-          "disciplinary": "Surat peringatan (SP 1–3) & catatan disiplin",
-          "calendar": "Kalender cuti tim & hari libur bulanan",
-          "announcements": "Pengumuman & feed kebijakan perusahaan"
+          "leave": "Pengajuan cuti dengan approval beralasan & kalender tim",
+          "operations": "Pelacakan aset, surat peringatan (SP 1–3) & pengumuman"
         }
       },
       "offboard": {
         "title": "Offboarding",
         "items": {
           "resign": "Pengajuan resign dengan approval & catatan review",
-          "clearance": "Checklist clearance sebelum hari terakhir",
-          "deactivate": "Nonaktivasi akun saat HC menyelesaikan clearance"
+          "clearance": "Checklist clearance & nonaktivasi akun oleh HC"
         }
       }
     },

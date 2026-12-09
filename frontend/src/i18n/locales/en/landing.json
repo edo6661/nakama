@@ -139,33 +139,29 @@
       "onboard": {
         "title": "Onboard",
         "items": {
-          "checklist": "Auto-seeded onboarding checklist on Convert to Employee",
-          "contracts": "PKWT / PKWTT / probation contracts with expiring-soon alerts",
-          "documents": "Secure employee documents vault with in-app preview"
+          "checklist": "Auto-seeded checklist & secure document vault on conversion",
+          "contracts": "PKWT / PKWTT / probation contracts with expiry alerts"
         }
       },
       "grow": {
         "title": "Grow",
         "items": {
-          "movements": "Promotion, transfer & adjustment timeline",
-          "orgChart": "Interactive visual org chart"
+          "movements": "Promotion, transfer & salary adjustment history",
+          "kpi": "Goal setting & team KPI review cycles"
         }
       },
       "manage": {
         "title": "Manage",
         "items": {
-          "assets": "Company asset assignment & return tracking",
-          "disciplinary": "Warning letters (SP 1–3) & disciplinary records",
-          "calendar": "Monthly team leave & holiday calendar",
-          "announcements": "Company announcements & policy feed"
+          "leave": "Leave requests with reason-backed approvals & team calendar",
+          "operations": "Asset tracking, warning letters (SP 1–3) & announcements"
         }
       },
       "offboard": {
         "title": "Offboard",
         "items": {
           "resign": "Resignation requests with approval & review notes",
-          "clearance": "Clearance checklist before the last day",
-          "deactivate": "Account deactivation when HC completes clearance"
+          "clearance": "Clearance checklist & account deactivation by HC"
         }
       }
     },

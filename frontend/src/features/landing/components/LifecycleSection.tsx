@@ -51,43 +51,37 @@ export function LifecycleSection() {
   const { t } = useTranslation('landing')
 
   // resolve copy with literal keys so typed i18n stays happy
-  const stages: ReadonlyArray<{ key: string; icon: LucideIcon; title: string; items: readonly string[] }> = [
+  const stages: ReadonlyArray<{
+    key: string
+    icon: LucideIcon
+    title: string
+    items: readonly string[]
+    featured?: boolean
+  }> = [
     {
       key: 'onboard',
       icon: UserPlus,
       title: t('lifecycle.stages.onboard.title'),
-      items: [
-        t('lifecycle.stages.onboard.items.checklist'),
-        t('lifecycle.stages.onboard.items.contracts'),
-        t('lifecycle.stages.onboard.items.documents'),
-      ],
+      items: [t('lifecycle.stages.onboard.items.checklist'), t('lifecycle.stages.onboard.items.contracts')],
     },
     {
       key: 'grow',
       icon: TrendingUp,
       title: t('lifecycle.stages.grow.title'),
-      items: [t('lifecycle.stages.grow.items.movements'), t('lifecycle.stages.grow.items.orgChart')],
+      items: [t('lifecycle.stages.grow.items.movements'), t('lifecycle.stages.grow.items.kpi')],
     },
     {
       key: 'manage',
       icon: Wrench,
       title: t('lifecycle.stages.manage.title'),
-      items: [
-        t('lifecycle.stages.manage.items.assets'),
-        t('lifecycle.stages.manage.items.disciplinary'),
-        t('lifecycle.stages.manage.items.calendar'),
-        t('lifecycle.stages.manage.items.announcements'),
-      ],
+      items: [t('lifecycle.stages.manage.items.leave'), t('lifecycle.stages.manage.items.operations')],
+      featured: true,
     },
     {
       key: 'offboard',
       icon: LogOut,
       title: t('lifecycle.stages.offboard.title'),
-      items: [
-        t('lifecycle.stages.offboard.items.resign'),
-        t('lifecycle.stages.offboard.items.clearance'),
-        t('lifecycle.stages.offboard.items.deactivate'),
-      ],
+      items: [t('lifecycle.stages.offboard.items.resign'), t('lifecycle.stages.offboard.items.clearance')],
     },
   ]
 
@@ -98,40 +92,66 @@ export function LifecycleSection() {
   ] as const
 
   return (
-    <section id="lifecycle" className="scroll-mt-16 border-b border-border bg-background">
+    <section
+      id="lifecycle"
+      aria-labelledby="lifecycle-heading"
+      className="scroll-mt-16 border-b border-border bg-background"
+    >
       <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
         <div className="max-w-2xl">
-          <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('lifecycle.title')}</h2>
+          <h2 id="lifecycle-heading" className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+            {t('lifecycle.title')}
+          </h2>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">{t('lifecycle.subtitle')}</p>
         </div>
 
-        <ol className="mt-12 grid divide-y divide-border border border-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
-          {stages.map(({ key, icon: Icon, title, items }, index) => (
-            <li
-              key={key}
-              className={cn(
-                'p-6',
-                index % 2 === 0 && 'sm:border-r sm:border-border',
-                index < 2 && 'sm:border-b sm:border-border',
-                index < 3 && 'lg:border-r lg:border-border',
-                'lg:border-b-0',
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <Icon aria-hidden="true" className="size-5 text-muted-foreground" strokeWidth={1.75} />
-                <span className="text-xs font-medium tabular-nums text-muted-foreground">{index + 1}</span>
-              </div>
-              <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
-                {items.map((item) => (
-                  <li key={item} className="flex gap-2">
-                    <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-border" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
+        <ol className="mt-12 grid gap-8 lg:grid-cols-4 lg:gap-6">
+          {stages.map(({ key, icon: Icon, title, items, featured }, index) => {
+            const stepNumber = String(index + 1).padStart(2, '0')
+            const isLast = index === stages.length - 1
+            return (
+              <li key={key} className="relative pl-10 lg:pl-0">
+                {!isLast && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-3.5 top-7 -bottom-8 w-px bg-border lg:hidden"
+                  />
+                )}
+                <div className="flex items-center lg:gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute left-0 top-0 flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums lg:static',
+                      featured
+                        ? 'border-foreground bg-foreground text-background'
+                        : 'border-border bg-background text-muted-foreground',
+                    )}
+                  >
+                    {stepNumber}
+                  </span>
+                  {!isLast && <span aria-hidden="true" className="hidden h-px flex-1 bg-border lg:block" />}
+                </div>
+                <div className="lg:mt-5">
+                  <div className="flex items-center gap-2">
+                    <Icon
+                      aria-hidden="true"
+                      className={cn('size-4 shrink-0', featured ? 'text-foreground' : 'text-muted-foreground')}
+                      strokeWidth={1.75}
+                    />
+                    <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+                  </div>
+                  <ul className="mt-2.5 space-y-1.5 text-sm leading-relaxed text-muted-foreground">
+                    {items.map((item) => (
+                      <li key={item} className="flex gap-2">
+                        <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-border" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            )
+          })}
         </ol>
 
         {/* featured qr highlight — unique differentiator, not another feature card grid */}

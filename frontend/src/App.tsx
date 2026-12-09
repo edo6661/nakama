@@ -162,15 +162,12 @@ export function App() {
             <Route path="/employees/:id" element={<EmployeeDetailPage />} />
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'HC', 'KARYAWAN']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['HC', 'KARYAWAN']} />}>
             <Route path="/profile" element={<MyProfileFacePage />} />
             <Route
               path="/profile/face-enrollment"
               element={<Navigate to="/profile" replace />}
             />
-          </Route>
-
-          <Route element={<ProtectedRoute allowedRoles={['HC', 'KARYAWAN']} />}>
             <Route path="/attendance" element={<AttendancePage />} />
             <Route path="/attendance/manage" element={<AttendanceManageGate />} />
             <Route path="/leaves" element={<LeavePage />} />

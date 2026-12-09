@@ -1,6 +1,8 @@
 import { Scale, ScrollText, Server, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Reveal } from './Reveal'
+
 type PillarKey = 'tenantIsolation' | 'compliance' | 'auditTrail' | 'infrastructure'
 
 const PILLARS: ReadonlyArray<{ key: PillarKey; icon: LucideIcon }> = [
@@ -15,7 +17,7 @@ export function ArchitectureSection() {
 
   return (
     <section id="architecture" className="scroll-mt-28 border-b border-border bg-muted/40 md:scroll-mt-16">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+      <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
         <div className="max-w-2xl">
           <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('architecture.title')}</h2>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">{t('architecture.subtitle')}</p>
@@ -36,7 +38,7 @@ export function ArchitectureSection() {
             </article>
           ))}
         </div>
-      </div>
+      </Reveal>
     </section>
   )
 }

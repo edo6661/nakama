@@ -6,13 +6,15 @@ import { buttonVariants } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { cn } from '@/lib/utils'
 
+import { Reveal } from './Reveal'
+
 export function DemoCtaSection() {
   const { t } = useTranslation('landing')
   const { isAuthenticated } = useAuth()
 
   return (
     <section className="bg-primary text-primary-foreground">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between md:py-20">
+      <Reveal className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between md:py-20">
         <div className="max-w-2xl">
           <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('demoCta.title')}</h2>
           <p className="mt-4 text-base leading-relaxed text-primary-foreground/90">{t('demoCta.description')}</p>
@@ -39,7 +41,7 @@ export function DemoCtaSection() {
             {t('demoCta.contactCta')}
           </a>
         </div>
-      </div>
+      </Reveal>
     </section>
   )
 }

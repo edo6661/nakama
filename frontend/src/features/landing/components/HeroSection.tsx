@@ -136,7 +136,7 @@ export function HeroSection() {
               id="hero-preview-panel-payroll"
               role="tabpanel"
               aria-labelledby="hero-preview-tab-payroll"
-              className="mt-5"
+              className="animate-in fade-in-0 mt-5 duration-200"
             >
               <figcaption className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
                 <span className="text-sm font-semibold">{t('hero.preview.title')}</span>
@@ -163,7 +163,7 @@ export function HeroSection() {
               id="hero-preview-panel-attendance"
               role="tabpanel"
               aria-labelledby="hero-preview-tab-attendance"
-              className="mt-5"
+              className="animate-in fade-in-0 mt-5 duration-200"
             >
               <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <div>
@@ -209,7 +209,7 @@ export function HeroSection() {
               id="hero-preview-panel-recruitment"
               role="tabpanel"
               aria-labelledby="hero-preview-tab-recruitment"
-              className="mt-5"
+              className="animate-in fade-in-0 mt-5 duration-200"
             >
               <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <span className="text-sm font-semibold">{t('hero.preview.recruitment.title')}</span>

@@ -91,7 +91,6 @@ const SUPER_ADMIN_GROUPS: ReadonlyArray<AppShellNavGroup> = [
   {
     labelKey: 'sidebar.groups.overview',
     items: [
-      { labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard },
       { labelKey: 'nav.tenantCompanies', to: '/superadmin/companies', icon: Building2 },
     ],
   },
@@ -110,10 +109,6 @@ const ADMIN_GROUPS: ReadonlyArray<AppShellNavGroup> = [
       { labelKey: 'nav.employees', to: '/employees', icon: Users },
       { labelKey: 'nav.auditLogs', to: '/audit-logs', icon: ScrollText },
     ],
-  },
-  {
-    labelKey: 'sidebar.groups.personal',
-    items: [{ labelKey: 'nav.myProfile', to: '/profile', icon: UserCheck }],
   },
 ]
 

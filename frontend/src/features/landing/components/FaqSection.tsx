@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 
+import { Reveal } from './Reveal'
+
 const FAQ_KEYS = ['compliance', 'security', 'deployment', 'aiPrivacy'] as const
 
 type FaqKey = (typeof FAQ_KEYS)[number]
@@ -18,7 +20,7 @@ export function FaqSection() {
 
   return (
     <section id="faq" className="scroll-mt-28 border-b border-border bg-background md:scroll-mt-16">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1fr_1.4fr]">
+      <Reveal className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1fr_1.4fr]">
         <div>
           <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('faq.title')}</h2>
           <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">{t('faq.subtitle')}</p>
@@ -56,7 +58,7 @@ export function FaqSection() {
                   role="region"
                   aria-labelledby={triggerId}
                   hidden={!isOpen}
-                  className="pb-5 pr-8 text-sm leading-relaxed text-muted-foreground"
+                  className="animate-in fade-in-0 pb-5 pr-8 text-sm leading-relaxed text-muted-foreground duration-150"
                 >
                   {t(`faq.items.${key}.answer`)}
                 </div>
@@ -64,7 +66,7 @@ export function FaqSection() {
             )
           })}
         </div>
-      </div>
+      </Reveal>
     </section>
   )
 }

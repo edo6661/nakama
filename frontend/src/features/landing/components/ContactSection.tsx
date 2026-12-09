@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+import { Reveal } from './Reveal'
+
 const CONTACT_WHATSAPP = '6289649762100'
 const CONTACT_EMAIL = 'muhammadridho5654@gmail.com'
 const CONTACT_LINKEDIN = 'https://www.linkedin.com/in/muhammad-ridho-81890720a/'
@@ -49,7 +51,7 @@ export function ContactSection() {
 
   return (
     <section id="contact" className="scroll-mt-28 border-b border-border bg-muted/40 md:scroll-mt-16">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+      <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
         <div className="max-w-2xl">
           <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('contact.title')}</h2>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">{t('contact.subtitle')}</p>
@@ -103,7 +105,7 @@ export function ContactSection() {
             <ExternalLink aria-hidden="true" />
           </a>
         </div>
-      </div>
+      </Reveal>
     </section>
   )
 }

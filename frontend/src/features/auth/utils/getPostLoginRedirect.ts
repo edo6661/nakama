@@ -43,7 +43,7 @@ export function isPathAllowedForUser(user: AuthUser, pathname: string): boolean 
   }
 
   if (matchesPath(pathname, '/profile')) {
-    return hasRole(user, ['ADMIN', 'HC', 'KARYAWAN'])
+    return hasRole(user, ['HC', 'KARYAWAN'])
   }
 
   // manager gates before parent prefixes (/attendance, /leaves, /kpi, /recruitment)
@@ -107,8 +107,10 @@ export function getPostLoginRedirect(
   user: AuthUser,
   fromPath?: string | null,
 ): string {
+  const defaultTarget = user.is_super_admin ? '/superadmin/companies' : '/dashboard'
+
   if (!fromPath) {
-    return '/dashboard'
+    return defaultTarget
   }
 
   const queryIndex = fromPath.indexOf('?')
@@ -116,11 +118,11 @@ export function getPostLoginRedirect(
   const search = queryIndex >= 0 ? fromPath.slice(queryIndex) : ''
 
   if (!pathname || pathname === '/login' || pathname === '/') {
-    return '/dashboard'
+    return defaultTarget
   }
 
   if (!isPathAllowedForUser(user, pathname)) {
-    return '/dashboard'
+    return defaultTarget
   }
 
   return `${pathname}${search}`

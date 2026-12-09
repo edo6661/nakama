@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+﻿import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 import { Reveal } from './Reveal'
 
-const FAQ_KEYS = ['compliance', 'security', 'deployment', 'aiPrivacy'] as const
+const FAQ_KEYS = ['compliance', 'security', 'lifecycle', 'qrVerify', 'deployment', 'aiPrivacy'] as const
 
 type FaqKey = (typeof FAQ_KEYS)[number]
 

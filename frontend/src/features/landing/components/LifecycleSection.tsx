@@ -1,0 +1,196 @@
+import {
+  CheckCircle2,
+  LogOut,
+  QrCode,
+  TrendingUp,
+  UserPlus,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
+import { formatIDR } from '@/lib/money'
+
+import { Reveal } from './Reveal'
+
+const QR_SIZE = 17
+
+/** decorative finder + data pattern for the landing mock — not a scannable code */
+function buildMockQrCells(size: number): boolean[] {
+  const cells = Array.from({ length: size * size }, () => false)
+  const paintFinder = (originX: number, originY: number) => {
+    for (let y = 0; y < 7; y += 1) {
+      for (let x = 0; x < 7; x += 1) {
+        const edge = x === 0 || y === 0 || x === 6 || y === 6
+        const core = x >= 2 && x <= 4 && y >= 2 && y <= 4
+        cells[(originY + y) * size + (originX + x)] = edge || core
+      }
+    }
+  }
+  paintFinder(0, 0)
+  paintFinder(size - 7, 0)
+  paintFinder(0, size - 7)
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const idx = y * size + x
+      if (cells[idx]) continue
+      // sparse fill keeps the mock readable at small sizes
+      cells[idx] = (x * 3 + y * 5 + (x ^ y)) % 3 === 0
+    }
+  }
+  return cells
+}
+
+const QR_CELLS = buildMockQrCells(QR_SIZE)
+
+const SAMPLE_NET = 12_810_000
+
+/** employee lifecycle coverage: groups enhancements by journey stage + qr verify highlight */
+export function LifecycleSection() {
+  const { t } = useTranslation('landing')
+
+  // resolve copy with literal keys so typed i18n stays happy
+  const stages: ReadonlyArray<{ key: string; icon: LucideIcon; title: string; items: readonly string[] }> = [
+    {
+      key: 'onboard',
+      icon: UserPlus,
+      title: t('lifecycle.stages.onboard.title'),
+      items: [
+        t('lifecycle.stages.onboard.items.checklist'),
+        t('lifecycle.stages.onboard.items.contracts'),
+        t('lifecycle.stages.onboard.items.documents'),
+      ],
+    },
+    {
+      key: 'grow',
+      icon: TrendingUp,
+      title: t('lifecycle.stages.grow.title'),
+      items: [t('lifecycle.stages.grow.items.movements'), t('lifecycle.stages.grow.items.orgChart')],
+    },
+    {
+      key: 'manage',
+      icon: Wrench,
+      title: t('lifecycle.stages.manage.title'),
+      items: [
+        t('lifecycle.stages.manage.items.assets'),
+        t('lifecycle.stages.manage.items.disciplinary'),
+        t('lifecycle.stages.manage.items.calendar'),
+        t('lifecycle.stages.manage.items.announcements'),
+      ],
+    },
+    {
+      key: 'offboard',
+      icon: LogOut,
+      title: t('lifecycle.stages.offboard.title'),
+      items: [
+        t('lifecycle.stages.offboard.items.resign'),
+        t('lifecycle.stages.offboard.items.clearance'),
+        t('lifecycle.stages.offboard.items.deactivate'),
+      ],
+    },
+  ]
+
+  const qrPoints = [
+    t('lifecycle.qr.points.payslip'),
+    t('lifecycle.qr.points.offering'),
+    t('lifecycle.qr.points.public'),
+  ] as const
+
+  return (
+    <section id="lifecycle" className="scroll-mt-16 border-b border-border bg-background">
+      <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+        <div className="max-w-2xl">
+          <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t('lifecycle.title')}</h2>
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">{t('lifecycle.subtitle')}</p>
+        </div>
+
+        <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {stages.map(({ key, icon: Icon, title, items }, index) => (
+            <li
+              key={key}
+              className="relative rounded-xl border border-border bg-card p-6 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Icon aria-hidden="true" className="size-5" strokeWidth={1.75} />
+                </div>
+                <span className="text-xs font-medium tabular-nums text-muted-foreground">0{index + 1}</span>
+              </div>
+              <h3 className="mt-4 text-lg font-semibold">{title}</h3>
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
+                {items.map((item) => (
+                  <li key={item} className="flex gap-2">
+                    <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+
+        {/* featured qr highlight — unique differentiator, not another feature card grid */}
+        <div className="mt-12 grid items-center gap-8 rounded-xl border border-border bg-card p-6 shadow-sm md:grid-cols-[1.1fr_1fr] md:p-8">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              <QrCode aria-hidden="true" className="size-3.5 text-primary" strokeWidth={1.75} />
+              {t('lifecycle.qr.eyebrow')}
+            </div>
+            <h3 className="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">{t('lifecycle.qr.title')}</h3>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+              {t('lifecycle.qr.description')}
+            </p>
+            <p className="mt-4 font-mono text-xs text-muted-foreground">{t('lifecycle.qr.pathHint')}</p>
+            <ul className="mt-5 space-y-2 text-sm text-muted-foreground">
+              {qrPoints.map((point) => (
+                <li key={point} className="flex items-start gap-2">
+                  <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <figure
+            aria-label={t('lifecycle.qr.mockAria')}
+            className="mx-auto w-full max-w-sm rounded-lg border border-border bg-background p-4"
+          >
+            <figcaption className="flex items-baseline justify-between gap-3 border-b border-border pb-3">
+              <span className="text-sm font-semibold">{t('lifecycle.qr.mockTitle')}</span>
+              <span className="text-[11px] text-muted-foreground">{t('lifecycle.qr.mockSample')}</span>
+            </figcaption>
+            <dl className="divide-y divide-border text-sm">
+              <div className="flex justify-between gap-3 py-2.5">
+                <dt className="text-muted-foreground">{t('lifecycle.qr.mockEmployee')}</dt>
+                <dd className="font-medium tabular-nums">{t('lifecycle.qr.mockEmployeeValue')}</dd>
+              </div>
+              <div className="flex justify-between gap-3 py-2.5">
+                <dt className="text-muted-foreground">{t('lifecycle.qr.mockPeriod')}</dt>
+                <dd className="tabular-nums">{t('lifecycle.qr.mockPeriodValue')}</dd>
+              </div>
+              <div className="flex justify-between gap-3 py-2.5">
+                <dt className="text-muted-foreground">{t('lifecycle.qr.mockNet')}</dt>
+                <dd className="font-semibold tabular-nums text-primary">{formatIDR(SAMPLE_NET)}</dd>
+              </div>
+            </dl>
+            <div className="mt-4 flex items-end justify-between gap-4 border-t border-border pt-4">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-foreground">{t('lifecycle.qr.mockScanLabel')}</p>
+                <p className="mt-1 font-mono text-[11px] text-muted-foreground">{t('lifecycle.qr.mockCode')}</p>
+              </div>
+              <div
+                aria-hidden="true"
+                className="grid size-20 shrink-0 gap-px border border-foreground bg-background p-1"
+                style={{ gridTemplateColumns: `repeat(${QR_SIZE}, minmax(0, 1fr))` }}
+              >
+                {QR_CELLS.map((filled, index) => (
+                  <span key={index} className={filled ? 'bg-foreground' : 'bg-background'} />
+                ))}
+              </div>
+            </div>
+          </figure>
+        </div>
+      </Reveal>
+    </section>
+  )
+}

@@ -15,15 +15,18 @@
     "contact": "Kontak",
     "careers": "Karir",
     "tryDemo": "Coba Live Demo",
-    "goToDashboard": "Buka Dashboard"
+    "goToDashboard": "Buka Dashboard",
+    "lifecycle": "Siklus HR"
   },
   "hero": {
-    "badge": "HRIS Multi-Tenant · Siap Kepatuhan Regulasi Indonesia",
+    "badge": "HRIS Multi-Tenant · Siklus Karyawan Utuh · Siap Kepatuhan Regulasi Indonesia",
     "headline": "HRIS Modern untuk Skala Bisnis, Kepatuhan Regulasi, dan Kecepatan",
     "subheadline": "Satukan operasional HR multi-perusahaan—mulai dari absensi biometrik dan payroll PPh 21 TER & BPJS hingga rekrutmen, KPI, dan cuti—dengan isolasi tenant ketat dan asisten AI.",
     "primaryCta": "Coba Live Demo",
     "contactCta": "Hubungi Saya",
     "dashboardCta": "Buka Dashboard",
+    "commandShortcut": "Ctrl + K",
+    "commandHint": "Setelah login, loncat ke modul mana pun lewat command palette.",
     "preview": {
       "tablistLabel": "Pratinjau modul produk",
       "tabs": {
@@ -80,7 +83,7 @@
     },
     "companyAdmin": {
       "title": "Admin Perusahaan",
-      "description": "Mengelola akun pengguna dan master data perusahaan—terisolasi penuh dari data payroll."
+      "description": "Mengelola akun pengguna, master data perusahaan, dan branding per tenant (logo, penandatangan, warna brand untuk PDF dan Careers)—terisolasi penuh dari data payroll."
     },
     "hc": {
       "title": "Human Capital (HC)",
@@ -127,12 +130,71 @@
       "description": "Public RAG Chatbot di landing page dan portal karir, Asisten AI HR patuh RBAC untuk tim internal, serta AI CV Auto-fill."
     }
   },
+  "lifecycle": {
+    "title": "Siklus Karyawan Secara Utuh",
+    "subtitle": "Lebih dari absensi dan payroll—Nakama mencakup setiap tahap, dari hari pertama karyawan baru hingga keluar dengan rapi dan teraudit.",
+    "stages": {
+      "onboard": {
+        "title": "Onboarding",
+        "items": {
+          "checklist": "Checklist onboarding otomatis saat Convert to Employee",
+          "contracts": "Kontrak PKWT / PKWTT / probation dengan peringatan segera berakhir",
+          "documents": "Brankas dokumen karyawan yang aman dengan pratinjau langsung"
+        }
+      },
+      "grow": {
+        "title": "Berkembang",
+        "items": {
+          "movements": "Timeline promosi, mutasi & penyesuaian",
+          "orgChart": "Bagan organisasi visual interaktif"
+        }
+      },
+      "manage": {
+        "title": "Kelola",
+        "items": {
+          "assets": "Pelacakan peminjaman & pengembalian aset perusahaan",
+          "disciplinary": "Surat peringatan (SP 1–3) & catatan disiplin",
+          "calendar": "Kalender cuti tim & hari libur bulanan",
+          "announcements": "Pengumuman & feed kebijakan perusahaan"
+        }
+      },
+      "offboard": {
+        "title": "Offboarding",
+        "items": {
+          "resign": "Pengajuan resign dengan approval & catatan review",
+          "clearance": "Checklist clearance sebelum hari terakhir",
+          "deactivate": "Nonaktivasi akun saat HC menyelesaikan clearance"
+        }
+      }
+    },
+    "qr": {
+      "eyebrow": "Keaslian dokumen",
+      "title": "Scan QR di slip gaji—pastikan dokumennya asli",
+      "description": "Setiap slip gaji final dan offering letter menyematkan QR code unik. Siapa pun dapat membuka halaman verifikasi publik untuk memastikan dokumen diterbitkan Nakama—tanpa mengekspos angka gaji.",
+      "pathHint": "/verify/:code",
+      "points": {
+        "payslip": "QR tercetak pada PDF slip gaji yang sudah final",
+        "offering": "Alur verifikasi yang sama untuk offering letter",
+        "public": "Halaman publik /verify/:code—tanpa login"
+      },
+      "mockAria": "Pratinjau ilustratif slip gaji dengan QR verifikasi",
+      "mockTitle": "Slip gaji PDF",
+      "mockSample": "Data contoh ilustratif",
+      "mockEmployee": "Karyawan",
+      "mockEmployeeValue": "Andi Pratama",
+      "mockPeriod": "Periode",
+      "mockPeriodValue": "Nov 2026",
+      "mockNet": "Gaji bersih",
+      "mockScanLabel": "Scan untuk verifikasi",
+      "mockCode": "NK-VERIFY-DEMO"
+    }
+  },
   "architecture": {
     "title": "Keamanan, Kepatuhan & Infrastruktur",
     "subtitle": "Dirancang bagi pengambil keputusan yang mengutamakan isolasi tenant yang ketat, kepatuhan regulasi, dan fleksibilitas deployment.",
     "tenantIsolation": {
       "title": "Isolasi Data Multi-Tenant",
-      "description": "Setiap kueri bisnis disaring ketat berdasarkan company_id dari konteks JWT terverifikasi untuk mencegah kebocoran data antar-perusahaan."
+      "description": "Setiap kueri bisnis disaring ketat berdasarkan company_id dari konteks JWT terverifikasi. Tiap PT punya logo, warna brand, dan penandatangan PDF sendiri—tanpa kebocoran data antar-perusahaan."
     },
     "compliance": {
       "title": "Kepatuhan Regulasi Indonesia",
@@ -151,11 +213,13 @@
     "title": "Coba Semua Peran dalam Satu Klik",
     "description": "Gunakan Demo Switcher di halaman login untuk mencoba tampilan Super Admin, Admin Perusahaan, HC, Manager, dan Karyawan. Data demo di-reset setiap hari.",
     "cta": "Jalankan Demo",
-    "contactCta": "Jadwalkan Konsultasi"
+    "contactCta": "Jadwalkan Konsultasi",
+    "commandShortcut": "Ctrl + K",
+    "commandHint": "Setelah login, tekan Ctrl+K di mana saja untuk loncat antar modul."
   },
   "faq": {
     "title": "Pertanyaan yang Sering Diajukan",
-    "subtitle": "Jawaban ringkas seputar kepatuhan payroll Indonesia, keamanan multi-tenant, dan opsi deployment.",
+    "subtitle": "Jawaban ringkas seputar kepatuhan payroll, siklus karyawan, verifikasi dokumen, dan opsi deployment.",
     "items": {
       "compliance": {
         "question": "Apakah Nakama HRIS sudah sesuai aturan PPh 21 TER dan BPJS terbaru?",
@@ -164,6 +228,14 @@
       "security": {
         "question": "Bagaimana keamanan dan isolasi data antar-perusahaan dijaga?",
         "answer": "Setiap kueri tenant disaring ketat menggunakan company_id dari konteks JWT yang terautentikasi, dilengkapi kontrol akses berbasis peran (RBAC) dan Audit Logs per tenant."
+      },
+      "lifecycle": {
+        "question": "Apakah mendukung kontrak, aset, dan offboarding?",
+        "answer": "Ya. Selain HR inti, Nakama melacak kontrak kerja dengan peringatan kedaluwarsa, riwayat karier, aset perusahaan, catatan disiplin, dan alur resign lengkap dengan approval, checklist clearance, serta nonaktivasi akun."
+      },
+      "qrVerify": {
+        "question": "Bisakah siapa pun memverifikasi keaslian slip gaji PDF?",
+        "answer": "Bisa. Slip gaji final dan offering letter menyertakan QR code yang membuka halaman publik /verify/:code. Halaman itu mengonfirmasi dokumen diterbitkan Nakama tanpa mengekspos angka gaji atau data sensitif lainnya."
       },
       "deployment": {
         "question": "Apakah sistem bisa di-deploy di server perusahaan sendiri?",

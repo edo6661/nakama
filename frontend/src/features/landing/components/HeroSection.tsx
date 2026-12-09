@@ -1,4 +1,12 @@
-import { ArrowRight, BriefcaseBusiness, CheckCircle2, Receipt, ScanFace, ShieldCheck } from 'lucide-react'
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  CheckCircle2,
+  Command,
+  Receipt,
+  ScanFace,
+  ShieldCheck,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -97,6 +105,13 @@ export function HeroSection() {
           <p className="mt-6 flex items-start gap-2 text-sm text-muted-foreground sm:items-center">
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success sm:mt-0" />
             {t('hero.badge')}
+          </p>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 border border-border bg-muted px-2 py-1 text-xs font-medium text-foreground">
+              <Command aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+              <kbd className="font-mono text-[11px]">{t('hero.commandShortcut')}</kbd>
+            </span>
+            <span>{t('hero.commandHint')}</span>
           </p>
         </div>
 

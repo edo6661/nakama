@@ -75,6 +75,9 @@ export function LandingNavbar() {
           <a href="#features" className={NAV_LINK_CLASS}>
             {t('nav.features')}
           </a>
+          <a href="#lifecycle" className={NAV_LINK_CLASS}>
+            {t('nav.lifecycle')}
+          </a>
           <a href="#roles" className={NAV_LINK_CLASS}>
             {t('nav.roles')}
           </a>
@@ -169,6 +172,11 @@ export function LandingNavbar() {
               <li>
                 <a href="#features" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
                   {t('nav.features')}
+                </a>
+              </li>
+              <li>
+                <a href="#lifecycle" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
+                  {t('nav.lifecycle')}
                 </a>
               </li>
               <li>

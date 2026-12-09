@@ -24,7 +24,8 @@
     "myAttendance": "My Attendance",
     "kpi": "KPI",
     "teamApprovals": "Team Approvals",
-    "offboarding": "Offboarding"
+    "offboarding": "Offboarding",
+    "assets": "Company Assets"
   },
   "sidebar": {
     "menu": "Workspace Menu",

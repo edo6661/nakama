@@ -5,6 +5,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
+import { AssetsPage } from '@/features/assets/components/AssetsPage'
 import { AttendanceManagementPage } from '@/features/attendance/components/AttendanceManagementPage'
 import { AttendancePage } from '@/features/attendance/components/AttendancePage'
 import { AuditLogsPage } from '@/features/audit-logs/components/AuditLogsPage'
@@ -130,6 +131,7 @@ function RouteDocumentTitle() {
     else if (pathname === '/recruitment/manpower') pageTitle = t('shell:nav.manpowerRequests')
     else if (pathname === '/recruitment/pipeline') pageTitle = t('shell:nav.recruitment')
     else if (pathname === '/offboarding') pageTitle = t('shell:nav.offboarding')
+    else if (pathname === '/assets') pageTitle = t('shell:nav.assets')
     else pageTitle = t('auth:notFound.title')
 
     document.title = pageTitle
@@ -168,6 +170,7 @@ export function App() {
           <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'HC']} />}>
             <Route path="/employees" element={<EmployeesPage />} />
             <Route path="/employees/:id" element={<EmployeeDetailPage />} />
+            <Route path="/assets" element={<AssetsPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['HC', 'KARYAWAN']} />}>

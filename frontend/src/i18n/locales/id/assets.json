@@ -1,0 +1,139 @@
+{
+  "page": {
+    "badge": "Inventaris & Penyerahan",
+    "title": "Aset Perusahaan",
+    "subtitle": "Kelola laptop, ponsel, kartu akses, dan perlengkapan kantor yang dipinjamkan ke karyawan.",
+    "addAsset": "Tambah Aset"
+  },
+  "filters": {
+    "searchPlaceholder": "Cari kode, nama, nomor seri, atau pemegang...",
+    "categoryLabel": "Kategori",
+    "statusLabel": "Status",
+    "allCategories": "Semua Kategori",
+    "allStatuses": "Semua Status",
+    "clear": "Reset"
+  },
+  "categories": {
+    "LAPTOP": "Laptop",
+    "PHONE": "Ponsel",
+    "ACCESS_CARD": "Kartu Akses",
+    "OTHER": "Lainnya"
+  },
+  "statuses": {
+    "AVAILABLE": "Tersedia",
+    "ASSIGNED": "Dipinjamkan",
+    "MAINTENANCE": "Perawatan",
+    "RETIRED": "Nonaktif"
+  },
+  "summary": {
+    "total": "Total Aset",
+    "available": "Tersedia",
+    "assigned": "Dipinjamkan",
+    "maintenanceOrRetired": "Perawatan / Nonaktif"
+  },
+  "table": {
+    "asset": "Aset",
+    "category": "Kategori",
+    "serialNumber": "Nomor Seri",
+    "status": "Status",
+    "holder": "Pemegang",
+    "assignedAt": "Tanggal Serah",
+    "actions": "Aksi",
+    "unassigned": "Belum Ditugaskan",
+    "noSerial": "—"
+  },
+  "actions": {
+    "edit": "Ubah aset",
+    "assign": "Serahkan ke karyawan",
+    "return": "Tandai dikembalikan",
+    "delete": "Hapus aset"
+  },
+  "empty": {
+    "title": "Belum ada aset perusahaan",
+    "description": "Daftarkan laptop, ponsel, atau kartu akses kantor untuk mulai melacak peminjaman.",
+    "filteredDescription": "Tidak ada aset yang sesuai dengan pencarian atau filter saat ini."
+  },
+  "errors": {
+    "loadTitle": "Gagal memuat aset perusahaan",
+    "loadFallback": "Tidak dapat mengambil daftar aset perusahaan."
+  },
+  "formDialog": {
+    "createTitle": "Tambah Aset Perusahaan",
+    "createDescription": "Daftarkan aset baru ke dalam inventaris perusahaan.",
+    "editTitle": "Ubah Aset Perusahaan",
+    "editDescription": "Perbarui detail aset, nomor seri, atau status.",
+    "assetCode": "Kode Aset",
+    "assetCodePlaceholder": "mis. AST-LPT-004",
+    "name": "Nama Aset",
+    "namePlaceholder": "mis. MacBook Pro 14 M3",
+    "category": "Kategori",
+    "serialNumber": "Nomor Seri (opsional)",
+    "serialNumberPlaceholder": "mis. C02ZN123MD6R",
+    "status": "Status",
+    "statusAssignedHint": "Status terkunci saat dipinjamkan. Gunakan Kembalikan Aset terlebih dahulu.",
+    "notes": "Catatan (opsional)",
+    "notesPlaceholder": "Kondisi, spesifikasi, atau lokasi penyimpanan...",
+    "cancel": "Batal",
+    "createSubmit": "Simpan Aset",
+    "creating": "Menyimpan...",
+    "updateSubmit": "Simpan Perubahan",
+    "saving": "Menyimpan..."
+  },
+  "assignDialog": {
+    "title": "Serahkan Aset",
+    "description": "Serahkan {{code}} — {{name}} ke karyawan aktif.",
+    "employeeLabel": "Karyawan",
+    "employeePlaceholder": "Pilih karyawan...",
+    "notesLabel": "Catatan Penyerahan (opsional)",
+    "notesPlaceholder": "mis. Diserahkan beserta charger dan tas",
+    "cancel": "Batal",
+    "submit": "Serahkan Aset",
+    "submitting": "Menyerahkan..."
+  },
+  "returnDialog": {
+    "title": "Kembalikan Aset",
+    "description": "Tandai {{code}} — {{name}} telah dikembalikan oleh {{holder}}.",
+    "nextStatusLabel": "Kondisi / Status Berikutnya",
+    "notesLabel": "Catatan Pengembalian (opsional)",
+    "notesPlaceholder": "mis. Dikembalikan dalam kondisi baik",
+    "cancel": "Batal",
+    "submit": "Konfirmasi Pengembalian",
+    "submitting": "Memproses..."
+  },
+  "deleteDialog": {
+    "title": "Hapus Aset",
+    "description": "Hapus {{code}} — {{name}} secara permanen? Tindakan ini tidak dapat dibatalkan.",
+    "cancel": "Batal",
+    "confirm": "Hapus",
+    "deleting": "Menghapus..."
+  },
+  "toast": {
+    "createdTitle": "Aset ditambahkan",
+    "createdDescription": "Aset telah ditambahkan ke inventaris perusahaan.",
+    "createFailedTitle": "Gagal menambahkan aset",
+    "updatedTitle": "Aset diperbarui",
+    "updatedDescription": "Detail aset telah disimpan.",
+    "updateFailedTitle": "Gagal memperbarui aset",
+    "assignedTitle": "Aset diserahkan",
+    "assignedDescription": "Aset telah diserahkan ke karyawan.",
+    "assignFailedTitle": "Gagal menyerahkan aset",
+    "returnedTitle": "Aset dikembalikan",
+    "returnedDescription": "Aset telah ditandai sebagai dikembalikan.",
+    "returnFailedTitle": "Gagal mengembalikan aset",
+    "deletedTitle": "Aset dihapus",
+    "deletedDescription": "Aset telah dihapus dari inventaris.",
+    "deleteFailedTitle": "Gagal menghapus aset"
+  },
+  "panel": {
+    "title": "Aset Perusahaan yang Dipinjam",
+    "subtitleEmployee": "Perangkat dan kartu akses yang saat ini dipegang oleh karyawan ini.",
+    "subtitleMe": "Laptop, ponsel, dan kartu akses perusahaan yang saat ini Anda pegang.",
+    "loadErrorTitle": "Gagal memuat aset yang dipinjam",
+    "loadErrorFallback": "Tidak dapat mengambil daftar aset yang dipinjam.",
+    "emptyTitle": "Belum ada aset yang dipinjam",
+    "emptyDescriptionEmployee": "Karyawan ini belum memiliki aset perusahaan yang ditugaskan.",
+    "emptyDescriptionMe": "Anda belum memiliki aset perusahaan yang ditugaskan.",
+    "assignedOn": "Diserahkan {{date}}",
+    "serial": "S/N: {{serial}}"
+  }
+}

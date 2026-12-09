@@ -94,6 +94,8 @@ func main() {
 	employeeContractUsecase := usecase.NewEmployeeContractUsecase(employeeContractRepo, employeeRepo, storageService, auditService)
 	employeeMovementRepo := postgres.NewEmployeeMovementRepository(pool)
 	employeeMovementUsecase := usecase.NewEmployeeMovementUsecase(employeeMovementRepo, employeeRepo, storageService, auditService)
+	companyAssetRepo := postgres.NewCompanyAssetRepository(pool)
+	companyAssetUsecase := usecase.NewCompanyAssetUsecase(companyAssetRepo, employeeRepo, auditService)
 	onboardingRepo := postgres.NewOnboardingRepository(pool)
 	onboardingUsecase := usecase.NewOnboardingUsecase(onboardingRepo, employeeRepo, auditService)
 
@@ -143,6 +145,7 @@ func main() {
 	employeeDocHandler := handler.NewEmployeeDocumentHandler(employeeDocUsecase)
 	employeeContractHandler := handler.NewEmployeeContractHandler(employeeContractUsecase)
 	employeeMovementHandler := handler.NewEmployeeMovementHandler(employeeMovementUsecase)
+	companyAssetHandler := handler.NewCompanyAssetHandler(companyAssetUsecase)
 	onboardingHandler := handler.NewOnboardingHandler(onboardingUsecase)
 	attendanceHandler := handler.NewAttendanceHandler(attendanceUsecase)
 	cronHandler := handler.NewCronHandler(cronUsecase)
@@ -186,6 +189,7 @@ func main() {
 		employeeDocHandler,
 		employeeContractHandler,
 		employeeMovementHandler,
+		companyAssetHandler,
 		onboardingHandler,
 		attendanceHandler,
 		cronHandler,

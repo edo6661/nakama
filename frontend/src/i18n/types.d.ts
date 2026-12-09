@@ -1,5 +1,6 @@
 import 'i18next'
 
+import type assets from './locales/en/assets.json'
 import type attendance from './locales/en/attendance.json'
 import type audit from './locales/en/audit.json'
 import type auth from './locales/en/auth.json'
@@ -52,6 +53,7 @@ declare module 'i18next' {
       landing: typeof landing
       verify: typeof verify
       offboarding: typeof offboarding
+      assets: typeof assets
     }
   }
 }

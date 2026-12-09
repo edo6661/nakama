@@ -7,6 +7,7 @@ import {
   FileText,
   History,
   Landmark,
+  Laptop,
   ListChecks,
   Loader2,
   Save,
@@ -37,6 +38,7 @@ import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { EmployeeAssetsPanel } from '@/features/assets/components/EmployeeAssetsPanel'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { DirectReportsCard } from '@/features/employees/components/DirectReportsCard'
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
@@ -83,6 +85,7 @@ type EmployeeDetailTab =
   | 'documents'
   | 'contracts'
   | 'movements'
+  | 'assets'
   | 'onboarding'
 
 const bankTaxSchema = z.object({
@@ -698,6 +701,9 @@ export function EmployeeDetailPage() {
       ? [{ id: 'movements' as const, label: t('detail.tabs.movements'), icon: History }]
       : []),
     ...(canViewEmployeeDetail
+      ? [{ id: 'assets' as const, label: t('detail.tabs.assets'), icon: Laptop }]
+      : []),
+    ...(canViewEmployeeDetail
       ? [{ id: 'onboarding' as const, label: t('detail.tabs.onboarding'), icon: ListChecks }]
       : []),
   ]
@@ -922,6 +928,10 @@ export function EmployeeDetailPage() {
 
         {activeTab === 'movements' && isHC ? (
           <EmployeeMovementsPanel mode="employee" employeeId={employee.id} canManage />
+        ) : null}
+
+        {activeTab === 'assets' && canViewEmployeeDetail ? (
+          <EmployeeAssetsPanel mode="employee" employeeId={employee.id} />
         ) : null}
 
         {activeTab === 'onboarding' && canViewEmployeeDetail ? (

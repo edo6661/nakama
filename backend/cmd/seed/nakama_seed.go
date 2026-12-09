@@ -1680,5 +1680,73 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
+	// demo company assets (idempotent per company_id + asset_code)
+	assetSeeds := []struct {
+		AssetCode    string
+		Name         string
+		Category     string
+		SerialNumber string
+		Status       string
+		EmployeeID   *uuid.UUID
+		Notes        string
+	}{
+		{
+			AssetCode:    "AST-LPT-001",
+			Name:         "MacBook Pro 14 M3",
+			Category:     domain.AssetCategoryLaptop,
+			SerialNumber: "C02ZN123MD6R",
+			Status:       domain.AssetStatusAssigned,
+			EmployeeID:   &karyawan.ID,
+			Notes:        "Issued for primary engineering workstation.",
+		},
+		{
+			AssetCode:    "AST-CRD-002",
+			Name:         "Jakarta HQ Access Card",
+			Category:     domain.AssetCategoryAccessCard,
+			SerialNumber: "RFID-90812",
+			Status:       domain.AssetStatusAssigned,
+			EmployeeID:   &hc.ID,
+			Notes:        "Floor 12 & server room access enabled.",
+		},
+		{
+			AssetCode:    "AST-PHN-003",
+			Name:         "iPhone 15 Testing Device",
+			Category:     domain.AssetCategoryPhone,
+			SerialNumber: "F2LZN456Q1MN",
+			Status:       domain.AssetStatusAvailable,
+			EmployeeID:   nil,
+			Notes:        "Available in IT storage for mobile QA.",
+		},
+	}
+	for _, as := range assetSeeds {
+		if as.EmployeeID != nil && *as.EmployeeID == uuid.Nil {
+			continue
+		}
+		var exists bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS(
+				SELECT 1 FROM company_assets
+				WHERE company_id = $1 AND asset_code = $2
+			)
+		`, companyID, as.AssetCode).Scan(&exists); err != nil {
+			return fmt.Errorf("check existing company_assets: %w", err)
+		}
+		if exists {
+			continue
+		}
+		var assignedAt any
+		if as.Status == domain.AssetStatusAssigned {
+			assignedAt = nowWIB.AddDate(0, -1, 0)
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO company_assets (
+				company_id, asset_code, name, category, serial_number, status, assigned_to_employee_id, assigned_at, notes
+			)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		`, companyID, as.AssetCode, as.Name, as.Category, as.SerialNumber, as.Status, as.EmployeeID, assignedAt, as.Notes); err != nil {
+			return fmt.Errorf("insert sample company_asset: %w", err)
+		}
+	}
+
 	return nil
 }

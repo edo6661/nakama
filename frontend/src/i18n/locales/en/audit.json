@@ -104,6 +104,7 @@
     "applicants": "Applicants",
     "companies": "Companies",
     "announcements": "Announcements",
+    "company_asset": "Company assets",
     "ai_chat": "AI assistant tools"
   },
   "action": {
@@ -183,6 +184,11 @@
     "CREATE_ANNOUNCEMENT": "Announcement created",
     "UPDATE_ANNOUNCEMENT": "Announcement updated",
     "DELETE_ANNOUNCEMENT": "Announcement deleted",
+    "COMPANY_ASSET_CREATED": "Company asset created",
+    "COMPANY_ASSET_UPDATED": "Company asset updated",
+    "COMPANY_ASSET_ASSIGNED": "Company asset assigned",
+    "COMPANY_ASSET_RETURNED": "Company asset returned",
+    "COMPANY_ASSET_DELETED": "Company asset deleted",
     "AI_CHAT_TOOL": "AI chat tool used"
   }
 }

@@ -5,6 +5,7 @@ import {
   CheckSquare,
   ClipboardList,
   Fingerprint,
+  Laptop,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -64,6 +65,7 @@ export type ShellNavLabelKey =
   | 'nav.kpi'
   | 'nav.teamApprovals'
   | 'nav.offboarding'
+  | 'nav.assets'
 
 export interface AppShellNavItem {
   labelKey: ShellNavLabelKey
@@ -116,6 +118,7 @@ const ADMIN_GROUPS: ReadonlyArray<AppShellNavGroup> = [
       { labelKey: 'nav.organizationMaster', to: '/master-data', icon: ClipboardList },
       { labelKey: 'nav.companySettings', to: '/company-settings', icon: Settings },
       { labelKey: 'nav.employees', to: '/employees', icon: Users },
+      { labelKey: 'nav.assets', to: '/assets', icon: Laptop },
       { labelKey: 'nav.auditLogs', to: '/audit-logs', icon: ScrollText },
     ],
   },
@@ -130,6 +133,7 @@ const HC_GROUPS: ReadonlyArray<AppShellNavGroup> = [
     labelKey: 'sidebar.groups.operations',
     items: [
       { labelKey: 'nav.employees', to: '/employees', icon: Users },
+      { labelKey: 'nav.assets', to: '/assets', icon: Laptop },
       { labelKey: 'nav.offboarding', to: '/offboarding', icon: UserMinus },
       { labelKey: 'nav.attendanceMonitor', to: '/attendance/manage', icon: ClipboardList },
       { labelKey: 'nav.leaveApprovals', to: '/leaves/approvals', icon: CheckSquare },

@@ -1,0 +1,139 @@
+{
+  "page": {
+    "badge": "Inventory & Assignment",
+    "title": "Company Assets",
+    "subtitle": "Track laptops, phones, access cards, and office equipment assigned to employees.",
+    "addAsset": "Add Asset"
+  },
+  "filters": {
+    "searchPlaceholder": "Search by code, name, serial, or holder...",
+    "categoryLabel": "Category",
+    "statusLabel": "Status",
+    "allCategories": "All Categories",
+    "allStatuses": "All Statuses",
+    "clear": "Clear"
+  },
+  "categories": {
+    "LAPTOP": "Laptop",
+    "PHONE": "Phone",
+    "ACCESS_CARD": "Access Card",
+    "OTHER": "Other"
+  },
+  "statuses": {
+    "AVAILABLE": "Available",
+    "ASSIGNED": "Assigned",
+    "MAINTENANCE": "Maintenance",
+    "RETIRED": "Retired"
+  },
+  "summary": {
+    "total": "Total Assets",
+    "available": "Available",
+    "assigned": "Assigned",
+    "maintenanceOrRetired": "Maintenance / Retired"
+  },
+  "table": {
+    "asset": "Asset",
+    "category": "Category",
+    "serialNumber": "Serial Number",
+    "status": "Status",
+    "holder": "Assigned To",
+    "assignedAt": "Assigned Date",
+    "actions": "Actions",
+    "unassigned": "Unassigned",
+    "noSerial": "—"
+  },
+  "actions": {
+    "edit": "Edit asset",
+    "assign": "Assign to employee",
+    "return": "Mark as returned",
+    "delete": "Delete asset"
+  },
+  "empty": {
+    "title": "No company assets found",
+    "description": "Register office laptops, phones, or access cards to start tracking assignments.",
+    "filteredDescription": "No assets match the current search or filter criteria."
+  },
+  "errors": {
+    "loadTitle": "Failed to load company assets",
+    "loadFallback": "Unable to fetch company assets."
+  },
+  "formDialog": {
+    "createTitle": "Add Company Asset",
+    "createDescription": "Register a new company asset in the inventory.",
+    "editTitle": "Edit Company Asset",
+    "editDescription": "Update asset details, serial number, or status.",
+    "assetCode": "Asset Code",
+    "assetCodePlaceholder": "e.g. AST-LPT-004",
+    "name": "Asset Name",
+    "namePlaceholder": "e.g. MacBook Pro 14 M3",
+    "category": "Category",
+    "serialNumber": "Serial Number (optional)",
+    "serialNumberPlaceholder": "e.g. C02ZN123MD6R",
+    "status": "Status",
+    "statusAssignedHint": "Status is locked while assigned. Use Return Asset to unassign first.",
+    "notes": "Notes (optional)",
+    "notesPlaceholder": "Condition, specs, or storage location...",
+    "cancel": "Cancel",
+    "createSubmit": "Create Asset",
+    "creating": "Creating...",
+    "updateSubmit": "Save Changes",
+    "saving": "Saving..."
+  },
+  "assignDialog": {
+    "title": "Assign Asset",
+    "description": "Assign {{code}} — {{name}} to an active employee.",
+    "employeeLabel": "Employee",
+    "employeePlaceholder": "Select employee...",
+    "notesLabel": "Assignment Notes (optional)",
+    "notesPlaceholder": "e.g. Issued with charger and sleeve",
+    "cancel": "Cancel",
+    "submit": "Assign Asset",
+    "submitting": "Assigning..."
+  },
+  "returnDialog": {
+    "title": "Return Asset",
+    "description": "Mark {{code}} — {{name}} as returned from {{holder}}.",
+    "nextStatusLabel": "Condition / Next Status",
+    "notesLabel": "Return Notes (optional)",
+    "notesPlaceholder": "e.g. Returned in good condition",
+    "cancel": "Cancel",
+    "submit": "Confirm Return",
+    "submitting": "Returning..."
+  },
+  "deleteDialog": {
+    "title": "Delete Asset",
+    "description": "Delete {{code}} — {{name}} permanently? This action cannot be undone.",
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "deleting": "Deleting..."
+  },
+  "toast": {
+    "createdTitle": "Asset created",
+    "createdDescription": "The asset has been added to company inventory.",
+    "createFailedTitle": "Failed to create asset",
+    "updatedTitle": "Asset updated",
+    "updatedDescription": "Asset details have been saved.",
+    "updateFailedTitle": "Failed to update asset",
+    "assignedTitle": "Asset assigned",
+    "assignedDescription": "The asset has been assigned to the employee.",
+    "assignFailedTitle": "Failed to assign asset",
+    "returnedTitle": "Asset returned",
+    "returnedDescription": "The asset has been marked as returned.",
+    "returnFailedTitle": "Failed to return asset",
+    "deletedTitle": "Asset deleted",
+    "deletedDescription": "The asset has been removed from inventory.",
+    "deleteFailedTitle": "Failed to delete asset"
+  },
+  "panel": {
+    "title": "Assigned Company Assets",
+    "subtitleEmployee": "Equipment and access cards currently assigned to this employee.",
+    "subtitleMe": "Company laptops, phones, and access cards currently assigned to you.",
+    "loadErrorTitle": "Failed to load assigned assets",
+    "loadErrorFallback": "Unable to fetch assigned assets.",
+    "emptyTitle": "No assets assigned",
+    "emptyDescriptionEmployee": "This employee currently has no company assets assigned.",
+    "emptyDescriptionMe": "You currently have no company assets assigned.",
+    "assignedOn": "Assigned {{date}}",
+    "serial": "S/N: {{serial}}"
+  }
+}

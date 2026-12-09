@@ -29,6 +29,8 @@ tags:
     description: Company-scoped branches, departments, positions, shifts, holidays, leave types, user roles, and audit logs
   - name: Employees
     description: Employee directory, organizational hierarchy, bank/tax (PTKP), salary (HC-only), and biometric face enrollment
+  - name: Assets
+    description: Company asset inventory tracking and employee assignment/return workflow (ADMIN/HC write, employee read-own)
   - name: Attendance
     description: Geofenced Haversine + Cosine Similarity biometric clock-in/out, work schedules, and attendance corrections
   - name: Cron
@@ -1536,6 +1538,22 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/employees/me/assets:
+    get:
+      tags: [Assets]
+      summary: List company assets currently assigned to the authenticated employee (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: My assets fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyAssets'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/v1/employees/me/onboarding-tasks:
       tags: [Employees]
       summary: List own onboarding tasks (ADMIN, HC, KARYAWAN)
@@ -1681,6 +1699,188 @@ paths:
                 $ref: '#/components/schemas/ApiSuccessNullable'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/{id}/assets:
+    get:
+      tags: [Assets]
+      summary: List company assets assigned to an employee (ADMIN, HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Employee assets fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyAssets'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/assets:
+    get:
+      tags: [Assets]
+      summary: List company assets with optional filters (ADMIN, HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string, enum: [LAPTOP, PHONE, ACCESS_CARD, OTHER] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [AVAILABLE, ASSIGNED, MAINTENANCE, RETIRED] }
+        - name: assigned_to_employee_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Company assets fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyAssets'
+    post:
+      tags: [Assets]
+      summary: Create a new company asset (ADMIN, HC)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertCompanyAssetRequest'
+      responses:
+        '201':
+          description: Company asset created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyAsset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/assets/{id}:
+    put:
+      tags: [Assets]
+      summary: Update a company asset (ADMIN, HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertCompanyAssetRequest'
+      responses:
+        '200':
+          description: Company asset updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyAsset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Assets]
+      summary: Delete a company asset (ADMIN, HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Company asset deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessNullable'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/assets/{id}/assign:
+    post:
+      tags: [Assets]
+      summary: Assign an available company asset to an employee (ADMIN, HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignCompanyAssetRequest'
+      responses:
+        '200':
+          description: Company asset assigned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyAsset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/assets/{id}/return:
+    post:
+      tags: [Assets]
+      summary: Mark an assigned company asset as returned (ADMIN, HC)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnCompanyAssetRequest'
+      responses:
+        '200':
+          description: Company asset returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyAsset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/v1/employees/direct-reports:
     get:
@@ -5477,6 +5677,68 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/EmployeeMovement' }
+
+    # --- Company Assets ---
+    CompanyAsset:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        asset_code: { type: string }
+        name: { type: string }
+        category: { type: string, enum: [LAPTOP, PHONE, ACCESS_CARD, OTHER] }
+        serial_number: { type: string, nullable: true }
+        status: { type: string, enum: [AVAILABLE, ASSIGNED, MAINTENANCE, RETIRED] }
+        assigned_to_employee_id: { type: string, format: uuid, nullable: true }
+        assigned_to_employee_name: { type: string, nullable: true }
+        assigned_to_employee_code: { type: string, nullable: true }
+        assigned_at: { type: string, format: date-time, nullable: true }
+        returned_at: { type: string, format: date-time, nullable: true }
+        notes: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    UpsertCompanyAssetRequest:
+      type: object
+      required: [asset_code, name, category]
+      properties:
+        asset_code: { type: string, maxLength: 60 }
+        name: { type: string, maxLength: 160 }
+        category: { type: string, enum: [LAPTOP, PHONE, ACCESS_CARD, OTHER] }
+        serial_number: { type: string, maxLength: 120, nullable: true }
+        status: { type: string, enum: [AVAILABLE, MAINTENANCE, RETIRED] }
+        notes: { type: string, maxLength: 2000, nullable: true }
+
+    AssignCompanyAssetRequest:
+      type: object
+      required: [employee_id]
+      properties:
+        employee_id: { type: string, format: uuid }
+        notes: { type: string, maxLength: 2000, nullable: true }
+
+    ReturnCompanyAssetRequest:
+      type: object
+      properties:
+        status: { type: string, enum: [AVAILABLE, MAINTENANCE, RETIRED] }
+        notes: { type: string, maxLength: 2000, nullable: true }
+
+    ApiSuccessCompanyAsset:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/CompanyAsset' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessCompanyAssets:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/CompanyAsset' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
 
     OnboardingTask:
       type: object

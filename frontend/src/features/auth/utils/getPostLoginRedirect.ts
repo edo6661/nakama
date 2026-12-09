@@ -42,7 +42,7 @@ export function isPathAllowedForUser(user: AuthUser, pathname: string): boolean 
     return hasRole(user, ['ADMIN'])
   }
 
-  if (matchesPath(pathname, '/employees')) {
+  if (matchesPath(pathname, '/employees') || matchesPath(pathname, '/assets')) {
     return hasRole(user, ['ADMIN', 'HC'])
   }
 

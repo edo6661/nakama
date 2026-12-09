@@ -27,6 +27,7 @@ export const AUDIT_ENTITY_CODES = [
   'applicants',
   'companies',
   'announcements',
+  'company_asset',
   'ai_chat',
 ] as const
 
@@ -107,6 +108,11 @@ export const AUDIT_ACTION_CODES = [
   'CREATE_ANNOUNCEMENT',
   'UPDATE_ANNOUNCEMENT',
   'DELETE_ANNOUNCEMENT',
+  'COMPANY_ASSET_CREATED',
+  'COMPANY_ASSET_UPDATED',
+  'COMPANY_ASSET_ASSIGNED',
+  'COMPANY_ASSET_RETURNED',
+  'COMPANY_ASSET_DELETED',
   'AI_CHAT_TOOL',
 ] as const
 
@@ -172,6 +178,13 @@ export const AUDIT_ENTITY_ACTIONS: Record<AuditEntityCode, readonly AuditActionC
   ],
   ai_chat: ['AI_CHAT_TOOL'],
   announcements: ['CREATE_ANNOUNCEMENT', 'UPDATE_ANNOUNCEMENT', 'DELETE_ANNOUNCEMENT'],
+  company_asset: [
+    'COMPANY_ASSET_CREATED',
+    'COMPANY_ASSET_UPDATED',
+    'COMPANY_ASSET_ASSIGNED',
+    'COMPANY_ASSET_RETURNED',
+    'COMPANY_ASSET_DELETED',
+  ],
 }
 
 export function isAuditEntityCode(code: string): code is AuditEntityCode {

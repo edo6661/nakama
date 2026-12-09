@@ -104,6 +104,7 @@
     "applicants": "Pelamar",
     "companies": "Perusahaan",
     "announcements": "Pengumuman",
+    "company_asset": "Aset perusahaan",
     "ai_chat": "Tool asisten AI"
   },
   "action": {
@@ -183,6 +184,11 @@
     "CREATE_ANNOUNCEMENT": "Pengumuman dibuat",
     "UPDATE_ANNOUNCEMENT": "Pengumuman diperbarui",
     "DELETE_ANNOUNCEMENT": "Pengumuman dihapus",
+    "COMPANY_ASSET_CREATED": "Aset perusahaan ditambahkan",
+    "COMPANY_ASSET_UPDATED": "Aset perusahaan diperbarui",
+    "COMPANY_ASSET_ASSIGNED": "Aset perusahaan diserahkan",
+    "COMPANY_ASSET_RETURNED": "Aset perusahaan dikembalikan",
+    "COMPANY_ASSET_DELETED": "Aset perusahaan dihapus",
     "AI_CHAT_TOOL": "Tool chat AI digunakan"
   }
 }

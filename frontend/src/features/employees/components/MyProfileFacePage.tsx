@@ -1,4 +1,4 @@
-import { Building2, FileText, History, RefreshCw, ScanFace, ScrollText, User, UserCheck } from 'lucide-react'
+import { Building2, FileText, History, Laptop, RefreshCw, ScanFace, ScrollText, User, UserCheck } from 'lucide-react'
 import { type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { EmployeeAssetsPanel } from '@/features/assets/components/EmployeeAssetsPanel'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { DirectReportsCard } from '@/features/employees/components/DirectReportsCard'
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
@@ -60,18 +61,21 @@ export function MyProfileFacePage() {
     { id: 'documents' as const, label: t('detail.tabs.documents'), icon: FileText },
     { id: 'contracts' as const, label: t('detail.tabs.contracts'), icon: ScrollText },
     { id: 'movements' as const, label: t('detail.tabs.movements'), icon: History },
+    { id: 'assets' as const, label: t('detail.tabs.assets'), icon: Laptop },
   ]
   const rawTab = searchParams.get('tab')
-  const activeTab: 'profile' | 'documents' | 'contracts' | 'movements' =
+  const activeTab: 'profile' | 'documents' | 'contracts' | 'movements' | 'assets' =
     rawTab === 'documents'
       ? 'documents'
       : rawTab === 'contracts'
         ? 'contracts'
         : rawTab === 'movements'
           ? 'movements'
-          : 'profile'
+          : rawTab === 'assets'
+            ? 'assets'
+            : 'profile'
 
-  const handleSelectTab = (tabId: 'profile' | 'documents' | 'contracts' | 'movements') => {
+  const handleSelectTab = (tabId: 'profile' | 'documents' | 'contracts' | 'movements' | 'assets') => {
     setSearchParams({ tab: tabId }, { replace: true })
   }
 
@@ -319,8 +323,10 @@ export function MyProfileFacePage() {
           <EmployeeDocumentsPanel mode="me" canManage />
         ) : activeTab === 'contracts' ? (
           <EmployeeContractsPanel mode="me" canManage={false} />
-        ) : (
+        ) : activeTab === 'movements' ? (
           <EmployeeMovementsPanel mode="me" canManage={false} />
+        ) : (
+          <EmployeeAssetsPanel mode="me" />
         )}
       </div>
     </div>

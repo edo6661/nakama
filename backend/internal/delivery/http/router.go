@@ -24,6 +24,7 @@ func NewRouter(
 	employeeDocHandler *handler.EmployeeDocumentHandler,
 	employeeContractHandler *handler.EmployeeContractHandler,
 	employeeMovementHandler *handler.EmployeeMovementHandler,
+	companyAssetHandler *handler.CompanyAssetHandler,
 	onboardingHandler *handler.OnboardingHandler,
 	attendanceHandler *handler.AttendanceHandler,
 	cronHandler *handler.CronHandler,
@@ -230,6 +231,7 @@ func NewRouter(
 				r.Delete("/employees/me/documents/{docId}", employeeDocHandler.DeleteMyDocument)
 				r.Get("/employees/me/contracts", employeeContractHandler.ListMyContracts)
 				r.Get("/employees/me/movements", employeeMovementHandler.ListMyMovements)
+				r.Get("/employees/me/assets", companyAssetHandler.ListMyAssets)
 				r.Get("/employees/me/onboarding-tasks", onboardingHandler.ListMyTasks)
 				r.Patch("/employees/me/onboarding-tasks/{taskId}", onboardingHandler.ToggleMyTask)
 				r.Get("/employees/direct-reports", employeeHandler.ListDirectReports)
@@ -247,6 +249,17 @@ func NewRouter(
 				r.Get("/employees", employeeHandler.ListEmployees)
 				r.Get("/employees/{id}", employeeHandler.GetEmployeeByID)
 				r.Get("/employees/{id}/onboarding-tasks", onboardingHandler.ListEmployeeTasks)
+				r.Get("/employees/{id}/assets", companyAssetHandler.ListEmployeeAssets)
+			})
+
+			r.Route("/assets", func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleAdmin))
+				r.Get("/", companyAssetHandler.ListAssets)
+				r.Post("/", companyAssetHandler.CreateAsset)
+				r.Put("/{id}", companyAssetHandler.UpdateAsset)
+				r.Delete("/{id}", companyAssetHandler.DeleteAsset)
+				r.Post("/{id}/assign", companyAssetHandler.AssignAsset)
+				r.Post("/{id}/return", companyAssetHandler.ReturnAsset)
 			})
 
 			r.Group(func(r chi.Router) {

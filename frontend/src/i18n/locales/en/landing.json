@@ -18,7 +18,17 @@
     "subheadline": "Manage multi-company attendance with client-side face recognition, automated PPh 21 TER & BPJS payroll, ledger-based leave, and AI-powered recruitment in one unified platform.",
     "primaryCta": "Try Live Demo",
     "secondaryCta": "Explore Careers Portal",
-    "dashboardCta": "Go to Dashboard"
+    "dashboardCta": "Go to Dashboard",
+    "preview": {
+      "title": "Payslip formula",
+      "sample": "Illustrative sample data",
+      "baseSalary": "Base salary",
+      "allowances": "Allowances",
+      "bpjsHealth": "BPJS Kesehatan (1%)",
+      "bpjsJp": "BPJS JP (1%)",
+      "pph21": "PPh 21 TER · Category A",
+      "takeHome": "Take-home pay"
+    }
   },
   "roles": {
     "title": "Built for Every Role",

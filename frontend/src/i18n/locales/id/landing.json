@@ -18,7 +18,17 @@
     "subheadline": "Kelola absensi multi-perusahaan dengan pengenalan wajah di sisi klien, payroll PPh 21 TER & BPJS otomatis, cuti berbasis ledger, dan rekrutmen berbasis AI dalam satu platform.",
     "primaryCta": "Coba Live Demo",
     "secondaryCta": "Jelajahi Portal Karir",
-    "dashboardCta": "Buka Dashboard"
+    "dashboardCta": "Buka Dashboard",
+    "preview": {
+      "title": "Rumus slip gaji",
+      "sample": "Data contoh ilustratif",
+      "baseSalary": "Gaji pokok",
+      "allowances": "Tunjangan",
+      "bpjsHealth": "BPJS Kesehatan (1%)",
+      "bpjsJp": "BPJS JP (1%)",
+      "pph21": "PPh 21 TER · Kategori A",
+      "takeHome": "Gaji bersih"
+    }
   },
   "roles": {
     "title": "Dirancang untuk Setiap Peran",

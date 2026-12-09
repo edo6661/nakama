@@ -1628,5 +1628,57 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
+	// demo employee career movements (idempotent per employee + effective_date + movement_type; document_key = NULL)
+	movementSeeds := []struct {
+		EmployeeID    uuid.UUID
+		MovementType  string
+		EffectiveDate string
+		FromLabel     string
+		ToLabel       string
+		Notes         string
+	}{
+		{
+			EmployeeID:    karyawan.ID,
+			MovementType:  domain.MovementTypePromotion,
+			EffectiveDate: "2025-07-01",
+			FromLabel:     "Junior Software Engineer (Engineering)",
+			ToLabel:       "Software Engineer (Engineering)",
+			Notes:         "Annual performance review promotion after leading core attendance module delivery.",
+		},
+		{
+			EmployeeID:    karyawan.ID,
+			MovementType:  domain.MovementTypeSalaryAdjustment,
+			EffectiveDate: "2026-01-01",
+			FromLabel:     "Grade E2 — Base Compensation",
+			ToLabel:       "Grade E3 — Adjusted Compensation",
+			Notes:         "Annual merit adjustment aligned with company compensation band.",
+		},
+	}
+	for _, ms := range movementSeeds {
+		if ms.EmployeeID == uuid.Nil {
+			continue
+		}
+		var exists bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS(
+				SELECT 1 FROM employee_movements
+				WHERE company_id = $1 AND employee_id = $2 AND effective_date = $3::date AND movement_type = $4
+			)
+		`, companyID, ms.EmployeeID, ms.EffectiveDate, ms.MovementType).Scan(&exists); err != nil {
+			return fmt.Errorf("check existing employee_movements: %w", err)
+		}
+		if exists {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO employee_movements (
+				company_id, employee_id, movement_type, effective_date, from_label, to_label, notes, document_key, created_by
+			)
+			VALUES ($1, $2, $3, $4::date, $5, $6, $7, NULL, $8)
+		`, companyID, ms.EmployeeID, ms.MovementType, ms.EffectiveDate, ms.FromLabel, ms.ToLabel, ms.Notes, hc.UserID); err != nil {
+			return fmt.Errorf("insert sample employee_movement: %w", err)
+		}
+	}
+
 	return nil
 }

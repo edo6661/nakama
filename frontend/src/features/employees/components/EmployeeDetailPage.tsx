@@ -5,6 +5,7 @@ import {
   CreditCard,
   Edit3,
   FileText,
+  History,
   Landmark,
   ListChecks,
   Loader2,
@@ -41,6 +42,7 @@ import { DirectReportsCard } from '@/features/employees/components/DirectReports
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
 import { EmployeeContractsPanel } from '@/features/employees/components/EmployeeContractsPanel'
 import { EmployeeDocumentsPanel } from '@/features/employees/components/EmployeeDocumentsPanel'
+import { EmployeeMovementsPanel } from '@/features/employees/components/EmployeeMovementsPanel'
 import { EmployeeOnboardingPanel } from '@/features/employees/components/EmployeeOnboardingPanel'
 import { EmployeeFormDialog } from '@/features/employees/components/EmployeeFormDialog'
 import {
@@ -80,6 +82,7 @@ type EmployeeDetailTab =
   | 'biometrics'
   | 'documents'
   | 'contracts'
+  | 'movements'
   | 'onboarding'
 
 const bankTaxSchema = z.object({
@@ -691,6 +694,9 @@ export function EmployeeDetailPage() {
     ...(isHC
       ? [{ id: 'contracts' as const, label: t('detail.tabs.contracts'), icon: ScrollText }]
       : []),
+    ...(isHC
+      ? [{ id: 'movements' as const, label: t('detail.tabs.movements'), icon: History }]
+      : []),
     ...(canViewEmployeeDetail
       ? [{ id: 'onboarding' as const, label: t('detail.tabs.onboarding'), icon: ListChecks }]
       : []),
@@ -912,6 +918,10 @@ export function EmployeeDetailPage() {
 
         {activeTab === 'contracts' && isHC ? (
           <EmployeeContractsPanel mode="employee" employeeId={employee.id} canManage />
+        ) : null}
+
+        {activeTab === 'movements' && isHC ? (
+          <EmployeeMovementsPanel mode="employee" employeeId={employee.id} canManage />
         ) : null}
 
         {activeTab === 'onboarding' && canViewEmployeeDetail ? (

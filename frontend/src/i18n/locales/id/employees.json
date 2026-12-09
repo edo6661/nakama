@@ -25,6 +25,10 @@
     "contractNumber": "Nomor kontrak",
     "startDate": "Tanggal mulai",
     "contractNotes": "Catatan",
+    "effectiveDate": "Tanggal efektif",
+    "fromLabel": "Dari",
+    "toLabel": "Ke",
+    "movementNotes": "Catatan",
     "onboardingTitle": "Judul tugas",
     "onboardingDescription": "Deskripsi",
     "email": "Email",
@@ -139,6 +143,7 @@
       "biometrics": "Biometrik Wajah",
       "documents": "Dokumen",
       "contracts": "Kontrak",
+      "movements": "Riwayat Karir",
       "onboarding": "Onboarding"
     },
     "faceEnrolled": "Wajah Terdaftar",
@@ -372,6 +377,28 @@
       "deletedDescription": "Kontrak kerja telah dihapus secara permanen.",
       "deleteFailedTitle": "Gagal menghapus kontrak",
       "deleteFailedFallback": "Tidak dapat menghapus kontrak karyawan."
+    },
+    "movements": {
+      "createdTitle": "Riwayat karir ditambahkan",
+      "createdDescription": "Catatan riwayat karir telah ditambahkan ke linimasa.",
+      "createFailedTitle": "Gagal menambahkan riwayat karir",
+      "createFailedFallback": "Tidak dapat membuat catatan riwayat karir.",
+      "updatedTitle": "Riwayat karir diperbarui",
+      "updatedDescription": "Perubahan riwayat karir telah disimpan.",
+      "updateFailedTitle": "Gagal memperbarui riwayat karir",
+      "updateFailedFallback": "Tidak dapat memperbarui catatan riwayat karir.",
+      "documentUploadedTitle": "Dokumen SK diunggah",
+      "documentUploadedDescription": "Dokumen SK telah dilampirkan.",
+      "documentUploadFailedTitle": "Gagal mengunggah dokumen SK",
+      "documentUploadFailedFallback": "Tidak dapat mengunggah dokumen SK.",
+      "documentDeletedTitle": "Dokumen SK dihapus",
+      "documentDeletedDescription": "Lampiran dokumen SK telah dihapus.",
+      "documentDeleteFailedTitle": "Gagal menghapus dokumen SK",
+      "documentDeleteFailedFallback": "Tidak dapat menghapus dokumen SK.",
+      "deletedTitle": "Riwayat karir dihapus",
+      "deletedDescription": "Catatan riwayat karir telah dihapus secara permanen.",
+      "deleteFailedTitle": "Gagal menghapus riwayat karir",
+      "deleteFailedFallback": "Tidak dapat menghapus catatan riwayat karir."
     }
   },
   "documents": {
@@ -567,5 +594,59 @@
     "expandBranch": "Buka tim di bawah {{name}}",
     "collapseBranch": "Tutup tim di bawah {{name}}",
     "hint": "Klik kartu karyawan mana saja untuk membuka profilnya. Seret area kosong atau gulir untuk menggeser."
+  },
+  "movements": {
+    "title": "Riwayat Karir",
+    "subtitleHC": "Catatan kronologis promosi, mutasi, demosi, dan penyesuaian gaji. Pencatatan tidak mengubah data payroll secara otomatis.",
+    "subtitleEmployee": "Linimasa karir Anda termasuk promosi, mutasi, dan penyesuaian.",
+    "addButton": "Catat Pergerakan",
+    "loadErrorTitle": "Gagal memuat riwayat karir",
+    "loadErrorFallback": "Tidak dapat mengambil data riwayat karir.",
+    "emptyTitle": "Belum ada riwayat karir",
+    "emptyDescriptionHC": "Catat promosi, mutasi departemen atau cabang, demosi, maupun penyesuaian gaji di sini.",
+    "emptyDescriptionEmployee": "Riwayat promosi, mutasi, dan pencapaian karir Anda akan muncul di sini setelah dicatat oleh HC.",
+    "effectivePrefix": "Efektif {{date}}",
+    "recordedBy": "Dicatat oleh {{name}}",
+    "skAttached": "SK Terlampir",
+    "viewSk": "Lihat SK",
+    "downloadSk": "Unduh SK",
+    "previewTitle": "Dokumen SK — {{type}} ({{date}})",
+    "editAction": "Ubah riwayat",
+    "deleteAction": "Hapus riwayat",
+    "types": {
+      "PROMOTION": "Promosi",
+      "MUTATION": "Mutasi",
+      "DEMOTION": "Demosi",
+      "SALARY_ADJUSTMENT": "Penyesuaian Gaji"
+    },
+    "dialog": {
+      "createTitle": "Catat Riwayat Karir",
+      "editTitle": "Ubah Riwayat Karir",
+      "description": "Catat pencapaian karir atau perubahan organisasi. Ini hanya linimasa audit dan tidak mengubah konfigurasi gaji secara otomatis.",
+      "typeLabel": "Jenis Pergerakan",
+      "effectiveDateLabel": "Tanggal Efektif",
+      "fromLabel": "Dari (Jabatan / Departemen / Grade Sebelumnya)",
+      "fromPlaceholder": "mis. Junior Software Engineer (Engineering)",
+      "toLabel": "Ke (Jabatan / Departemen / Grade Baru)",
+      "toPlaceholder": "mis. Software Engineer (Engineering)",
+      "notesLabel": "Catatan / Alasan (opsional)",
+      "notesPlaceholder": "Tambahkan nomor SK, konteks evaluasi, atau catatan...",
+      "fileLabel": "Dokumen SK (PDF/JPG/PNG, maks 5MB, opsional)",
+      "fileKeepExisting": "Biarkan kosong untuk mempertahankan dokumen SK yang ada, atau pilih berkas baru untuk menggantinya.",
+      "fileSelected": "Dipilih: {{name}} ({{size}} KB)",
+      "fileTypeInvalid": "Hanya berkas PDF, JPEG, atau PNG yang diperbolehkan.",
+      "fileTooLarge": "Berkas SK tidak boleh melebihi 5 MB.",
+      "submitCreate": "Simpan Pergerakan",
+      "submitSave": "Simpan Perubahan",
+      "saving": "Menyimpan...",
+      "saveFallback": "Tidak dapat menyimpan catatan riwayat karir."
+    },
+    "deleteDialog": {
+      "title": "Hapus Riwayat Karir",
+      "description": "Apakah Anda yakin ingin menghapus catatan {{type}} ({{from}} → {{to}})? Dokumen SK yang terlampir juga akan dihapus.",
+      "deleting": "Menghapus...",
+      "confirm": "Hapus",
+      "failedFallback": "Tidak dapat menghapus catatan riwayat karir."
+    }
   }
 }

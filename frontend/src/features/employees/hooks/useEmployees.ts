@@ -4,13 +4,16 @@ import { ATTENDANCE_QUERY_KEYS } from '@/features/attendance/hooks/useAttendance
 import {
   createEmployee,
   createEmployeeContract,
+  createEmployeeMovement,
   createEmployeeOnboardingTask,
   deleteContractDocument,
   deleteEmployee,
   deleteEmployeeContract,
   deleteEmployeeDocument,
   deleteEmployeeFace,
+  deleteEmployeeMovement,
   deleteEmployeeOnboardingTask,
+  deleteMovementDocument,
   deleteMyDocument,
   deleteMyFace,
   enrollEmployeeFace,
@@ -22,18 +25,22 @@ import {
   listDirectReports,
   listEmployeeContracts,
   listEmployeeDocuments,
+  listEmployeeMovements,
   listEmployeeOnboardingTasks,
   listEmployees,
   listExpiringContracts,
   listMyContracts,
   listMyDocuments,
+  listMyMovements,
   listMyOnboardingTasks,
   toggleEmployeeOnboardingTask,
   toggleMyOnboardingTask,
   updateEmployee,
   updateEmployeeContract,
+  updateEmployeeMovement,
   uploadContractDocument,
   uploadEmployeeDocument,
+  uploadMovementDocument,
   uploadMyDocument,
   upsertEmployeeBankTax,
   upsertEmployeeSalary,
@@ -47,6 +54,7 @@ import type {
   UploadEmployeeDocumentPayload,
   UpsertBankTaxPayload,
   UpsertEmployeeContractPayload,
+  UpsertEmployeeMovementPayload,
   UpsertSalaryPayload,
 } from '@/features/employees/types/employee.types'
 import { ApiRequestError, getApiErrorMessage } from '@/lib/api'
@@ -68,6 +76,8 @@ export const EMPLOYEE_QUERY_KEYS = {
   myDocuments: () => ['employees', 'documents', 'me'] as const,
   contracts: (id: string) => ['employees', 'contracts', id] as const,
   myContracts: () => ['employees', 'contracts', 'me'] as const,
+  movements: (id: string) => ['employees', 'movements', id] as const,
+  myMovements: () => ['employees', 'movements', 'me'] as const,
   expiringContractsAll: () => ['employees', 'contracts', 'expiring'] as const,
   expiringContracts: (days: number) => ['employees', 'contracts', 'expiring', days] as const,
   onboarding: (id: string) => ['employees', 'onboarding', id] as const,
@@ -710,6 +720,147 @@ export function useDeleteEmployeeContractMutation(employeeId: string) {
     onError: (err) => {
       notify.error('employees:toast.contracts.deleteFailedTitle', {
         description: 'employees:toast.contracts.deleteFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+function invalidateMovementQueries(queryClient: QueryClient, employeeId?: string) {
+  void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.myMovements() })
+  if (employeeId) {
+    void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.movements(employeeId) })
+  }
+}
+
+export function useEmployeeMovementsQuery(employeeId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: EMPLOYEE_QUERY_KEYS.movements(employeeId ?? ''),
+    queryFn: () => listEmployeeMovements(employeeId as string),
+    enabled: Boolean(employeeId) && enabled,
+  })
+}
+
+export function useMyMovementsQuery(enabled = true) {
+  return useQuery({
+    queryKey: EMPLOYEE_QUERY_KEYS.myMovements(),
+    queryFn: async () => {
+      try {
+        return await listMyMovements()
+      } catch (err) {
+        if (err instanceof ApiRequestError && err.status === 404) {
+          return []
+        }
+        throw err
+      }
+    },
+    enabled,
+    retry: (failureCount, error) => {
+      if (error instanceof ApiRequestError && error.status === 404) {
+        return false
+      }
+      return failureCount < 2
+    },
+  })
+}
+
+export function useCreateEmployeeMovementMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: UpsertEmployeeMovementPayload) =>
+      createEmployeeMovement(employeeId, payload),
+    onSuccess: () => {
+      invalidateMovementQueries(queryClient, employeeId)
+      notify.success('employees:toast.movements.createdTitle', {
+        description: 'employees:toast.movements.createdDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.movements.createFailedTitle', {
+        description: 'employees:toast.movements.createFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useUpdateEmployeeMovementMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      movementId,
+      payload,
+    }: {
+      movementId: string
+      payload: UpsertEmployeeMovementPayload
+    }) => updateEmployeeMovement(employeeId, movementId, payload),
+    onSuccess: () => {
+      invalidateMovementQueries(queryClient, employeeId)
+      notify.success('employees:toast.movements.updatedTitle', {
+        description: 'employees:toast.movements.updatedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.movements.updateFailedTitle', {
+        description: 'employees:toast.movements.updateFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useUploadMovementDocumentMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ movementId, file }: { movementId: string; file: File }) =>
+      uploadMovementDocument(employeeId, movementId, file),
+    onSuccess: () => {
+      invalidateMovementQueries(queryClient, employeeId)
+      notify.success('employees:toast.movements.documentUploadedTitle', {
+        description: 'employees:toast.movements.documentUploadedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.movements.documentUploadFailedTitle', {
+        description: 'employees:toast.movements.documentUploadFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useDeleteMovementDocumentMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (movementId: string) => deleteMovementDocument(employeeId, movementId),
+    onSuccess: () => {
+      invalidateMovementQueries(queryClient, employeeId)
+      notify.success('employees:toast.movements.documentDeletedTitle', {
+        description: 'employees:toast.movements.documentDeletedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.movements.documentDeleteFailedTitle', {
+        description: 'employees:toast.movements.documentDeleteFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useDeleteEmployeeMovementMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (movementId: string) => deleteEmployeeMovement(employeeId, movementId),
+    onSuccess: () => {
+      invalidateMovementQueries(queryClient, employeeId)
+      notify.success('employees:toast.movements.deletedTitle', {
+        description: 'employees:toast.movements.deletedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.movements.deleteFailedTitle', {
+        description: 'employees:toast.movements.deleteFailedFallback',
         error: err,
       })
     },

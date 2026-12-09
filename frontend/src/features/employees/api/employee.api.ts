@@ -12,11 +12,13 @@ import type {
   FaceEnrollmentResult,
   CreateOnboardingTaskPayload,
   EmployeeContract,
+  EmployeeMovement,
   OnboardingTask,
   UpdateEmployeePayload,
   UploadEmployeeDocumentPayload,
   UpsertBankTaxPayload,
   UpsertEmployeeContractPayload,
+  UpsertEmployeeMovementPayload,
   UpsertSalaryPayload,
 } from '@/features/employees/types/employee.types'
 import { apiClient, unwrapApiData } from '@/lib/api'
@@ -411,4 +413,95 @@ export async function deleteEmployeeContract(
   contractId: string,
 ): Promise<void> {
   await apiClient.delete(`/employees/${employeeId}/contracts/${contractId}`)
+}
+
+export async function listEmployeeMovements(employeeId: string): Promise<EmployeeMovement[]> {
+  const response = await apiClient.get<ApiEnvelope<EmployeeMovement[]>>(
+    `/employees/${employeeId}/movements`,
+  )
+  return response.data.data ?? []
+}
+
+export async function listMyMovements(): Promise<EmployeeMovement[]> {
+  const response = await apiClient.get<ApiEnvelope<EmployeeMovement[]>>('/employees/me/movements')
+  return response.data.data ?? []
+}
+
+function buildMovementRequestBody(
+  payload: UpsertEmployeeMovementPayload,
+): FormData | Record<string, string | null> {
+  if (payload.file) {
+    const formData = new FormData()
+    formData.append('movement_type', payload.movement_type)
+    formData.append('effective_date', payload.effective_date)
+    formData.append('from_label', payload.from_label)
+    formData.append('to_label', payload.to_label)
+    if (payload.notes) {
+      formData.append('notes', payload.notes)
+    }
+    formData.append('file', payload.file)
+    return formData
+  }
+
+  return {
+    movement_type: payload.movement_type,
+    effective_date: payload.effective_date,
+    from_label: payload.from_label,
+    to_label: payload.to_label,
+    notes: payload.notes || null,
+  }
+}
+
+export async function createEmployeeMovement(
+  employeeId: string,
+  payload: UpsertEmployeeMovementPayload,
+): Promise<EmployeeMovement> {
+  const response = await apiClient.post<ApiEnvelope<EmployeeMovement>>(
+    `/employees/${employeeId}/movements`,
+    buildMovementRequestBody(payload),
+  )
+  return unwrapApiData(response.data.data, 'Empty create movement response from server')
+}
+
+export async function updateEmployeeMovement(
+  employeeId: string,
+  movementId: string,
+  payload: UpsertEmployeeMovementPayload,
+): Promise<EmployeeMovement> {
+  const response = await apiClient.put<ApiEnvelope<EmployeeMovement>>(
+    `/employees/${employeeId}/movements/${movementId}`,
+    buildMovementRequestBody(payload),
+  )
+  return unwrapApiData(response.data.data, 'Empty update movement response from server')
+}
+
+export async function uploadMovementDocument(
+  employeeId: string,
+  movementId: string,
+  file: File,
+): Promise<EmployeeMovement> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await apiClient.post<ApiEnvelope<EmployeeMovement>>(
+    `/employees/${employeeId}/movements/${movementId}/document`,
+    formData,
+  )
+  return unwrapApiData(response.data.data, 'Empty movement document upload response from server')
+}
+
+export async function deleteMovementDocument(
+  employeeId: string,
+  movementId: string,
+): Promise<EmployeeMovement> {
+  const response = await apiClient.delete<ApiEnvelope<EmployeeMovement>>(
+    `/employees/${employeeId}/movements/${movementId}/document`,
+  )
+  return unwrapApiData(response.data.data, 'Empty movement document deletion response from server')
+}
+
+export async function deleteEmployeeMovement(
+  employeeId: string,
+  movementId: string,
+): Promise<void> {
+  await apiClient.delete(`/employees/${employeeId}/movements/${movementId}`)
 }

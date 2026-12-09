@@ -25,6 +25,10 @@
     "contractNumber": "Contract number",
     "startDate": "Start date",
     "contractNotes": "Notes",
+    "effectiveDate": "Effective date",
+    "fromLabel": "From",
+    "toLabel": "To",
+    "movementNotes": "Notes",
     "onboardingTitle": "Task title",
     "onboardingDescription": "Description",
     "email": "Email",
@@ -139,6 +143,7 @@
       "biometrics": "Face Biometrics",
       "documents": "Documents",
       "contracts": "Contracts",
+      "movements": "Career History",
       "onboarding": "Onboarding"
     },
     "faceEnrolled": "Face Enrolled",
@@ -372,6 +377,28 @@
       "deletedDescription": "The employment contract has been permanently removed.",
       "deleteFailedTitle": "Failed to delete contract",
       "deleteFailedFallback": "Unable to delete employee contract."
+    },
+    "movements": {
+      "createdTitle": "Career movement recorded",
+      "createdDescription": "The career movement entry has been added to the timeline.",
+      "createFailedTitle": "Failed to record movement",
+      "createFailedFallback": "Unable to create career movement.",
+      "updatedTitle": "Career movement updated",
+      "updatedDescription": "Changes to the career movement have been saved.",
+      "updateFailedTitle": "Failed to update movement",
+      "updateFailedFallback": "Unable to update career movement.",
+      "documentUploadedTitle": "SK document uploaded",
+      "documentUploadedDescription": "The SK decree document has been attached.",
+      "documentUploadFailedTitle": "Failed to upload SK document",
+      "documentUploadFailedFallback": "Unable to upload SK document.",
+      "documentDeletedTitle": "SK document removed",
+      "documentDeletedDescription": "The attached SK document has been removed.",
+      "documentDeleteFailedTitle": "Failed to remove SK document",
+      "documentDeleteFailedFallback": "Unable to remove SK document.",
+      "deletedTitle": "Career movement deleted",
+      "deletedDescription": "The career movement entry has been permanently removed.",
+      "deleteFailedTitle": "Failed to delete movement",
+      "deleteFailedFallback": "Unable to delete career movement."
     }
   },
   "documents": {
@@ -567,5 +594,59 @@
     "expandBranch": "Expand team under {{name}}",
     "collapseBranch": "Collapse team under {{name}}",
     "hint": "Click any employee card to open their profile. Drag empty space or scroll to pan."
+  },
+  "movements": {
+    "title": "Career History",
+    "subtitleHC": "Chronological record of promotions, mutations, demotions, and salary adjustments. Logging a movement does not automatically alter payroll.",
+    "subtitleEmployee": "Your chronological career timeline including promotions, mutations, and adjustments.",
+    "addButton": "Record Movement",
+    "loadErrorTitle": "Failed to load career history",
+    "loadErrorFallback": "Unable to fetch career movement records.",
+    "emptyTitle": "No career movements recorded",
+    "emptyDescriptionHC": "Record promotions, department or branch mutations, demotions, or salary adjustments here.",
+    "emptyDescriptionEmployee": "Your promotions, mutations, and career milestones will appear here once recorded by HC.",
+    "effectivePrefix": "Effective {{date}}",
+    "recordedBy": "Recorded by {{name}}",
+    "skAttached": "SK Attached",
+    "viewSk": "View SK",
+    "downloadSk": "Download SK",
+    "previewTitle": "SK Document — {{type}} ({{date}})",
+    "editAction": "Edit movement",
+    "deleteAction": "Delete movement",
+    "types": {
+      "PROMOTION": "Promotion",
+      "MUTATION": "Mutation",
+      "DEMOTION": "Demotion",
+      "SALARY_ADJUSTMENT": "Salary Adjustment"
+    },
+    "dialog": {
+      "createTitle": "Record Career Movement",
+      "editTitle": "Edit Career Movement",
+      "description": "Log a career milestone or organizational change. This is an audit timeline and does not auto-mutate salary configuration.",
+      "typeLabel": "Movement Type",
+      "effectiveDateLabel": "Effective Date",
+      "fromLabel": "From (Previous Role / Department / Grade)",
+      "fromPlaceholder": "e.g. Junior Software Engineer (Engineering)",
+      "toLabel": "To (New Role / Department / Grade)",
+      "toPlaceholder": "e.g. Software Engineer (Engineering)",
+      "notesLabel": "Notes / Justification (optional)",
+      "notesPlaceholder": "Add decree number, review context, or remarks...",
+      "fileLabel": "SK Decree Document (PDF/JPG/PNG, max 5MB, optional)",
+      "fileKeepExisting": "Leave empty to keep the existing SK document, or choose a new file to replace it.",
+      "fileSelected": "Selected: {{name}} ({{size}} KB)",
+      "fileTypeInvalid": "Only PDF, JPEG, or PNG files are allowed.",
+      "fileTooLarge": "SK file must not exceed 5 MB.",
+      "submitCreate": "Record Movement",
+      "submitSave": "Save Changes",
+      "saving": "Saving...",
+      "saveFallback": "Unable to save career movement."
+    },
+    "deleteDialog": {
+      "title": "Delete Career Movement",
+      "description": "Are you sure you want to delete this {{type}} record ({{from}} → {{to}})? Any attached SK document will also be removed.",
+      "deleting": "Deleting...",
+      "confirm": "Delete",
+      "failedFallback": "Unable to delete career movement."
+    }
   }
 }

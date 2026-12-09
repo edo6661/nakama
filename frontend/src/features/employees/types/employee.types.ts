@@ -300,3 +300,37 @@ export interface UpsertEmployeeContractPayload {
   notes?: string | null
   file?: File | null
 }
+
+export const EMPLOYEE_MOVEMENT_TYPES = [
+  'PROMOTION',
+  'MUTATION',
+  'DEMOTION',
+  'SALARY_ADJUSTMENT',
+] as const
+
+export type EmployeeMovementType = (typeof EMPLOYEE_MOVEMENT_TYPES)[number]
+
+export interface EmployeeMovement {
+  id: string
+  company_id: string
+  employee_id: string
+  movement_type: EmployeeMovementType
+  effective_date: string
+  from_label: string
+  to_label: string
+  notes: string | null
+  document_url: string | null
+  created_by: string | null
+  created_by_name?: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface UpsertEmployeeMovementPayload {
+  movement_type: EmployeeMovementType
+  effective_date: string
+  from_label: string
+  to_label: string
+  notes?: string | null
+  file?: File | null
+}

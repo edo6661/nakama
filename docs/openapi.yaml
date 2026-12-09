@@ -1519,7 +1519,24 @@ paths:
                 $ref: '#/components/schemas/ApiSuccessEmployeeContracts'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/me/movements:
     get:
+      tags: [Employees]
+      summary: List own career movements (read-only, ADMIN/HC/KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Employee movements fetched (with short-lived presigned document_url when available)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeMovements'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/me/onboarding-tasks:
       tags: [Employees]
       summary: List own onboarding tasks (ADMIN, HC, KARYAWAN)
       security:
@@ -2109,6 +2126,168 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessEmployeeContract'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/{id}/movements:
+    get:
+      tags: [Employees]
+      summary: List career movements for an employee (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      responses:
+        '200':
+          description: Employee movements fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeMovements'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Employees]
+      summary: Create a career movement record with optional SK document upload to R2 (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertEmployeeMovementRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpsertEmployeeMovementMultipart'
+      responses:
+        '201':
+          description: Employee movement created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeMovement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/{id}/movements/{movementId}:
+    put:
+      tags: [Employees]
+      summary: Update a career movement record with optional SK document replacement (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: movementId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertEmployeeMovementRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpsertEmployeeMovementMultipart'
+      responses:
+        '200':
+          description: Employee movement updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeMovement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Employees]
+      summary: Delete a career movement record and its R2 SK object if present (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: movementId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Employee movement deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessNullable'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/employees/{id}/movements/{movementId}/document:
+    post:
+      tags: [Employees]
+      summary: Upload or replace SK document in R2 for a career movement (HC only, PDF/JPEG/PNG max 5MB)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: movementId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadMovementDocumentMultipart'
+      responses:
+        '200':
+          description: Movement document uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeMovement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+    delete:
+      tags: [Employees]
+      summary: Remove SK document from career movement and R2 (HC only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UUIDIdParam'
+        - name: movementId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Movement document deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEmployeeMovement'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -5237,6 +5416,67 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/EmployeeContract' }
+
+    EmployeeMovement:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        employee_id: { type: string, format: uuid }
+        movement_type: { type: string, enum: [PROMOTION, MUTATION, DEMOTION, SALARY_ADJUSTMENT] }
+        effective_date: { type: string, format: date }
+        from_label: { type: string }
+        to_label: { type: string }
+        notes: { type: string, nullable: true }
+        document_url: { type: string, format: uri, nullable: true }
+        created_by: { type: string, format: uuid, nullable: true }
+        created_by_name: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    UpsertEmployeeMovementRequest:
+      type: object
+      required: [movement_type, effective_date, from_label, to_label]
+      properties:
+        movement_type: { type: string, enum: [PROMOTION, MUTATION, DEMOTION, SALARY_ADJUSTMENT] }
+        effective_date: { type: string, format: date }
+        from_label: { type: string, maxLength: 200 }
+        to_label: { type: string, maxLength: 200 }
+        notes: { type: string, maxLength: 2000, nullable: true }
+
+    UpsertEmployeeMovementMultipart:
+      type: object
+      required: [movement_type, effective_date, from_label, to_label]
+      properties:
+        movement_type: { type: string, enum: [PROMOTION, MUTATION, DEMOTION, SALARY_ADJUSTMENT] }
+        effective_date: { type: string, format: date }
+        from_label: { type: string, maxLength: 200 }
+        to_label: { type: string, maxLength: 200 }
+        notes: { type: string, maxLength: 2000, nullable: true }
+        file: { type: string, format: binary, description: 'Optional SK document PDF/JPEG/PNG (max 5MB)' }
+
+    UploadMovementDocumentMultipart:
+      type: object
+      required: [file]
+      properties:
+        file: { type: string, format: binary, description: 'SK document PDF/JPEG/PNG (max 5MB)' }
+
+    ApiSuccessEmployeeMovement:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/EmployeeMovement' }
+        error: { $ref: '#/components/schemas/NullableErrorDetail' }
+
+    ApiSuccessEmployeeMovements:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/EmployeeMovement' }
 
     OnboardingTask:
       type: object

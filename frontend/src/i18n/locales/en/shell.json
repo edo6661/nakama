@@ -36,7 +36,15 @@
     },
     "activeSession": "Active Session",
     "coreTitle": "Core Shell",
-    "coreDescription": "Multi-tenant HRIS workspace ready for module integration."
+    "coreDescription": "Multi-tenant HRIS workspace ready for module integration.",
+    "badges": {
+      "pendingCorrections": "{{count}} pending attendance corrections",
+      "pendingLeaveApprovals": "{{count}} pending leave requests",
+      "pendingManpowerRequests": "{{count}} pending manpower requests",
+      "pendingTeamKpiReviews": "{{count}} team KPIs submitted and awaiting review",
+      "pendingMyKpiActuals": "{{count}} KPIs awaiting your realization this quarter",
+      "appliedApplicants": "{{count}} new applicants in Applied stage"
+    }
   },
   "actions": {
     "signOut": "Sign Out",

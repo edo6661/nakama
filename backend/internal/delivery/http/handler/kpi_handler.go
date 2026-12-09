@@ -80,6 +80,15 @@ func (h *KPIHandler) GetTeamKPIs(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, http.StatusOK, "Team KPIs fetched", summary)
 }
 
+func (h *KPIHandler) GetPendingTeamKPIReviews(w http.ResponseWriter, r *http.Request) {
+	items, err := h.kpiUsecase.GetPendingTeamKPIReviews(r.Context())
+	if err != nil {
+		h.handleKPIError(w, err)
+		return
+	}
+	response.Success(w, http.StatusOK, "Pending team KPI reviews fetched", items)
+}
+
 func (h *KPIHandler) CreateKPI(w http.ResponseWriter, r *http.Request) {
 	var req createKPIRequestBody
 	if !decodeJSONBody(w, r, &req) {

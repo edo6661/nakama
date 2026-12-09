@@ -167,6 +167,12 @@
       "submit": "Submit Review",
       "failed": "Unable to save KPI review."
     },
+    "pendingReviews": {
+      "title": "Awaiting KPI Review",
+      "description": "These team KPIs already have submitted realizations and are waiting for your score.",
+      "open": "View in Period",
+      "realizationPrefix": "Realization:"
+    },
     "delete": {
       "title": "Delete KPI Target",
       "description": "Are you sure you want to delete “{{title}}” ({{percent}}%)? This action cannot be undone.",

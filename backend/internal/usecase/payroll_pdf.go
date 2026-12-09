@@ -33,7 +33,7 @@ func (g *PayslipPDFGenerator) Generate(p domain.PayslipDetail, issuedAt time.Tim
 	g.renderEmployeeIdentity(pdf, p)
 	g.renderBreakdownTables(pdf, p)
 	g.renderTakeHomePay(pdf, p)
-	g.renderFooterStamp(pdf, issuedAt)
+	g.renderFooterStamp(pdf, p, issuedAt)
 
 	var buf bytes.Buffer
 	if err := pdf.Output(&buf); err != nil {
@@ -46,28 +46,51 @@ func (g *PayslipPDFGenerator) renderHeader(pdf *fpdf.Fpdf, p domain.PayslipDetai
 	companyName := fallbackText(p.CompanyName, "Nakama HRIS")
 	periodLabel := fmt.Sprintf("%s %d", englishMonthName(p.PeriodMonth), p.PeriodYear)
 
-	pdf.SetXY(pdfMargin, pdfMargin)
+	logoW := registerAndDrawPDFLogo(pdf, p.CompanyLogoBytes, p.CompanyLogoType, pdfMargin, pdfMargin, 16, 14)
+	textX := pdfMargin
+	leftColW := 125.0
+	if logoW > 0 {
+		textX = pdfMargin + logoW + 3.5
+		leftColW = 125.0 - logoW - 3.5
+	}
+
+	pdf.SetXY(textX, pdfMargin)
 	pdf.SetFont("Helvetica", "B", 15)
-	pdf.SetTextColor(15, 23, 42)
-	pdf.CellFormat(125, 7, fitPDFText(pdf, companyName, 123), "", 0, "L", false, 0, "")
+	if r, gCol, b, ok := parseHexColor(p.CompanyBrandColor); ok {
+		pdf.SetTextColor(r, gCol, b)
+	} else {
+		pdf.SetTextColor(15, 23, 42)
+	}
+	pdf.CellFormat(leftColW, 7, fitPDFText(pdf, companyName, leftColW-2), "", 0, "L", false, 0, "")
 
 	pdf.SetFont("Helvetica", "B", 11)
 	pdf.SetTextColor(51, 65, 85)
 	pdf.CellFormat(55, 7, "PAYSLIP", "", 1, "R", false, 0, "")
 
-	pdf.SetX(pdfMargin)
+	pdf.SetX(textX)
 	pdf.SetFont("Helvetica", "", 9)
 	pdf.SetTextColor(100, 116, 139)
-	pdf.CellFormat(125, 5, "Monthly Employee Payslip", "", 0, "L", false, 0, "")
+	pdf.CellFormat(leftColW, 5, "Monthly Employee Payslip", "", 0, "L", false, 0, "")
 
 	pdf.SetFont("Helvetica", "B", 9.5)
 	pdf.SetTextColor(51, 65, 85)
 	pdf.CellFormat(55, 5, asciiSafe(periodLabel), "", 1, "R", false, 0, "")
 
+	metaLine := formatCompanyMetaLine(p.CompanyAddress, p.CompanyTaxID)
+	if metaLine != "" {
+		pdf.SetX(textX)
+		pdf.SetFont("Helvetica", "", 7.8)
+		pdf.SetTextColor(100, 116, 139)
+		pdf.CellFormat(leftColW, 4.5, fitPDFText(pdf, metaLine, leftColW-2), "", 1, "L", false, 0, "")
+	}
+
 	// status badge pill on top right below period
 	badgeW := 30.0
 	badgeX := pdfMargin + pdfContentWidth - badgeW
-	badgeY := pdf.GetY() + 2
+	badgeY := pdfMargin + 14
+	if pdf.GetY() > badgeY {
+		badgeY = pdf.GetY() + 1
+	}
 	pdf.SetDrawColor(22, 163, 74)
 	pdf.SetFillColor(240, 253, 244)
 	pdf.SetLineWidth(0.3)
@@ -78,7 +101,11 @@ func (g *PayslipPDFGenerator) renderHeader(pdf *fpdf.Fpdf, p domain.PayslipDetai
 	pdf.CellFormat(badgeW, 6, domain.PayrollStatusFinalized, "", 1, "C", false, 0, "")
 
 	lineY := badgeY + 9.5
-	pdf.SetDrawColor(203, 213, 225)
+	if r, gCol, b, ok := parseHexColor(p.CompanyBrandColor); ok {
+		pdf.SetDrawColor(r, gCol, b)
+	} else {
+		pdf.SetDrawColor(203, 213, 225)
+	}
 	pdf.SetLineWidth(0.35)
 	pdf.Line(pdfMargin, lineY, pdfMargin+pdfContentWidth, lineY)
 	pdf.SetY(lineY + 5.5)
@@ -241,9 +268,32 @@ func (g *PayslipPDFGenerator) renderTakeHomePay(pdf *fpdf.Fpdf, p domain.Payslip
 	pdf.SetY(y + boxH + 10)
 }
 
-func (g *PayslipPDFGenerator) renderFooterStamp(pdf *fpdf.Fpdf, issuedAt time.Time) {
+func (g *PayslipPDFGenerator) renderFooterStamp(pdf *fpdf.Fpdf, p domain.PayslipDetail, issuedAt time.Time) {
 	y := pdf.GetY()
 	wibTime := issuedAt.In(g.wibLoc)
+
+	if p.CompanySignatoryName != nil && strings.TrimSpace(*p.CompanySignatoryName) != "" {
+		sigName := strings.TrimSpace(*p.CompanySignatoryName)
+		sigTitle := "Authorized Signatory"
+		if p.CompanySignatoryTitle != nil && strings.TrimSpace(*p.CompanySignatoryTitle) != "" {
+			sigTitle = strings.TrimSpace(*p.CompanySignatoryTitle)
+		}
+		pdf.SetXY(pdfMargin, y)
+		pdf.SetFont("Helvetica", "", 8)
+		pdf.SetTextColor(100, 116, 139)
+		pdf.CellFormat(pdfContentWidth, 4.5, "Authorized by:", "", 1, "R", false, 0, "")
+
+		pdf.SetX(pdfMargin)
+		pdf.SetFont("Helvetica", "B", 9)
+		pdf.SetTextColor(15, 23, 42)
+		pdf.CellFormat(pdfContentWidth, 5, fitPDFText(pdf, sigName, pdfContentWidth), "", 1, "R", false, 0, "")
+
+		pdf.SetX(pdfMargin)
+		pdf.SetFont("Helvetica", "", 8)
+		pdf.SetTextColor(100, 116, 139)
+		pdf.CellFormat(pdfContentWidth, 4.5, fitPDFText(pdf, sigTitle, pdfContentWidth), "", 1, "R", false, 0, "")
+		y = pdf.GetY() + 6
+	}
 
 	pdf.SetDrawColor(226, 232, 240)
 	pdf.SetLineWidth(0.25)

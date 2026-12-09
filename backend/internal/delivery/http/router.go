@@ -18,6 +18,7 @@ func NewRouter(
 	healthHandler *handler.HealthHandler,
 	authHandler *handler.AuthHandler,
 	superAdminHandler *handler.SuperAdminHandler,
+	companyHandler *handler.CompanyHandler,
 	masterHandler *handler.MasterHandler,
 	employeeHandler *handler.EmployeeHandler,
 	attendanceHandler *handler.AttendanceHandler,
@@ -145,6 +146,20 @@ func NewRouter(
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.Authenticate(cfg.JWTAccessSecret))
 			r.Use(middleware.RequireTenant())
+
+			r.Route("/company", func(r chi.Router) {
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleAdmin, domain.RoleHC, domain.RoleEmployee))
+					r.Get("/profile", companyHandler.GetProfile)
+				})
+
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRoles(domain.RoleAdmin))
+					r.Put("/profile", companyHandler.UpdateProfile)
+					r.Post("/logo", companyHandler.UploadLogo)
+					r.Delete("/logo", companyHandler.DeleteLogo)
+				})
+			})
 
 			r.Route("/master", func(r chi.Router) {
 				r.Group(func(r chi.Router) {
@@ -323,6 +338,7 @@ func NewRouter(
 				r.Get("/kpis/me", kpiHandler.GetMyKPIs)
 				r.Patch("/kpis/{id}/actual", kpiHandler.UpdateKPIActual)
 				r.Get("/kpis/team", kpiHandler.GetTeamKPIs)
+				r.Get("/kpis/team/pending-reviews", kpiHandler.GetPendingTeamKPIReviews)
 				r.Post("/kpis", kpiHandler.CreateKPI)
 				r.Put("/kpis/{id}", kpiHandler.UpdateKPI)
 				r.Patch("/kpis/{id}/review", kpiHandler.ReviewKPI)

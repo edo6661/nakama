@@ -58,6 +58,11 @@ func (r *CompanyRepository) ListCompanies(ctx context.Context, search string, li
 			c.name,
 			c.code,
 			c.logo_url,
+			c.address,
+			c.tax_id,
+			c.signatory_name,
+			c.signatory_title,
+			c.brand_color,
 			COUNT(uc.id) AS user_count,
 			c.created_at,
 			c.updated_at,
@@ -74,7 +79,8 @@ func (r *CompanyRepository) ListCompanies(ctx context.Context, search string, li
 		LEFT JOIN user_companies uc ON uc.company_id = c.id
 		%s
 		GROUP BY
-			c.id, c.name, c.code, c.logo_url, c.created_at, c.updated_at,
+			c.id, c.name, c.code, c.logo_url, c.address, c.tax_id,
+			c.signatory_name, c.signatory_title, c.brand_color, c.created_at, c.updated_at,
 			cs.id, cs.company_id, cs.work_days_per_week, cs.face_similarity_threshold,
 			cs.payroll_cutoff_day, cs.manpower_approval_policy, cs.created_at, cs.updated_at
 		ORDER BY c.created_at DESC
@@ -96,6 +102,11 @@ func (r *CompanyRepository) ListCompanies(ctx context.Context, search string, li
 			&detail.Name,
 			&detail.Code,
 			&detail.LogoURL,
+			&detail.Address,
+			&detail.TaxID,
+			&detail.SignatoryName,
+			&detail.SignatoryTitle,
+			&detail.BrandColor,
 			&detail.UserCount,
 			&detail.CreatedAt,
 			&detail.UpdatedAt,
@@ -127,6 +138,11 @@ func (r *CompanyRepository) GetCompanyByID(ctx context.Context, id uuid.UUID) (*
 			c.name,
 			c.code,
 			c.logo_url,
+			c.address,
+			c.tax_id,
+			c.signatory_name,
+			c.signatory_title,
+			c.brand_color,
 			COUNT(uc.id) AS user_count,
 			c.created_at,
 			c.updated_at,
@@ -143,7 +159,8 @@ func (r *CompanyRepository) GetCompanyByID(ctx context.Context, id uuid.UUID) (*
 		LEFT JOIN user_companies uc ON uc.company_id = c.id
 		WHERE c.id = $1
 		GROUP BY
-			c.id, c.name, c.code, c.logo_url, c.created_at, c.updated_at,
+			c.id, c.name, c.code, c.logo_url, c.address, c.tax_id,
+			c.signatory_name, c.signatory_title, c.brand_color, c.created_at, c.updated_at,
 			cs.id, cs.company_id, cs.work_days_per_week, cs.face_similarity_threshold,
 			cs.payroll_cutoff_day, cs.manpower_approval_policy, cs.created_at, cs.updated_at
 		LIMIT 1
@@ -155,6 +172,11 @@ func (r *CompanyRepository) GetCompanyByID(ctx context.Context, id uuid.UUID) (*
 		&detail.Name,
 		&detail.Code,
 		&detail.LogoURL,
+		&detail.Address,
+		&detail.TaxID,
+		&detail.SignatoryName,
+		&detail.SignatoryTitle,
+		&detail.BrandColor,
 		&detail.UserCount,
 		&detail.CreatedAt,
 		&detail.UpdatedAt,
@@ -343,25 +365,56 @@ func (r *CompanyRepository) UpdateCompanyAndSettings(
 		return nil, fmt.Errorf("update company settings: %w", err)
 	}
 
-	var userCount int64
-	if err := tx.QueryRow(ctx, `SELECT COUNT(id) FROM user_companies WHERE company_id = $1`, company.ID).Scan(&userCount); err != nil {
-		return nil, fmt.Errorf("count company users: %w", err)
-	}
-
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("commit update company tx: %w", err)
 	}
 
-	return &domain.CompanyDetail{
-		ID:        company.ID,
-		Name:      company.Name,
-		Code:      company.Code,
-		LogoURL:   company.LogoURL,
-		UserCount: userCount,
-		CreatedAt: company.CreatedAt,
-		UpdatedAt: company.UpdatedAt,
-		Settings:  *settings,
-	}, nil
+	return r.GetCompanyByID(ctx, company.ID)
+}
+
+func (r *CompanyRepository) UpdateCompanyProfile(ctx context.Context, company *domain.Company) (*domain.CompanyDetail, error) {
+	const query = `
+		UPDATE companies
+		SET name = $1,
+			address = $2,
+			tax_id = $3,
+			signatory_name = $4,
+			signatory_title = $5,
+			brand_color = $6,
+			updated_at = NOW()
+		WHERE id = $7
+	`
+	tag, err := r.pool.Exec(ctx, query,
+		company.Name,
+		company.Address,
+		company.TaxID,
+		company.SignatoryName,
+		company.SignatoryTitle,
+		company.BrandColor,
+		company.ID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("update company profile: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, domain.ErrCompanyNotFound
+	}
+	return r.GetCompanyByID(ctx, company.ID)
+}
+
+func (r *CompanyRepository) UpdateCompanyLogo(ctx context.Context, companyID uuid.UUID, logoKey *string) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE companies
+		SET logo_url = $1, updated_at = NOW()
+		WHERE id = $2
+	`, logoKey, companyID)
+	if err != nil {
+		return fmt.Errorf("update company logo: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrCompanyNotFound
+	}
+	return nil
 }
 
 func (r *CompanyRepository) DeleteCompany(ctx context.Context, id uuid.UUID) error {

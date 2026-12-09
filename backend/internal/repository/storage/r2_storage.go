@@ -142,6 +142,28 @@ func (r *R2Storage) Upload(ctx context.Context, key string, body io.Reader, cont
 	return cleanKey, nil
 }
 
+func (r *R2Storage) Download(ctx context.Context, key string) ([]byte, error) {
+	cleanKey := r.normalizeKey(key)
+	if cleanKey == "" {
+		return nil, domain.ErrInvalidStorageKey
+	}
+
+	out, err := r.client.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(r.bucket),
+		Key:    aws.String(cleanKey),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("download object %q from r2: %w", cleanKey, err)
+	}
+	defer out.Body.Close()
+
+	data, err := io.ReadAll(out.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read downloaded object %q: %w", cleanKey, err)
+	}
+	return data, nil
+}
+
 func (r *R2Storage) GetPresignedURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
 	cleanKey := r.normalizeKey(key)
 	if cleanKey == "" {

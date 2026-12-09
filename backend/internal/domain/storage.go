@@ -28,9 +28,14 @@ var (
 	ErrInvalidStorageKey   = errors.New("storage object key is invalid")
 )
 
+const (
+	MaxCompanyLogoBytes = 2 * 1024 * 1024
+)
+
 var (
-	AllowedImageTypes    = []string{"image/jpeg", "image/png", "image/webp"}
-	AllowedDocumentTypes = []string{"application/pdf", "image/jpeg", "image/png", "image/webp"}
+	AllowedImageTypes     = []string{"image/jpeg", "image/png", "image/webp"}
+	AllowedLogoImageTypes = []string{"image/jpeg", "image/png"}
+	AllowedDocumentTypes  = []string{"application/pdf", "image/jpeg", "image/png", "image/webp"}
 	AllowedPDFTypes      = []string{"application/pdf"}
 	AllowedResumeTypes   = []string{
 		"application/pdf",
@@ -40,6 +45,7 @@ var (
 
 type StorageService interface {
 	Upload(ctx context.Context, key string, body io.Reader, contentType string, size int64) (string, error)
+	Download(ctx context.Context, key string) ([]byte, error)
 	GetPresignedURL(ctx context.Context, key string, ttl time.Duration) (string, error)
 	Delete(ctx context.Context, key string) error
 	BuildObjectKey(companyID uuid.UUID, folder, ext string) string

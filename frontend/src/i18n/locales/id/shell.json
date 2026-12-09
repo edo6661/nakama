@@ -36,7 +36,15 @@
     },
     "activeSession": "Sesi Aktif",
     "coreTitle": "Shell Inti",
-    "coreDescription": "Ruang kerja HRIS multi-perusahaan siap untuk integrasi modul."
+    "coreDescription": "Ruang kerja HRIS multi-perusahaan siap untuk integrasi modul.",
+    "badges": {
+      "pendingCorrections": "{{count}} koreksi absensi menunggu persetujuan",
+      "pendingLeaveApprovals": "{{count}} pengajuan cuti menunggu persetujuan",
+      "pendingManpowerRequests": "{{count}} permintaan tenaga kerja menunggu persetujuan",
+      "pendingTeamKpiReviews": "{{count}} KPI tim sudah diisi dan menunggu penilaian",
+      "pendingMyKpiActuals": "{{count}} KPI menunggu realisasi Anda kuartal ini",
+      "appliedApplicants": "{{count}} pelamar baru di tahap Applied"
+    }
   },
   "actions": {
     "signOut": "Keluar",

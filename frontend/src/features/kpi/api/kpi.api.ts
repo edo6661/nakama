@@ -31,6 +31,11 @@ export async function getTeamKpis(params: TeamKpiParams): Promise<KpiSummary> {
   return unwrapApiData(response.data, 'Empty team KPI summary response from server')
 }
 
+export async function getPendingTeamKpiReviews(): Promise<KpiItem[]> {
+  const response = await apiGet<KpiItem[]>('/kpis/team/pending-reviews')
+  return unwrapApiData(response.data, 'Empty pending team KPI reviews response from server')
+}
+
 export async function createKpi(payload: CreateKpiPayload): Promise<KpiItem> {
   const response = await apiPost<KpiItem, CreateKpiPayload>('/kpis', payload)
   return unwrapApiData(response.data, 'Empty create KPI response from server')

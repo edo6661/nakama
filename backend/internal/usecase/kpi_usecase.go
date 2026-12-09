@@ -110,6 +110,33 @@ func (u *KPIUsecase) GetTeamKPIs(
 	return buildKPISummary(items, q, y), nil
 }
 
+func (u *KPIUsecase) GetPendingTeamKPIReviews(ctx context.Context) ([]domain.KPI, error) {
+	companyID, err := domain.MustCompanyID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	claims, ok := domain.GetAuthContext(ctx)
+	if !ok || claims.UserID == uuid.Nil {
+		return nil, domain.ErrUserNotFound
+	}
+
+	isHC := claims.Role == domain.RoleHC
+	var excludeEmpID *uuid.UUID
+	me, err := u.employeeRepo.GetEmployeeByUserID(ctx, companyID, claims.UserID)
+	if err != nil {
+		if !errors.Is(err, domain.ErrEmployeeNotFound) {
+			return nil, err
+		}
+		if !isHC {
+			return make([]domain.KPI, 0), nil
+		}
+	} else {
+		excludeEmpID = &me.ID
+	}
+
+	return u.repo.ListPendingTeamKPIReviews(ctx, companyID, excludeEmpID, isHC)
+}
+
 func (u *KPIUsecase) CreateKPI(ctx context.Context, input domain.CreateKPIInput) (*domain.KPI, error) {
 	companyID, err := domain.MustCompanyID(ctx)
 	if err != nil {

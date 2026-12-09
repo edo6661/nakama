@@ -29,6 +29,7 @@ import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { AuthUser, UserRole } from '@/features/auth/types/auth.types'
 import { getRoleLabelKey, type RoleLabelKey } from '@/features/auth/utils/roleLabel'
@@ -64,6 +65,7 @@ export interface AppShellNavItem {
   icon: typeof LayoutDashboard
   badge?: string
   badgeVariant?: NonNullable<BadgeProps['variant']>
+  badgeTooltip?: string
 }
 
 export type ShellNavGroupKey =
@@ -258,6 +260,39 @@ function CompanySelect({
   )
 }
 
+function NavItemBadge({
+  badge,
+  variant,
+  tooltip,
+  inDialog,
+}: {
+  badge: string
+  variant?: NonNullable<BadgeProps['variant']>
+  tooltip?: string
+  inDialog: boolean
+}) {
+  const pill = (
+    <Badge
+      variant={variant ?? 'outline'}
+      title={tooltip}
+      aria-label={tooltip}
+      className="shrink-0 px-1.5 py-0 text-[10px]"
+    >
+      {badge}
+    </Badge>
+  )
+  // native <dialog> top layer covers portaled tooltips
+  if (!tooltip || inDialog) {
+    return pill
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{pill}</TooltipTrigger>
+      <TooltipContent side="right">{tooltip}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 function SidebarContent({
   groups,
   user,
@@ -330,12 +365,12 @@ function SidebarContent({
                             <span className="min-w-0 leading-snug">{label}</span>
                           </span>
                           {item.badge ? (
-                            <Badge
-                              variant={item.badgeVariant ?? 'outline'}
-                              className="shrink-0 px-1.5 py-0 text-[10px]"
-                            >
-                              {item.badge}
-                            </Badge>
+                            <NavItemBadge
+                              badge={item.badge}
+                              variant={item.badgeVariant}
+                              tooltip={item.badgeTooltip}
+                              inDialog={Boolean(onClose)}
+                            />
                           ) : null}
                         </span>
                       </li>
@@ -362,12 +397,12 @@ function SidebarContent({
                           <span className="min-w-0 leading-snug">{label}</span>
                         </span>
                         {item.badge ? (
-                          <Badge
-                            variant={item.badgeVariant ?? 'outline'}
-                            className="shrink-0 px-1.5 py-0 text-[10px]"
-                          >
-                            {item.badge}
-                          </Badge>
+                          <NavItemBadge
+                            badge={item.badge}
+                            variant={item.badgeVariant}
+                            tooltip={item.badgeTooltip}
+                            inDialog={Boolean(onClose)}
+                          />
                         ) : null}
                       </NavLink>
                     </li>
@@ -469,17 +504,48 @@ export function AppShell({
     }
     const badgeByPath: Record<
       string,
-      { count: number; variant: NonNullable<BadgeProps['variant']> }
+      {
+        count: number
+        variant: NonNullable<BadgeProps['variant']>
+        tooltipKey:
+          | 'sidebar.badges.pendingCorrections'
+          | 'sidebar.badges.pendingLeaveApprovals'
+          | 'sidebar.badges.pendingManpowerRequests'
+          | 'sidebar.badges.pendingTeamKpiReviews'
+          | 'sidebar.badges.pendingMyKpiActuals'
+          | 'sidebar.badges.appliedApplicants'
+      }
     > = {
-      '/attendance/manage': { count: sidebarCounts.pending_corrections, variant: 'warning' },
-      '/leaves/approvals': { count: sidebarCounts.pending_leave_approvals, variant: 'warning' },
+      '/attendance/manage': {
+        count: sidebarCounts.pending_corrections,
+        variant: 'warning',
+        tooltipKey: 'sidebar.badges.pendingCorrections',
+      },
+      '/leaves/approvals': {
+        count: sidebarCounts.pending_leave_approvals,
+        variant: 'warning',
+        tooltipKey: 'sidebar.badges.pendingLeaveApprovals',
+      },
       '/recruitment/manpower': {
         count: sidebarCounts.pending_manpower_requests,
         variant: 'warning',
+        tooltipKey: 'sidebar.badges.pendingManpowerRequests',
       },
-      '/kpi/team': { count: sidebarCounts.pending_team_kpi_reviews, variant: 'warning' },
-      '/kpi': { count: sidebarCounts.pending_my_kpi_actuals, variant: 'warning' },
-      '/recruitment/pipeline': { count: sidebarCounts.applied_applicants, variant: 'secondary' },
+      '/kpi/team': {
+        count: sidebarCounts.pending_team_kpi_reviews,
+        variant: 'warning',
+        tooltipKey: 'sidebar.badges.pendingTeamKpiReviews',
+      },
+      '/kpi': {
+        count: sidebarCounts.pending_my_kpi_actuals,
+        variant: 'warning',
+        tooltipKey: 'sidebar.badges.pendingMyKpiActuals',
+      },
+      '/recruitment/pipeline': {
+        count: sidebarCounts.applied_applicants,
+        variant: 'secondary',
+        tooltipKey: 'sidebar.badges.appliedApplicants',
+      },
     }
     return base.map((group) => ({
       ...group,
@@ -492,10 +558,11 @@ export function AppShell({
           ...item,
           badge: String(entry.count),
           badgeVariant: entry.variant,
+          badgeTooltip: t(entry.tooltipKey, { count: entry.count }),
         }
       }),
     }))
-  }, [navItems, user, sidebarCounts])
+  }, [navItems, user, sidebarCounts, t])
 
   const activeCompany = useMemo(() => {
     if (!user || !user.active_company_id) {

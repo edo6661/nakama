@@ -90,6 +90,112 @@ func (r *KPIRepository) ListKPIs(
 	return items, nil
 }
 
+func (r *KPIRepository) ListPendingTeamKPIReviews(
+	ctx context.Context,
+	companyID uuid.UUID,
+	managerEmployeeID *uuid.UUID,
+	isHC bool,
+) ([]domain.KPI, error) {
+	if companyID == uuid.Nil {
+		return nil, domain.ErrTenantContextRequired
+	}
+	if !isHC && (managerEmployeeID == nil || *managerEmployeeID == uuid.Nil) {
+		return make([]domain.KPI, 0), nil
+	}
+
+	var rows pgx.Rows
+	var err error
+	if isHC {
+		rows, err = r.pool.Query(ctx, `
+			SELECT
+				k.id,
+				k.company_id,
+				k.employee_id,
+				e.full_name,
+				e.nik,
+				e.reports_to_id,
+				k.quarter,
+				k.year,
+				k.title,
+				k.weight_percentage,
+				k.target_metric,
+				k.actual_metric,
+				k.score::float8,
+				k.feedback,
+				k.created_at
+			FROM kpis k
+			INNER JOIN employees e ON e.id = k.employee_id AND e.company_id = k.company_id
+			WHERE k.company_id = $1
+			  AND k.actual_metric IS NOT NULL
+			  AND BTRIM(k.actual_metric) <> ''
+			  AND k.score = 0
+			  AND ($2::uuid IS NULL OR k.employee_id <> $2)
+			ORDER BY k.year DESC, k.quarter DESC, e.full_name ASC, k.created_at ASC
+		`, companyID, managerEmployeeID)
+	} else {
+		rows, err = r.pool.Query(ctx, `
+			SELECT
+				k.id,
+				k.company_id,
+				k.employee_id,
+				e.full_name,
+				e.nik,
+				e.reports_to_id,
+				k.quarter,
+				k.year,
+				k.title,
+				k.weight_percentage,
+				k.target_metric,
+				k.actual_metric,
+				k.score::float8,
+				k.feedback,
+				k.created_at
+			FROM kpis k
+			INNER JOIN employees e ON e.id = k.employee_id AND e.company_id = k.company_id
+			WHERE k.company_id = $1
+			  AND e.reports_to_id = $2
+			  AND k.employee_id <> $2
+			  AND k.actual_metric IS NOT NULL
+			  AND BTRIM(k.actual_metric) <> ''
+			  AND k.score = 0
+			ORDER BY k.year DESC, k.quarter DESC, e.full_name ASC, k.created_at ASC
+		`, companyID, *managerEmployeeID)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("list pending team kpi reviews: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]domain.KPI, 0)
+	for rows.Next() {
+		var item domain.KPI
+		if err := rows.Scan(
+			&item.ID,
+			&item.CompanyID,
+			&item.EmployeeID,
+			&item.EmployeeName,
+			&item.EmployeeNIK,
+			&item.EmployeeReportsToID,
+			&item.Quarter,
+			&item.Year,
+			&item.Title,
+			&item.WeightPercentage,
+			&item.TargetMetric,
+			&item.ActualMetric,
+			&item.Score,
+			&item.Feedback,
+			&item.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan pending team kpi review: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate pending team kpi reviews: %w", err)
+	}
+	return items, nil
+}
+
 func (r *KPIRepository) GetTotalWeight(
 	ctx context.Context,
 	companyID, employeeID uuid.UUID,

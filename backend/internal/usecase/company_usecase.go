@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"math"
@@ -8,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -24,22 +26,26 @@ const (
 	defaultWorkDaysPerWeek         = 5
 	defaultFaceSimilarityThreshold = 0.80
 	defaultPayrollCutoffDay        = 25
+	presignedCompanyLogoTTL        = 15 * time.Minute
 )
 
 // uppercase alphanumeric slug pattern (e.g. NAKAMA, PT-MAJU-01)
 var companyCodePattern = regexp.MustCompile(`^[A-Z0-9]+(?:[-_][A-Z0-9]+)*$`)
+var hexColorPattern = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
 type CompanyUsecase struct {
-	repo  domain.CompanyRepository
-	audit domain.AuditService
+	repo    domain.CompanyRepository
+	storage domain.StorageService
+	audit   domain.AuditService
 }
 
 var _ domain.CompanyUsecase = (*CompanyUsecase)(nil)
 
-func NewCompanyUsecase(repo domain.CompanyRepository, audit domain.AuditService) *CompanyUsecase {
+func NewCompanyUsecase(repo domain.CompanyRepository, storage domain.StorageService, audit domain.AuditService) *CompanyUsecase {
 	return &CompanyUsecase{
-		repo:  repo,
-		audit: audit,
+		repo:    repo,
+		storage: storage,
+		audit:   audit,
 	}
 }
 
@@ -224,6 +230,193 @@ func (u *CompanyUsecase) DeleteCompany(ctx context.Context, id uuid.UUID) error 
 	}
 
 	return nil
+}
+
+func (u *CompanyUsecase) GetCompanyProfile(ctx context.Context, companyID uuid.UUID) (*domain.CompanyDetail, error) {
+	if companyID == uuid.Nil {
+		return nil, domain.ErrTenantContextRequired
+	}
+	detail, err := u.repo.GetCompanyByID(ctx, companyID)
+	if err != nil {
+		return nil, err
+	}
+	u.presignCompanyLogo(ctx, detail)
+	return detail, nil
+}
+
+func (u *CompanyUsecase) UpdateCompanyProfile(ctx context.Context, companyID uuid.UUID, input domain.UpdateCompanyProfileInput) (*domain.CompanyDetail, error) {
+	if companyID == uuid.Nil {
+		return nil, domain.ErrTenantContextRequired
+	}
+
+	fields := make(map[string]string)
+	name := strings.TrimSpace(input.Name)
+	if name == "" {
+		fields["name"] = "required"
+	} else if utf8.RuneCountInString(name) > 150 {
+		fields["name"] = "must be at most 150 characters"
+	}
+
+	address := sanitizeOptionalProfileText(input.Address, "address", 500, fields)
+	taxID := sanitizeOptionalProfileText(input.TaxID, "tax_id", 50, fields)
+	signatoryName := sanitizeOptionalProfileText(input.SignatoryName, "signatory_name", 150, fields)
+	signatoryTitle := sanitizeOptionalProfileText(input.SignatoryTitle, "signatory_title", 150, fields)
+
+	var brandColor *string
+	if input.BrandColor != nil {
+		trimmed := strings.TrimSpace(*input.BrandColor)
+		if trimmed != "" {
+			if !hexColorPattern.MatchString(trimmed) {
+				fields["brand_color"] = "must be a valid 6-digit hex color (e.g. #0F172A)"
+			} else {
+				normalized := strings.ToUpper(trimmed)
+				brandColor = &normalized
+			}
+		}
+	}
+
+	if len(fields) > 0 {
+		return nil, &domain.ValidationError{
+			Message: "Validation failed",
+			Fields:  fields,
+		}
+	}
+
+	updated, err := u.repo.UpdateCompanyProfile(ctx, &domain.Company{
+		ID:             companyID,
+		Name:           name,
+		Address:        address,
+		TaxID:          taxID,
+		SignatoryName:  signatoryName,
+		SignatoryTitle: signatoryTitle,
+		BrandColor:     brandColor,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if u.audit != nil {
+		_ = u.audit.RecordWithCompany(ctx, &updated.ID, "UPDATE_COMPANY_PROFILE", "companies", updated.ID, map[string]any{
+			"name":            updated.Name,
+			"address":         updated.Address,
+			"tax_id":          updated.TaxID,
+			"signatory_name":  updated.SignatoryName,
+			"signatory_title": updated.SignatoryTitle,
+			"brand_color":     updated.BrandColor,
+		})
+	}
+
+	u.presignCompanyLogo(ctx, updated)
+	return updated, nil
+}
+
+func (u *CompanyUsecase) UploadCompanyLogo(ctx context.Context, companyID uuid.UUID, input domain.UploadCompanyLogoInput) (*domain.CompanyDetail, error) {
+	if companyID == uuid.Nil {
+		return nil, domain.ErrTenantContextRequired
+	}
+	if u.storage == nil {
+		return nil, fmt.Errorf("storage service is not configured")
+	}
+
+	if err := domain.ValidateFileUpload(input.ContentType, int64(len(input.FileBytes)), domain.AllowedLogoImageTypes, domain.MaxCompanyLogoBytes); err != nil {
+		return nil, err
+	}
+
+	existing, err := u.repo.GetCompanyByID(ctx, companyID)
+	if err != nil {
+		return nil, err
+	}
+
+	ext := "png"
+	if strings.EqualFold(strings.TrimSpace(strings.Split(input.ContentType, ";")[0]), "image/jpeg") {
+		ext = "jpg"
+	}
+
+	key := u.storage.BuildObjectKey(companyID, domain.FolderCompanyLogo, ext)
+	uploadedKey, err := u.storage.Upload(ctx, key, bytes.NewReader(input.FileBytes), input.ContentType, int64(len(input.FileBytes)))
+	if err != nil {
+		return nil, fmt.Errorf("upload company logo: %w", err)
+	}
+
+	if err := u.repo.UpdateCompanyLogo(ctx, companyID, &uploadedKey); err != nil {
+		_ = u.storage.Delete(ctx, uploadedKey)
+		return nil, err
+	}
+
+	if existing.LogoURL != nil && isStorageObjectKey(*existing.LogoURL) && *existing.LogoURL != uploadedKey {
+		_ = u.storage.Delete(ctx, *existing.LogoURL)
+	}
+
+	if u.audit != nil {
+		_ = u.audit.RecordWithCompany(ctx, &companyID, "UPLOAD_COMPANY_LOGO", "companies", companyID, map[string]any{
+			"logo_key": uploadedKey,
+		})
+	}
+
+	return u.GetCompanyProfile(ctx, companyID)
+}
+
+func (u *CompanyUsecase) DeleteCompanyLogo(ctx context.Context, companyID uuid.UUID) (*domain.CompanyDetail, error) {
+	if companyID == uuid.Nil {
+		return nil, domain.ErrTenantContextRequired
+	}
+
+	existing, err := u.repo.GetCompanyByID(ctx, companyID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := u.repo.UpdateCompanyLogo(ctx, companyID, nil); err != nil {
+		return nil, err
+	}
+
+	if existing.LogoURL != nil && isStorageObjectKey(*existing.LogoURL) && u.storage != nil {
+		_ = u.storage.Delete(ctx, *existing.LogoURL)
+	}
+
+	if u.audit != nil {
+		_ = u.audit.RecordWithCompany(ctx, &companyID, "DELETE_COMPANY_LOGO", "companies", companyID, map[string]any{
+			"deleted_logo": existing.LogoURL != nil,
+		})
+	}
+
+	return u.GetCompanyProfile(ctx, companyID)
+}
+
+func (u *CompanyUsecase) presignCompanyLogo(ctx context.Context, detail *domain.CompanyDetail) {
+	if detail == nil || detail.LogoURL == nil || u.storage == nil {
+		return
+	}
+	if !isStorageObjectKey(*detail.LogoURL) {
+		return
+	}
+	if presigned, err := u.storage.GetPresignedURL(ctx, *detail.LogoURL, presignedCompanyLogoTTL); err == nil && presigned != "" {
+		detail.LogoURL = &presigned
+	}
+}
+
+func isStorageObjectKey(raw string) bool {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return false
+	}
+	lower := strings.ToLower(trimmed)
+	return !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://")
+}
+
+func sanitizeOptionalProfileText(raw *string, field string, maxLen int, fields map[string]string) *string {
+	if raw == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*raw)
+	if trimmed == "" {
+		return nil
+	}
+	if utf8.RuneCountInString(trimmed) > maxLen {
+		fields[field] = fmt.Sprintf("must be at most %d characters", maxLen)
+		return nil
+	}
+	return &trimmed
 }
 
 func validateCompanyIdentity(rawName, rawCode string, rawLogoURL *string, fields map[string]string) (string, string, *string) {

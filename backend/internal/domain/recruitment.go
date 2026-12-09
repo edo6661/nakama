@@ -133,9 +133,10 @@ type ManpowerRequest struct {
 }
 
 type PublicCompanyProfile struct {
-	Name    string  `json:"name"`
-	Code    string  `json:"code"`
-	LogoURL *string `json:"logo_url"`
+	Name       string  `json:"name"`
+	Code       string  `json:"code"`
+	LogoURL    *string `json:"logo_url"`
+	BrandColor *string `json:"brand_color"`
 }
 
 type PublicVacancy struct {

@@ -27,7 +27,7 @@ func NewRecruitmentRepository(pool *pgxpool.Pool) *RecruitmentRepository {
 
 func (r *RecruitmentRepository) GetCompanyByCode(ctx context.Context, code string) (*domain.Company, error) {
 	const query = `
-		SELECT id, name, code, logo_url, created_at, updated_at
+		SELECT id, name, code, logo_url, address, tax_id, signatory_name, signatory_title, brand_color, created_at, updated_at
 		FROM companies
 		WHERE LOWER(code) = LOWER($1)
 		LIMIT 1
@@ -39,6 +39,11 @@ func (r *RecruitmentRepository) GetCompanyByCode(ctx context.Context, code strin
 		&c.Name,
 		&c.Code,
 		&c.LogoURL,
+		&c.Address,
+		&c.TaxID,
+		&c.SignatoryName,
+		&c.SignatoryTitle,
+		&c.BrandColor,
 		&c.CreatedAt,
 		&c.UpdatedAt,
 	); err != nil {

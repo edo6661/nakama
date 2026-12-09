@@ -167,6 +167,12 @@
       "submit": "Kirim Tinjauan",
       "failed": "Tidak dapat menyimpan tinjauan KPI."
     },
+    "pendingReviews": {
+      "title": "Menunggu Penilaian KPI",
+      "description": "KPI tim berikut sudah diisi realisasinya oleh karyawan dan menunggu skor dari Anda.",
+      "open": "Lihat di Periode",
+      "realizationPrefix": "Realisasi:"
+    },
     "delete": {
       "title": "Hapus Target KPI",
       "description": "Yakin ingin menghapus “{{title}}” ({{percent}}%)? Tindakan ini tidak dapat dibatalkan.",

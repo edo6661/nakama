@@ -12,6 +12,13 @@ import (
 type OfferingLetterData struct {
 	CompanyName          string
 	CompanyCode          string
+	CompanyLogoBytes     []byte
+	CompanyLogoType      string
+	CompanyAddress       *string
+	CompanyTaxID         *string
+	SignatoryName        *string
+	SignatoryTitle       *string
+	BrandColor           *string
 	ApplicantName        string
 	ApplicantEmail       string
 	PositionTitle        string
@@ -60,32 +67,60 @@ func (g *OfferingPDFGenerator) renderHeader(pdf *fpdf.Fpdf, data OfferingLetterD
 	wibTime := data.IssuedAt.In(g.wibLoc)
 	companyCode := strings.ToUpper(strings.TrimSpace(data.CompanyCode))
 
-	pdf.SetXY(pdfMargin, pdfMargin)
+	logoW := registerAndDrawPDFLogo(pdf, data.CompanyLogoBytes, data.CompanyLogoType, pdfMargin, pdfMargin, 16, 14)
+	textX := pdfMargin
+	leftColW := 110.0
+	if logoW > 0 {
+		textX = pdfMargin + logoW + 3.5
+		leftColW = 110.0 - logoW - 3.5
+	}
+
+	pdf.SetXY(textX, pdfMargin)
 	pdf.SetFont("Helvetica", "B", 15)
-	pdf.SetTextColor(15, 23, 42)
-	pdf.CellFormat(110, 7, fitPDFText(pdf, companyName, 108), "", 0, "L", false, 0, "")
+	if r, gCol, b, ok := parseHexColor(data.BrandColor); ok {
+		pdf.SetTextColor(r, gCol, b)
+	} else {
+		pdf.SetTextColor(15, 23, 42)
+	}
+	pdf.CellFormat(leftColW, 7, fitPDFText(pdf, companyName, leftColW-2), "", 0, "L", false, 0, "")
 
 	pdf.SetFont("Helvetica", "B", 11)
 	pdf.SetTextColor(51, 65, 85)
 	pdf.CellFormat(70, 7, "OFFER OF EMPLOYMENT", "", 1, "R", false, 0, "")
 
-	pdf.SetX(pdfMargin)
+	pdf.SetX(textX)
 	pdf.SetFont("Helvetica", "", 9)
 	pdf.SetTextColor(100, 116, 139)
-	pdf.CellFormat(110, 4.5, "Human Capital Department", "", 0, "L", false, 0, "")
+	pdf.CellFormat(leftColW, 4.5, "Human Capital Department", "", 0, "L", false, 0, "")
 
 	pdf.SetFont("Helvetica", "", 8.5)
 	pdf.SetTextColor(71, 85, 105)
 	pdf.CellFormat(70, 4.5, fmt.Sprintf("Date: %s", wibTime.Format("02 Jan 2006")), "", 1, "R", false, 0, "")
 
-	if companyCode != "" {
-		pdf.SetX(pdfMargin)
-		pdf.CellFormat(110, 4.5, "", "", 0, "L", false, 0, "")
-		pdf.CellFormat(70, 4.5, fmt.Sprintf("Ref: %s/%d/OL", asciiSafe(companyCode), wibTime.Year()), "", 1, "R", false, 0, "")
+	metaLine := formatCompanyMetaLine(data.CompanyAddress, data.CompanyTaxID)
+	if companyCode != "" || metaLine != "" {
+		pdf.SetX(textX)
+		pdf.SetFont("Helvetica", "", 7.8)
+		pdf.SetTextColor(100, 116, 139)
+		pdf.CellFormat(leftColW, 4.5, fitPDFText(pdf, metaLine, leftColW-2), "", 0, "L", false, 0, "")
+		refText := ""
+		if companyCode != "" {
+			refText = fmt.Sprintf("Ref: %s/%d/OL", asciiSafe(companyCode), wibTime.Year())
+		}
+		pdf.SetFont("Helvetica", "", 8.5)
+		pdf.SetTextColor(71, 85, 105)
+		pdf.CellFormat(70, 4.5, refText, "", 1, "R", false, 0, "")
 	}
 
 	lineY := pdf.GetY() + 3.5
-	pdf.SetDrawColor(203, 213, 225)
+	if logoW > 0 && lineY < pdfMargin+16 {
+		lineY = pdfMargin + 16
+	}
+	if r, gCol, b, ok := parseHexColor(data.BrandColor); ok {
+		pdf.SetDrawColor(r, gCol, b)
+	} else {
+		pdf.SetDrawColor(203, 213, 225)
+	}
 	pdf.SetLineWidth(0.35)
 	pdf.Line(pdfMargin, lineY, pdfMargin+pdfContentWidth, lineY)
 	pdf.SetY(lineY + 6.5)
@@ -235,14 +270,34 @@ func (g *OfferingPDFGenerator) renderSignatureBlock(pdf *fpdf.Fpdf, data Offerin
 	pdf.Line(pdfMargin+colW+20, sigY, pdfMargin+pdfContentWidth-10, sigY)
 
 	pdf.SetXY(pdfMargin, sigY+2)
-	pdf.SetFont("Helvetica", "", 8)
-	pdf.SetTextColor(100, 116, 139)
-	pdf.CellFormat(colW, 4.5, "Authorized Signatory", "", 0, "L", false, 0, "")
+	if data.SignatoryName != nil && strings.TrimSpace(*data.SignatoryName) != "" {
+		pdf.SetFont("Helvetica", "B", 8.5)
+		pdf.SetTextColor(15, 23, 42)
+		pdf.CellFormat(colW, 4.5, fitPDFText(pdf, strings.TrimSpace(*data.SignatoryName), colW), "", 0, "L", false, 0, "")
 
-	pdf.SetX(pdfMargin + colW + 20)
-	pdf.CellFormat(colW, 4.5, "Signature & Date", "", 1, "L", false, 0, "")
+		pdf.SetX(pdfMargin + colW + 20)
+		pdf.SetFont("Helvetica", "", 8)
+		pdf.SetTextColor(100, 116, 139)
+		pdf.CellFormat(colW, 4.5, "Signature & Date", "", 1, "L", false, 0, "")
 
-	footerY := sigY + 12
+		sigTitle := "Authorized Signatory"
+		if data.SignatoryTitle != nil && strings.TrimSpace(*data.SignatoryTitle) != "" {
+			sigTitle = strings.TrimSpace(*data.SignatoryTitle)
+		}
+		pdf.SetX(pdfMargin)
+		pdf.SetFont("Helvetica", "", 8)
+		pdf.SetTextColor(100, 116, 139)
+		pdf.CellFormat(colW, 4, fitPDFText(pdf, sigTitle, colW), "", 1, "L", false, 0, "")
+	} else {
+		pdf.SetFont("Helvetica", "", 8)
+		pdf.SetTextColor(100, 116, 139)
+		pdf.CellFormat(colW, 4.5, "Authorized Signatory", "", 0, "L", false, 0, "")
+
+		pdf.SetX(pdfMargin + colW + 20)
+		pdf.CellFormat(colW, 4.5, "Signature & Date", "", 1, "L", false, 0, "")
+	}
+
+	footerY := pdf.GetY() + 6
 	wibTime := data.IssuedAt.In(g.wibLoc)
 	pdf.SetDrawColor(226, 232, 240)
 	pdf.SetLineWidth(0.25)

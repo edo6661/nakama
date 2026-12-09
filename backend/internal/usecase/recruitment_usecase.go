@@ -92,9 +92,10 @@ func (u *RecruitmentUsecase) GetPublicCareers(ctx context.Context, companyCode s
 
 	return &domain.PublicCareersResponse{
 		Company: domain.PublicCompanyProfile{
-			Name:    company.Name,
-			Code:    company.Code,
-			LogoURL: logoURL,
+			Name:       company.Name,
+			Code:       company.Code,
+			LogoURL:    logoURL,
+			BrandColor: company.BrandColor,
 		},
 		Vacancies: vacancies,
 	}, nil
@@ -761,9 +762,17 @@ func (u *RecruitmentUsecase) GenerateOfferingLetter(
 	}
 
 	issuedAt := u.nowWIB()
+	logoBytes, logoType := fetchPDFLogo(ctx, u.storage, company.LogoURL)
 	pdfBytes, err := u.pdfGen.Generate(OfferingLetterData{
 		CompanyName:          company.Name,
 		CompanyCode:          company.Code,
+		CompanyLogoBytes:     logoBytes,
+		CompanyLogoType:      logoType,
+		CompanyAddress:       company.Address,
+		CompanyTaxID:         company.TaxID,
+		SignatoryName:        company.SignatoryName,
+		SignatoryTitle:       company.SignatoryTitle,
+		BrandColor:           company.BrandColor,
 		ApplicantName:        applicant.FullName,
 		ApplicantEmail:       applicant.Email,
 		PositionTitle:        positionTitle,

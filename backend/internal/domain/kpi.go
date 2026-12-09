@@ -70,6 +70,7 @@ type ReviewKPIInput struct {
 
 type KPIRepository interface {
 	ListKPIs(ctx context.Context, companyID, employeeID uuid.UUID, quarter, year int) ([]KPI, error)
+	ListPendingTeamKPIReviews(ctx context.Context, companyID uuid.UUID, managerEmployeeID *uuid.UUID, isHC bool) ([]KPI, error)
 	GetTotalWeight(ctx context.Context, companyID, employeeID uuid.UUID, quarter, year int) (int, error)
 	GetKPIByID(ctx context.Context, companyID, kpiID uuid.UUID) (*KPI, error)
 	CreateKPI(ctx context.Context, kpi *KPI) (*KPI, error)
@@ -82,6 +83,7 @@ type KPIRepository interface {
 type KPIUsecase interface {
 	GetMyKPIs(ctx context.Context, quarter, year *int) (*KPISummary, error)
 	GetTeamKPIs(ctx context.Context, employeeID uuid.UUID, quarter, year *int) (*KPISummary, error)
+	GetPendingTeamKPIReviews(ctx context.Context) ([]KPI, error)
 	CreateKPI(ctx context.Context, input CreateKPIInput) (*KPI, error)
 	UpdateKPI(ctx context.Context, kpiID uuid.UUID, input UpdateKPIInput) (*KPI, error)
 	UpdateKPIActual(ctx context.Context, kpiID uuid.UUID, input UpdateKPIActualInput) (*KPI, error)

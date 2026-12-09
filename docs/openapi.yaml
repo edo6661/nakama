@@ -23,6 +23,8 @@ tags:
     description: JWT authentication, token refresh, tenant switching, and session profile
   - name: SuperAdmin
     description: Platform-level multi-tenant company & settings management (SUPER_ADMIN only)
+  - name: Company
+    description: Tenant-scoped company profile, branding, and logo management (ADMIN write, all tenant roles read)
   - name: MasterData
     description: Company-scoped branches, departments, positions, shifts, holidays, leave types, user roles, and audit logs
   - name: Employees
@@ -661,6 +663,92 @@ paths:
                 $ref: '#/components/schemas/ApiMessageSuccess'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  # ===========================================================================
+  # Company
+  # ===========================================================================
+  /api/v1/company/profile:
+    get:
+      tags: [Company]
+      summary: Get active company profile and non-sensitive settings (ADMIN, HC, KARYAWAN)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Company profile fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyDetail'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Company]
+      summary: Update active company profile and PDF branding fields (ADMIN only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCompanyProfileRequest'
+      responses:
+        '200':
+          description: Company profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/company/logo:
+    post:
+      tags: [Company]
+      summary: Upload company logo PNG/JPG (max 2MB) to Cloudflare R2 (ADMIN only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [logo]
+              properties:
+                logo:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Company logo uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: Uploaded logo exceeds 2MB limit
+    delete:
+      tags: [Company]
+      summary: Delete active company logo from Cloudflare R2 (ADMIN only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Company logo deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCompanyDetail'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ===========================================================================
   # MasterData
@@ -2872,6 +2960,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiSuccessKPISummary'
 
+  /api/v1/kpis/team/pending-reviews:
+    get:
+      tags: [KPI]
+      summary: List team KPIs with submitted realizations awaiting review score (Direct Manager or HC)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Pending team KPI reviews fetched
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelopeBase'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/KPI'
+
   /api/v1/kpis:
     post:
       tags: [KPI]
@@ -3468,6 +3577,22 @@ components:
         logo_url:
           type: string
           nullable: true
+        address:
+          type: string
+          nullable: true
+        tax_id:
+          type: string
+          nullable: true
+        signatory_name:
+          type: string
+          nullable: true
+        signatory_title:
+          type: string
+          nullable: true
+        brand_color:
+          type: string
+          nullable: true
+          example: '#0F172A'
         user_count:
           type: integer
           format: int64
@@ -3529,6 +3654,29 @@ components:
         manpower_approval_policy:
           type: string
           enum: [DIRECT_MANAGER, HC_DEPARTMENT]
+
+    UpdateCompanyProfileRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+          nullable: true
+        tax_id:
+          type: string
+          nullable: true
+        signatory_name:
+          type: string
+          nullable: true
+        signatory_title:
+          type: string
+          nullable: true
+        brand_color:
+          type: string
+          nullable: true
+          example: '#0F172A'
 
     ApiSuccessCompanyDetail:
       type: object
@@ -4811,6 +4959,7 @@ components:
                 name: { type: string }
                 code: { type: string }
                 logo_url: { type: string, nullable: true }
+                brand_color: { type: string, nullable: true }
             vacancies:
               type: array
               items:

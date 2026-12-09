@@ -155,8 +155,16 @@ type PayslipDetail struct {
 	CompanyID         uuid.UUID  `json:"company_id"`
 	PayrollPeriodID   uuid.UUID  `json:"payroll_period_id"`
 	EmployeeID        uuid.UUID  `json:"employee_id"`
-	UserID            uuid.UUID  `json:"-"`
-	CompanyName       string     `json:"company_name,omitempty"`
+	UserID                uuid.UUID  `json:"-"`
+	CompanyName           string     `json:"company_name,omitempty"`
+	CompanyLogoURL        *string    `json:"-"`
+	CompanyAddress        *string    `json:"company_address,omitempty"`
+	CompanyTaxID          *string    `json:"company_tax_id,omitempty"`
+	CompanySignatoryName  *string    `json:"company_signatory_name,omitempty"`
+	CompanySignatoryTitle *string    `json:"company_signatory_title,omitempty"`
+	CompanyBrandColor     *string    `json:"company_brand_color,omitempty"`
+	CompanyLogoBytes      []byte     `json:"-"`
+	CompanyLogoType       string     `json:"-"`
 	PeriodMonth       int        `json:"period_month,omitempty"`
 	PeriodYear        int        `json:"period_year,omitempty"`
 	PeriodStatus      string     `json:"period_status,omitempty"`

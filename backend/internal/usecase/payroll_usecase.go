@@ -332,7 +332,15 @@ func (u *PayrollUsecase) FinalizePeriod(ctx context.Context, periodID uuid.UUID)
 	pdfURLMap := make(map[uuid.UUID]string, len(payslips))
 	uploadedKeys := make([]string, 0, len(payslips))
 
+	var logoBytes []byte
+	var logoType string
+	if len(payslips) > 0 {
+		logoBytes, logoType = fetchPDFLogo(ctx, u.storage, payslips[0].CompanyLogoURL)
+	}
+
 	for _, ps := range payslips {
+		ps.CompanyLogoBytes = logoBytes
+		ps.CompanyLogoType = logoType
 		pdfBytes, genErr := u.pdfGen.Generate(ps, issuedAt)
 		if genErr != nil {
 			u.cleanupUploadedKeys(ctx, uploadedKeys)

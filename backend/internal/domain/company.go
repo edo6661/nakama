@@ -33,12 +33,17 @@ func (e *ValidationError) Error() string {
 }
 
 type Company struct {
-	ID        uuid.UUID `json:"id"`
-	Name      string    `json:"name"`
-	Code      string    `json:"code"`
-	LogoURL   *string   `json:"logo_url"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID             uuid.UUID `json:"id"`
+	Name           string    `json:"name"`
+	Code           string    `json:"code"`
+	LogoURL        *string   `json:"logo_url"`
+	Address        *string   `json:"address"`
+	TaxID          *string   `json:"tax_id"`
+	SignatoryName  *string   `json:"signatory_name"`
+	SignatoryTitle *string   `json:"signatory_title"`
+	BrandColor     *string   `json:"brand_color"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
 type CompanySettings struct {
@@ -53,14 +58,19 @@ type CompanySettings struct {
 }
 
 type CompanyDetail struct {
-	ID        uuid.UUID       `json:"id"`
-	Name      string          `json:"name"`
-	Code      string          `json:"code"`
-	LogoURL   *string         `json:"logo_url"`
-	UserCount int64           `json:"user_count"`
-	CreatedAt time.Time       `json:"created_at"`
-	UpdatedAt time.Time       `json:"updated_at"`
-	Settings  CompanySettings `json:"settings"`
+	ID             uuid.UUID       `json:"id"`
+	Name           string          `json:"name"`
+	Code           string          `json:"code"`
+	LogoURL        *string         `json:"logo_url"`
+	Address        *string         `json:"address"`
+	TaxID          *string         `json:"tax_id"`
+	SignatoryName  *string         `json:"signatory_name"`
+	SignatoryTitle *string         `json:"signatory_title"`
+	BrandColor     *string         `json:"brand_color"`
+	UserCount      int64           `json:"user_count"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
+	Settings       CompanySettings `json:"settings"`
 }
 
 type CompanyListResult struct {
@@ -92,11 +102,27 @@ type UpdateCompanyInput struct {
 	ManpowerApprovalPolicy  *string
 }
 
+type UpdateCompanyProfileInput struct {
+	Name           string
+	Address        *string
+	TaxID          *string
+	SignatoryName  *string
+	SignatoryTitle *string
+	BrandColor     *string
+}
+
+type UploadCompanyLogoInput struct {
+	FileBytes   []byte
+	ContentType string
+}
+
 type CompanyRepository interface {
 	ListCompanies(ctx context.Context, search string, limit, offset int) ([]CompanyDetail, int64, error)
 	GetCompanyByID(ctx context.Context, id uuid.UUID) (*CompanyDetail, error)
 	CreateCompanyWithAdmin(ctx context.Context, company *Company, settings *CompanySettings, adminUser *User, passwordHash string) (*CompanyDetail, error)
 	UpdateCompanyAndSettings(ctx context.Context, company *Company, settings *CompanySettings) (*CompanyDetail, error)
+	UpdateCompanyProfile(ctx context.Context, company *Company) (*CompanyDetail, error)
+	UpdateCompanyLogo(ctx context.Context, companyID uuid.UUID, logoKey *string) error
 	DeleteCompany(ctx context.Context, id uuid.UUID) error
 }
 
@@ -106,4 +132,8 @@ type CompanyUsecase interface {
 	CreateCompany(ctx context.Context, input CreateCompanyInput) (*CompanyDetail, error)
 	UpdateCompany(ctx context.Context, id uuid.UUID, input UpdateCompanyInput) (*CompanyDetail, error)
 	DeleteCompany(ctx context.Context, id uuid.UUID) error
+	GetCompanyProfile(ctx context.Context, companyID uuid.UUID) (*CompanyDetail, error)
+	UpdateCompanyProfile(ctx context.Context, companyID uuid.UUID, input UpdateCompanyProfileInput) (*CompanyDetail, error)
+	UploadCompanyLogo(ctx context.Context, companyID uuid.UUID, input UploadCompanyLogoInput) (*CompanyDetail, error)
+	DeleteCompanyLogo(ctx context.Context, companyID uuid.UUID) (*CompanyDetail, error)
 }

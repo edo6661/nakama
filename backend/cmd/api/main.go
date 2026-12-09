@@ -81,7 +81,7 @@ func main() {
 	var auditService domain.AuditService = usecase.NewAuditUsecase(auditRepo)
 
 	companyRepo := postgres.NewCompanyRepository(pool)
-	companyUsecase := usecase.NewCompanyUsecase(companyRepo, auditService)
+	companyUsecase := usecase.NewCompanyUsecase(companyRepo, storageService, auditService)
 
 	masterRepo := postgres.NewMasterRepository(pool)
 	masterUsecase := usecase.NewMasterUsecase(masterRepo, auditRepo, auditService)
@@ -120,6 +120,7 @@ func main() {
 	healthHandler := handler.NewHealthHandler(pool, cfg.AppTZ)
 	authHandler := handler.NewAuthHandler(authUsecase)
 	superAdminHandler := handler.NewSuperAdminHandler(companyUsecase)
+	companyHandler := handler.NewCompanyHandler(companyUsecase)
 	masterHandler := handler.NewMasterHandler(masterUsecase)
 	employeeHandler := handler.NewEmployeeHandler(employeeUsecase)
 	attendanceHandler := handler.NewAttendanceHandler(attendanceUsecase)
@@ -153,6 +154,7 @@ func main() {
 		healthHandler,
 		authHandler,
 		superAdminHandler,
+		companyHandler,
 		masterHandler,
 		employeeHandler,
 		attendanceHandler,

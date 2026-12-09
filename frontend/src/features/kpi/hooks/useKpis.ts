@@ -5,6 +5,7 @@ import {
   createKpi,
   deleteKpi,
   getMyKpis,
+  getPendingTeamKpiReviews,
   getTeamKpis,
   reviewKpi,
   updateKpi,
@@ -27,6 +28,7 @@ export const KPI_QUERY_KEYS = {
   team: (employeeId: string, quarter: number, year: number) =>
     ['kpis', 'team', employeeId, quarter, year] as const,
   teamAll: () => ['kpis', 'team'] as const,
+  teamPendingReviews: () => ['kpis', 'team', 'pending-reviews'] as const,
 }
 
 export function getKpiErrorMessage(err: unknown, fallback: string): string {
@@ -51,6 +53,14 @@ export function useTeamKpisQuery(
     queryKey: KPI_QUERY_KEYS.team(employeeId ?? '', quarter, year),
     queryFn: () => getTeamKpis({ employee_id: employeeId as string, quarter, year }),
     enabled: Boolean(employeeId) && enabled,
+  })
+}
+
+export function usePendingTeamKpiReviewsQuery(enabled = true) {
+  return useQuery({
+    queryKey: KPI_QUERY_KEYS.teamPendingReviews(),
+    queryFn: () => getPendingTeamKpiReviews(),
+    enabled,
   })
 }
 

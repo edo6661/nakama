@@ -78,6 +78,7 @@ import {
   getKpiErrorMessage,
   useCreateKpiMutation,
   useDeleteKpiMutation,
+  usePendingTeamKpiReviewsQuery,
   useReviewKpiMutation,
   useTeamKpisQuery,
   useUpdateKpiMutation,
@@ -86,7 +87,7 @@ import type { KpiItem } from '@/features/kpi/types/kpi.types'
 import i18n from '@/i18n'
 import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { formatNumber } from '@/lib/format'
-import { parseIntParam, parseUuidParam, useSearchParamState } from '@/lib/searchParams'
+import { parseIntParam, parseUuidParam, useSearchParamState, useSearchParamsPatch } from '@/lib/searchParams'
 import { cn } from '@/lib/utils'
 
 const parseQuarterParam = parseIntParam(1, 4)
@@ -518,6 +519,7 @@ export function TeamKpiPage() {
     initialPeriod.quarter,
   )
   const [year, setYear] = useSearchParamState('year', parseYearParam, initialPeriod.year)
+  const patchSearchParams = useSearchParamsPatch()
   const [isTargetDialogOpen, setIsTargetDialogOpen] = useState(false)
   const [editingKpi, setEditingKpi] = useState<KpiItem | null>(null)
   const [detailKpi, setDetailKpi] = useState<KpiItem | null>(null)
@@ -559,6 +561,8 @@ export function TeamKpiPage() {
   )
 
   const teamKpiQuery = useTeamKpisQuery(activeEmployeeId, quarter, year, Boolean(activeEmployeeId))
+  const pendingReviewsQuery = usePendingTeamKpiReviewsQuery()
+  const pendingReviews = pendingReviewsQuery.data ?? []
   const deleteMutation = useDeleteKpiMutation()
 
   const summary = teamKpiQuery.data
@@ -638,6 +642,7 @@ export function TeamKpiPage() {
                   variant="outline"
                   onClick={() => {
                     void teamKpiQuery.refetch()
+                    void pendingReviewsQuery.refetch()
                   }}
                   disabled={!activeEmployeeId || teamKpiQuery.isFetching}
                 >
@@ -677,6 +682,81 @@ export function TeamKpiPage() {
           ) : null}
         </div>
       </div>
+
+      {pendingReviews.length > 0 ? (
+        <Card className="border-warning/40 bg-warning/5">
+          <CardHeader className="pb-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <ClipboardCheck className="h-4 w-4 text-warning-text" aria-hidden="true" />
+              <CardTitle className="text-base">{t('team.pendingReviews.title')}</CardTitle>
+              <Badge variant="warning" className="tabular-nums">
+                {formatNumber(pendingReviews.length)}
+              </Badge>
+            </div>
+            <CardDescription>{t('team.pendingReviews.description')}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {pendingReviews.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-center"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-foreground">
+                      {item.employee_name ?? item.employee_id}
+                    </span>
+                    {item.employee_nik ? (
+                      <span className="text-xs text-muted-foreground">({item.employee_nik})</span>
+                    ) : null}
+                    <Badge variant="outline" className="text-[11px]">
+                      {t('period', { quarter: item.quarter, year: item.year })}
+                    </Badge>
+                    <Badge variant="secondary" className="text-[11px] tabular-nums">
+                      {t('weightBadge', { percent: formatNumber(item.weight_percentage) })}
+                    </Badge>
+                  </div>
+                  <p className="text-sm font-medium text-foreground">{item.title}</p>
+                  {item.actual_metric ? (
+                    <p className="line-clamp-1 text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">
+                        {t('team.pendingReviews.realizationPrefix')}
+                      </span>{' '}
+                      {item.actual_metric}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  {employees.some((emp) => emp.id === item.employee_id) ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        patchSearchParams({
+                          employee_id: item.employee_id,
+                          quarter: item.quarter === initialPeriod.quarter ? null : item.quarter,
+                          year: item.year === initialPeriod.year ? null : item.year,
+                        })
+                      }}
+                    >
+                      {t('team.pendingReviews.open')}
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setReviewTarget(item)}
+                  >
+                    <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('team.table.review')}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {!hasNoEmployees ? (
         <Card>

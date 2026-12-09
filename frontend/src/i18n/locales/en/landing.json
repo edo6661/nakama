@@ -8,7 +8,9 @@
     "mobileLabel": "Section navigation",
     "features": "Features",
     "roles": "Roles",
-    "architecture": "Architecture",
+    "architecture": "Security & Infra",
+    "faq": "FAQ",
+    "contact": "Contact",
     "careers": "Careers",
     "signIn": "Sign In",
     "tryDemo": "Try Live Demo",
@@ -17,9 +19,10 @@
   "hero": {
     "badge": "Multi-Tenant HRIS · Indonesian Compliance Ready",
     "headline": "Modern HRIS Built for Scale, Compliance, and Speed",
-    "subheadline": "Manage multi-company attendance with client-side face recognition, automated PPh 21 TER & BPJS payroll, ledger-based leave, and AI-powered recruitment in one unified platform.",
+    "subheadline": "Manage multi-company attendance with client-side face recognition, automated PPh 21 TER & BPJS payroll, end-to-end recruitment, KPI tracking, ledger-based leave, and LLM-powered assistants in one unified platform.",
     "primaryCta": "Try Live Demo",
     "secondaryCta": "Explore Careers Portal",
+    "contactCta": "Contact Us",
     "dashboardCta": "Go to Dashboard",
     "preview": {
       "title": "Payslip formula",
@@ -45,59 +48,140 @@
     },
     "hc": {
       "title": "Human Capital (HC)",
-      "description": "Handle employees, attendance, leave, recruitment, and full payroll runs."
+      "description": "Handle employees, attendance, leave, recruitment, KPIs, and full payroll runs."
+    },
+    "manager": {
+      "title": "Manager",
+      "description": "Monitor team attendance, approve team leave requests, submit manpower requests, and evaluate Team KPIs."
     },
     "employee": {
       "title": "Employee",
-      "description": "Clock in with face recognition, request leave/corrections, and download PDF payslips."
+      "description": "Clock in with face recognition, request leave/corrections, track My KPI, and download PDF payslips."
     }
   },
   "features": {
     "title": "Core Platform Capabilities",
-    "subtitle": "Four pillars engineered for reliability, compliance, and developer ergonomics.",
+    "subtitle": "Seven integrated modules engineered for operational reliability, Indonesian regulatory compliance, and enterprise clarity.",
     "biometric": {
       "title": "Biometric Face Attendance",
-      "description": "Client-side face embedding extraction (TensorFlow.js) with mathematical similarity matching on Go backend, attendance corrections, and automated daily Alpha scheduler (23:59 WIB)."
+      "description": "Client-side face recognition with backend similarity matching, monthly attendance calendar, clock-in/out photo evidence, structured attendance corrections, and an automated daily Alpha scheduler at 23:59 WIB."
     },
     "payroll": {
       "title": "Automated Indonesian Payroll",
-      "description": "Accurate PPh 21 TER calculation (PP 58/2023 Categories A, B, C), BPJS Kesehatan & Ketenagakerjaan with official wage caps, and instant PDF payslip generation."
+      "description": "Structured period workflow (Draft → Calculated → Approved → Paid), automatic Alpha deductions, PPh 21 TER (PP 58/2023 Categories A, B, C), BPJS Kesehatan & BPJS Ketenagakerjaan with official wage caps, and instant PDF payslips."
     },
-    "ai": {
-      "title": "AI-Powered Recruitment & Assistant",
-      "description": "Public careers portal with AI CV Auto-fill and a guarded RAG Chatbot powered by Gemini & LangGraph."
+    "recruitment": {
+      "title": "End-to-End Recruitment",
+      "description": "Complete hiring workflow from Manpower Requests with multi-step approvals, Recruitment Pipeline tracking, Public Careers Portal, PDF Offering Letter generation, to one-click Convert to Employee."
+    },
+    "kpi": {
+      "title": "KPI & Performance Management",
+      "description": "Align individual and departmental goals with dedicated My KPI and Team KPI views, structured target tracking, and periodic performance evaluations."
     },
     "leave": {
       "title": "Ledger-Based Leave Management",
-      "description": "Transparent leave balance ledger with structured approval/rejection workflows and mandatory review notes."
+      "description": "Transparent, auditable leave balance ledger with structured approval workflows and mandatory rejection reasons for clear employee communication."
+    },
+    "masterData": {
+      "title": "Master Data, Audit Logs & Notifications",
+      "description": "Centralized management for Departments, Positions, Shifts, Holiday Calendars, and PTKP/BPJS rules—backed by per-tenant Audit Logs and real-time in-app notifications."
+    },
+    "ai": {
+      "title": "Dual AI Mode (LLM-Powered)",
+      "description": "LLM & RAG-powered Public RAG Chatbot for candidates, an authenticated HR AI Assistant with strict RBAC compliance, and AI CV Auto-fill on the careers portal."
     }
   },
   "architecture": {
-    "title": "Architecture & Tech Stack",
-    "subtitle": "Built with clean boundaries, type safety, and production-grade multi-tenant patterns.",
+    "title": "Security, Compliance & Infrastructure",
+    "subtitle": "Designed for decision-makers who require strict tenant isolation, verifiable compliance, and flexible deployment.",
+    "tenantIsolation": {
+      "title": "Multi-Tenant Data Isolation",
+      "description": "Every business query is scoped by company_id from verified JWT context, ensuring zero cross-company data leakage across tenants."
+    },
+    "compliance": {
+      "title": "Indonesian Regulatory Compliance",
+      "description": "Built-in support for PPh 21 TER (PP 58/2023), BPJS Kesehatan & BPJS Ketenagakerjaan wage caps, PTKP configurations, and WIB-standardized schedules."
+    },
+    "auditTrail": {
+      "title": "Audit Logs & Role Boundaries",
+      "description": "Comprehensive per-tenant audit trails and strict RBAC separation—keeping Company Admins isolated from sensitive payroll records."
+    },
+    "infrastructure": {
+      "title": "Cloud or Self-Hosted Deployment",
+      "description": "Run on Managed Cloud or deploy Self-Hosted / On-Premise with an isolated LLM gateway and object storage integration."
+    },
     "backend": {
-      "title": "Backend",
-      "description": "Go (4-layer Clean Architecture), PostgreSQL (WHERE company_id = ? tenant scoping), Cloudflare R2, internal cron scheduler."
+      "title": "Tenant Isolation & Compliance",
+      "description": "Strict company_id scoping on every query, automated 23:59 WIB Alpha scheduler, and compliant PPh 21 TER & BPJS calculations."
     },
     "frontend": {
-      "title": "Frontend",
-      "description": "React, TypeScript (Feature-Based Architecture), TanStack Query, React Hook Form + Zod, react-i18next (EN/ID)."
+      "title": "Auditability & Bilingual UX",
+      "description": "Per-tenant Audit Logs, role-enforced views (EN/ID), and clear approval trails with mandatory rejection notes."
     },
     "aiService": {
-      "title": "AI Service",
-      "description": "Python (FastAPI, LangChain, LangGraph, Gemini) isolated behind the Go API gateway."
+      "title": "Isolated LLM & RAG Gateway",
+      "description": "Dedicated LLM & RAG service isolated behind the API gateway, enforcing RBAC permissions and rate limits on every request."
     }
   },
   "demoCta": {
     "title": "Test Every Role in One Click",
-    "description": "Use the built-in Demo Switcher on the login page to explore Super Admin, Company Admin, HC, and Employee views. Demo data resets daily.",
-    "cta": "Launch Demo"
+    "description": "Use the built-in Demo Switcher on the login page to explore Super Admin, Company Admin, HC, Manager, and Employee views. Demo data resets daily.",
+    "cta": "Launch Demo",
+    "contactCta": "Schedule a Consultation"
+  },
+  "faq": {
+    "title": "Frequently Asked Questions",
+    "subtitle": "Quick answers on Indonesian payroll compliance, multi-tenant security, and deployment options.",
+    "items": {
+      "compliance": {
+        "question": "Does Nakama HRIS support the latest PPh 21 TER and BPJS regulations?",
+        "answer": "Yes. Payroll calculations follow PP 58/2023 (PPh 21 TER Categories A, B, and C) and apply official BPJS Kesehatan & BPJS Ketenagakerjaan wage caps, plus automatic Alpha deductions."
+      },
+      "security": {
+        "question": "How is company data isolated in a multi-tenant setup?",
+        "answer": "Every tenant query is strictly filtered by company_id extracted from the authenticated JWT context, paired with role-based access control and per-tenant Audit Logs."
+      },
+      "deployment": {
+        "question": "Can we deploy Nakama HRIS on our own servers?",
+        "answer": "Yes. You can choose Managed Cloud for fast onboarding, Dedicated / Self-Hosted on your own infrastructure, or Custom Integration tailored to your existing systems."
+      },
+      "aiPrivacy": {
+        "question": "How does the AI Assistant protect sensitive HR data?",
+        "answer": "Authenticated AI queries run through our API gateway using the user's own RBAC permissions, while the public careers chatbot only accesses public knowledge without tenant data."
+      }
+    }
+  },
+  "contact": {
+    "title": "Ready to Modernize Your HR Operations?",
+    "subtitle": "Choose the deployment model that fits your organization and connect with our team for a tailored walkthrough.",
+    "options": {
+      "managedCloud": {
+        "title": "Managed Cloud",
+        "description": "Fastest way to get started with managed hosting, automated backups, and continuous updates."
+      },
+      "selfHosted": {
+        "title": "Dedicated / Self-Hosted",
+        "description": "Deploy inside your own cloud VPC or on-premise infrastructure for full data residency control."
+      },
+      "customIntegration": {
+        "title": "Custom Integration",
+        "description": "Tailored ERP, accounting, or single sign-on integrations adapted to your enterprise workflows."
+      }
+    },
+    "cta": {
+      "whatsapp": "Chat via WhatsApp",
+      "email": "Send Email",
+      "copyEmail": "Copy Email",
+      "emailCopied": "Email copied",
+      "linkedin": "Connect on LinkedIn"
+    }
   },
   "footer": {
     "brand": "Nakama HRIS",
     "navLabel": "Footer navigation",
     "liveDemo": "Live Demo",
     "careersPortal": "Careers Portal",
-    "copyright": "© {{year}} Nakama HRIS. Portfolio project."
+    "contact": "Contact",
+    "copyright": "© {{year}} Nakama HRIS. All rights reserved."
   }
 }

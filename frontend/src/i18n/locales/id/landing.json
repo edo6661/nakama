@@ -8,7 +8,9 @@
     "mobileLabel": "Navigasi bagian",
     "features": "Fitur",
     "roles": "Peran",
-    "architecture": "Arsitektur",
+    "architecture": "Keamanan & Infra",
+    "faq": "FAQ",
+    "contact": "Hubungi Kami",
     "careers": "Karir",
     "signIn": "Masuk",
     "tryDemo": "Coba Live Demo",
@@ -17,9 +19,10 @@
   "hero": {
     "badge": "HRIS Multi-Tenant · Siap Kepatuhan Regulasi Indonesia",
     "headline": "HRIS Modern untuk Skala Bisnis, Kepatuhan Regulasi, dan Kecepatan",
-    "subheadline": "Kelola absensi multi-perusahaan dengan pengenalan wajah di sisi klien, payroll PPh 21 TER & BPJS otomatis, cuti berbasis ledger, dan rekrutmen berbasis AI dalam satu platform.",
+    "subheadline": "Kelola absensi multi-perusahaan dengan pengenalan wajah di sisi klien, payroll PPh 21 TER & BPJS otomatis, rekrutmen end-to-end, pelacakan KPI, cuti berbasis ledger, dan asisten berbasis LLM dalam satu platform terpadu.",
     "primaryCta": "Coba Live Demo",
     "secondaryCta": "Jelajahi Portal Karir",
+    "contactCta": "Hubungi Kami",
     "dashboardCta": "Buka Dashboard",
     "preview": {
       "title": "Rumus slip gaji",
@@ -45,59 +48,140 @@
     },
     "hc": {
       "title": "Human Capital (HC)",
-      "description": "Mengelola karyawan, absensi, cuti, rekrutmen, dan proses payroll lengkap."
+      "description": "Mengelola karyawan, absensi, cuti, rekrutmen, KPI, dan proses payroll lengkap."
+    },
+    "manager": {
+      "title": "Manager",
+      "description": "Memantau absensi tim, menyetujui pengajuan cuti tim, mengajukan manpower request, dan mengevaluasi Team KPI."
     },
     "employee": {
       "title": "Karyawan",
-      "description": "Absen dengan pengenalan wajah, ajukan cuti/koreksi, dan unduh slip gaji PDF."
+      "description": "Absen dengan pengenalan wajah, ajukan cuti/koreksi, pantau My KPI, dan unduh slip gaji PDF."
     }
   },
   "features": {
     "title": "Kapabilitas Inti Platform",
-    "subtitle": "Empat pilar yang dirancang untuk keandalan, kepatuhan regulasi, dan kemudahan penggunaan.",
+    "subtitle": "Tujuh modul terintegrasi yang dirancang untuk keandalan operasional, kepatuhan regulasi Indonesia, dan kemudahan pengelolaan.",
     "biometric": {
       "title": "Absensi Biometrik Wajah",
-      "description": "Ekstraksi embedding wajah di sisi klien (TensorFlow.js) dengan pencocokan matematis di backend Go, koreksi absensi, dan scheduler Alpha harian otomatis (23:59 WIB)."
+      "description": "Pengenalan wajah di sisi klien dengan pencocokan matematis di backend, kalender absensi bulanan, foto bukti clock-in/out, koreksi absensi terstruktur, serta scheduler Alpha otomatis setiap pukul 23:59 WIB."
     },
     "payroll": {
       "title": "Payroll Indonesia Otomatis",
-      "description": "Perhitungan PPh 21 TER akurat (PP 58/2023 Kategori A, B, C), BPJS Kesehatan & Ketenagakerjaan sesuai batas atas upah, serta generate slip gaji PDF instan."
+      "description": "Alur periode terstruktur (Draft → Calculated → Approved → Paid), potongan Alpha otomatis, perhitungan PPh 21 TER (PP 58/2023 Kategori A, B, C), BPJS Kesehatan & BPJS Ketenagakerjaan dengan batas atas upah, serta slip gaji PDF instan."
     },
-    "ai": {
-      "title": "Rekrutmen & Asisten Berbasis AI",
-      "description": "Portal karir publik dengan AI CV Auto-fill dan RAG Chatbot berbasis Gemini & LangGraph."
+    "recruitment": {
+      "title": "Rekrutmen End-to-End",
+      "description": "Alur rekrutmen lengkap mulai dari Manpower Request dengan approval berjenjang, Recruitment Pipeline, Portal Karir Publik, pembuatan Offering Letter PDF, hingga Convert to Employee."
+    },
+    "kpi": {
+      "title": "KPI & Manajemen Performa",
+      "description": "Selaraskan target individu dan tim melalui tampilan My KPI dan Team KPI yang terstruktur untuk pemantauan pencapaian dan evaluasi berkala."
     },
     "leave": {
       "title": "Manajemen Cuti Berbasis Ledger",
-      "description": "Saldo cuti berbasis ledger yang transparan dengan alur persetujuan/penolakan terstruktur beserta alasan penolakan."
+      "description": "Saldo cuti berbasis ledger yang transparan dan mudah diaudit dengan alur persetujuan terstruktur serta alasan penolakan wajib."
+    },
+    "masterData": {
+      "title": "Master Data, Audit Logs & Notifikasi",
+      "description": "Pengelolaan terpusat untuk Departemen, Jabatan, Shift, Kalender Hari Libur, dan aturan PTKP/BPJS—dilengkapi Audit Trail per tenant dan notifikasi in-app."
+    },
+    "ai": {
+      "title": "Dual AI Mode Berbasis LLM",
+      "description": "Public RAG Chatbot berbasis LLM & RAG untuk kandidat, Authenticated HR AI Assistant yang patuh RBAC untuk tim internal, serta AI CV Auto-fill di portal karir."
     }
   },
   "architecture": {
-    "title": "Arsitektur & Tech Stack",
-    "subtitle": "Dibangun dengan batas arsitektur yang jelas, type safety, dan pola multi-tenant standar produksi.",
+    "title": "Keamanan, Kepatuhan & Infrastruktur",
+    "subtitle": "Dirancang bagi pengambil keputusan yang mengutamakan isolasi tenant yang ketat, kepatuhan regulasi, dan fleksibilitas deployment.",
+    "tenantIsolation": {
+      "title": "Isolasi Data Multi-Tenant",
+      "description": "Setiap kueri bisnis disaring ketat berdasarkan company_id dari konteks JWT terverifikasi untuk mencegah kebocoran data antar-perusahaan."
+    },
+    "compliance": {
+      "title": "Kepatuhan Regulasi Indonesia",
+      "description": "Mendukung PPh 21 TER (PP 58/2023), batas atas upah BPJS Kesehatan & BPJS Ketenagakerjaan, konfigurasi PTKP, dan jadwal standar WIB."
+    },
+    "auditTrail": {
+      "title": "Audit Logs & Batasan Peran",
+      "description": "Jejak audit lengkap per tenant dan pemisahan RBAC yang tegas—memastikan Admin Perusahaan tidak dapat mengakses data sensitif payroll."
+    },
+    "infrastructure": {
+      "title": "Opsi Cloud atau Self-Hosted",
+      "description": "Jalankan di Managed Cloud atau deploy secara Self-Hosted / On-Premise dengan gateway LLM terisolasi dan penyimpanan objek terintegrasi."
+    },
     "backend": {
-      "title": "Backend",
-      "description": "Go (Clean Architecture 4-layer), PostgreSQL (tenant scoping WHERE company_id = ?), Cloudflare R2, internal cron scheduler."
+      "title": "Isolasi Tenant & Kepatuhan",
+      "description": "Penyaringan company_id di setiap kueri, scheduler Alpha otomatis 23:59 WIB, serta kalkulasi PPh 21 TER & BPJS sesuai regulasi."
     },
     "frontend": {
-      "title": "Frontend",
-      "description": "React, TypeScript (Feature-Based Architecture), TanStack Query, React Hook Form + Zod, react-i18next (EN/ID)."
+      "title": "Auditabilitas & UX Dwibahasa",
+      "description": "Audit Logs per tenant, tampilan berbasis peran (EN/ID), dan jejak persetujuan jelas lengkap dengan alasan penolakan."
     },
     "aiService": {
-      "title": "AI Service",
-      "description": "Python (FastAPI, LangChain, LangGraph, Gemini) terisolasi di balik API gateway Go."
+      "title": "Gateway LLM & RAG Terisolasi",
+      "description": "Layanan LLM & RAG terisolasi di balik API gateway dengan penegakan izin RBAC dan pembatasan laju permintaan."
     }
   },
   "demoCta": {
     "title": "Coba Semua Peran dalam Satu Klik",
-    "description": "Gunakan Demo Switcher di halaman login untuk mencoba tampilan Super Admin, Company Admin, HC, dan Karyawan. Data demo di-reset setiap hari.",
-    "cta": "Jalankan Demo"
+    "description": "Gunakan Demo Switcher di halaman login untuk mencoba tampilan Super Admin, Admin Perusahaan, HC, Manager, dan Karyawan. Data demo di-reset setiap hari.",
+    "cta": "Jalankan Demo",
+    "contactCta": "Jadwalkan Konsultasi"
+  },
+  "faq": {
+    "title": "Pertanyaan yang Sering Diajukan",
+    "subtitle": "Jawaban ringkas seputar kepatuhan payroll Indonesia, keamanan multi-tenant, dan opsi deployment.",
+    "items": {
+      "compliance": {
+        "question": "Apakah Nakama HRIS sudah sesuai aturan PPh 21 TER dan BPJS terbaru?",
+        "answer": "Ya. Perhitungan payroll mengacu pada PP 58/2023 (PPh 21 TER Kategori A, B, dan C) serta batas atas upah resmi BPJS Kesehatan & BPJS Ketenagakerjaan, termasuk potongan Alpha otomatis."
+      },
+      "security": {
+        "question": "Bagaimana keamanan dan isolasi data antar-perusahaan dijaga?",
+        "answer": "Setiap kueri tenant disaring ketat menggunakan company_id dari konteks JWT yang terautentikasi, dilengkapi kontrol akses berbasis peran (RBAC) dan Audit Logs per tenant."
+      },
+      "deployment": {
+        "question": "Apakah sistem bisa di-deploy di server perusahaan sendiri?",
+        "answer": "Bisa. Anda dapat memilih layanan Managed Cloud untuk aktivasi cepat, Dedicated / Self-Hosted di infrastruktur sendiri, atau Custom Integration."
+      },
+      "aiPrivacy": {
+        "question": "Bagaimana asisten AI menjaga privasi data HR yang sensitif?",
+        "answer": "Pertanyaan AI yang terautentikasi melewati API gateway dengan izin RBAC masing-masing pengguna, sedangkan chatbot publik hanya mengakses pengetahuan umum tanpa menyentuh data tenant."
+      }
+    }
+  },
+  "contact": {
+    "title": "Siap Memodernisasi Operasional HR Anda?",
+    "subtitle": "Pilih skema implementasi yang sesuai dengan kebutuhan perusahaan dan hubungi tim kami untuk diskusi lebih lanjut.",
+    "options": {
+      "managedCloud": {
+        "title": "Managed Cloud",
+        "description": "Cara tercepat untuk mulai beroperasi dengan hosting terkelola, backup otomatis, dan pembaruan berkala."
+      },
+      "selfHosted": {
+        "title": "Dedicated / Self-Hosted",
+        "description": "Deploy di VPC cloud atau server on-premise milik perusahaan Anda untuk kendali penuh atas residensi data."
+      },
+      "customIntegration": {
+        "title": "Custom Integration",
+        "description": "Integrasi khusus ke sistem ERP, akuntansi, atau single sign-on sesuai alur kerja perusahaan Anda."
+      }
+    },
+    "cta": {
+      "whatsapp": "Chat via WhatsApp",
+      "email": "Kirim Email",
+      "copyEmail": "Salin Email",
+      "emailCopied": "Email disalin",
+      "linkedin": "Terhubung di LinkedIn"
+    }
   },
   "footer": {
     "brand": "Nakama HRIS",
     "navLabel": "Navigasi footer",
     "liveDemo": "Live Demo",
     "careersPortal": "Portal Karir",
-    "copyright": "© {{year}} Nakama HRIS. Proyek portofolio."
+    "contact": "Hubungi Kami",
+    "copyright": "© {{year}} Nakama HRIS. All rights reserved."
   }
 }

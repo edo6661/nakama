@@ -81,7 +81,7 @@ export interface AppShellNavGroup {
 }
 
 // parent paths with sibling child links as separate nav items — exact match only
-const EXACT_MATCH_NAV_PATHS = new Set(['/', '/attendance', '/leaves', '/kpi'])
+const EXACT_MATCH_NAV_PATHS = new Set(['/dashboard', '/attendance', '/leaves', '/kpi'])
 
 function navItemNeedsExactMatch(to: string): boolean {
   return EXACT_MATCH_NAV_PATHS.has(to)
@@ -91,7 +91,7 @@ const SUPER_ADMIN_GROUPS: ReadonlyArray<AppShellNavGroup> = [
   {
     labelKey: 'sidebar.groups.overview',
     items: [
-      { labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard },
+      { labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard },
       { labelKey: 'nav.tenantCompanies', to: '/superadmin/companies', icon: Building2 },
     ],
   },
@@ -101,7 +101,7 @@ const SUPER_ADMIN_GROUPS: ReadonlyArray<AppShellNavGroup> = [
 const ADMIN_GROUPS: ReadonlyArray<AppShellNavGroup> = [
   {
     labelKey: 'sidebar.groups.overview',
-    items: [{ labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard }],
+    items: [{ labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard }],
   },
   {
     labelKey: 'sidebar.groups.administration',
@@ -120,7 +120,7 @@ const ADMIN_GROUPS: ReadonlyArray<AppShellNavGroup> = [
 const HC_GROUPS: ReadonlyArray<AppShellNavGroup> = [
   {
     labelKey: 'sidebar.groups.overview',
-    items: [{ labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard }],
+    items: [{ labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard }],
   },
   {
     labelKey: 'sidebar.groups.operations',
@@ -162,7 +162,7 @@ const EMPLOYEE_PERSONAL_ITEMS: ReadonlyArray<AppShellNavItem> = [
 const EMPLOYEE_GROUPS: ReadonlyArray<AppShellNavGroup> = [
   {
     labelKey: 'sidebar.groups.overview',
-    items: [{ labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard }],
+    items: [{ labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard }],
   },
   {
     labelKey: 'sidebar.groups.personal',
@@ -173,7 +173,7 @@ const EMPLOYEE_GROUPS: ReadonlyArray<AppShellNavGroup> = [
 const MANAGER_GROUPS: ReadonlyArray<AppShellNavGroup> = [
   {
     labelKey: 'sidebar.groups.overview',
-    items: [{ labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard }],
+    items: [{ labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard }],
   },
   {
     labelKey: 'sidebar.groups.team',
@@ -290,7 +290,7 @@ function SidebarContent({
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center justify-between gap-2 px-5">
         <NavLink
-          to="/"
+          to="/dashboard"
           onClick={onNavigate}
           className="flex min-w-0 flex-col rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >

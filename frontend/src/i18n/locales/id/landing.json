@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "title": "Nakama HRIS"
+  },
+  "nav": {
+    "brand": "Nakama HRIS",
+    "features": "Fitur",
+    "roles": "Peran",
+    "architecture": "Arsitektur",
+    "careers": "Karir",
+    "signIn": "Masuk",
+    "tryDemo": "Coba Live Demo",
+    "goToDashboard": "Buka Dashboard"
+  },
+  "hero": {
+    "badge": "HRIS Multi-Tenant · Siap Kepatuhan Regulasi Indonesia",
+    "headline": "HRIS Modern untuk Skala Bisnis, Kepatuhan Regulasi, dan Kecepatan",
+    "subheadline": "Kelola absensi multi-perusahaan dengan pengenalan wajah di sisi klien, payroll PPh 21 TER & BPJS otomatis, cuti berbasis ledger, dan rekrutmen berbasis AI dalam satu platform.",
+    "primaryCta": "Coba Live Demo",
+    "secondaryCta": "Jelajahi Portal Karir",
+    "dashboardCta": "Buka Dashboard"
+  },
+  "roles": {
+    "title": "Dirancang untuk Setiap Peran",
+    "subtitle": "Isolasi data multi-tenant yang ketat (company_id) dan batasan akses berbasis peran di seluruh organisasi Anda.",
+    "superAdmin": {
+      "title": "Super Admin",
+      "description": "Mengelola tenant/perusahaan di seluruh platform (company_id = NULL)."
+    },
+    "companyAdmin": {
+      "title": "Admin Perusahaan",
+      "description": "Mengelola akun pengguna dan master data perusahaan—terisolasi penuh dari data payroll."
+    },
+    "hc": {
+      "title": "Human Capital (HC)",
+      "description": "Mengelola karyawan, absensi, cuti, rekrutmen, dan proses payroll lengkap."
+    },
+    "employee": {
+      "title": "Karyawan",
+      "description": "Absen dengan pengenalan wajah, ajukan cuti/koreksi, dan unduh slip gaji PDF."
+    }
+  },
+  "features": {
+    "title": "Kapabilitas Inti Platform",
+    "subtitle": "Empat pilar yang dirancang untuk keandalan, kepatuhan regulasi, dan kemudahan penggunaan.",
+    "biometric": {
+      "title": "Absensi Biometrik Wajah",
+      "description": "Ekstraksi embedding wajah di sisi klien (TensorFlow.js) dengan pencocokan matematis di backend Go, koreksi absensi, dan scheduler Alpha harian otomatis (23:59 WIB)."
+    },
+    "payroll": {
+      "title": "Payroll Indonesia Otomatis",
+      "description": "Perhitungan PPh 21 TER akurat (PP 58/2023 Kategori A, B, C), BPJS Kesehatan & Ketenagakerjaan sesuai batas atas upah, serta generate slip gaji PDF instan."
+    },
+    "ai": {
+      "title": "Rekrutmen & Asisten Berbasis AI",
+      "description": "Portal karir publik dengan AI CV Auto-fill dan RAG Chatbot berbasis Gemini & LangGraph."
+    },
+    "leave": {
+      "title": "Manajemen Cuti Berbasis Ledger",
+      "description": "Saldo cuti berbasis ledger yang transparan dengan alur persetujuan/penolakan terstruktur beserta alasan penolakan."
+    }
+  },
+  "architecture": {
+    "title": "Arsitektur & Tech Stack",
+    "subtitle": "Dibangun dengan batas arsitektur yang jelas, type safety, dan pola multi-tenant standar produksi.",
+    "backend": {
+      "title": "Backend",
+      "description": "Go (Clean Architecture 4-layer), PostgreSQL (tenant scoping WHERE company_id = ?), Cloudflare R2, internal cron scheduler."
+    },
+    "frontend": {
+      "title": "Frontend",
+      "description": "React, TypeScript (Feature-Based Architecture), TanStack Query, React Hook Form + Zod, react-i18next (EN/ID)."
+    },
+    "aiService": {
+      "title": "AI Service",
+      "description": "Python (FastAPI, LangChain, LangGraph, Gemini) terisolasi di balik API gateway Go."
+    }
+  },
+  "demoCta": {
+    "title": "Coba Semua Role dalam Satu Klik",
+    "description": "Gunakan Demo Switcher di halaman login untuk mencoba tampilan Super Admin, Company Admin, HC, dan Karyawan. Data demo di-reset setiap hari.",
+    "cta": "Jalankan Demo"
+  },
+  "footer": {
+    "brand": "Nakama HRIS",
+    "liveDemo": "Live Demo",
+    "careersPortal": "Portal Karir",
+    "copyright": "© {{year}} Nakama HRIS. Proyek portofolio."
+  }
+}

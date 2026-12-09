@@ -108,19 +108,19 @@ export function getPostLoginRedirect(
   fromPath?: string | null,
 ): string {
   if (!fromPath) {
-    return '/'
+    return '/dashboard'
   }
 
   const queryIndex = fromPath.indexOf('?')
   const pathname = queryIndex >= 0 ? fromPath.slice(0, queryIndex) : fromPath
   const search = queryIndex >= 0 ? fromPath.slice(queryIndex) : ''
 
-  if (!pathname || pathname === '/login') {
-    return '/'
+  if (!pathname || pathname === '/login' || pathname === '/') {
+    return '/dashboard'
   }
 
   if (!isPathAllowedForUser(user, pathname)) {
-    return '/'
+    return '/dashboard'
   }
 
   return `${pathname}${search}`

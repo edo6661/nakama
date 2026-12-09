@@ -54,7 +54,7 @@ export function ForbiddenView({
         </CardContent>
 
         <CardFooter className="justify-center">
-          <Link to="/" className={cn(buttonVariants({ variant: 'default' }))}>
+          <Link to="/dashboard" className={cn(buttonVariants({ variant: 'default' }))}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             {t('backToDashboard')}
           </Link>

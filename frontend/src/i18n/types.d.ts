@@ -11,6 +11,7 @@ import type employees from './locales/en/employees.json'
 import type errors from './locales/en/errors.json'
 import type face from './locales/en/face.json'
 import type kpi from './locales/en/kpi.json'
+import type landing from './locales/en/landing.json'
 import type leave from './locales/en/leave.json'
 import type masterData from './locales/en/masterData.json'
 import type notifications from './locales/en/notifications.json'
@@ -44,6 +45,7 @@ declare module 'i18next' {
       audit: typeof audit
       superadmin: typeof superadmin
       chatbot: typeof chatbot
+      landing: typeof landing
     }
   }
 }

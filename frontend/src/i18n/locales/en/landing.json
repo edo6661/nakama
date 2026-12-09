@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "title": "Nakama HRIS"
+  },
+  "nav": {
+    "brand": "Nakama HRIS",
+    "features": "Features",
+    "roles": "Roles",
+    "architecture": "Architecture",
+    "careers": "Careers",
+    "signIn": "Sign In",
+    "tryDemo": "Try Live Demo",
+    "goToDashboard": "Go to Dashboard"
+  },
+  "hero": {
+    "badge": "Multi-Tenant HRIS · Indonesian Compliance Ready",
+    "headline": "Modern HRIS Built for Scale, Compliance, and Speed",
+    "subheadline": "Manage multi-company attendance with client-side face recognition, automated PPh 21 TER & BPJS payroll, ledger-based leave, and AI-powered recruitment in one unified platform.",
+    "primaryCta": "Try Live Demo",
+    "secondaryCta": "Explore Careers Portal",
+    "dashboardCta": "Go to Dashboard"
+  },
+  "roles": {
+    "title": "Built for Every Role",
+    "subtitle": "Strict multi-tenant data isolation (company_id) and role-based access boundaries across your organization.",
+    "superAdmin": {
+      "title": "Super Admin",
+      "description": "Manage tenants/companies across the platform (company_id = NULL)."
+    },
+    "companyAdmin": {
+      "title": "Company Admin",
+      "description": "Manage users and company master data—strictly isolated from payroll data."
+    },
+    "hc": {
+      "title": "Human Capital (HC)",
+      "description": "Handle employees, attendance, leave, recruitment, and full payroll runs."
+    },
+    "employee": {
+      "title": "Employee",
+      "description": "Clock in with face recognition, request leave/corrections, and download PDF payslips."
+    }
+  },
+  "features": {
+    "title": "Core Platform Capabilities",
+    "subtitle": "Four pillars engineered for reliability, compliance, and developer ergonomics.",
+    "biometric": {
+      "title": "Biometric Face Attendance",
+      "description": "Client-side face embedding extraction (TensorFlow.js) with mathematical similarity matching on Go backend, attendance corrections, and automated daily Alpha scheduler (23:59 WIB)."
+    },
+    "payroll": {
+      "title": "Automated Indonesian Payroll",
+      "description": "Accurate PPh 21 TER calculation (PP 58/2023 Categories A, B, C), BPJS Kesehatan & Ketenagakerjaan with official wage caps, and instant PDF payslip generation."
+    },
+    "ai": {
+      "title": "AI-Powered Recruitment & Assistant",
+      "description": "Public careers portal with AI CV Auto-fill and a guarded RAG Chatbot powered by Gemini & LangGraph."
+    },
+    "leave": {
+      "title": "Ledger-Based Leave Management",
+      "description": "Transparent leave balance ledger with structured approval/rejection workflows and mandatory review notes."
+    }
+  },
+  "architecture": {
+    "title": "Architecture & Tech Stack",
+    "subtitle": "Built with clean boundaries, type safety, and production-grade multi-tenant patterns.",
+    "backend": {
+      "title": "Backend",
+      "description": "Go (4-layer Clean Architecture), PostgreSQL (WHERE company_id = ? tenant scoping), Cloudflare R2, internal cron scheduler."
+    },
+    "frontend": {
+      "title": "Frontend",
+      "description": "React, TypeScript (Feature-Based Architecture), TanStack Query, React Hook Form + Zod, react-i18next (EN/ID)."
+    },
+    "aiService": {
+      "title": "AI Service",
+      "description": "Python (FastAPI, LangChain, LangGraph, Gemini) isolated behind the Go API gateway."
+    }
+  },
+  "demoCta": {
+    "title": "Test Every Role in One Click",
+    "description": "Use the built-in Demo Switcher on the login page to explore Super Admin, Company Admin, HC, and Employee views. Demo data resets daily.",
+    "cta": "Launch Demo"
+  },
+  "footer": {
+    "brand": "Nakama HRIS",
+    "liveDemo": "Live Demo",
+    "careersPortal": "Careers Portal",
+    "copyright": "© {{year}} Nakama HRIS. Portfolio project."
+  }
+}

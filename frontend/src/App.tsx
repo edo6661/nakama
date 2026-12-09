@@ -21,6 +21,7 @@ import { EmployeesPage } from '@/features/employees/components/EmployeesPage'
 import { MyProfileFacePage } from '@/features/employees/components/MyProfileFacePage'
 import { MyKpiPage } from '@/features/kpi/components/MyKpiPage'
 import { TeamKpiPage } from '@/features/kpi/components/TeamKpiPage'
+import { LandingPage } from '@/features/landing/LandingPage'
 import { LeaveApprovalPage } from '@/features/leave/components/LeaveApprovalPage'
 import { LeavePage } from '@/features/leave/components/LeavePage'
 import { MasterDataPage } from '@/features/master-data/components/MasterDataPage'
@@ -42,7 +43,7 @@ function NotFoundPage() {
       </Badge>
       <h1 className="text-3xl font-bold tracking-tight text-foreground">{t('notFound.title')}</h1>
       <p className="mt-2 max-w-md text-sm text-muted-foreground">{t('notFound.description')}</p>
-      <Link to="/" className={cn(buttonVariants({ variant: 'default' }), 'mt-6')}>
+      <Link to="/dashboard" className={cn(buttonVariants({ variant: 'default' }), 'mt-6')}>
         {t('backToDashboard')}
       </Link>
     </div>
@@ -101,9 +102,10 @@ function RouteDocumentTitle() {
     if (pathname.startsWith('/careers/')) return
 
     let pageTitle: string | null = null
-    if (pathname === '/login') pageTitle = t('auth:login.title')
+    if (pathname === '/') pageTitle = null
+    else if (pathname === '/login') pageTitle = t('auth:login.title')
     else if (pathname === '/unauthorized') pageTitle = t('auth:forbidden.title')
-    else if (pathname === '/' || pathname === '/dashboard') pageTitle = t('shell:nav.dashboard')
+    else if (pathname === '/dashboard') pageTitle = t('shell:nav.dashboard')
     else if (pathname === '/superadmin/companies') pageTitle = t('shell:nav.tenantCompanies')
     else if (pathname === '/master-data') pageTitle = t('shell:nav.organizationMaster')
     else if (pathname === '/audit-logs') pageTitle = t('shell:nav.auditLogs')
@@ -137,13 +139,13 @@ export function App() {
     <>
       <RouteDocumentTitle />
       <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/unauthorized" element={<ForbiddenPage />} />
       <Route path="/careers/:companyCode" element={<PublicCareersPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
-          <Route path="/" element={<DashboardPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
 
           <Route element={<ProtectedRoute requireSuperAdmin />}>

@@ -196,10 +196,10 @@ jobs:
             exit 1
           fi
 
-          $COMPOSE --profile tools run --rm migrate \
+          $COMPOSE --profile tools run -T --rm migrate \
             -path=/migrations \
             -database "postgres://${DB_USER:-nakama}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-nakama_hris}?sslmode=${DB_SSLMODE:-disable}&x-migrations-table=schema_migrations" \
-            up
+            up </dev/null
 
           $COMPOSE up -d --remove-orphans
 

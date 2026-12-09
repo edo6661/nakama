@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 const FOOTER_LINK_CLASS =
-  'rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'inline-flex items-center rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:min-h-11'
 
 export function LandingFooter() {
   const { t } = useTranslation('landing')
@@ -14,7 +14,7 @@ export function LandingFooter() {
           <p className="text-base font-semibold tracking-tight">{t('footer.brand')}</p>
           <p className="mt-1 text-sm text-muted-foreground">{t('footer.copyright', { year: new Date().getFullYear() })}</p>
         </div>
-        <nav aria-label={t('footer.brand')} className="flex items-center gap-6">
+        <nav aria-label={t('footer.navLabel')} className="flex items-center gap-6">
           <Link to="/login" className={FOOTER_LINK_CLASS}>
             {t('footer.liveDemo')}
           </Link>

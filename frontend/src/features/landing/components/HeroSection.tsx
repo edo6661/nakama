@@ -20,7 +20,7 @@ function LedgerRow({ label, amount, sign }: { label: string; amount: number; sig
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-sm tabular-nums">
+      <dd className="shrink-0 whitespace-nowrap text-sm tabular-nums">
         {sign === '-' ? '− ' : ''}
         {formatIDR(amount)}
       </dd>
@@ -58,8 +58,8 @@ export function HeroSection() {
               {t('hero.secondaryCta')}
             </Link>
           </div>
-          <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
-            <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
+          <p className="mt-6 flex items-start gap-2 text-sm text-muted-foreground sm:items-center">
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success sm:mt-0" />
             {t('hero.badge')}
           </p>
         </div>
@@ -78,7 +78,9 @@ export function HeroSection() {
           </dl>
           <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4">
             <span className="text-sm font-semibold">{t('hero.preview.takeHome')}</span>
-            <span className="text-2xl font-bold tabular-nums text-primary">{formatIDR(SAMPLE_TAKE_HOME)}</span>
+            <span className="shrink-0 whitespace-nowrap text-2xl font-bold tabular-nums text-primary">
+              {formatIDR(SAMPLE_TAKE_HOME)}
+            </span>
           </div>
         </figure>
       </div>

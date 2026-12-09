@@ -4,6 +4,8 @@
   },
   "nav": {
     "brand": "Nakama HRIS",
+    "primaryLabel": "Navigasi utama",
+    "mobileLabel": "Navigasi bagian",
     "features": "Fitur",
     "roles": "Peran",
     "architecture": "Arsitektur",
@@ -87,12 +89,13 @@
     }
   },
   "demoCta": {
-    "title": "Coba Semua Role dalam Satu Klik",
+    "title": "Coba Semua Peran dalam Satu Klik",
     "description": "Gunakan Demo Switcher di halaman login untuk mencoba tampilan Super Admin, Company Admin, HC, dan Karyawan. Data demo di-reset setiap hari.",
     "cta": "Jalankan Demo"
   },
   "footer": {
     "brand": "Nakama HRIS",
+    "navLabel": "Navigasi footer",
     "liveDemo": "Live Demo",
     "careersPortal": "Portal Karir",
     "copyright": "© {{year}} Nakama HRIS. Proyek portofolio."

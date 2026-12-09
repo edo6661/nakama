@@ -4,6 +4,8 @@
   },
   "nav": {
     "brand": "Nakama HRIS",
+    "primaryLabel": "Primary navigation",
+    "mobileLabel": "Section navigation",
     "features": "Features",
     "roles": "Roles",
     "architecture": "Architecture",
@@ -93,6 +95,7 @@
   },
   "footer": {
     "brand": "Nakama HRIS",
+    "navLabel": "Footer navigation",
     "liveDemo": "Live Demo",
     "careersPortal": "Careers Portal",
     "copyright": "© {{year}} Nakama HRIS. Portfolio project."

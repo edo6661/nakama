@@ -205,3 +205,35 @@ export interface FaceClearResult {
   has_face_enrolled: boolean
   was_enrolled: boolean
 }
+
+export const EMPLOYEE_DOC_TYPES = [
+  'KTP',
+  'NPWP',
+  'BPJS',
+  'IJAZAH',
+  'CERTIFICATE',
+  'CONTRACT',
+  'OTHER',
+] as const
+
+export type EmployeeDocumentType = (typeof EMPLOYEE_DOC_TYPES)[number]
+
+export interface EmployeeDocument {
+  id: string
+  company_id: string
+  employee_id: string
+  doc_type: EmployeeDocumentType
+  title: string
+  file_url: string | null
+  mime_type: string
+  file_size: number
+  uploaded_by: string | null
+  uploaded_by_name: string | null
+  created_at: string
+}
+
+export interface UploadEmployeeDocumentPayload {
+  doc_type: EmployeeDocumentType
+  title: string
+  file: File
+}

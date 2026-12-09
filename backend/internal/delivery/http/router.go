@@ -21,6 +21,7 @@ func NewRouter(
 	companyHandler *handler.CompanyHandler,
 	masterHandler *handler.MasterHandler,
 	employeeHandler *handler.EmployeeHandler,
+	employeeDocHandler *handler.EmployeeDocumentHandler,
 	attendanceHandler *handler.AttendanceHandler,
 	cronHandler *handler.CronHandler,
 	leaveHandler *handler.LeaveHandler,
@@ -214,7 +215,17 @@ func NewRouter(
 				r.Get("/employees/me", employeeHandler.GetMyProfile)
 				r.Post("/employees/me/face-enrollment", employeeHandler.EnrollMyFace)
 				r.Delete("/employees/me/face-enrollment", employeeHandler.ClearMyFace)
+				r.Get("/employees/me/documents", employeeDocHandler.ListMyDocuments)
+				r.Post("/employees/me/documents", employeeDocHandler.UploadMyDocument)
+				r.Delete("/employees/me/documents/{docId}", employeeDocHandler.DeleteMyDocument)
 				r.Get("/employees/direct-reports", employeeHandler.ListDirectReports)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRoles(domain.RoleHC, domain.RoleAdmin, domain.RoleEmployee))
+				r.Get("/employees/{id}/documents", employeeDocHandler.ListEmployeeDocuments)
+				r.Post("/employees/{id}/documents", employeeDocHandler.UploadEmployeeDocument)
+				r.Delete("/employees/{id}/documents/{docId}", employeeDocHandler.DeleteEmployeeDocument)
 			})
 
 			r.Group(func(r chi.Router) {

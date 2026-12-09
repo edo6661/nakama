@@ -21,6 +21,7 @@
     "notEnrolled": "Not Enrolled"
   },
   "fieldNames": {
+    "docTitle": "Document title",
     "email": "Email",
     "workEmail": "Work email",
     "password": "Password",
@@ -125,7 +126,8 @@
       "profile": "Profile & Organization",
       "bankTax": "Bank, NPWP & BPJS",
       "salary": "Salary Configuration",
-      "biometrics": "Face Biometrics"
+      "biometrics": "Face Biometrics",
+      "documents": "Documents"
     },
     "faceEnrolled": "Face Enrolled",
     "facePending": "Face Pending",
@@ -312,6 +314,70 @@
       "deleteFailedTitle": "Failed to delete face biometric",
       "deleteFailedFallback": "Unable to delete employee face biometric.",
       "selfDeleteFailedFallback": "Unable to delete your face biometric."
+    },
+    "documents": {
+      "uploadedTitle": "Document uploaded",
+      "uploadedDescription": "The document has been saved to the employee vault.",
+      "uploadFailedTitle": "Failed to upload document",
+      "uploadFailedFallback": "Unable to upload employee document.",
+      "deletedTitle": "Document deleted",
+      "deletedDescription": "The document has been permanently removed.",
+      "deleteFailedTitle": "Failed to delete document",
+      "deleteFailedFallback": "Unable to delete employee document."
+    }
+  },
+  "documents": {
+    "title": "Documents Vault",
+    "subtitle": "Store and preview employment documents such as KTP, NPWP, BPJS, diplomas, and certificates.",
+    "uploadButton": "Upload Document",
+    "loadErrorTitle": "Failed to load documents",
+    "loadErrorFallback": "Unable to fetch employee documents.",
+    "emptyTitle": "No documents yet",
+    "emptyDescription": "Upload KTP, NPWP, BPJS, diplomas, or certificates to keep them organized here.",
+    "uploadedBy": "Uploaded by {{name}}",
+    "columns": {
+      "title": "Document Title",
+      "type": "Type",
+      "size": "Size",
+      "uploadedAt": "Uploaded"
+    },
+    "types": {
+      "KTP": "KTP",
+      "NPWP": "NPWP",
+      "BPJS": "BPJS",
+      "IJAZAH": "Diploma (Ijazah)",
+      "CERTIFICATE": "Certificate",
+      "CONTRACT": "Contract",
+      "OTHER": "Other"
+    },
+    "fields": {
+      "docType": "Document Type",
+      "title": "Document Title",
+      "file": "Document File"
+    },
+    "actions": {
+      "preview": "Preview document",
+      "download": "Download document",
+      "delete": "Delete document",
+      "fileUnavailable": "No file attached"
+    },
+    "validation": {
+      "fileRequired": "Please select a PDF, JPG, or PNG file.",
+      "invalidType": "Only PDF, JPG, and PNG files are supported.",
+      "maxSize": "File size must not exceed 5 MB."
+    },
+    "uploadDialog": {
+      "title": "Upload Employee Document",
+      "description": "Upload a PDF, JPG, or PNG file (max 5 MB) to the documents vault.",
+      "titlePlaceholder": "e.g. KTP - Budi Santoso",
+      "fileHint": "Accepted formats: PDF, JPG, PNG (max 5 MB).",
+      "submit": "Upload",
+      "uploading": "Uploading..."
+    },
+    "deleteDialog": {
+      "title": "Delete Document",
+      "description": "Are you sure you want to permanently delete \"{{title}}\"? This action cannot be undone.",
+      "deleting": "Deleting..."
     }
   }
 }

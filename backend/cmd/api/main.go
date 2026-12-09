@@ -88,6 +88,8 @@ func main() {
 
 	employeeRepo := postgres.NewEmployeeRepository(pool)
 	employeeUsecase := usecase.NewEmployeeUsecase(employeeRepo, storageService, auditService)
+	employeeDocRepo := postgres.NewEmployeeDocumentRepository(pool)
+	employeeDocUsecase := usecase.NewEmployeeDocumentUsecase(employeeDocRepo, employeeRepo, storageService, auditService)
 
 	notificationRepo := postgres.NewNotificationRepository(pool)
 	notificationUsecase := usecase.NewNotificationUsecase(notificationRepo)
@@ -123,6 +125,7 @@ func main() {
 	companyHandler := handler.NewCompanyHandler(companyUsecase)
 	masterHandler := handler.NewMasterHandler(masterUsecase)
 	employeeHandler := handler.NewEmployeeHandler(employeeUsecase)
+	employeeDocHandler := handler.NewEmployeeDocumentHandler(employeeDocUsecase)
 	attendanceHandler := handler.NewAttendanceHandler(attendanceUsecase)
 	cronHandler := handler.NewCronHandler(cronUsecase)
 	leaveHandler := handler.NewLeaveHandler(leaveUsecase)
@@ -157,6 +160,7 @@ func main() {
 		companyHandler,
 		masterHandler,
 		employeeHandler,
+		employeeDocHandler,
 		attendanceHandler,
 		cronHandler,
 		leaveHandler,

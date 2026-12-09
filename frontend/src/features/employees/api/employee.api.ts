@@ -3,6 +3,7 @@ import type {
   Employee,
   EmployeeBankTax,
   EmployeeDetail,
+  EmployeeDocument,
   EmployeeListParams,
   EmployeeListResult,
   EmployeeSalary,
@@ -10,6 +11,7 @@ import type {
   FaceEnrollmentPayload,
   FaceEnrollmentResult,
   UpdateEmployeePayload,
+  UploadEmployeeDocumentPayload,
   UpsertBankTaxPayload,
   UpsertSalaryPayload,
 } from '@/features/employees/types/employee.types'
@@ -145,4 +147,53 @@ export async function deleteMyFace(): Promise<FaceClearResult> {
     '/employees/me/face-enrollment',
   )
   return unwrapApiData(response.data.data, 'Empty face deletion response from server')
+}
+
+export async function listEmployeeDocuments(employeeId: string): Promise<EmployeeDocument[]> {
+  const response = await apiClient.get<ApiEnvelope<EmployeeDocument[]>>(
+    `/employees/${employeeId}/documents`,
+  )
+  return response.data.data ?? []
+}
+
+export async function listMyDocuments(): Promise<EmployeeDocument[]> {
+  const response = await apiClient.get<ApiEnvelope<EmployeeDocument[]>>('/employees/me/documents')
+  return response.data.data ?? []
+}
+
+function buildDocumentFormData(payload: UploadEmployeeDocumentPayload): FormData {
+  const formData = new FormData()
+  formData.append('doc_type', payload.doc_type)
+  formData.append('title', payload.title)
+  formData.append('file', payload.file)
+  return formData
+}
+
+export async function uploadEmployeeDocument(
+  employeeId: string,
+  payload: UploadEmployeeDocumentPayload,
+): Promise<EmployeeDocument> {
+  const response = await apiClient.post<ApiEnvelope<EmployeeDocument>>(
+    `/employees/${employeeId}/documents`,
+    buildDocumentFormData(payload),
+  )
+  return unwrapApiData(response.data.data, 'Empty document upload response from server')
+}
+
+export async function uploadMyDocument(
+  payload: UploadEmployeeDocumentPayload,
+): Promise<EmployeeDocument> {
+  const response = await apiClient.post<ApiEnvelope<EmployeeDocument>>(
+    '/employees/me/documents',
+    buildDocumentFormData(payload),
+  )
+  return unwrapApiData(response.data.data, 'Empty document upload response from server')
+}
+
+export async function deleteEmployeeDocument(employeeId: string, docId: string): Promise<void> {
+  await apiClient.delete(`/employees/${employeeId}/documents/${docId}`)
+}
+
+export async function deleteMyDocument(docId: string): Promise<void> {
+  await apiClient.delete(`/employees/me/documents/${docId}`)
 }

@@ -1415,5 +1415,40 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
+	// sample employee document metadata (file_key NULL so daily wipe+seed needs no physical R2 objects)
+	sampleDocs := []struct {
+		EmployeeID uuid.UUID
+		DocType    string
+		Title      string
+		MimeType   string
+		FileSize   int64
+		UploadedBy uuid.UUID
+	}{
+		{
+			EmployeeID: karyawan.ID,
+			DocType:    domain.EmployeeDocTypeKTP,
+			Title:      "KTP - Budi Santoso",
+			MimeType:   "application/pdf",
+			FileSize:   245760,
+			UploadedBy: karyawan.UserID,
+		},
+		{
+			EmployeeID: karyawan.ID,
+			DocType:    domain.EmployeeDocTypeNPWP,
+			Title:      "NPWP Card",
+			MimeType:   "image/png",
+			FileSize:   184320,
+			UploadedBy: hc.UserID,
+		},
+	}
+	for _, doc := range sampleDocs {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO employee_documents (company_id, employee_id, doc_type, title, file_key, mime_type, file_size, uploaded_by)
+			VALUES ($1, $2, $3, $4, NULL, $5, $6, $7)
+		`, companyID, doc.EmployeeID, doc.DocType, doc.Title, doc.MimeType, doc.FileSize, doc.UploadedBy); err != nil {
+			return fmt.Errorf("insert sample employee_document: %w", err)
+		}
+	}
+
 	return nil
 }

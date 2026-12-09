@@ -4,7 +4,9 @@ import { ATTENDANCE_QUERY_KEYS } from '@/features/attendance/hooks/useAttendance
 import {
   createEmployee,
   deleteEmployee,
+  deleteEmployeeDocument,
   deleteEmployeeFace,
+  deleteMyDocument,
   deleteMyFace,
   enrollEmployeeFace,
   enrollMyFace,
@@ -12,8 +14,12 @@ import {
   getEmployeeSalary,
   getMyProfile,
   listDirectReports,
+  listEmployeeDocuments,
   listEmployees,
+  listMyDocuments,
   updateEmployee,
+  uploadEmployeeDocument,
+  uploadMyDocument,
   upsertEmployeeBankTax,
   upsertEmployeeSalary,
 } from '@/features/employees/api/employee.api'
@@ -22,6 +28,7 @@ import type {
   EmployeeListParams,
   FaceEnrollmentPayload,
   UpdateEmployeePayload,
+  UploadEmployeeDocumentPayload,
   UpsertBankTaxPayload,
   UpsertSalaryPayload,
 } from '@/features/employees/types/employee.types'
@@ -37,6 +44,8 @@ export const EMPLOYEE_QUERY_KEYS = {
   detail: (id: string) => ['employees', 'detail', id] as const,
   salary: (id: string) => ['employees', 'salary', id] as const,
   me: () => ['employees', 'me'] as const,
+  documents: (id: string) => ['employees', 'documents', id] as const,
+  myDocuments: () => ['employees', 'documents', 'me'] as const,
 }
 
 export function getEmployeeErrorMessage(err: unknown, fallback: string): string {
@@ -290,6 +299,106 @@ export function useDeleteMyFaceMutation() {
     onError: (err) => {
       notify.error('employees:toast.face.deleteFailedTitle', {
         description: 'employees:toast.face.selfDeleteFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useEmployeeDocumentsQuery(employeeId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: EMPLOYEE_QUERY_KEYS.documents(employeeId ?? ''),
+    queryFn: () => listEmployeeDocuments(employeeId!),
+    enabled: Boolean(employeeId) && enabled,
+  })
+}
+
+export function useMyDocumentsQuery(enabled = true) {
+  return useQuery({
+    queryKey: EMPLOYEE_QUERY_KEYS.myDocuments(),
+    queryFn: () => listMyDocuments(),
+    enabled,
+  })
+}
+
+function invalidateDocumentQueries(queryClient: QueryClient, employeeId?: string) {
+  void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.myDocuments() })
+  if (employeeId) {
+    void queryClient.invalidateQueries({ queryKey: EMPLOYEE_QUERY_KEYS.documents(employeeId) })
+  }
+}
+
+export function useUploadEmployeeDocumentMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: UploadEmployeeDocumentPayload) =>
+      uploadEmployeeDocument(employeeId, payload),
+    onSuccess: () => {
+      invalidateDocumentQueries(queryClient, employeeId)
+      notify.success('employees:toast.documents.uploadedTitle', {
+        description: 'employees:toast.documents.uploadedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.documents.uploadFailedTitle', {
+        description: 'employees:toast.documents.uploadFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useUploadMyDocumentMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: UploadEmployeeDocumentPayload) => uploadMyDocument(payload),
+    onSuccess: (doc) => {
+      invalidateDocumentQueries(queryClient, doc.employee_id)
+      notify.success('employees:toast.documents.uploadedTitle', {
+        description: 'employees:toast.documents.uploadedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.documents.uploadFailedTitle', {
+        description: 'employees:toast.documents.uploadFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useDeleteEmployeeDocumentMutation(employeeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (docId: string) => deleteEmployeeDocument(employeeId, docId),
+    onSuccess: () => {
+      invalidateDocumentQueries(queryClient, employeeId)
+      notify.success('employees:toast.documents.deletedTitle', {
+        description: 'employees:toast.documents.deletedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.documents.deleteFailedTitle', {
+        description: 'employees:toast.documents.deleteFailedFallback',
+        error: err,
+      })
+    },
+  })
+}
+
+export function useDeleteMyDocumentMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (docId: string) => deleteMyDocument(docId),
+    onSuccess: () => {
+      invalidateDocumentQueries(queryClient)
+      notify.success('employees:toast.documents.deletedTitle', {
+        description: 'employees:toast.documents.deletedDescription',
+      })
+    },
+    onError: (err) => {
+      notify.error('employees:toast.documents.deleteFailedTitle', {
+        description: 'employees:toast.documents.deleteFailedFallback',
         error: err,
       })
     },

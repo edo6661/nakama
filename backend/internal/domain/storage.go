@@ -19,6 +19,7 @@ const (
 	FolderOfferingLetter   = "offering-letters"
 	FolderPayslip          = "payslips"
 	FolderCompanyLogo      = "company-logos"
+	FolderEmployeeDoc      = "employee-docs"
 )
 
 var (
@@ -30,12 +31,14 @@ var (
 
 const (
 	MaxCompanyLogoBytes = 2 * 1024 * 1024
+	MaxEmployeeDocBytes = 5 * 1024 * 1024
 )
 
 var (
-	AllowedImageTypes     = []string{"image/jpeg", "image/png", "image/webp"}
-	AllowedLogoImageTypes = []string{"image/jpeg", "image/png"}
-	AllowedDocumentTypes  = []string{"application/pdf", "image/jpeg", "image/png", "image/webp"}
+	AllowedImageTypes       = []string{"image/jpeg", "image/png", "image/webp"}
+	AllowedLogoImageTypes   = []string{"image/jpeg", "image/png"}
+	AllowedEmployeeDocTypes = []string{"application/pdf", "image/jpeg", "image/png"}
+	AllowedDocumentTypes    = []string{"application/pdf", "image/jpeg", "image/png", "image/webp"}
 	AllowedPDFTypes      = []string{"application/pdf"}
 	AllowedResumeTypes   = []string{
 		"application/pdf",

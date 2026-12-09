@@ -21,6 +21,7 @@
     "notEnrolled": "Belum Terdaftar"
   },
   "fieldNames": {
+    "docTitle": "Judul dokumen",
     "email": "Email",
     "workEmail": "Email kerja",
     "password": "Kata sandi",
@@ -125,7 +126,8 @@
       "profile": "Profil & Organisasi",
       "bankTax": "Bank, NPWP & BPJS",
       "salary": "Konfigurasi Gaji",
-      "biometrics": "Biometrik Wajah"
+      "biometrics": "Biometrik Wajah",
+      "documents": "Dokumen"
     },
     "faceEnrolled": "Wajah Terdaftar",
     "facePending": "Wajah Menunggu",
@@ -312,6 +314,70 @@
       "deleteFailedTitle": "Gagal menghapus biometrik wajah",
       "deleteFailedFallback": "Tidak dapat menghapus biometrik wajah karyawan.",
       "selfDeleteFailedFallback": "Tidak dapat menghapus biometrik wajah Anda."
+    },
+    "documents": {
+      "uploadedTitle": "Dokumen diunggah",
+      "uploadedDescription": "Dokumen telah disimpan ke brankas karyawan.",
+      "uploadFailedTitle": "Gagal mengunggah dokumen",
+      "uploadFailedFallback": "Tidak dapat mengunggah dokumen karyawan.",
+      "deletedTitle": "Dokumen dihapus",
+      "deletedDescription": "Dokumen telah dihapus secara permanen.",
+      "deleteFailedTitle": "Gagal menghapus dokumen",
+      "deleteFailedFallback": "Tidak dapat menghapus dokumen karyawan."
+    }
+  },
+  "documents": {
+    "title": "Brankas Dokumen",
+    "subtitle": "Simpan dan pratinjau dokumen kepegawaian seperti KTP, NPWP, BPJS, ijazah, dan sertifikat.",
+    "uploadButton": "Unggah Dokumen",
+    "loadErrorTitle": "Gagal memuat dokumen",
+    "loadErrorFallback": "Tidak dapat mengambil daftar dokumen karyawan.",
+    "emptyTitle": "Belum ada dokumen",
+    "emptyDescription": "Unggah KTP, NPWP, BPJS, ijazah, atau sertifikat agar tersimpan rapi di sini.",
+    "uploadedBy": "Diunggah oleh {{name}}",
+    "columns": {
+      "title": "Judul Dokumen",
+      "type": "Jenis",
+      "size": "Ukuran",
+      "uploadedAt": "Diunggah"
+    },
+    "types": {
+      "KTP": "KTP",
+      "NPWP": "NPWP",
+      "BPJS": "BPJS",
+      "IJAZAH": "Ijazah",
+      "CERTIFICATE": "Sertifikat",
+      "CONTRACT": "Kontrak",
+      "OTHER": "Lainnya"
+    },
+    "fields": {
+      "docType": "Jenis Dokumen",
+      "title": "Judul Dokumen",
+      "file": "Berkas Dokumen"
+    },
+    "actions": {
+      "preview": "Pratinjau dokumen",
+      "download": "Unduh dokumen",
+      "delete": "Hapus dokumen",
+      "fileUnavailable": "Tidak ada berkas terlampir"
+    },
+    "validation": {
+      "fileRequired": "Pilih berkas PDF, JPG, atau PNG.",
+      "invalidType": "Hanya berkas PDF, JPG, dan PNG yang didukung.",
+      "maxSize": "Ukuran berkas tidak boleh melebihi 5 MB."
+    },
+    "uploadDialog": {
+      "title": "Unggah Dokumen Karyawan",
+      "description": "Unggah berkas PDF, JPG, atau PNG (maks 5 MB) ke brankas dokumen.",
+      "titlePlaceholder": "mis. KTP - Budi Santoso",
+      "fileHint": "Format yang diterima: PDF, JPG, PNG (maks 5 MB).",
+      "submit": "Unggah",
+      "uploading": "Mengunggah..."
+    },
+    "deleteDialog": {
+      "title": "Hapus Dokumen",
+      "description": "Apakah Anda yakin ingin menghapus \"{{title}}\" secara permanen? Tindakan ini tidak dapat dibatalkan.",
+      "deleting": "Menghapus..."
     }
   }
 }

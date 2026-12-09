@@ -4,6 +4,7 @@ import {
   Building2,
   CreditCard,
   Edit3,
+  FileText,
   Landmark,
   Loader2,
   Save,
@@ -36,6 +37,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { DirectReportsCard } from '@/features/employees/components/DirectReportsCard'
 import { EmployeeAvatar } from '@/features/employees/components/EmployeeAvatar'
+import { EmployeeDocumentsPanel } from '@/features/employees/components/EmployeeDocumentsPanel'
 import { EmployeeFormDialog } from '@/features/employees/components/EmployeeFormDialog'
 import {
   applyEmployeeServerErrors,
@@ -67,7 +69,7 @@ import { useRevalidateOnLanguageChange, zodMessage } from '@/i18n/zod'
 import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-type EmployeeDetailTab = 'profile' | 'bank-tax' | 'salary' | 'biometrics'
+type EmployeeDetailTab = 'profile' | 'bank-tax' | 'salary' | 'biometrics' | 'documents'
 
 const bankTaxSchema = z.object({
   bank_name: z
@@ -652,6 +654,8 @@ export function EmployeeDetailPage() {
   const canViewEmployeeDetail = user?.active_role === 'HC' || user?.active_role === 'ADMIN'
   const detailQuery = useEmployeeDetailQuery(id)
   const employee = detailQuery.data
+  const canAccessDocuments =
+    isHC || (Boolean(user?.id) && Boolean(employee?.user_id) && employee?.user_id === user?.id)
   const directReportsQuery = useEmployeesQuery(
     { reports_to_id: employee?.id, limit: 100, offset: 0 },
     Boolean(employee?.id && employee.is_manager),
@@ -670,6 +674,9 @@ export function EmployeeDetailPage() {
       ? [{ id: 'salary' as const, label: t('detail.tabs.salary'), icon: Wallet }]
       : []),
     { id: 'biometrics', label: t('detail.tabs.biometrics'), icon: ScanFace },
+    ...(canAccessDocuments
+      ? [{ id: 'documents' as const, label: t('detail.tabs.documents'), icon: FileText }]
+      : []),
   ]
 
   const rawTab = searchParams.get('tab')
@@ -880,6 +887,10 @@ export function EmployeeDetailPage() {
             onDelete={isHC ? () => deleteFaceMutation.mutateAsync() : undefined}
             isDeleting={deleteFaceMutation.isPending}
           />
+        ) : null}
+
+        {activeTab === 'documents' && canAccessDocuments ? (
+          <EmployeeDocumentsPanel mode="employee" employeeId={employee.id} canManage />
         ) : null}
       </div>
 

@@ -20,4 +20,4 @@ Nakama HRIS demonstrates production-minded full-stack and backend engineering pa
 
 ## Portfolio Context and Scope
 
-Nakama HRIS is built for technical evaluation and portfolio demonstration. It runs locally via Docker Compose with seeded multi-tenant demo data and a 1-click Quick-Login switcher on the login page so reviewers can explore Super Admin, Company Admin, Human Capital, Direct Manager, and Employee workflows immediately.
+Nakama HRIS is built for technical evaluation and portfolio demonstration. The source is proprietary and public for review only; commercial licensing or custom deployment may be discussed with the author. It runs locally via Docker Compose with seeded multi-tenant demo data and a 1-click Quick-Login switcher on the login page so reviewers can explore Super Admin, Company Admin, Human Capital, Direct Manager, and Employee workflows immediately.

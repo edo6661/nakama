@@ -388,7 +388,7 @@
       },
       "deployment": {
         "question": "Can we deploy Nakama HRIS on our own servers?",
-        "answer": "Yes. The portfolio stack is Docker-friendly and can run as a hosted demo or on your own infrastructure with the same API, frontend, and isolated AI gateway."
+        "answer": "Technically yes — the stack is Docker-based (API, frontend, and optional AI gateway). Production or commercial self-hosting needs a license agreement; contact me if you want to discuss that."
       },
       "aiPrivacy": {
         "question": "How does the AI Assistant protect sensitive HR data?",
@@ -397,9 +397,9 @@
     }
   },
   "contact": {
-    "title": "Hiring or want to review the codebase?",
+    "title": "Hiring, licensing, or want to review the build?",
     "subtitle": "Built by Muhammad Ridho as an end-to-end HRIS portfolio.",
-    "note": "Try the live demo first, then message me to walk through the architecture or discuss a role.",
+    "note": "Try the live demo first, then message me to walk through the architecture, discuss a role, or ask about commercial licensing.",
     "cta": {
       "whatsapp": "Chat via WhatsApp",
       "whatsappMessage": "Hello Ridho, I saw your Nakama HRIS portfolio and would like to connect.",

@@ -388,7 +388,7 @@
       },
       "deployment": {
         "question": "Apakah sistem bisa di-deploy di server perusahaan sendiri?",
-        "answer": "Bisa. Stack portofolio ini ramah Docker dan bisa dijalankan sebagai demo ter-host atau di infrastruktur Anda sendiri dengan API, frontend, dan gateway AI terisolasi yang sama."
+        "answer": "Secara teknis bisa — stack-nya berbasis Docker (API, frontend, dan gateway AI opsional). Self-host produksi atau komersial memerlukan perjanjian lisensi; hubungi saya jika ingin mendiskusikannya."
       },
       "aiPrivacy": {
         "question": "Bagaimana asisten AI menjaga privasi data HR yang sensitif?",
@@ -397,9 +397,9 @@
     }
   },
   "contact": {
-    "title": "Sedang merekrut atau ingin membahas kodenya?",
+    "title": "Merekrut, lisensi, atau ingin membahas build-nya?",
     "subtitle": "Dibangun oleh Muhammad Ridho sebagai portofolio HRIS end-to-end.",
-    "note": "Coba live demo lebih dulu, lalu hubungi saya untuk membahas arsitektur atau peluang kerja.",
+    "note": "Coba live demo lebih dulu, lalu hubungi saya untuk membahas arsitektur, peluang kerja, atau lisensi komersial.",
     "cta": {
       "whatsapp": "Chat via WhatsApp",
       "whatsappMessage": "Halo Ridho, saya melihat portofolio Nakama HRIS Anda dan ingin berdiskusi lebih lanjut.",

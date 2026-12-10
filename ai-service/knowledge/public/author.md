@@ -6,7 +6,7 @@ updated: 2026-12-07
 
 ## About the Author
 
-Nakama HRIS was designed and built by **Muhammad Ridho** as a comprehensive full-stack engineering portfolio project.
+Nakama HRIS was designed and built by **Muhammad Ridho** as a comprehensive full-stack engineering portfolio project. The source is public for review only; commercial licensing or custom deployment inquiries are welcome via LinkedIn or GitHub.
 
 - LinkedIn: https://www.linkedin.com/in/muhammad-ridho-81890720a/
 - GitHub: https://github.com/edo6661

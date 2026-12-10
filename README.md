@@ -4,7 +4,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-hris.edawg.my.id-0f766e?style=flat)](https://hris.edawg.my.id/)
 [![Go 1.26](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](backend/go.mod)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](frontend/package.json)
-[![License: All Rights Reserved](https://img.shields.io/badge/License-Portfolio%20Only-64748b)](LICENSE)
+[![License: Proprietary](https://img.shields.io/badge/License-Proprietary%20%7C%20Licensing%20Available-64748b)](LICENSE)
 
 **Live Demo:** [https://hris.edawg.my.id/](https://hris.edawg.my.id/) *(includes 1-Click Quick-Login Demo Switcher across all roles)*
 
@@ -330,6 +330,9 @@ docker compose config
 
 Designed and built by **Muhammad Ridho** — [GitHub](https://github.com/edo6661) · [LinkedIn](https://www.linkedin.com/in/muhammad-ridho-81890720a/)
 
-**Copyright (c) 2026 Muhammad Ridho. All rights reserved.**  
-This repository is made public for portfolio and review purposes only. See [`LICENSE`](LICENSE) for full terms and [`SECURITY.md`](SECURITY.md) for vulnerability reporting.
+**Copyright (c) 2026 Muhammad Ridho. All rights reserved.**
+
+Published as a portfolio showcase for technical review. The source is proprietary — please do not reuse or redistribute it without permission. If you are interested in licensing, a custom deployment, or related work, feel free to reach out via [LinkedIn](https://www.linkedin.com/in/muhammad-ridho-81890720a/) or [GitHub](https://github.com/edo6661).
+
+See [`LICENSE`](LICENSE) for full terms and [`SECURITY.md`](SECURITY.md) for vulnerability reporting.
 

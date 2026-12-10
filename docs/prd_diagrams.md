@@ -225,7 +225,7 @@ sequenceDiagram
     API->>DB: SET face_embedding = NULL, face_photo_url = NULL (tenant-scoped)
     API->>R2: Best-effort delete old key (DB first)
     API-->>UI: 200 OK (idempotent, audit DELETE_FACE when something was removed)
-    Note over UI,DB: Badge "Face Pending"; clock-in/out → FACE_NOT_ENROLLED until re-enroll
+    Note over UI,DB: Badge Face Pending - clock-in/out maps to FACE_NOT_ENROLLED until re-enroll
   end
   Note over API: Backend never runs ML inference<br/>only stores vector + later cosine compare
   Note over A: Admin = read-only (no capture / replace / delete)
@@ -336,7 +336,7 @@ stateDiagram-v2
   OFFERING --> REJECTED
   INTERVIEW --> REJECTED
   SCREENING --> REJECTED
-  HIRED --> [*]: Convert to Employee (prefilled from offer; salary > 0; onboarded cards hide after 7 days, reachable via toggle/search)
+  HIRED --> [*]: Convert to Employee (prefilled from offer, salary greater than 0, onboarded cards hide after 7 days via toggle/search)
   REJECTED --> [*]
 ```
 
@@ -469,7 +469,7 @@ sequenceDiagram
   participant DB as PostgreSQL (applicants)
 
   C->>UI: Select CV file (PDF / DOCX <= 5 MB)
-  C->>UI: Click "Auto-fill from CV" (explicit consent)
+  C->>UI: Click Auto-fill from CV (explicit consent)
   UI->>API: POST /public/careers/{code}/cv-parse (multipart)
   API->>API: Validate open listing, per-IP rate limit, budget, file magic/size
   API->>AI: POST /v1/cv/extract (X-AI-Service-Secret, in-memory)
@@ -483,8 +483,8 @@ sequenceDiagram
   GEM-->>AI: Structured JSON (null if absent)
   AI->>AI: Pydantic normalize URLs/emails/arrays
   AI-->>API: Profile + token usage (file never stored)
-  API-->>UI: 200 OK {profile} (or 503 AI_UNAVAILABLE; manual form stays usable)
-  UI->>UI: Badge prefilled fields ("Filled from CV — please verify")<br/>Ask before replacing user-typed values
+  API-->>UI: 200 OK with profile (or 503 AI_UNAVAILABLE - manual form stays usable)
+  UI->>UI: Badge prefilled fields - Filled from CV, please verify<br/>Ask before replacing user-typed values
   C->>UI: Review/edit & Submit application
   UI->>API: POST /public/careers/{code}/apply (CV + profile fields)
   API->>API: Re-validate all profile fields server-side
@@ -499,7 +499,7 @@ sequenceDiagram
 flowchart LR
   DOCS["ai-service/knowledge/<br/>public/*.md · auth/*.md<br/>(curated English, zero PII)"] --> CHUNK["Heading-based chunker<br/>~300–500 tokens + SHA-256 content_hash"]
   CHUNK --> ING["python -m app.rag.ingest<br/>skip unchanged hashes · delete stale chunks"]
-  ING -->|gemini-embedding-001 (768-dim)| PG[("pgvector kb_chunks<br/>HNSW cosine index<br/>no company_id")]
+  ING -->|"gemini-embedding-001 (768-dim)"| PG[("pgvector kb_chunks<br/>HNSW cosine index<br/>no company_id")]
 
   Q["User query (translated to English)"] -->|RETRIEVAL_QUERY 768-dim| RET["app/rag/retriever.py"]
   PG -->|"SQL WHERE audience = ANY($allowed)<br/>public: ['public'] · auth: ['public','auth']<br/>+ score >= AI_RAG_MIN_SCORE (0.62)"| RET

@@ -273,7 +273,7 @@ All demo accounts share the password: **`Password123!`**
 ## Product Spec & Diagrams
 
 - [`docs/prd_nakama_hris_portfolio.md`](docs/prd_nakama_hris_portfolio.md) — full PRD
-- [`docs/prd_diagrams.md`](docs/prd_diagrams.md) — Mermaid diagram pack + **§99 agent maintenance** (when to update diagrams/PRD). Preview in Cursor Markdown or [mermaid.live](https://mermaid.live) — **no paid MCP required**
+- [`docs/prd_diagrams.md`](docs/prd_diagrams.md) — Mermaid diagram pack (architecture, RBAC, attendance, payroll, AI, and more). Preview in any Mermaid-capable Markdown viewer or [mermaid.live](https://mermaid.live)
 
 ## API Documentation
 

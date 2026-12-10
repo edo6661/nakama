@@ -1,6 +1,6 @@
 # Nakama HRIS — AI Security & Hardening Checklist
 
-> Verified against running Docker services, source code, and automated checks on **2026-12-07** (`prepare/ai/08_guardrails_eval_hardening_docs.md`).
+> Controls below are checked against the running Docker stack, source code, and automated evaluation suite.
 
 ## Verification Matrix
 

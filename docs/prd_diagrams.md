@@ -1,15 +1,10 @@
 # Nakama HRIS — PRD Diagrams Pack
 
-> Visual companion to [`prd_nakama_hris_portfolio.md`](prd_nakama_hris_portfolio.md).  
-> Format: **Mermaid** (gratis — Cursor Markdown preview / GitHub / [mermaid.live](https://mermaid.live)).  
-> **Tidak perlu MCP berbayar.**  
-> **Agent maintenance rules:** see **§99** below + `AGENTS.md` → “PRD Diagrams”.
-
-Cara lihat: preview Markdown di Cursor, atau paste blok ke https://mermaid.live.
+> Visual companion to [`prd_nakama_hris_portfolio.md`](prd_nakama_hris_portfolio.md). Mermaid diagrams; preview in any Markdown Mermaid viewer or https://mermaid.live.
 
 ---
 
-## 1. Arsitektur sistem (multi-tenant)
+## 1. System architecture (multi-tenant)
 
 ```mermaid
 graph TB
@@ -80,7 +75,7 @@ flowchart TB
 
 ---
 
-## 3. Peta modul & aktor (siapa pakai apa)
+## 3. Module map & actors (who uses what)
 
 ```mermaid
 flowchart LR
@@ -144,7 +139,7 @@ sequenceDiagram
 
 ---
 
-## 5. RBAC ringkas (batasan keras)
+## 5. RBAC summary (hard limits)
 
 ```mermaid
 flowchart TB
@@ -153,7 +148,7 @@ flowchart TB
     AD["Admin → master-data, employees, announcements,<br/>assets, audit · ❌ payroll · ❌ salary tab"]
     HC["HC → employees+salary+docs/contracts/movements/disciplinary,<br/>attendance, payroll, recruitment, leave, assets, offboarding"]
     MG["Manager → team approvals, corrections,<br/>manpower, team KPI, offboarding review"]
-    KY["Karyawan → attendance, leave, payslips, KPI, profile,<br/>own docs/contracts/assets, resign"]
+    KY["Employee → attendance, leave, payslips, KPI, profile,<br/>own docs/contracts/assets, resign"]
     PUB["Public → /careers/:code · /verify/:code"]
   end
 
@@ -163,7 +158,7 @@ flowchart TB
 
 ---
 
-## 6. Siklus hidup karyawan (E2E)
+## 6. Employee lifecycle (end to end)
 
 ```mermaid
 flowchart TD
@@ -233,7 +228,7 @@ sequenceDiagram
 
 ---
 
-## 8. Presensi: on-device embedding + geofence
+## 8. Attendance: on-device embedding + geofence
 
 ```mermaid
 sequenceDiagram
@@ -264,7 +259,7 @@ sequenceDiagram
 
 ---
 
-## 9. Auto-Alpha cron + koreksi partial
+## 9. Auto-Alpha cron + partial corrections
 
 ```mermaid
 flowchart TD
@@ -283,7 +278,7 @@ flowchart TD
 
 ---
 
-## 10. Cuti: hari kerja + approval
+## 10. Leave: working days + approval
 
 ```mermaid
 flowchart LR
@@ -324,7 +319,7 @@ flowchart TD
 
 ---
 
-## 12. Rekrutmen pipeline
+## 12. Recruitment pipeline
 
 ```mermaid
 stateDiagram-v2
@@ -342,7 +337,7 @@ stateDiagram-v2
 
 ---
 
-## 13. Notifikasi (in-app)
+## 13. Notifications (in-app)
 
 ```mermaid
 flowchart LR
@@ -355,7 +350,7 @@ flowchart LR
 
 ---
 
-## 14. Stack deploy lokal (Docker)
+## 14. Local deployment stack (Docker)
 
 ```mermaid
 flowchart TB
@@ -372,7 +367,7 @@ flowchart TB
 
 ---
 
-## 15. Out-of-scope (jangan digambar sebagai shipped)
+## 15. Out of scope (not shipped)
 
 ```mermaid
 mindmap
@@ -391,7 +386,7 @@ mindmap
 
 ---
 
-## 16. Arsitektur AI & Kontrol Keamanan (Go Gateway + Python Sidecar)
+## 16. AI architecture & security controls (Go gateway + Python sidecar)
 
 ```mermaid
 flowchart LR
@@ -429,7 +424,7 @@ flowchart LR
 
 ---
 
-## 17. Alur Chatbot LangGraph (Guardrails, RAG, Own-Data Tools)
+## 17. LangGraph chatbot flow (guardrails, RAG, own-data tools)
 
 ```mermaid
 flowchart TD
@@ -456,7 +451,7 @@ flowchart TD
 
 ---
 
-## 18. Sekuens CV Auto-Fill & Profil Kandidat (`/careers/:code`)
+## 18. CV auto-fill & candidate profile sequence (`/careers/:code`)
 
 ```mermaid
 sequenceDiagram
@@ -493,7 +488,7 @@ sequenceDiagram
 
 ---
 
-## 19. RAG Knowledge Base Ingestion & Audience-Filtered Retrieval
+## 19. RAG knowledge base ingestion & audience-filtered retrieval
 
 ```mermaid
 flowchart LR
@@ -505,69 +500,3 @@ flowchart LR
   PG -->|"SQL WHERE audience = ANY($allowed)<br/>public: ['public'] · auth: ['public','auth']<br/>+ score >= AI_RAG_MIN_SCORE (0.62)"| RET
   RET --> CTX["Top-K chunks -> LangGraph generate"]
 ```
-
----
-
-## 99. Agent maintenance — kapan update diagram / PRD
-
-### Sumber kebenaran
-
-| Doc | Isi |
-| :--- | :--- |
-| `docs/prd_nakama_hris_portfolio.md` | Spesifikasi produk naratif + cuplikan diagram §1.1–1.3 |
-| `docs/prd_diagrams.md` **(this file)** | Paket diagram lengkap (edit di sini dulu) |
-| `prepare/fixes/00_INDEX.md` | Keputusan terkunci pasca smoke (payroll model, IDR, partial correction, leave `reports_to` wajib, alasan reject, hapus tab Schedules UI, …) |
-| `prepare/i18n/00_INDEX.md` · `prepare/ai/00_INDEX.md` · `prepare/enhancements/00_INDEX.md` | Keputusan i18n (EN default + ID — **shipped**), AI sidecar (**shipped**, optional `AI_ENABLED=false`), dan HR lifecycle enhancements (docs/contracts/assets/offboarding/announcements/QR/disciplinary/movements — **shipped**, §1/§3/§6) |
-| `AGENTS.md` | Aturan arsitektur & pointer ke PRD/diagrams |
-| `prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md` | Alur manual yang harus tetap match diagram |
-
-### Wajib sync diagram bila terjadi perubahan ini
-
-| Perubahan kode / keputusan | Diagram yang harus diubah | Juga update PRD body? |
-| :--- | :--- | :--- |
-| Modul / route / storage baru | §1, §3 | Ya — §3 In-Scope / §4 tech table |
-| HR lifecycle enhancements (docs vault, announcements, QR verify, contracts, offboarding, movements, assets, disciplinary) | §1, §3, §5, §6 | **Wajib** — PRD §3 In-Scope + §6.7 |
-| Layer backend berubah | §2 | Ya — §4 arsitektur |
-| Role / larangan akses (mis. Admin vs payroll/salary) | §3, §5 | Ya — §5.2 RBAC |
-| Login redirect / JWT claims | §4 | Opsional §5.1 |
-| Face enrollment rules / threshold | §7, §8 | Ya — §6.1 |
-| Replace/Delete master face (fix `22`: `DELETE …/face-enrollment`, audit `DELETE_FACE`, Admin read-only) | §7 | Ya — §6.1 |
-| Geofence / demo bypass / cosine flow | §8 | Ya — §6.1 |
-| Partial correction / `corrected_at` / approve TX | §9 | Ya — §6.1 bila aturan berubah |
-| Cron Alpha schedule / idempotency | §9 | Ya — §6.1 |
-| Leave working-days / approval chain | §10 | Ya — §6.2 |
-| Leave wajib `reports_to_id` (fix `14`), alasan reject `review_note` (fix `16`/`17`) | §10, §9, §12 | Ya — §6.1/§6.2/§6.4 |
-| Aturan reviewer manpower (`manpower_approval_policy`, `can_review`, fix `18`) | §6 (lifecycle), §12 | Ya — §6.4 / daftar fitur Manpower |
-| Tab Schedules & Cron Demo dihapus dari UI (fix `25`); cron tetap | §9 (label "HC manual trigger" → API-only) | Ya — §6.1 bila menyebut UI demo |
-| Kandidat Onboarded disembunyikan setelah 7 hari (fix `27`), offer terms tersimpan (fix `26`) | §12 | Ya — §6.4 |
-| Fitur AI (CV auto-fill, RAG, chatbot) shipped — scope `prepare/ai/01`–`08` | §1, §3, §14, §16–§19 (`ai-service`, LangGraph, CV auto-fill, pgvector RAG) | **Wajib** — PRD §1.1, §3, §4, §6.6 |
-| i18n shipped (EN default + ID) | Tidak ada diagram; label saja | Ya — PRD §3 |
-| Payroll formula / lifecycle status / no-prorata lock | §11 | Ya — §6.3 + Out-of-scope |
-| Recruitment stages / offering / convert | §6, §12 | Ya — §6.4 |
-| Notification channel (masih in-app only) | §13, §15 | Ya — §6.5 / Out-of-scope |
-| Docker ports / MinIO / migration range | §14 | Opsional README |
-| Fitur masuk Out-of-scope → In-scope (atau sebaliknya) | §15 + §1/§6 | **Wajib** PRD §3 |
-| UI-only polish (scrollbar, IDR `12.000.000`) | §3/§11 label saja bila relevan | Tidak wajib kecuali keputusan produk |
-
-### Prosedur agent (wajib diikuti)
-
-1. **Edit** diagram di `docs/prd_diagrams.md` (bukan hanya chat).
-2. Jika diagram menyentuh arsitektur / lifecycle / face sequence → **mirror** cuplikan ke `prd_nakama_hris_portfolio.md` §1.1–1.3 (tetap fence ` ```mermaid `).
-3. Jika keputusan produk berubah → update `prepare/fixes/00_INDEX.md` “Decisions Locked” **dan** paragraf PRD terkait.
-4. Jangan gambar fitur deferred (§15) sebagai alur produksi.
-5. Setelah major diagram change, sebutkan file ini di ringkasan PR/commit.
-
-### Checklist kelengkapan (audit cepat)
-
-Saat menambah fitur besar, pastikan masih terwakili:
-
-- [x] Clients: Web / Public careers / (Flutter deferred)
-- [x] Auth: JWT + tenant `company_id` + RBAC hard rules
-- [x] Modules: Master, Employees, Attendance, Leave, Payroll, Recruitment, KPI, Dashboard, Notif, Audit, Cron
-- [x] HR lifecycle: Announcements, Documents Vault, Contracts, Career Movements, Company Assets, Disciplinary, Offboarding, Public QR Verify
-- [x] AI Sidecar (optional `AI_ENABLED=false` default): Go gateway + Python `ai-service`, CV auto-fill, pgvector `kb_chunks` RAG, guarded LangGraph chatbot + GET-only own-data tools
-- [x] Storage: Postgres CASCADE + R2 assets
-- [x] Face: enrollment ≠ clock (client extract, server cosine only)
-- [x] Alpha cron + partial corrections + corrected indicator
-- [x] Payroll full-month + TER + BPJS caps + PDF
-- [x] Isolation multi-tenant (NAKAMA vs NUSANTARA) tetap tersirat di §4/§14 seed

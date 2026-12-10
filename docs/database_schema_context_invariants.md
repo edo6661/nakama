@@ -1,29 +1,27 @@
 # Database Schema Context & Invariants — Nakama HRIS
 
-> **PENTING UNTUK AGENT (Cursor / Antigravity / CLI):**  
-> Dokumen ini adalah **konteks dasar & living reference**. Skema ini **TIDAK BERSIFAT KAKU (MUTLAK)**.  
-> Jika saat implementasi modul tertentu kamu menemukan kolom, enum, tipe data, atau relasi yang kurang atau butuh disesuaikan, **kamu diizinkan untuk menambah atau menyesuaikannya** melalui file migrasi resmi (`migrations/`), asalkan tetap mematuhi prinsip _Invariants_ di bawah.
+> **Note:** This document describes the baseline schema. The schema is not frozen: columns, enums, data types, and relations may be added or adjusted through the official migrations in `migrations/`, as long as the invariants below are respected.
 
 ---
 
-## 1. Aturan Wajib (Schema Invariants)
+## 1. Schema Invariants
 
-1. **UUID Primary Keys:** Semua tabel menggunakan `UUID PRIMARY KEY DEFAULT gen_random_uuid()`.
-2. **Multi-Tenancy Isolation:** Semua tabel bisnis (transaksi & master per-kantor) **WAJIB** memiliki kolom:
+1. **UUID primary keys:** All tables use `UUID PRIMARY KEY DEFAULT gen_random_uuid()`.
+2. **Multi-tenancy isolation:** Every business table (transactional data and per-company master data) **must** have the column:
    ```sql
    company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE
    ```
-   _Pengecualian:_ Tabel global seperti `users` murni dan `pph21_ter_rates` (tarif pajak nasional).
-3. **Hard Deletes:** Sesuai kesepakatan PRD untuk portofolio, gunakan foreign key `ON DELETE CASCADE`. Jangan gunakan mekanisme _soft delete_ (`deleted_at`) yang rumit.
-   - **Hapus tenant:** `users` tidak punya FK ke `companies`, jadi cascade saja meninggalkan login yatim. `DeleteCompany` (satu transaksi) juga menghapus user non-super-admin yang **tidak punya `user_companies` tersisa**, supaya email bisa dipakai ulang. User dengan membership di tenant lain dan super admin tidak pernah dihapus (fix `12`, migrasi `000013` membersihkan sisa lama).
-4. **Timezone:** Gunakan `TIMESTAMPTZ` untuk seluruh stempel waktu. Selalu asumsikan zona waktu bisnis adalah **WIB (Asia/Jakarta)**.
-5. **Format Biometrik Wajah:**
-   - Foto selfie & master disimpan di **Cloudflare R2** (hanya URL-nya yang disimpan di database).
-   - Nilai komparasi biometrik disimpan sebagai vektor `JSONB` atau array float (misal `float8[]` 192 / 512 dimensi) di tabel `employees.face_embedding`.
+   _Exceptions:_ global tables such as `users` and `pph21_ter_rates` (national tax rates).
+3. **Hard deletes:** Use foreign keys with `ON DELETE CASCADE`. Do not use soft-delete mechanisms (`deleted_at`).
+   - **Tenant deletion:** `users` has no FK to `companies`, so a cascade alone would leave orphaned logins. `DeleteCompany` (a single transaction) also deletes non-super-admin users that have **no remaining `user_companies` rows**, so their email addresses can be reused. Users with memberships in other tenants, and super admins, are never deleted. Migration `000013` cleans up legacy orphans.
+4. **Timezone:** Use `TIMESTAMPTZ` for all timestamps. The business time zone is **WIB (Asia/Jakarta)**.
+5. **Face biometrics:**
+   - Selfie and master photos are stored in **Cloudflare R2** (only the URL is stored in the database).
+   - The comparison vector is stored as `JSONB` or a float array (e.g. `float8[]`, 192 / 512 dimensions) in `employees.face_embedding`.
 
 ---
 
-## 2. Peta Entitas & Relasi (Mental Model untuk Agent)
+## 2. Entity Map & Relations
 
 ```text
 [companies] ──< [company_settings]
@@ -58,11 +56,11 @@
      └──< [cron_logs]
 ```
 
-> **Phase 13 DDL:** detail kolom & constraint ada di `migrations/000021`–`000029` (dan branding `000020`, onboarding tasks `000024`). Living reference di atas cukup untuk peta entitas; OpenAPI mencerminkan kontrak HTTP.
+> **Later migrations:** column and constraint details for the later tables are in `migrations/000021`–`000029` (branding in `000020`, onboarding tasks in `000024`). The map above is sufficient as an entity overview; OpenAPI reflects the HTTP contracts.
 
 ---
 
-## 3. Kamus Kolom & Referensi DDL (Baseline)
+## 3. Column Dictionary & DDL Reference (Baseline)
 
 ### A. Core & Auth
 
@@ -107,7 +105,7 @@ CREATE TABLE user_companies (
 CREATE INDEX idx_user_companies_lookup ON user_companies(user_id, company_id);
 ```
 
-### B. Master Organisasi
+### B. Organization Master Data
 
 ```sql
 CREATE TABLE departments (
@@ -168,7 +166,7 @@ CREATE INDEX idx_holidays_company ON holidays(company_id);
 CREATE INDEX idx_holidays_company_date ON holidays(company_id, holiday_date);
 ```
 
-### C. Data Karyawan & Biometrik
+### C. Employee Data & Biometrics
 
 ```sql
 CREATE TABLE employees (
@@ -212,7 +210,7 @@ CREATE TABLE employee_bank_tax (
 CREATE INDEX idx_employee_bank_tax_company ON employee_bank_tax(company_id);
 ```
 
-### D. Operasional Absensi & Cuti
+### D. Attendance & Leave Operations
 
 ```sql
 CREATE TABLE attendances (
@@ -247,7 +245,7 @@ CREATE TABLE attendance_corrections (
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     approved_by UUID REFERENCES employees(id) ON DELETE SET NULL,
     action_at TIMESTAMPTZ,
-    review_note TEXT, -- reviewer reason; required by app on reject (fix 16)
+    review_note TEXT, -- reviewer reason; required by the app on reject
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_attendance_corrections_company ON attendance_corrections(company_id);
@@ -264,7 +262,7 @@ CREATE INDEX idx_leave_types_company ON leave_types(company_id);
 
 CREATE TABLE leave_balances (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    -- tenant isolation for leave ledger queries (scope 15)
+    -- tenant isolation for leave ledger queries
     company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
     employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
     leave_type_id UUID NOT NULL REFERENCES leave_types(id) ON DELETE CASCADE,
@@ -289,7 +287,7 @@ CREATE TABLE leave_requests (
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     approved_by UUID REFERENCES employees(id) ON DELETE SET NULL,
     action_at TIMESTAMPTZ,
-    review_note TEXT, -- reviewer reason; required by app on reject (fix 16)
+    review_note TEXT, -- reviewer reason; required by the app on reject
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_leave_requests_company_emp ON leave_requests(company_id, employee_id);
@@ -305,7 +303,7 @@ CREATE TABLE pph21_ter_rates (
     category VARCHAR(5) NOT NULL,
     gross_min NUMERIC(15, 2) NOT NULL,
     gross_max NUMERIC(15, 2) NOT NULL,
-    -- numeric(6,4) stores decimal fractions from 0.0000 (0%) up to 0.3400 (34%) (scope 18)
+    -- numeric(6,4) stores decimal fractions from 0.0000 (0%) up to 0.3400 (34%)
     rate_percentage NUMERIC(6, 4) NOT NULL,
     CONSTRAINT uq_pph21_ter_category_range UNIQUE (category, gross_min, gross_max)
 );
@@ -338,7 +336,7 @@ CREATE INDEX idx_payroll_periods_company ON payroll_periods(company_id, period_y
 
 CREATE TABLE payslips (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    -- tenant isolation and period attendance audit metadata (scope 18)
+    -- tenant isolation and period attendance audit metadata
     company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
     payroll_period_id UUID NOT NULL REFERENCES payroll_periods(id) ON DELETE CASCADE,
     employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
@@ -353,7 +351,7 @@ CREATE TABLE payslips (
     take_home_pay NUMERIC(15, 2) NOT NULL,
     payslip_pdf_url TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    -- formula snapshot frozen at calculation (migration 000014, fix 15); NULL only for slips calculated before it.
+    -- formula snapshot frozen at calculation (migration 000014); NULL only for slips calculated before it.
     -- the payslip "Formula details" UI never recomputes tax from today's ptkp/ter table when these are NULL
     taxable_gross NUMERIC(15, 2),  -- gross − alpha + employer bpjs kes 4% (capped) + jkk 0.24% + jkm 0.30%
     ter_category VARCHAR(1),       -- pp 58/2023 A/B/C from ptkp_status
@@ -366,7 +364,7 @@ CREATE TABLE payslips (
 CREATE INDEX idx_payslips_company_period ON payslips(company_id, payroll_period_id);
 ```
 
-### F. Rekrutmen, KPI & Audit Log
+### F. Recruitment, KPI & Audit Log
 
 ```sql
 CREATE TABLE manpower_requests (
@@ -382,7 +380,7 @@ CREATE TABLE manpower_requests (
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     approved_by UUID REFERENCES employees(id) ON DELETE SET NULL,
     action_at TIMESTAMPTZ,
-    review_note TEXT, -- reviewer reason; required by app on reject (fix 16)
+    review_note TEXT, -- reviewer reason; required by the app on reject
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_manpower_company_status ON manpower_requests(company_id, status);
@@ -443,38 +441,40 @@ CREATE TABLE audit_logs (
 CREATE INDEX idx_audit_logs_company ON audit_logs(company_id);
 ```
 
-### G. System Operational & Session (Pelengkap)
+### G. System Operations & Sessions (Supplementary)
 
+```sql
 CREATE TABLE refresh_tokens (
-id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-token_hash TEXT NOT NULL,
-expires_at TIMESTAMPTZ NOT NULL,
-revoked BOOLEAN NOT NULL DEFAULT FALSE,
-created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_refresh_tokens_user ON refresh_tokens(user_id);
 
 CREATE TABLE employee_schedules (
-id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
-shift_id UUID NOT NULL REFERENCES shifts(id) ON DELETE CASCADE,
-schedule_date DATE NOT NULL,
-is_day_off BOOLEAN NOT NULL DEFAULT FALSE,
-created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-CONSTRAINT uq_employee_schedule_date UNIQUE (employee_id, schedule_date)
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+    shift_id UUID NOT NULL REFERENCES shifts(id) ON DELETE CASCADE,
+    schedule_date DATE NOT NULL,
+    is_day_off BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_employee_schedule_date UNIQUE (employee_id, schedule_date)
 );
 CREATE INDEX idx_employee_schedules_date ON employee_schedules(schedule_date);
 
 CREATE TABLE cron_logs (
-id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
--- tenant isolation for per-company scheduler execution logs (scope 13)
-company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-job_name VARCHAR(100) NOT NULL,
-status VARCHAR(20) NOT NULL, -- SUCCESS, FAILED
-records_processed INT NOT NULL DEFAULT 0,
-error_message TEXT,
-executed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    -- tenant isolation for per-company scheduler execution logs
+    company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    job_name VARCHAR(100) NOT NULL,
+    status VARCHAR(20) NOT NULL, -- SUCCESS, FAILED
+    records_processed INT NOT NULL DEFAULT 0,
+    error_message TEXT,
+    executed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_cron_logs_company_executed ON cron_logs(company_id, executed_at DESC);
+```

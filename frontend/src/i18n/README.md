@@ -10,7 +10,7 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 - **Untranslated Terms:** Keep Indonesian statutory/domain terms literal (`PPh 21 TER`, `BPJS Kesehatan`, `BPJS Ketenagakerjaan`, `PTKP`, `NIK`, `NPWP`, `WIB`, `KPI`), brand `Nakama`, user data, and demo account names.
 - **Locale & Timezone Variants:** English formatting uses `en-GB` (`DD MMM YYYY` and 24-hour time) and Indonesian uses `id-ID`. **All dates and times stay pinned to `Asia/Jakarta` (WIB)** — never switch to the browser's local timezone.
 - **IDR Formatting:** Currency amounts stay `12.000.000` (dot grouping, no `Rp`) via `formatIDR` / `formatCompactIDR` in `src/lib/money.ts` across both languages.
-- **Authoritative Conventions & Glossary:** See `prepare/i18n/00_INDEX.md` (key naming, Indonesian glossary, tone).
+- **Key naming & tone:** lower camelCase nested keys (e.g. `actions.save`); professional product UI copy in both `en` and `id`; keep statutory/domain terms literal as listed above.
 
 ## Adding Keys to an Existing Namespace
 
@@ -70,7 +70,7 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 ## Face Biometric Messages (`face` Namespace + `src/lib/faceMessages.ts`)
 
 - `faceApi.ts` throws `FaceApiError` with a typed `code` (English message is for logs only). Never put a translated string in component state: store a `FaceErrorState` (`toFaceErrorState(err, fallbackKey)`) and call `translateFaceError(t, state)` at render so overlay and error text follows a language switch live.
-- Widget copy lives in `face.json` and is shared (scope `06` reuses it); employee-specific toasts live in `employees:toast.face.*`.
+- Widget copy lives in `face.json` and is shared across face UI; employee-specific toasts live in `employees:toast.face.*`.
 
 ## Payroll (`payroll` Namespace)
 
@@ -113,4 +113,4 @@ Internationalization uses `i18next`, `react-i18next`, and `i18next-resources-to-
 - `npm run lint`
 - `npm run typecheck`
 - `npm run build`
-- Manual (user-run): `prepare/reminder/05_I18N_SMOKE_TEST.md`
+- Manual: switch EN/ID on login, top bar, and public careers; spot-check dialogs, toasts, empty states, and validation messages.

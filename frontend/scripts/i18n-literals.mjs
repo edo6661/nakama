@@ -12,7 +12,7 @@ const srcRoot = path.resolve(__dirname, '../src')
 const EXCLUDED_DIRS = new Set([path.join(srcRoot, 'i18n', 'locales')])
 const EXCLUDED_FILE_RE = /\.(test|spec)\.tsx?$|\.d\.ts$/
 
-// regulatory terms and brand stay literal in both languages (prepare/i18n/00_INDEX.md)
+// regulatory terms and brand stay literal in both languages
 const WHITELIST_TERMS = [
   'PPh 21 TER',
   'PPh 21',

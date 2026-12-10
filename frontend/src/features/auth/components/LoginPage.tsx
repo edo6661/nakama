@@ -73,7 +73,13 @@ export function LoginPage() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center">
-            <BrandMark />
+            <Link
+              to="/"
+              aria-label="Nakama HRIS"
+              className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            >
+              <BrandMark />
+            </Link>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <LanguageSwitcher />

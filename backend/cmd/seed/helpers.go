@@ -105,6 +105,14 @@ func loadTERRates(ctx context.Context, pool *pgxpool.Pool) ([]domain.Pph21TerRat
 	return rates, rows.Err()
 }
 
+type companyBrandingInput struct {
+	Address        string
+	TaxID          string
+	SignatoryName  string
+	SignatoryTitle string
+	BrandColor     string
+}
+
 func insertCompany(ctx context.Context, tx pgx.Tx, name, code string, settings companySettingsInput) (uuid.UUID, error) {
 	var companyID uuid.UUID
 	err := tx.QueryRow(ctx, `
@@ -130,6 +138,25 @@ func insertCompany(ctx context.Context, tx pgx.Tx, name, code string, settings c
 	}
 
 	return companyID, nil
+}
+
+// branding fills company profile used by payslip/offering pdfs and public careers
+func updateCompanyBranding(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, branding companyBrandingInput) error {
+	_, err := tx.Exec(ctx, `
+		UPDATE companies
+		SET
+			address = $2,
+			tax_id = $3,
+			signatory_name = $4,
+			signatory_title = $5,
+			brand_color = $6,
+			updated_at = NOW()
+		WHERE id = $1
+	`, companyID, branding.Address, branding.TaxID, branding.SignatoryName, branding.SignatoryTitle, branding.BrandColor)
+	if err != nil {
+		return fmt.Errorf("update company branding: %w", err)
+	}
+	return nil
 }
 
 func insertUser(ctx context.Context, tx pgx.Tx, email, passwordHash string, isSuperAdmin bool) (uuid.UUID, error) {

@@ -52,6 +52,15 @@ func seedNakamaCompany(
 	if err != nil {
 		return nil, err
 	}
+	if err := updateCompanyBranding(ctx, tx, companyID, companyBrandingInput{
+		Address:        "Jl. Jend. Sudirman Kav. 52-53, South Jakarta 12190",
+		TaxID:          "01.234.567.8-012.000",
+		SignatoryName:  "Sari Wulandari",
+		SignatoryTitle: "Head of People & HC",
+		BrandColor:     "#0F172A",
+	}); err != nil {
+		return nil, err
+	}
 
 	// 1. master branches
 	jakartaID, err := insertBranch(ctx, tx, companyID, "Jakarta HQ", "Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan", -6.2088, 106.8456, 150)
@@ -430,13 +439,13 @@ func seedNakamaCompany(
 		return nil, err
 	}
 
-	// 11. payroll periods (T-2 finalized, T-1 finalized, T-0 calculated) using PayrollEngine
+	// 11. payroll periods (T-2 finalized, T-1 finalized, T-0 draft for generate demo) using PayrollEngine
 	payrollCount, lastFinalizedPeriodID, err := seedNakamaPayrolls(ctx, tx, companyID, employees, holidayDates, terRates, nowWIB, wibLoc)
 	if err != nil {
 		return nil, err
 	}
 
-	// 12. recruitment (2 approved+published, 1 pending, 6 applicants across stages)
+	// 12. recruitment (2 approved+published, 1 pending, applicants across kanban stages)
 	if err := seedNakamaRecruitment(ctx, tx, companyID, empByEmail, posSweID, posUiUxID, nowWIB); err != nil {
 		return nil, err
 	}
@@ -855,7 +864,8 @@ func seedNakamaPayrolls(
 	}{
 		{Start: firstOfCurrentMonth.AddDate(0, -2, 0), Status: domain.PayrollStatusFinalized},
 		{Start: firstOfCurrentMonth.AddDate(0, -1, 0), Status: domain.PayrollStatusFinalized},
-		{Start: firstOfCurrentMonth, Status: domain.PayrollStatusCalculated},
+		// empty draft so hc can demo generate → review → finalize on first login
+		{Start: firstOfCurrentMonth, Status: domain.PayrollStatusDraft},
 	}
 
 	var lastFinalizedPeriodID uuid.UUID
@@ -864,6 +874,17 @@ func seedNakamaPayrolls(
 		month := int(p.Start.Month())
 		year := p.Start.Year()
 		monthEnd := p.Start.AddDate(0, 1, -1)
+
+		if p.Status == domain.PayrollStatusDraft {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO payroll_periods (
+					company_id, period_month, period_year, total_gross, total_net, status, finalized_at
+				) VALUES ($1, $2, $3, 0, 0, $4, NULL)
+			`, companyID, month, year, domain.PayrollStatusDraft); err != nil {
+				return 0, uuid.Nil, fmt.Errorf("insert draft payroll_period %d-%02d: %w", year, month, err)
+			}
+			continue
+		}
 
 		workingDays, err := domain.CalculateEffectiveWorkingDays(p.Start, monthEnd, 5, holidayDates)
 		if err != nil {
@@ -1115,6 +1136,15 @@ func seedNakamaRecruitment(
 			Stage:      domain.StageInterview,
 			Notes:      "Portfolio review scheduled with Product Manager",
 		},
+		{
+			ManpowerID: mr2ID,
+			FullName:   "Doni Saputra",
+			Email:      "doni.saputra@example.com",
+			Phone:      "+6281390001107",
+			ResumeURL:  "resumes/nakama/doni-saputra-cv.pdf",
+			Stage:      domain.StageRejected,
+			Notes:      "Design craft strong, but limited multi-platform HR product experience",
+		},
 	}
 
 	for i, a := range applicants {
@@ -1298,6 +1328,10 @@ func seedNakamaLogsAndNotifications(
 	manager := empByEmail["manager@nakamatech.id"]
 	hc := empByEmail["hc@nakamatech.id"]
 	karyawan := empByEmail["karyawan@nakamatech.id"]
+	nadia := empByEmail["nadia@nakamatech.id"]
+	reza := empByEmail["reza@nakamatech.id"]
+	fajar := empByEmail["fajar@nakamatech.id"]
+	bagas := empByEmail["bagas@nakamatech.id"]
 
 	// unread notifications for manager, hc, and karyawan
 	notifs := []struct {
@@ -1448,7 +1482,7 @@ func seedNakamaLogsAndNotifications(
 		{
 			EmployeeID: karyawan.ID,
 			DocType:    domain.EmployeeDocTypeKTP,
-			Title:      "KTP - Budi Santoso",
+			Title:      "KTP - Andi Pratama",
 			MimeType:   "application/pdf",
 			FileSize:   245760,
 			UploadedBy: karyawan.UserID,
@@ -1459,6 +1493,30 @@ func seedNakamaLogsAndNotifications(
 			Title:      "NPWP Card",
 			MimeType:   "image/png",
 			FileSize:   184320,
+			UploadedBy: hc.UserID,
+		},
+		{
+			EmployeeID: karyawan.ID,
+			DocType:    domain.EmployeeDocTypeBPJS,
+			Title:      "BPJS Kesehatan Membership Card",
+			MimeType:   "application/pdf",
+			FileSize:   102400,
+			UploadedBy: karyawan.UserID,
+		},
+		{
+			EmployeeID: nadia.ID,
+			DocType:    domain.EmployeeDocTypeKTP,
+			Title:      "KTP - Nadia Putri",
+			MimeType:   "image/jpeg",
+			FileSize:   215040,
+			UploadedBy: nadia.UserID,
+		},
+		{
+			EmployeeID: fajar.ID,
+			DocType:    domain.EmployeeDocTypeContract,
+			Title:      "PKWT Contract Scan",
+			MimeType:   "application/pdf",
+			FileSize:   312000,
 			UploadedBy: hc.UserID,
 		},
 	}
@@ -1504,6 +1562,14 @@ func seedNakamaLogsAndNotifications(
 			PublishedBy: hc.UserID,
 			DaysAgo:     1,
 		},
+		{
+			Title:       "Office Closure — Planned Power Maintenance",
+			Content:     "Jakarta HQ floors 11–13 will be offline this Saturday 08:00–14:00 WIB for scheduled electrical maintenance. Please finish any on-site equipment returns before Friday EOD.",
+			Category:    domain.AnnouncementCategoryUrgent,
+			IsPinned:    false,
+			PublishedBy: adminUserID,
+			DaysAgo:     0,
+		},
 	}
 	for _, ann := range sampleAnnouncements {
 		createdAt := nowWIB.AddDate(0, 0, -ann.DaysAgo)
@@ -1515,14 +1581,14 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
-	// demo onboarding tasks for 2 employees (idempotent per employee)
-	nadia := empByEmail["nadia@nakamatech.id"]
+	// demo onboarding tasks (idempotent per employee)
 	onboardingSeeds := []struct {
 		EmployeeID uuid.UUID
 		DoneCount  int
 	}{
 		{EmployeeID: karyawan.ID, DoneCount: 3},
 		{EmployeeID: nadia.ID, DoneCount: 0},
+		{EmployeeID: bagas.ID, DoneCount: 1},
 	}
 	defaultTasks := domain.DefaultOnboardingTaskTemplates()
 	for _, seedEmp := range onboardingSeeds {
@@ -1554,8 +1620,16 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
-	// demo employee contracts (PKWTT + PKWT including 1 expiring within 30 days, idempotent per employee)
+	// demo employee contracts (PKWTT + PKWT expiring soon + probation + renewed history)
 	expiringEnd := nowWIB.AddDate(0, 0, 14).Format("2006-01-02")
+	// fajar: prior pkwt ends just before current term so renewal history looks continuous
+	fajarPrevEndT := nowWIB.AddDate(0, 0, -21)
+	fajarActiveStartT := fajarPrevEndT.AddDate(0, 0, 1)
+	fajarActiveEndT := fajarActiveStartT.AddDate(1, 0, -1)
+	fajarPrevEnd := fajarPrevEndT.Format("2006-01-02")
+	fajarActiveStart := fajarActiveStartT.Format("2006-01-02")
+	fajarActiveEnd := fajarActiveEndT.Format("2006-01-02")
+	bagasProbationEnd := "2025-09-30"
 	contractSeeds := []struct {
 		EmployeeID     uuid.UUID
 		ContractType   string
@@ -1582,6 +1656,33 @@ func seedNakamaLogsAndNotifications(
 			EndDate:        &expiringEnd,
 			Status:         domain.ContractStatusActive,
 			Notes:          "Fixed-term contract due for renewal review within 14 days.",
+		},
+		{
+			EmployeeID:     fajar.ID,
+			ContractType:   domain.ContractTypePKWT,
+			ContractNumber: "PKWT/NKM/2025/007",
+			StartDate:      "2025-04-01",
+			EndDate:        &fajarPrevEnd,
+			Status:         domain.ContractStatusRenewed,
+			Notes:          "Initial 12-month PKWT renewed into the active follow-on term.",
+		},
+		{
+			EmployeeID:     fajar.ID,
+			ContractType:   domain.ContractTypePKWT,
+			ContractNumber: "PKWT/NKM/2026/007",
+			StartDate:      fajarActiveStart,
+			EndDate:        &fajarActiveEnd,
+			Status:         domain.ContractStatusActive,
+			Notes:          "Renewed PKWT for UI/UX designer role at Bandung Hub.",
+		},
+		{
+			EmployeeID:     bagas.ID,
+			ContractType:   domain.ContractTypeProbation,
+			ContractNumber: "PROB/NKM/2025/009",
+			StartDate:      "2025-07-01",
+			EndDate:        &bagasProbationEnd,
+			Status:         domain.ContractStatusExpired,
+			Notes:          "3-month probation completed; permanent conversion paperwork in progress.",
 		},
 	}
 	for _, cs := range contractSeeds {
@@ -1653,6 +1754,14 @@ func seedNakamaLogsAndNotifications(
 			ToLabel:       "Grade E3 — Adjusted Compensation",
 			Notes:         "Annual merit adjustment aligned with company compensation band.",
 		},
+		{
+			EmployeeID:    reza.ID,
+			MovementType:  domain.MovementTypeMutation,
+			EffectiveDate: "2025-09-01",
+			FromLabel:     "Bandung Hub — Platform Reliability Squad",
+			ToLabel:       "Bandung Hub — Attendance Product Squad",
+			Notes:         "Cross-squad mutation within Bandung Hub to support biometric attendance delivery.",
+		},
 	}
 	for _, ms := range movementSeeds {
 		if ms.EmployeeID == uuid.Nil {
@@ -1717,6 +1826,33 @@ func seedNakamaLogsAndNotifications(
 			EmployeeID:   nil,
 			Notes:        "Available in IT storage for mobile QA.",
 		},
+		{
+			AssetCode:    "AST-LPT-004",
+			Name:         "ThinkPad X1 Carbon Gen 11",
+			Category:     domain.AssetCategoryLaptop,
+			SerialNumber: "PC0ABCD4",
+			Status:       domain.AssetStatusMaintenance,
+			EmployeeID:   nil,
+			Notes:        "Keyboard replacement pending at authorized service center.",
+		},
+		{
+			AssetCode:    "AST-OTH-005",
+			Name:         "Dell UltraSharp 27 Monitor",
+			Category:     domain.AssetCategoryOther,
+			SerialNumber: "CN0MONITOR05",
+			Status:       domain.AssetStatusRetired,
+			EmployeeID:   nil,
+			Notes:        "Retired after 5 years; awaiting e-waste disposal paperwork.",
+		},
+		{
+			AssetCode:    "AST-CRD-006",
+			Name:         "Bandung Hub Access Card",
+			Category:     domain.AssetCategoryAccessCard,
+			SerialNumber: "RFID-BANDUNG-06",
+			Status:       domain.AssetStatusAssigned,
+			EmployeeID:   &reza.ID,
+			Notes:        "Issued after Jakarta → Bandung mutation.",
+		},
 	}
 	for _, as := range assetSeeds {
 		if as.EmployeeID != nil && *as.EmployeeID == uuid.Nil {
@@ -1748,29 +1884,52 @@ func seedNakamaLogsAndNotifications(
 		}
 	}
 
-	// demo disciplinary record (idempotent per company_id + employee_id + level + issued_date; document_key = NULL)
-	if karyawan.ID != uuid.Nil {
-		issuedDate := nowWIB.AddDate(0, 0, -14).Format("2006-01-02")
-		validUntil := nowWIB.AddDate(0, 6, -14).Format("2006-01-02")
+	// demo disciplinary records (idempotent per company_id + employee_id + level + issued_date; document_key = NULL)
+	disciplinarySeeds := []struct {
+		EmployeeID uuid.UUID
+		Level      string
+		IssuedDate string
+		ValidUntil string
+		Reason     string
+	}{
+		{
+			EmployeeID: karyawan.ID,
+			Level:      domain.DisciplinaryLevelSP1,
+			IssuedDate: nowWIB.AddDate(0, 0, -14).Format("2006-01-02"),
+			ValidUntil: nowWIB.AddDate(0, 6, -14).Format("2006-01-02"),
+			Reason:     "Repeated tardiness exceeding 30 minutes without prior notice during sprint reviews.",
+		},
+		{
+			EmployeeID: fajar.ID,
+			Level:      domain.DisciplinaryLevelVerbal,
+			IssuedDate: nowWIB.AddDate(0, 0, -40).Format("2006-01-02"),
+			ValidUntil: nowWIB.AddDate(0, 3, -40).Format("2006-01-02"),
+			Reason:     "Missed stakeholder design critique without prior notice; coaching conversation documented.",
+		},
+	}
+	for _, ds := range disciplinarySeeds {
+		if ds.EmployeeID == uuid.Nil {
+			continue
+		}
 		var disciplinaryExists bool
 		if err := tx.QueryRow(ctx, `
 			SELECT EXISTS(
 				SELECT 1 FROM disciplinary_records
 				WHERE company_id = $1 AND employee_id = $2 AND level = $3 AND issued_date = $4::date
 			)
-		`, companyID, karyawan.ID, domain.DisciplinaryLevelSP1, issuedDate).Scan(&disciplinaryExists); err != nil {
+		`, companyID, ds.EmployeeID, ds.Level, ds.IssuedDate).Scan(&disciplinaryExists); err != nil {
 			return fmt.Errorf("check existing disciplinary_records: %w", err)
 		}
-		if !disciplinaryExists {
-			if _, err := tx.Exec(ctx, `
-				INSERT INTO disciplinary_records (
-					company_id, employee_id, level, issued_date, valid_until, reason, document_key, issued_by
-				)
-				VALUES ($1, $2, $3, $4::date, $5::date, $6, NULL, $7)
-			`, companyID, karyawan.ID, domain.DisciplinaryLevelSP1, issuedDate, validUntil,
-				"Repeated tardiness exceeding 30 minutes without prior notice during sprint reviews.", hc.UserID); err != nil {
-				return fmt.Errorf("insert sample disciplinary_record: %w", err)
-			}
+		if disciplinaryExists {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO disciplinary_records (
+				company_id, employee_id, level, issued_date, valid_until, reason, document_key, issued_by
+			)
+			VALUES ($1, $2, $3, $4::date, $5::date, $6, NULL, $7)
+		`, companyID, ds.EmployeeID, ds.Level, ds.IssuedDate, ds.ValidUntil, ds.Reason, hc.UserID); err != nil {
+			return fmt.Errorf("insert sample disciplinary_record: %w", err)
 		}
 	}
 

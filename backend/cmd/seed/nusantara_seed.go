@@ -27,6 +27,15 @@ func seedNusantaraCompany(
 	if err != nil {
 		return nil, err
 	}
+	if err := updateCompanyBranding(ctx, tx, companyID, companyBrandingInput{
+		Address:        "Jl. Kemang Raya No. 45, South Jakarta 12730",
+		TaxID:          "02.987.654.3-098.000",
+		SignatoryName:  "Rina Kusuma",
+		SignatoryTitle: "Studio Director",
+		BrandColor:     "#14532D",
+	}); err != nil {
+		return nil, err
+	}
 
 	branchID, err := insertBranch(ctx, tx, companyID, "Jakarta Studio", "Jl. Kemang Raya No. 45, Jakarta Selatan", -6.2607, 106.8132, 100)
 	if err != nil {

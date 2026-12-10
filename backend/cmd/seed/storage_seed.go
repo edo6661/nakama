@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	_ "embed"
+	"errors"
 	"fmt"
 	"log"
 	"strings"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/go-pdf/fpdf"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nakama-hris/backend/internal/config"
 	"github.com/nakama-hris/backend/internal/domain"
@@ -17,7 +20,15 @@ import (
 	"github.com/nakama-hris/backend/internal/usecase"
 )
 
-// syncSeededStorageAssets idempotently backfills finalized payslip PDFs and applicant sample CVs into MinIO/R2.
+// embedded so docker seed image does not depend on frontend/ public files
+//
+//go:embed assets/nakama-logo.png
+var nakamaLogoPNG []byte
+
+//go:embed assets/nusantara-logo.png
+var nusantaraLogoPNG []byte
+
+// syncSeededStorageAssets idempotently backfills company logos, finalized payslip PDFs, and applicant sample CVs into MinIO/R2.
 func syncSeededStorageAssets(ctx context.Context, pool *pgxpool.Pool, cfg *config.Config, wibLoc *time.Location) {
 	r2Storage, err := storage.NewR2Storage(ctx, storage.R2Config{
 		Endpoint:        cfg.R2Endpoint,
@@ -32,6 +43,12 @@ func syncSeededStorageAssets(ctx context.Context, pool *pgxpool.Pool, cfg *confi
 		return
 	}
 
+	// logos first so payslip pdf headers can embed brand marks
+	logoCount, err := backfillSeededCompanyLogos(ctx, pool, r2Storage)
+	if err != nil {
+		log.Printf("seed storage warning: company logo backfill skipped/failed: %v", err)
+	}
+
 	payslipCount, err := backfillSeededPayslipPDFs(ctx, pool, r2Storage, cfg.FrontendBaseURL, wibLoc)
 	if err != nil {
 		log.Printf("seed storage warning: payslip PDF backfill skipped/failed: %v", err)
@@ -42,9 +59,77 @@ func syncSeededStorageAssets(ctx context.Context, pool *pgxpool.Pool, cfg *confi
 		log.Printf("seed storage warning: applicant resume backfill skipped/failed: %v", err)
 	}
 
-	if payslipCount > 0 || resumeCount > 0 {
-		log.Printf("  - MinIO Assets Synced: payslip_pdfs=%d, applicant_resumes=%d", payslipCount, resumeCount)
+	if logoCount > 0 || payslipCount > 0 || resumeCount > 0 {
+		log.Printf("  - MinIO Assets Synced: company_logos=%d, payslip_pdfs=%d, applicant_resumes=%d", logoCount, payslipCount, resumeCount)
 	}
+}
+
+func backfillSeededCompanyLogos(ctx context.Context, pool *pgxpool.Pool, r2 *storage.R2Storage) (int, error) {
+	seeds := []struct {
+		Code        string
+		PNG         []byte
+		ContentType string
+	}{
+		{Code: "NAKAMA", PNG: nakamaLogoPNG, ContentType: "image/png"},
+		{Code: "NUSANTARA", PNG: nusantaraLogoPNG, ContentType: "image/png"},
+	}
+
+	uploaded := 0
+	for _, seed := range seeds {
+		if len(seed.PNG) == 0 {
+			continue
+		}
+		if err := domain.ValidateFileUpload(seed.ContentType, int64(len(seed.PNG)), domain.AllowedLogoImageTypes, domain.MaxCompanyLogoBytes); err != nil {
+			return uploaded, fmt.Errorf("validate seeded logo %s: %w", seed.Code, err)
+		}
+
+		var companyID uuid.UUID
+		var logoURL *string
+		err := pool.QueryRow(ctx, `
+			SELECT id, logo_url
+			FROM companies
+			WHERE code = $1
+			LIMIT 1
+		`, seed.Code).Scan(&companyID, &logoURL)
+		if err != nil {
+			// tenant may be absent on partial environments; skip quietly
+			if errors.Is(err, pgx.ErrNoRows) {
+				continue
+			}
+			return uploaded, fmt.Errorf("lookup company %s for logo seed: %w", seed.Code, err)
+		}
+
+		if logoURL != nil {
+			existingKey := strings.TrimSpace(*logoURL)
+			if existingKey != "" && !strings.HasPrefix(strings.ToLower(existingKey), "http://") && !strings.HasPrefix(strings.ToLower(existingKey), "https://") {
+				exists, existsErr := r2.Exists(ctx, existingKey)
+				if existsErr != nil {
+					return uploaded, fmt.Errorf("check existing logo for %s: %w", seed.Code, existsErr)
+				}
+				if exists {
+					continue
+				}
+			}
+		}
+
+		key := r2.BuildObjectKey(companyID, domain.FolderCompanyLogo, "png")
+		uploadedKey, upErr := r2.Upload(ctx, key, bytes.NewReader(seed.PNG), seed.ContentType, int64(len(seed.PNG)))
+		if upErr != nil {
+			return uploaded, fmt.Errorf("upload seeded logo %s: %w", seed.Code, upErr)
+		}
+
+		if _, execErr := pool.Exec(ctx, `
+			UPDATE companies
+			SET logo_url = $1, updated_at = NOW()
+			WHERE id = $2
+		`, uploadedKey, companyID); execErr != nil {
+			_ = r2.Delete(ctx, uploadedKey)
+			return uploaded, fmt.Errorf("update logo_url for %s: %w", seed.Code, execErr)
+		}
+		uploaded++
+	}
+
+	return uploaded, nil
 }
 
 func backfillSeededPayslipPDFs(
@@ -61,6 +146,12 @@ func backfillSeededPayslipPDFs(
 			ps.payroll_period_id,
 			ps.employee_id,
 			c.name,
+			c.logo_url,
+			c.address,
+			c.tax_id,
+			c.signatory_name,
+			c.signatory_title,
+			c.brand_color,
 			pp.period_month,
 			pp.period_year,
 			pp.status,
@@ -110,6 +201,12 @@ func backfillSeededPayslipPDFs(
 			&p.PayrollPeriodID,
 			&p.EmployeeID,
 			&p.CompanyName,
+			&p.CompanyLogoURL,
+			&p.CompanyAddress,
+			&p.CompanyTaxID,
+			&p.CompanySignatoryName,
+			&p.CompanySignatoryTitle,
+			&p.CompanyBrandColor,
 			&p.PeriodMonth,
 			&p.PeriodYear,
 			&p.PeriodStatus,
@@ -152,6 +249,10 @@ func backfillSeededPayslipPDFs(
 	}
 
 	pdfGen := usecase.NewPayslipPDFGenerator(frontendBaseURL)
+	logoCache := make(map[uuid.UUID]struct {
+		bytes []byte
+		typ   string
+	})
 	uploaded := 0
 	for _, p := range pending {
 		issuedAt := time.Now().In(wibLoc)
@@ -161,6 +262,22 @@ func backfillSeededPayslipPDFs(
 		if p.VerificationCode == nil || strings.TrimSpace(*p.VerificationCode) == "" {
 			code := uuid.NewString()
 			p.VerificationCode = &code
+		}
+		if cached, ok := logoCache[p.CompanyID]; ok {
+			p.CompanyLogoBytes = cached.bytes
+			p.CompanyLogoType = cached.typ
+		} else if p.CompanyLogoURL != nil {
+			key := strings.TrimSpace(*p.CompanyLogoURL)
+			if key != "" && !strings.HasPrefix(strings.ToLower(key), "http://") && !strings.HasPrefix(strings.ToLower(key), "https://") {
+				if logoBytes, dlErr := r2.Download(ctx, key); dlErr == nil && len(logoBytes) > 0 {
+					p.CompanyLogoBytes = logoBytes
+					p.CompanyLogoType = "PNG"
+					logoCache[p.CompanyID] = struct {
+						bytes []byte
+						typ   string
+					}{bytes: logoBytes, typ: "PNG"}
+				}
+			}
 		}
 		pdfBytes, genErr := pdfGen.Generate(p, issuedAt)
 		if genErr != nil {

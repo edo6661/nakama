@@ -16,6 +16,8 @@ Built as an engineering portfolio showcase demonstrating **Go 4-Layer Clean Arch
 
 ## Screenshots
 
+> Captured from the live demo ([hris.edawg.my.id](https://hris.edawg.my.id/)) against the current build. Demo data resets daily.
+
 | Landing Page | Quick-Login Demo Switcher |
 | :---: | :---: |
 | ![Landing Page](docs/screenshots/01-landing.png) | ![Login Demo Switcher](docs/screenshots/02-login.png) |
@@ -24,9 +26,9 @@ Built as an engineering portfolio showcase demonstrating **Go 4-Layer Clean Arch
 | :---: | :---: |
 | ![HC Dashboard](docs/screenshots/03-dashboard.png) | ![Payroll Engine](docs/screenshots/04-payroll.png) |
 
-| Recruitment Kanban Pipeline |
-| :---: |
-| ![Recruitment Kanban](docs/screenshots/05-recruitment.png) |
+| Recruitment Kanban Pipeline | Face Attendance / Employee Portal |
+| :---: | :---: |
+| ![Recruitment Kanban](docs/screenshots/05-recruitment.png) | ![My Attendance](docs/screenshots/06-attendance.png) |
 
 ---
 

@@ -123,69 +123,32 @@
   "features": {
     "title": "What Nakama covers",
     "subtitle": "Three core workflows built for daily Indonesian HR operations—from clock-in verification to finalized payroll and new-hire onboarding.",
-    "sample": "Illustrative sample",
+    "shotCaption": "Live system screenshot",
     "biometric": {
       "eyebrow": "01 · Attendance & GPS",
       "title": "Face attendance & GPS geofencing",
       "description": "Employees enroll once and clock in with on-device face embeddings, branch radius checks, and a 23:59 WIB Alpha sweep.",
-      "mock": {
-        "title": "Clock-in verification",
-        "context": "Jakarta HQ · Shift 08:00–17:00 WIB",
-        "time": "07:54 WIB",
-        "status": "Present",
-        "faceLabel": "Face match (on-device)",
-        "faceValue": "94% · threshold ≥ 85%",
-        "geoLabel": "Branch geofence",
-        "geoValue": "42 m · within 100 m radius",
-        "alphaLabel": "23:59 WIB Alpha check",
-        "alphaValue": "Scheduled daily · Corrections open",
-        "similarityCaption": "Server compares cosine distance only",
-        "similarityScore": "94%"
+      "shot": {
+        "title": "Employee attendance portal",
+        "alt": "Nakama employee My Attendance screen with on-device face clock-in and branch geofence checks"
       }
     },
     "payroll": {
       "eyebrow": "02 · Monthly payroll",
       "title": "Four-stage payroll run with audit exports",
       "description": "Run Draft through Finalized with automatic Alpha deductions, PPh 21 TER (PP 58/2023), BPJS wage caps, and PDF/Excel exports.",
-      "mock": {
-        "title": "Payroll period · Nov 2026",
-        "stepperAria": "Monthly payroll approval stages",
-        "steps": {
-          "draft": "Draft",
-          "calculated": "Calculated",
-          "reviewed": "Reviewed by HC",
-          "finalized": "Finalized"
-        },
-        "employeesLabel": "Calculated employees",
-        "employeesValue": "48 active",
-        "alphaLabel": "Alpha deductions",
-        "alphaValue": "3 days (sample)",
-        "netLabel": "Total Net THP",
-        "complianceNote": "PPh 21 TER (PP 58/2023) · BPJS wage caps",
-        "exportsNote": "Exports: PDF · Excel"
+      "shot": {
+        "title": "HC payroll console",
+        "alt": "Nakama payroll console showing Draft to Finalized stages with PPh 21 TER and BPJS deductions"
       }
     },
     "recruitment": {
       "eyebrow": "03 · Hiring to employee",
       "title": "Hiring through one-click employee conversion",
       "description": "Approve manpower requests, track applicants from public careers through PDF offering letters, and convert hires into active employees.",
-      "mock": {
-        "title": "Candidate conversion",
-        "pipelineAria": "Recruitment pipeline counts",
-        "stages": {
-          "applied": "Applied",
-          "interview": "Interview",
-          "offering": "Offering",
-          "hired": "Hired"
-        },
-        "candidateLabel": "Candidate",
-        "candidateValue": "Nadia Kusuma · Backend Engineer",
-        "manpowerLabel": "Manpower request",
-        "manpowerValue": "MR-2026-14 · Approved",
-        "offerLabel": "Offering letter PDF",
-        "offerValue": "Signed · Base {{salary}}",
-        "employeeLabel": "Convert to employee",
-        "employeeValue": "NIK NK-049 · PTKP TK/0 · Onboarding seeded"
+      "shot": {
+        "title": "Recruitment kanban pipeline",
+        "alt": "Nakama recruitment kanban pipeline from Applied through Offering with candidate cards"
       }
     }
   },
@@ -259,6 +222,147 @@
       "explainablePayroll": {
         "title": "Auditable Indonesian payroll",
         "description": "PPh 21 TER (PP 58/2023) and BPJS wage caps are calculated from DB rates and saved with formula snapshots per payslip."
+      }
+    },
+    "prd": {
+      "trigger": "View Full PRD & Architecture",
+      "title": "Nakama HRIS — Product Requirements Overview",
+      "description": "A compact walkthrough of architecture, RBAC, modules, Indonesian regulatory compliance, and links to the full PRD on GitHub.",
+      "tabsLabel": "PRD overview sections",
+      "close": "Close",
+      "tabs": {
+        "architecture": "Architecture",
+        "modules": "RBAC & Modules",
+        "lifecycle": "Lifecycle & Compliance",
+        "docs": "Full Docs"
+      },
+      "architecture": {
+        "intro": "Nakama is a multi-company HRIS portfolio stack: React client, Go API gateway, PostgreSQL tenant data, Cloudflare R2 object storage, and an optional Python AI sidecar.",
+        "points": {
+          "cleanArch": {
+            "title": "Go 4-layer Clean Architecture",
+            "body": "Handlers → usecases → repositories → domain keep payroll math, leave ledgers, and attendance rules out of transport code."
+          },
+          "tenantIsolation": {
+            "title": "PostgreSQL multi-tenancy",
+            "body": "Business tables are scoped by company_id from JWT claims. Super Admin operates with company_id null and never reads tenant payroll."
+          },
+          "storage": {
+            "title": "Cloudflare R2 assets",
+            "body": "Compressed attendance selfies, CV uploads, payslip PDFs, and offering letters use tenant-prefixed object keys via an S3-compatible API."
+          },
+          "aiSidecar": {
+            "title": "Optional AI sidecar",
+            "body": "CV parse, RAG, and chatbot traffic always pass the Go gateway (JWT, tenant, rate limits). Tools stay read-only with the caller's own bearer token."
+          }
+        }
+      },
+      "modules": {
+        "rolesTitle": "RBAC boundaries",
+        "modulesTitle": "Core modules",
+        "roles": {
+          "superAdmin": {
+            "label": "Super Admin",
+            "body": "Creates and enables tenant companies; no access to employee PII or payroll inside a PT."
+          },
+          "admin": {
+            "label": "Company Admin",
+            "body": "Owns users, branches, departments, shifts, branding, and audit logs—blocked from payroll by middleware."
+          },
+          "hc": {
+            "label": "Human Capital (HC)",
+            "body": "Runs employees, attendance, leave, recruitment, and monthly payroll (PPh 21 TER + BPJS)."
+          },
+          "employee": {
+            "label": "Manager / Employee",
+            "body": "Self-service attendance, leave, KPIs, and payslips; managers also approve direct-report requests and Team KPIs."
+          }
+        },
+        "items": {
+          "attendance": {
+            "title": "Attendance biometrics & geofence",
+            "body": "On-device TensorFlow.js embeddings, Haversine branch radius, corrections workflow, and 23:59 WIB Auto-Alpha cron."
+          },
+          "leave": {
+            "title": "Leave ledger",
+            "body": "Balance ledger, reason-backed approvals, team calendar, and reject notes retained for audit."
+          },
+          "payroll": {
+            "title": "Payroll engine",
+            "body": "Draft → Calculated → Reviewed → Finalized with Alpha cuts, BPJS caps, PPh 21 TER brackets, and R2 PDF snapshots."
+          },
+          "recruitment": {
+            "title": "Recruitment kanban",
+            "body": "Manpower requests, public careers apply, offering PDFs, and one-click convert-to-employee onboarding."
+          },
+          "kpi": {
+            "title": "KPI cycles",
+            "body": "Personal goals plus manager Team KPI reviews with status tracking."
+          },
+          "lifecycleOps": {
+            "title": "Vault, assets & offboarding",
+            "body": "Document vault, contracts, assets, warning letters, resignation clearance, and public QR payslip verification."
+          }
+        }
+      },
+      "lifecycle": {
+        "title": "End-to-end employee lifecycle",
+        "steps": {
+          "hiring": {
+            "title": "Hire",
+            "body": "Manpower approval → public apply → kanban stages → offering letter → atomic employee conversion."
+          },
+          "dailyOps": {
+            "title": "Operate",
+            "body": "Face enrollment, geofenced clock-in/out, leave requests, KPI goals, and real-time SSE notifications."
+          },
+          "payrollClose": {
+            "title": "Pay",
+            "body": "Monthly period calculation locks formula snapshots, publishes payslip PDFs, and exposes Excel/PDF exports."
+          },
+          "offboard": {
+            "title": "Exit",
+            "body": "Resignation approval, clearance checklist, asset return, and account deactivation by HC."
+          }
+        }
+      },
+      "compliance": {
+        "title": "Indonesian regulatory compliance",
+        "points": {
+          "pph21": {
+            "title": "PPh 21 TER (PP 58/2023)",
+            "body": "Maps PTKP (TK/0–K/3) to TER categories A/B/C and reads official brackets from pph21_ter_rates."
+          },
+          "bpjs": {
+            "title": "BPJS Kesehatan & Ketenagakerjaan",
+            "body": "Applies official wage caps for BPJS Kesehatan and JP, plus JHT/JKK/JKM employer shares."
+          },
+          "alpha": {
+            "title": "Alpha deductions",
+            "body": "Daily Auto-Alpha at 23:59 WIB feeds per-day salary cuts into the payroll formula."
+          },
+          "audit": {
+            "title": "Auditability",
+            "body": "Immutable payslip snapshots, reject reasons, per-tenant audit logs, and QR document verification."
+          }
+        }
+      },
+      "docs": {
+        "intro": "Open the full product requirements, Mermaid architecture diagrams, and OpenAPI contract in the GitHub repository (paths under docs/).",
+        "links": {
+          "prd": {
+            "label": "prd_nakama_hris_portfolio.md",
+            "body": "Complete PRD: domain rules, RBAC, modules, and acceptance criteria."
+          },
+          "diagrams": {
+            "label": "prd_diagrams.md",
+            "body": "Mermaid diagrams for architecture, attendance, payroll, recruitment, and Docker."
+          },
+          "openapi": {
+            "label": "openapi.yaml",
+            "body": "HTTP API contract used by the React client and AI gateway."
+          }
+        }
       }
     }
   },

@@ -123,69 +123,32 @@
   "features": {
     "title": "Apa yang dicakup Nakama",
     "subtitle": "Tiga alur inti untuk operasional HR harian di Indonesia—dari verifikasi absen masuk hingga finalisasi payroll dan onboarding karyawan baru.",
-    "sample": "Data contoh ilustratif",
+    "shotCaption": "Screenshot sistem langsung",
     "biometric": {
       "eyebrow": "01 · Absensi & GPS",
       "title": "Absensi wajah & GPS geofencing",
       "description": "Karyawan mendaftar sekali lalu absen dengan embedding wajah di perangkat, cek radius cabang, dan penyisiran Alpha 23:59 WIB.",
-      "mock": {
-        "title": "Verifikasi absen masuk",
-        "context": "Jakarta HQ · Shift 08:00–17:00 WIB",
-        "time": "07:54 WIB",
-        "status": "Hadir",
-        "faceLabel": "Kecocokan wajah (di perangkat)",
-        "faceValue": "94% · ambang ≥ 85%",
-        "geoLabel": "Geofence cabang",
-        "geoValue": "42 m · dalam radius 100 m",
-        "alphaLabel": "Cek Alpha 23:59 WIB",
-        "alphaValue": "Terjadwal harian · Koreksi tersedia",
-        "similarityCaption": "Server hanya menghitung jarak cosinus",
-        "similarityScore": "94%"
+      "shot": {
+        "title": "Portal absensi karyawan",
+        "alt": "Layar My Attendance Nakama dengan clock-in wajah di perangkat dan pengecekan geofence cabang"
       }
     },
     "payroll": {
       "eyebrow": "02 · Payroll bulanan",
       "title": "Siklus payroll empat tahap dengan ekspor audit",
       "description": "Jalankan Draf hingga Final dengan potongan Alpha otomatis, PPh 21 TER (PP 58/2023), batas atas BPJS, serta ekspor PDF/Excel.",
-      "mock": {
-        "title": "Periode payroll · Nov 2026",
-        "stepperAria": "Tahap persetujuan payroll bulanan",
-        "steps": {
-          "draft": "Draf",
-          "calculated": "Terhitung",
-          "reviewed": "Ditinjau HC",
-          "finalized": "Final"
-        },
-        "employeesLabel": "Karyawan terhitung",
-        "employeesValue": "48 aktif",
-        "alphaLabel": "Potongan Alpha",
-        "alphaValue": "3 hari (contoh)",
-        "netLabel": "Total THP Bersih",
-        "complianceNote": "PPh 21 TER (PP 58/2023) · Batas atas BPJS",
-        "exportsNote": "Ekspor: PDF · Excel"
+      "shot": {
+        "title": "Konsol payroll HC",
+        "alt": "Konsol payroll Nakama menampilkan tahap Draf hingga Final dengan potongan PPh 21 TER dan BPJS"
       }
     },
     "recruitment": {
       "eyebrow": "03 · Rekrutmen ke karyawan",
       "title": "Rekrutmen hingga konversi karyawan satu klik",
       "description": "Setujui manpower request, pantau pelamar dari portal karir hingga Offering Letter PDF, lalu konversi menjadi karyawan aktif.",
-      "mock": {
-        "title": "Konversi kandidat",
-        "pipelineAria": "Jumlah pelamar per tahap rekrutmen",
-        "stages": {
-          "applied": "Melamar",
-          "interview": "Wawancara",
-          "offering": "Penawaran",
-          "hired": "Diterima"
-        },
-        "candidateLabel": "Kandidat",
-        "candidateValue": "Nadia Kusuma · Backend Engineer",
-        "manpowerLabel": "Manpower request",
-        "manpowerValue": "MR-2026-14 · Disetujui",
-        "offerLabel": "Offering Letter PDF",
-        "offerValue": "Ditandatangani · Gaji pokok {{salary}}",
-        "employeeLabel": "Konversi ke karyawan",
-        "employeeValue": "NIK NK-049 · PTKP TK/0 · Onboarding dibuat"
+      "shot": {
+        "title": "Pipeline rekrutmen kanban",
+        "alt": "Pipeline kanban rekrutmen Nakama dari Applied hingga Offering beserta kartu kandidat"
       }
     }
   },
@@ -259,6 +222,147 @@
       "explainablePayroll": {
         "title": "Payroll Indonesia yang teraudit",
         "description": "PPh 21 TER (PP 58/2023) dan batas atas upah BPJS dihitung dari tarif DB serta disimpan dengan snapshot rumus per slip gaji."
+      }
+    },
+    "prd": {
+      "trigger": "Lihat PRD & Arsitektur Lengkap",
+      "title": "Nakama HRIS — Ringkasan Product Requirements",
+      "description": "Ringkasan padat tentang arsitektur, RBAC, modul, kepatuhan regulasi Indonesia, serta tautan PRD lengkap di GitHub.",
+      "tabsLabel": "Bagian ringkasan PRD",
+      "close": "Tutup",
+      "tabs": {
+        "architecture": "Arsitektur",
+        "modules": "RBAC & Modul",
+        "lifecycle": "Siklus & Kepatuhan",
+        "docs": "Dokumen Lengkap"
+      },
+      "architecture": {
+        "intro": "Nakama adalah stack HRIS multi-perusahaan untuk portofolio: klien React, gateway API Go, data tenant PostgreSQL, object storage Cloudflare R2, dan sidecar AI Python opsional.",
+        "points": {
+          "cleanArch": {
+            "title": "Clean Architecture 4-layer Go",
+            "body": "Handler → usecase → repository → domain menjaga perhitungan payroll, ledger cuti, dan aturan absensi tetap di luar kode transport."
+          },
+          "tenantIsolation": {
+            "title": "Multi-tenancy PostgreSQL",
+            "body": "Tabel bisnis difilter company_id dari klaim JWT. Super Admin beroperasi dengan company_id null dan tidak membaca payroll tenant."
+          },
+          "storage": {
+            "title": "Aset Cloudflare R2",
+            "body": "Selfie absensi terkompresi, unggahan CV, PDF slip gaji, dan offering letter memakai key berawalan tenant melalui API kompatibel S3."
+          },
+          "aiSidecar": {
+            "title": "Sidecar AI opsional",
+            "body": "Parse CV, RAG, dan chatbot selalu lewat gateway Go (JWT, tenant, rate limit). Tool bersifat read-only dengan bearer token milik pemanggil."
+          }
+        }
+      },
+      "modules": {
+        "rolesTitle": "Batas RBAC",
+        "modulesTitle": "Modul inti",
+        "roles": {
+          "superAdmin": {
+            "label": "Super Admin",
+            "body": "Membuat dan mengaktifkan perusahaan tenant; tanpa akses PII karyawan atau payroll di dalam PT."
+          },
+          "admin": {
+            "label": "Admin Perusahaan",
+            "body": "Mengelola pengguna, cabang, departemen, shift, branding, dan audit logs—diblokir dari payroll oleh middleware."
+          },
+          "hc": {
+            "label": "Human Capital (HC)",
+            "body": "Menjalankan karyawan, absensi, cuti, rekrutmen, dan payroll bulanan (PPh 21 TER + BPJS)."
+          },
+          "employee": {
+            "label": "Manager / Karyawan",
+            "body": "Self-service absensi, cuti, KPI, dan slip gaji; manager juga menyetujui permintaan bawahan langsung dan Team KPI."
+          }
+        },
+        "items": {
+          "attendance": {
+            "title": "Absensi biometrik & geofence",
+            "body": "Embedding TensorFlow.js di perangkat, radius cabang Haversine, alur koreksi, dan cron Auto-Alpha 23:59 WIB."
+          },
+          "leave": {
+            "title": "Ledger cuti",
+            "body": "Ledger saldo, approval beralasan, kalender tim, dan catatan penolakan yang tersimpan untuk audit."
+          },
+          "payroll": {
+            "title": "Mesin payroll",
+            "body": "Draf → Terhitung → Ditinjau → Final dengan potongan Alpha, batas BPJS, braket PPh 21 TER, dan snapshot PDF di R2."
+          },
+          "recruitment": {
+            "title": "Kanban rekrutmen",
+            "body": "Manpower request, lamaran publik Careers, PDF offering, dan konversi ke karyawan satu klik."
+          },
+          "kpi": {
+            "title": "Siklus KPI",
+            "body": "Target personal plus review Team KPI oleh manager dengan pelacakan status."
+          },
+          "lifecycleOps": {
+            "title": "Vault, aset & offboarding",
+            "body": "Brankas dokumen, kontrak, aset, surat peringatan, clearance resign, dan verifikasi slip gaji via QR publik."
+          }
+        }
+      },
+      "lifecycle": {
+        "title": "Siklus karyawan end-to-end",
+        "steps": {
+          "hiring": {
+            "title": "Rekrut",
+            "body": "Persetujuan manpower → lamaran publik → tahap kanban → offering letter → konversi karyawan atomik."
+          },
+          "dailyOps": {
+            "title": "Operasikan",
+            "body": "Enrollment wajah, clock-in/out ber-geofence, pengajuan cuti, target KPI, dan notifikasi SSE real-time."
+          },
+          "payrollClose": {
+            "title": "Bayar",
+            "body": "Perhitungan periode bulanan mengunci snapshot rumus, menerbitkan PDF slip gaji, serta ekspor Excel/PDF."
+          },
+          "offboard": {
+            "title": "Keluar",
+            "body": "Persetujuan resign, checklist clearance, pengembalian aset, dan nonaktivasi akun oleh HC."
+          }
+        }
+      },
+      "compliance": {
+        "title": "Kepatuhan regulasi Indonesia",
+        "points": {
+          "pph21": {
+            "title": "PPh 21 TER (PP 58/2023)",
+            "body": "Memetakan PTKP (TK/0–K/3) ke kategori TER A/B/C dan membaca braket resmi dari pph21_ter_rates."
+          },
+          "bpjs": {
+            "title": "BPJS Kesehatan & Ketenagakerjaan",
+            "body": "Menerapkan batas atas upah resmi untuk BPJS Kesehatan dan JP, plus bagian pemberi kerja JHT/JKK/JKM."
+          },
+          "alpha": {
+            "title": "Potongan Alpha",
+            "body": "Auto-Alpha harian pukul 23:59 WIB memasok potongan per hari ke rumus payroll."
+          },
+          "audit": {
+            "title": "Auditabilitas",
+            "body": "Snapshot slip gaji immutable, alasan penolakan, audit logs per tenant, dan verifikasi dokumen via QR."
+          }
+        }
+      },
+      "docs": {
+        "intro": "Buka product requirements lengkap, diagram arsitektur Mermaid, dan kontrak OpenAPI di repositori GitHub (path di bawah docs/).",
+        "links": {
+          "prd": {
+            "label": "prd_nakama_hris_portfolio.md",
+            "body": "PRD lengkap: aturan domain, RBAC, modul, dan kriteria penerimaan."
+          },
+          "diagrams": {
+            "label": "prd_diagrams.md",
+            "body": "Diagram Mermaid untuk arsitektur, absensi, payroll, rekrutmen, dan Docker."
+          },
+          "openapi": {
+            "label": "openapi.yaml",
+            "body": "Kontrak API HTTP yang dipakai klien React dan gateway AI."
+          }
+        }
       }
     }
   },

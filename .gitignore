@@ -36,6 +36,9 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 
+# local scratch (screenshot capture, one-off scripts)
+tmp/
+
 # IDE & OS
 .vscode/
 .idea/

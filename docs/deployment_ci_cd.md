@@ -69,12 +69,12 @@ Salin `.env.prod.example` menjadi `.env.prod` di VPS (`chmod 600 .env.prod`) dan
 
 ### E. Database Migration, Portfolio Seeder & AI Sidecar
 1. **Inisialisasi pertama di server:**
-   - Jalankan migration `000001`–`000019` (`cd.yml` sudah menjalankan `migrate up` otomatis bila auto-deploy VPS aktif).
+   - Jalankan migration `000001`–`000029` (`cd.yml` sudah menjalankan `migrate up` otomatis bila auto-deploy VPS aktif).
    - *(Opsional untuk showcase portofolio)* Jalankan seeder demo 1 kali dari container backend:
      ```bash
      docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend /app/seed
      ```
-     Reset paksa (wipe bisnis + seed ulang): `/app/seed --reset` atau `SEED_RESET=true`. Di homeserver portfolio, cron harian memakai `scripts/demo-daily-reset.sh` (lihat `prepare/infra/01_homeserver_architecture.md` §10). **Catatan:** CD hanya sync compose + migrations — file `scripts/` harus di-copy manual ke VPS bila belum ada.
+     Reset paksa (wipe bisnis + seed ulang): `/app/seed --reset` atau `SEED_RESET=true`. Di homeserver portfolio, cron harian memanggil perintah yang sama langsung di VPS (bukan via file `scripts/` di repo publik).
      > **Catatan Keamanan:** Seeder membuat akun demo (`superadmin@nakama.id`, `admin@nakamatech.id`, `hc@nakamatech.id`, dll.) dengan password `Password123!` yang selaras dengan *Quick-Login Demo Switcher*. Ini cocok untuk **portfolio demo**, tetapi **jangan** dijalankan jika deployment ditujukan untuk data perusahaan sungguhan.
 2. **Jika mengaktifkan AI (`AI_ENABLED=true`):**
    - Siapkan `GEMINI_API_KEY` dari Google AI Studio.

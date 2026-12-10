@@ -1,6 +1,6 @@
 # PRD — Nakama (Human Resource Information System)
 
-Dokumen Spesifikasi Produk & Rancang Teknis · v1.1 · 1 Desember 2026
+Dokumen Spesifikasi Produk & Rancang Teknis · v1.2 · 10 Desember 2026
 
 Target: Portofolio Engineering (Full-Stack Go, React, Flutter, PostgreSQL) & SaaS-Ready
 
@@ -12,7 +12,7 @@ Nakama HRIS adalah platform multi-perusahaan untuk mengelola siklus hidup karyaw
 
 Diagram berikut merangkum seluruh hubungan antara platform klien, gerbang API, modul sistem, penyimpanan data, serta siklus hidup karyawan.
 
-> **Paket diagram lengkap (Mermaid):** [`prd_diagrams.md`](prd_diagrams.md) — arsitektur, clean arch, RBAC, enrollment, absensi, Alpha/koreksi, cuti, payroll, rekrutmen, notifikasi, Docker, out-of-scope.  
+> **Paket diagram lengkap (Mermaid):** [`prd_diagrams.md`](prd_diagrams.md) — arsitektur, clean arch, RBAC, enrollment, absensi, Alpha/koreksi, cuti, payroll, rekrutmen, HR lifecycle (kontrak/offboarding/aset/disiplin), notifikasi, Docker, AI, out-of-scope.  
 > **Perawatan agent:** ikuti `prd_diagrams.md` **§99** (+ pointer di `AGENTS.md`). Tidak perlu MCP berbayar; preview di Cursor atau https://mermaid.live.
 
 ```mermaid
@@ -32,10 +32,11 @@ graph TB
 
         subgraph Engines["Core Business Engines"]
             E_REC["Modul Rekrutmen<br/>Manpower Req ➔ Vacancy ➔ Pipeline"]
-            E_EMP["Modul Karyawan<br/>Biodata, Master Foto, Onboarding"]
+            E_EMP["Modul Karyawan<br/>Biodata, Dokumen, Kontrak, Gerakan Karir"]
             E_ATT["Modul Absensi<br/>Geofence Haversine + Cosine Vector Match"]
             E_LEV["Modul Cuti & Izin<br/>Leave Balance Ledger + Approval Atasan"]
             E_PAY["Modul Payroll<br/>PPh 21 TER (PP 58/2023) + BPJS Cap"]
+            E_HR["Modul HR Lifecycle<br/>Announcements · Assets · Disciplinary · Offboarding"]
         end
     end
 
@@ -61,6 +62,7 @@ graph TB
     AUTH --> E_ATT
     AUTH --> E_LEV
     AUTH --> E_PAY
+    AUTH --> E_HR
     AUTH --> NOTIF
     AUTH -- "X-AI-Service-Secret" --> PYAI
     PYAI -. "GET-only + caller JWT (own-data tools)" .-> AUTH
@@ -73,12 +75,14 @@ graph TB
     E_ATT --> DB
     E_LEV --> DB
     E_PAY --> DB
+    E_HR --> DB
     NOTIF --> DB
 
     E_ATT -. Simpan Selfie .-> R2
-    E_EMP -. Simpan Foto Master .-> R2
+    E_EMP -. Foto Master · Dokumen · Kontrak · SK .-> R2
     E_REC -. Dokumen Lamaran .-> R2
     E_PAY -. File Slip Gaji PDF .-> R2
+    E_HR -. Warning letter PDF .-> R2
 ```
 
 ### 1.2. Diagram Siklus Hidup Karyawan (End-to-End Flow)
@@ -92,11 +96,13 @@ flowchart TD
 
     %% Kepegawaian & Onboarding
     D --> E["5. Akun Dibuat & Daftarkan Foto Master<br/>(Bisa oleh HC saat Onboarding atau Karyawan Mandiri)"]
+    E --> E2["5b. Kontrak · Dokumen Vault · Aset · Announcement"]
 
     %% Rutinitas Kerja
-    E --> F["6. Operasional Harian Karyawan"]
+    E2 --> F["6. Operasional Harian Karyawan"]
     F --> F1["Presensi (Web / Mobile)<br/>Validasi Radius & Wajah"]
     F --> F2["Pengajuan Cuti / Izin Sakit<br/>Approval Atasan Langsung"]
+    F --> F3["Gerakan Karir / Disiplin (HC)<br/>atau Offboarding (resign)"]
 
     %% Otomasi
     F1 -- Tidak Absen s.d 23:59 --> G1["Cron Otomatis Menandai ALPHA"]
@@ -111,7 +117,7 @@ flowchart TD
     I2 --> I3["Dikurangi Iuran BPJS (Kes & TK)"]
     I3 --> I4["Dikurangi Pajak PPh 21 Skema TER"]
     I4 --> J["9. Review HC & Finalisasi"]
-    J --> K["10. Data Dikunci & Slip Gaji PDF Terbit di R2"]
+    J --> K["10. Data Dikunci & Slip Gaji PDF + QR Verify di R2"]
 ```
 
 ### 1.3. Diagram Sekuens: Presensi Wajah Ringan (On-Device Extraction)
@@ -158,11 +164,18 @@ HRIS multi-perusahaan (multi-tenant) modular yang mengelola siklus hidup karyawa
 ### Termasuk dalam Ruang Lingkup (In-Scope)
 
 - **Multi-tenancy:** Registrasi perusahaan oleh Super Admin dengan isolasi data berbasis tenant context.
-- **Manajemen Karyawan Sederhana:** Profil data dasar, dokumen, struktur atasan langsung, dan enrollment master wajah.
+- **Manajemen Karyawan:** Profil data dasar, struktur atasan langsung, enrollment master wajah, serta vault dokumen pribadi karyawan di R2 (KTP/NPWP/BPJS/sertifikat; HC + pemilik).
+- **Kontrak Kerja:** Pelacakan PKWT/PKWTT/PROBATION/INTERNSHIP dengan PDF opsional, baca mandiri oleh karyawan, dan widget kontrak segera berakhir untuk HC.
+- **Gerakan Karir:** Riwayat promotion / mutation / demotion / salary-adjustment (audit log + SK PDF opsional; tidak memutasi payroll otomatis).
+- **Company Assets:** Inventaris aset perusahaan (laptop/phone/access card/other) dengan alur assign/return; karyawan melihat aset yang sedang dipinjam.
+- **Disciplinary Records:** Surat peringatan VERBAL/SP1–SP3 dengan masa berlaku, PDF opsional, notifikasi, dan baca mandiri oleh karyawan.
+- **Announcements:** Feed pengumuman/kebijakan perusahaan di dashboard (kategori, pin, notify opsional) dikelola Admin/HC, dibaca seluruh user tenant.
+- **Offboarding:** Alur resign → review atasan/HC (`review_note` saat reject) → clearance HC → complete (nonaktifkan akun) tanpa mengubah histori absensi/payroll.
+- **QR Verification (Publik):** Kode unik pada PDF slip gaji & offering letter; endpoint publik rate-limited (`/verify/:code`) menampilkan status keaslian tanpa gaji/PII sensitif.
 - **Absensi Multi-Platform (Web & Mobile):** Validasi geolokasi (radius branch) dan pencocokan wajah berbasis _client-side vector embeddings_.
 - **Cuti & Izin:** Saldo cuti tahunan, pengajuan, validasi hari kerja, dan persetujuan atasan langsung.
 - **Payroll Engine (Regulasi Indonesia):** Komponen gaji sebulan penuh, kalkulasi PPh 21 skema TER (PP 58/2023), kalkulasi BPJS Kesehatan & Ketenagakerjaan dengan batasan upah (_salary cap_), potongan absensi, serta penerbitan slip gaji PDF.
-- **Rekrutmen & Onboarding:** Manpower Request, job vacancy publik, pelacakan kandidat (_pipeline_), generate offering letter otomatis, dan konversi kandidat ke karyawan.
+- **Rekrutmen & Onboarding:** Manpower Request, job vacancy publik, pelacakan kandidat (_pipeline_), generate offering letter otomatis, konversi kandidat ke karyawan, serta checklist onboarding otomatis untuk karyawan baru.
 - **In-App Notification:** Notifikasi internal aplikasi (lonceng notifikasi) menggunakan teknik polling sederhana atau Server-Sent Events (SSE).
 - **Penghapusan Data Praktis:** Menggunakan _Hard Delete_ langsung dengan relasi _Cascade_ pada level database tanpa mekanisme soft-delete yang rumit.
 - **Bahasa UI (i18n):** English default + Bahasa Indonesia (UI saja; PDF/export tetap English). Pengguna memilih lewat language switcher (top-bar, login, halaman careers publik); pilihan disimpan di browser (`localStorage`), tanpa kolom backend dan tanpa auto-detect bahasa browser. Istilah regulasi (`PPh 21 TER`, `BPJS`, `PTKP`, `NIK`, `NPWP`, `WIB`, `KPI`), data pengguna, dan teks notifikasi dari backend tidak diterjemahkan; format IDR tetap `12.000.000` dan waktu tetap WIB di kedua bahasa.
@@ -180,13 +193,14 @@ HRIS multi-perusahaan (multi-tenant) modular yang mengelola siklus hidup karyawa
 - Hitung ulang SPT PPh 21 Masa Desember (annual reconciliation).
 - Tanda tangan digital bersertifikasi (PSrE).
 
-### Pembaruan Pasca-Smoke (`prepare/fixes/`, `prepare/i18n/`, `prepare/ai/`)
+### Pembaruan Pasca-Smoke (`prepare/fixes/`, `prepare/i18n/`, `prepare/ai/`, `prepare/enhancements/`)
 
-Ketiga jalur pengembangan pasca-smoke (`prepare/00_ROADMAP.md` Fase 9–11) telah selesai secara kode/otomatisasi (smoke manual UI dicatat di `prepare/reminder/`):
+Jalur pengembangan pasca-smoke (`prepare/00_ROADMAP.md` Fase 9–13) telah selesai secara kode/otomatisasi (smoke manual UI dicatat di `prepare/reminder/`):
 
 - **Perbaikan & UX ronde 2** (`prepare/fixes/12`–`31` `DONE`): hapus user yatim saat tenant dihapus, `reports_to_id` wajib untuk cuti, alasan reject (`review_note`), rincian rumus payslip, aksi tabel icon-only, foto di tabel, kelola master face, identitas aktor di audit log, dashboard interaktif, simpan offer terms, preview file, dan penghapusan tab _Schedules & Cron Demo_ dari UI.
 - **Internasionalisasi** (`prepare/i18n/01`–`11` `DONE`): tercatat pada *Bahasa UI (i18n)* di In-Scope.
 - **Fitur AI** (`prepare/ai/01`–`08` `DONE`): tercatat pada *Fitur AI* di In-Scope; diagram arsitektur & alur AI tersedia pada `docs/prd_diagrams.md` §16–§19.
+- **HRIS quick wins / enhancements** (`prepare/enhancements/01`–`16` `DONE`): Documents Vault, Announcements, QR Verification, Contracts, Offboarding, Career Movements, Company Assets, Disciplinary Records — tercatat di In-Scope dan §6.7; diagram aktor/lifecycle di `prd_diagrams.md` §1/§3/§6.
 
 ## 4. Arsitektur & Teknologi
 
@@ -197,7 +211,7 @@ Ketiga jalur pengembangan pasca-smoke (`prepare/00_ROADMAP.md` Fase 9–11) tela
 | **Backend API**   | Go (Golang) REST API, JWT & AI Gateway             | Arsitektur Clean Architecture, RBAC, rate limit & budget AI, serta proxy SSE ke sidecar                |
 | **AI Sidecar**    | Python 3.12 (FastAPI, LangChain, LangGraph, Gemini)| Internal-only (port 8001, non-root), CV extraction, pgvector RAG, guarded chatbot + own-data tools     |
 | **Database**      | PostgreSQL 16+ (`pgvector/pgvector:pg16`)          | Shared Schema dengan `company_id` Scoping + tabel global `kb_chunks` (vector 768)                      |
-| **Storage**       | Cloudflare R2 (S3-compatible)                      | Penyimpanan foto master, bukti sakit, CV pelamar, dan slip gaji PDF                                    |
+| **Storage**       | Cloudflare R2 (S3-compatible)                      | Foto master, bukti sakit, CV, slip/offering PDF, vault dokumen, kontrak/SK, warning letter             |
 | **Job Scheduler** | Go Native Cron (`robfig/cron`)                     | Evaluasi otomatis absensi Alpha harian pada pukul 23:59 WIB                                            |
 | **Notification**  | In-App (HTTP Polling / SSE)                        | Ringan, tanpa dependensi layanan eksternal berbayar                                                    |
 
@@ -216,13 +230,13 @@ Ketiga jalur pengembangan pasca-smoke (`prepare/00_ROADMAP.md` Fase 9–11) tela
 
 ### 5.2. Definisi Role & Pemisahan Wewenang
 
-| Role                        | Tanggung Jawab Utama                                                                                      | Akses Sensitif                                                                    |
-| :-------------------------- | :-------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| **Super Admin**             | Mendaftarkan perusahaan, mengaktifkan/menonaktifkan tenant.                                               | Akses global tenant, tanpa akses ke data karyawan individual.                     |
-| **Admin Perusahaan**        | Mengatur akun karyawan, menentukan siapa role HC, master branch/shift, audit log sistem.                  | **Tidak boleh melihat payroll/slip gaji** demi menjaga kerahasiaan data internal. |
-| **HC (Human Capital)**      | Mengelola data karyawan, rekrutmen, posting lowongan, approval izin darurat, proses & finalisasi payroll. | Akses penuh modul rekrutmen, data karyawan, dan data finansial gaji.              |
-| **Atasan (Direct Manager)** | Menyetujui pengajuan bawahan langsung (`reports_to_id`), review KPI, mengajukan Manpower Request.         | Hanya data operasional bawahan langsung.                                          |
-| **Karyawan**                | Clock in/out, mengajukan cuti/izin sakit, mengisi realisasi KPI, melihat slip gaji pribadi.               | Data pribadi mandiri.                                                             |
+| Role                        | Tanggung Jawab Utama                                                                                                                      | Akses Sensitif                                                                    |
+| :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| **Super Admin**             | Mendaftarkan perusahaan, mengaktifkan/menonaktifkan tenant.                                                                               | Akses global tenant, tanpa akses ke data karyawan individual.                     |
+| **Admin Perusahaan**        | Mengatur akun karyawan, master branch/shift, audit log, announcements, inventaris aset.                                                   | **Tidak boleh melihat payroll/slip gaji** demi menjaga kerahasiaan data internal. |
+| **HC (Human Capital)**      | Karyawan (dokumen/kontrak/gerakan/disiplin), rekrutmen, payroll, announcements, aset, clearance offboarding.                              | Akses penuh modul rekrutmen, data karyawan, dan data finansial gaji.              |
+| **Atasan (Direct Manager)** | Menyetujui cuti/koreksi bawahan, review KPI, Manpower Request, dan review pengajuan offboarding bawahan.                                  | Hanya data operasional bawahan langsung.                                          |
+| **Karyawan**                | Clock in/out, cuti, KPI, slip gaji, vault dokumen sendiri, baca kontrak/gerakan/disiplin/aset sendiri, ajukan resign.                     | Data pribadi mandiri.                                                             |
 
 ## 6. Spesifikasi Fungsional per Modul
 
@@ -283,6 +297,19 @@ Ketiga jalur pengembangan pasca-smoke (`prepare/00_ROADMAP.md` Fase 9–11) tela
 - **RAG Knowledge Base (`pgvector`):** Tabel global `kb_chunks` (`vector(768)`, tanpa `company_id`, zero PII) menyimpan chunk dokumentasi berbahasa Inggris (`public/` dan `auth/`). Retriever memfilter `audience` langsung di SQL (`public` hanya membaca `public`).
 - **Chatbot LangGraph (Public vs Auth):** Widget mengambang tersedia di seluruh rute (streaming SSE tanpa HTML mentah; riwayat hanya in-memory/`sessionStorage` per sesi dan dihapus saat logout/ganti peran). Classifier memblokir topik luar Nakama, prompt injection, dan permintaan data karyawan lain (`others_data`) di semua role. Dalam mode login, intent `own_data` memanggil maksimal 3 tool `GET`-only yang di-allow-list menggunakan token bearer pemanggil (`X-User-Authorization`), sehingga RBAC (seperti blokir Admin pada payroll) tetap ditegakkan API Go.
 - **Kontrol Biaya, Ketahanan & Observabilitas:** Rate limit per IP/user, batas panjang input/history/output, fallback chain model terurut + cooldown provider (`AI_UNAVAILABLE` generik untuk publik; diagnostik `llm_state` khusus Super Admin di `GET /api/v1/ai/admin/status`), `AI_DAILY_TOKEN_BUDGET` (reset 00:00 WIB), dan agregat metrik `GET /api/v1/ai/usage` (khusus Admin & Super Admin, hanya hitungan tanpa konten/PII). Detail keamanan & hasil evaluasi tercatat di `docs/ai_security_checklist.md`.
+
+### 6.7. HR Lifecycle Extensions (Documents, Contracts, Assets, Offboarding, …)
+
+Modul tambahan Fase 13 (`prepare/enhancements/`) melengkapi siklus karyawan tanpa mengubah engine Payroll/Tenant/Auth:
+
+- **Employee Documents Vault:** Upload PDF/JPG/PNG (maks. 5 MB) ke R2 per karyawan; daftar + preview presigned URL; hard-delete objek R2. HC mengelola dokumen siapa pun; karyawan hanya miliknya (`/employees/me/documents`).
+- **Announcements:** CRUD Admin/HC (`announcements`) dengan kategori, pin, dan opsi notify; seluruh user tenant membaca feed di dashboard.
+- **QR Verification:** Saat finalize payslip / generate offering letter, sistem menyimpan `verification_code` unik. Publik membuka `/verify/:code` (rate-limited) untuk konfirmasi keaslian dokumen tanpa menampilkan nominal gaji atau PII sensitif.
+- **Contracts:** HC mencatat tipe kontrak (PKWT/PKWTT/PROBATION/INTERNSHIP), periode, dan PDF opsional; endpoint `GET /contracts/expiring` untuk alert; karyawan hanya read-own.
+- **Career Movements:** Timeline promotion/mutation/demotion/salary-adjustment + SK PDF opsional; bersifat audit/histori (tidak menulis ulang komponen gaji aktif).
+- **Company Assets:** Inventaris tenant dengan status available/assigned; Admin/HC assign & return; karyawan melihat aset yang sedang dipinjam di profil.
+- **Disciplinary Records:** HC menerbitkan VERBAL/SP1–SP3 dengan tanggal berlaku & PDF opsional; karyawan read-own; notifikasi in-app saat diterbitkan.
+- **Offboarding:** Karyawan (atau Admin/HC atas nama) mengajukan resign → review atasan langsung atau HC (`review_note` wajib saat reject) → checklist clearance HC → `complete` menonaktifkan akun login tanpa menghapus histori absensi/payroll.
 
 ## 7. Rencana Rilis Pengembangan (Roadmap)
 

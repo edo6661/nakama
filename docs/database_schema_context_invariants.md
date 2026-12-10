@@ -43,13 +43,22 @@
      │         ├──< [leave_balances]
      │         ├──< [leave_requests]
      │         ├──< [kpis]
-     │         └──< [payslips] >── [payroll_periods]
+     │         ├──< [payslips] >── [payroll_periods]   -- + verification_code (QR)
+     │         ├──< [employee_documents]               -- vault R2 (000021)
+     │         ├──< [employee_contracts]               -- 000025
+     │         ├──< [employee_movements]               -- career history 000027
+     │         └──< [disciplinary_records]             -- 000029
      │
-     ├──< [manpower_requests] ──< [applicants]
+     ├──< [announcements]                              -- 000022
+     ├──< [company_assets]                             -- 000028
+     ├──< [offboarding_requests]                       -- 000026
+     ├──< [manpower_requests] ──< [applicants]         -- applicants.verification_code (QR)
      ├──< [audit_logs]
      ├──< [employee_schedules]
      └──< [cron_logs]
 ```
+
+> **Phase 13 DDL:** detail kolom & constraint ada di `migrations/000021`–`000029` (dan branding `000020`, onboarding tasks `000024`). Living reference di atas cukup untuk peta entitas; OpenAPI mencerminkan kontrak HTTP.
 
 ---
 

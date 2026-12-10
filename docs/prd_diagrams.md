@@ -25,17 +25,20 @@ graph TB
   end
 
   subgraph Domain["Business modules"]
-    REC["Recruitment + offering PDF"]
-    EMP["Employees + Face enroll"]
+    REC["Recruitment + offering PDF + QR"]
+    EMP["Employees + Face · Docs vault<br/>Contracts · Movements · Disciplinary"]
     ATT["Attendance<br/>Geofence + Cosine"]
     LEV["Leave ledger"]
-    PAY["Payroll<br/>PPh 21 TER + BPJS"]
+    PAY["Payroll<br/>PPh 21 TER + BPJS + QR"]
     KPI["KPI quarterly"]
-    DASH["Dashboard + Excel/PDF exports"]
+    DASH["Dashboard + Announcements"]
+    ASSET["Company assets<br/>assign / return"]
+    OFFB["Offboarding<br/>resign → clearance"]
     MASTER["Master data<br/>branch · shift · holiday · users"]
     AUDIT["Audit logs"]
     NOTIF["Notifications SSE/poll"]
     CRON["Cron 23:59 WIB Alpha"]
+    VERIFY["Public QR verify<br/>/verify/:code"]
   end
 
   subgraph AI["Optional AI Sidecar (internal :8001 · AI_ENABLED=false default)"]
@@ -50,12 +53,13 @@ graph TB
   WEB --> NGINX --> API
   MOB --> API
   PUB --> API
-  API --> REC & EMP & ATT & LEV & PAY & KPI & DASH & MASTER & AUDIT & NOTIF
+  PUB --> VERIFY
+  API --> REC & EMP & ATT & LEV & PAY & KPI & DASH & ASSET & OFFB & MASTER & AUDIT & NOTIF & VERIFY
   API -- "X-AI-Service-Secret" --> PY
   PY -. "GET-only + caller JWT<br/>(auth own-data tools)" .-> API
   PY --> PG
   CRON --> ATT
-  REC & EMP & ATT & LEV & PAY & KPI & DASH & MASTER & AUDIT & NOTIF --> PG
+  REC & EMP & ATT & LEV & PAY & KPI & DASH & ASSET & OFFB & MASTER & AUDIT & NOTIF --> PG
   EMP & ATT & REC & PAY -. files .-> R2
 ```
 
@@ -85,22 +89,30 @@ flowchart LR
   SA --> AIUSE["AI Usage Counts (/ai/usage)"]
   ADM["Company Admin"] --> M["Master data<br/>branches · shifts · holidays · users"]
   ADM --> EDIR["Employees directory"]
+  ADM --> ANN["Announcements"]
+  ADM --> AST["Company assets"]
   ADM --> AUD["Audit logs"]
   ADM --> AIUSE
   ADM -. forbidden .-> PAYX["Payroll + salary numbers"]
   ADM -. forbidden .-> AIADM
   HC["HC"] --> EDIR
   HC --> SAL["Employee salary / bank / tax"]
+  HC --> DOCS["Docs vault · contracts<br/>movements · disciplinary"]
   HC --> ATTM["Attendance monitor"]
   HC --> PAY["Payroll console"]
   HC --> PIPE["Recruitment pipeline + AI CV profile"]
   HC --> LEVA["Leave approvals"]
+  HC --> ANN
+  HC --> AST
+  HC --> OFF["Offboarding clearance"]
   MGR["Direct Manager"] --> APPR["Team leave · corrections · KPI"]
   MGR --> MP["Manpower request"]
-  EMP["Employee"] --> ME["Clock · history photos · month calendar + day selfies<br/>leave · payslip · KPI · profile face"]
+  MGR --> OFFR["Offboarding review (direct reports)"]
+  EMP["Employee"] --> ME["Clock · leave · payslip · KPI · face<br/>own docs · contracts · assets · resign"]
   SA & ADM & HC & MGR & EMP --> CHATA["AI Chatbot (auth RAG + own-data tools)"]
-  PUB["Applicant"] --> CAREER["Public careers apply + CV AI auto-fill"]
+  PUB["Applicant / Public"] --> CAREER["Public careers apply + CV AI auto-fill"]
   PUB --> CHATP["AI Chatbot (public mode only)"]
+  PUB --> VFY["QR verify payslip / offering<br/>GET /public/verify/:code"]
 ```
 
 ---
@@ -138,10 +150,11 @@ sequenceDiagram
 flowchart TB
   subgraph Allowed["Allowed paths by role"]
     SA["Super Admin → /superadmin/companies"]
-    AD["Admin → master-data, employees, audit<br/>❌ payroll · ❌ salary tab"]
-    HC["HC → employees+salary, attendance monitor,<br/>payroll, recruitment, leave approvals"]
-    MG["Manager → team approvals, corrections,<br/>manpower, team KPI"]
-    KY["Karyawan → attendance+calendar, leave,<br/>my payslips, my KPI, profile"]
+    AD["Admin → master-data, employees, announcements,<br/>assets, audit · ❌ payroll · ❌ salary tab"]
+    HC["HC → employees+salary+docs/contracts/movements/disciplinary,<br/>attendance, payroll, recruitment, leave, assets, offboarding"]
+    MG["Manager → team approvals, corrections,<br/>manpower, team KPI, offboarding review"]
+    KY["Karyawan → attendance, leave, payslips, KPI, profile,<br/>own docs/contracts/assets, resign"]
+    PUB["Public → /careers/:code · /verify/:code"]
   end
 
   AD -->|deep-link /payroll| F403["403 Forbidden"]
@@ -159,19 +172,24 @@ flowchart TD
   A -.->|reject needs review_note| AR["REJECTED + reason to requester"]
   B --> C["Public apply<br/>/careers/CODE"]
   C --> D["Pipeline<br/>APPLIED → … → OFFERING → HIRED"]
-  D --> OL["Offering letter PDF → R2"]
+  D --> OL["Offering letter PDF + QR → R2"]
   D --> E["Convert to Employee<br/>+ user account"]
   E --> F["Face enrollment<br/>TF.js · 1 face · embedding → DB<br/>photo → R2"]
-  F --> G["Daily ops"]
+  F --> F2["Contracts · Docs vault · Assets<br/>Announcements (company-wide)"]
+  F2 --> G["Daily ops"]
   G --> G1["Clock in/out + selfie evidence"]
   G --> G2["Leave request"]
   G --> G3["KPI realization"]
-  G --> G4["Month calendar view<br/>compact grid + day detail<br/>clock in/out selfie evidence"]
+  G --> G4["Month calendar view<br/>compact grid + day selfies"]
+  G --> G5["Career movements / disciplinary (HC)"]
+  G --> G6["Offboarding: resign → review → clearance → complete"]
   G1 --> H["Attendance recap<br/>+ Alpha cron + corrections"]
   G2 --> I["Leave ledger"]
   H & I --> J["Monthly payroll<br/>full-month · no mid-month prorata"]
-  J --> K["FINALIZED + PDF → R2"]
+  J --> K["FINALIZED + PDF + QR → R2"]
   K --> L["Employee My Payslips"]
+  K --> V["Public /verify/:code<br/>authenticity only · no salary PII"]
+  OL --> V
 ```
 
 ---
@@ -348,7 +366,7 @@ flowchart TB
   BE -- "internal net + X-AI-Service-Secret" --> AI["ai-service Python 3.12 :8001<br/>(no host port · non-root aiuser)"]
   AI --> PG
   AI -. "GET-only own-data tools" .-> BE
-  BE --> MIG["migrations 000001–000019"]
+  BE --> MIG["migrations 000001–000029"]
   SEED["cmd/seed<br/>NAKAMA + NUSANTARA"] --> PG
 ```
 
@@ -499,7 +517,7 @@ flowchart LR
 | `docs/prd_nakama_hris_portfolio.md` | Spesifikasi produk naratif + cuplikan diagram §1.1–1.3 |
 | `docs/prd_diagrams.md` **(this file)** | Paket diagram lengkap (edit di sini dulu) |
 | `prepare/fixes/00_INDEX.md` | Keputusan terkunci pasca smoke (payroll model, IDR, partial correction, leave `reports_to` wajib, alasan reject, hapus tab Schedules UI, …) |
-| `prepare/i18n/00_INDEX.md` · `prepare/ai/00_INDEX.md` | Keputusan i18n (EN default + ID, UI saja — **shipped**, label "EN/ID UI" di §1) dan AI (Python sidecar `ai-service`, Go gateway, CV auto-fill, RAG pgvector, guarded chatbot + own-data tools — **shipped**, optional via `AI_ENABLED=false` default, diagram §16–§19) |
+| `prepare/i18n/00_INDEX.md` · `prepare/ai/00_INDEX.md` · `prepare/enhancements/00_INDEX.md` | Keputusan i18n (EN default + ID — **shipped**), AI sidecar (**shipped**, optional `AI_ENABLED=false`), dan HR lifecycle enhancements (docs/contracts/assets/offboarding/announcements/QR/disciplinary/movements — **shipped**, §1/§3/§6) |
 | `AGENTS.md` | Aturan arsitektur & pointer ke PRD/diagrams |
 | `prepare/reminder/02_FULL_FEATURE_SMOKE_TEST.md` | Alur manual yang harus tetap match diagram |
 
@@ -508,6 +526,7 @@ flowchart LR
 | Perubahan kode / keputusan | Diagram yang harus diubah | Juga update PRD body? |
 | :--- | :--- | :--- |
 | Modul / route / storage baru | §1, §3 | Ya — §3 In-Scope / §4 tech table |
+| HR lifecycle enhancements (docs vault, announcements, QR verify, contracts, offboarding, movements, assets, disciplinary) | §1, §3, §5, §6 | **Wajib** — PRD §3 In-Scope + §6.7 |
 | Layer backend berubah | §2 | Ya — §4 arsitektur |
 | Role / larangan akses (mis. Admin vs payroll/salary) | §3, §5 | Ya — §5.2 RBAC |
 | Login redirect / JWT claims | §4 | Opsional §5.1 |
@@ -545,6 +564,7 @@ Saat menambah fitur besar, pastikan masih terwakili:
 - [x] Clients: Web / Public careers / (Flutter deferred)
 - [x] Auth: JWT + tenant `company_id` + RBAC hard rules
 - [x] Modules: Master, Employees, Attendance, Leave, Payroll, Recruitment, KPI, Dashboard, Notif, Audit, Cron
+- [x] HR lifecycle: Announcements, Documents Vault, Contracts, Career Movements, Company Assets, Disciplinary, Offboarding, Public QR Verify
 - [x] AI Sidecar (optional `AI_ENABLED=false` default): Go gateway + Python `ai-service`, CV auto-fill, pgvector `kb_chunks` RAG, guarded LangGraph chatbot + GET-only own-data tools
 - [x] Storage: Postgres CASCADE + R2 assets
 - [x] Face: enrollment ≠ clock (client extract, server cosine only)

@@ -1,0 +1,26 @@
+User-agent: *
+Allow: /
+Allow: /careers/
+Allow: /verify/
+Disallow: /dashboard
+Disallow: /employees
+Disallow: /payroll
+Disallow: /attendance
+Disallow: /leave
+Disallow: /leaves
+Disallow: /kpi
+Disallow: /recruitment
+Disallow: /superadmin
+Disallow: /company-settings
+Disallow: /master-data
+Disallow: /audit-logs
+Disallow: /assets
+Disallow: /offboarding
+Disallow: /profile
+Disallow: /my-payslips
+Disallow: /login
+Disallow: /forbidden
+Disallow: /unauthorized
+Disallow: /api/
+
+Sitemap: https://hris.edawg.my.id/sitemap.xml

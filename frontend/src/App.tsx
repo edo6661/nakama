@@ -102,13 +102,17 @@ function RouteDocumentTitle() {
   const { t, i18n } = useTranslation(['shell', 'auth', 'verify'])
 
   useEffect(() => {
-    // public careers sets its own company-specific title
-    if (pathname.startsWith('/careers/')) return
+    // landing + public careers own their titles (seo / company-specific)
+    if (pathname === '/' || pathname.startsWith('/careers/')) return
+
+    // login title already includes the product name
+    if (pathname === '/login') {
+      document.title = t('auth:login.title')
+      return
+    }
 
     let pageTitle: string | null = null
-    if (pathname === '/') pageTitle = null
-    else if (pathname.startsWith('/verify/')) pageTitle = t('verify:pageTitle')
-    else if (pathname === '/login') pageTitle = t('auth:login.title')
+    if (pathname.startsWith('/verify/')) pageTitle = t('verify:pageTitle')
     else if (pathname === '/unauthorized') pageTitle = t('auth:forbidden.title')
     else if (pathname === '/dashboard') pageTitle = t('shell:nav.dashboard')
     else if (pathname === '/superadmin/companies') pageTitle = t('shell:nav.tenantCompanies')

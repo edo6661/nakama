@@ -1162,7 +1162,7 @@ function getCompanyInitials(name: string): string {
 }
 
 export function PublicCareersPage() {
-  const { t } = useTranslation('careers')
+  const { t } = useTranslation(['careers', 'shell'])
   const { companyCode = '' } = useParams<{ companyCode: string }>()
   const navigate = useNavigate()
   const careersQuery = usePublicCareersQuery(companyCode)
@@ -1206,13 +1206,17 @@ export function PublicCareersPage() {
 
   const companyName = company?.name
   useEffect(() => {
-    if (!companyName) return
-    const previousTitle = document.title
-    document.title = t('meta.title', { company: companyName })
-    return () => {
-      document.title = previousTitle
+    // RouteDocumentTitle skips /careers/*; set title here and leave it for the next route to replace
+    if (companyName) {
+      document.title = t('shell:titleFormat', {
+        title: t('careers:meta.title', { company: companyName }),
+      })
+      return
     }
-  }, [companyName, t])
+    if (careersQuery.isError || (careersQuery.isSuccess && !company)) {
+      document.title = t('shell:titleFormat', { title: t('careers:notFound.title') })
+    }
+  }, [companyName, company, careersQuery.isError, careersQuery.isSuccess, t])
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">

@@ -13,11 +13,11 @@ import { RolesSection } from './components/RolesSection'
 
 /** public landing page: composes section components; all copy lives in the `landing` namespace */
 export function LandingPage() {
-  const { t } = useTranslation('landing')
+  const { t, i18n } = useTranslation('landing')
 
   useEffect(() => {
     document.title = t('meta.title')
-  }, [t])
+  }, [t, i18n.language])
 
   return (
     <div className="min-h-dvh bg-background text-foreground">

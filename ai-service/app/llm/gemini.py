@@ -1299,5 +1299,4 @@ class GeminiService:
 
 @lru_cache(maxsize=1)
 def get_gemini_service() -> GeminiService:
-    """Return singleton GeminiService instance."""
     return GeminiService(get_settings())

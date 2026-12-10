@@ -46,7 +46,6 @@ const QR_CELLS = buildMockQrCells(QR_SIZE)
 
 const SAMPLE_NET = 12_810_000
 
-/** employee lifecycle coverage: groups enhancements by journey stage + qr verify highlight */
 export function LifecycleSection() {
   const { t } = useTranslation('landing')
 

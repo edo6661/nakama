@@ -416,7 +416,6 @@ export function FaceEnrollmentWidget({
       </CardHeader>
 
       <CardContent className="grid gap-6 lg:grid-cols-12">
-        {/* current master photo panel */}
         <div className="flex flex-col gap-3 lg:col-span-4">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             {t('masterPhoto.title')}
@@ -481,7 +480,6 @@ export function FaceEnrollmentWidget({
           ) : null}
         </div>
 
-        {/* interactive webcam capture panel */}
         <div ref={captureSectionRef} className="flex scroll-mt-24 flex-col gap-4 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">

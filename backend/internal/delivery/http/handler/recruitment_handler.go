@@ -89,7 +89,6 @@ type convertToEmployeeBody struct {
 	InitialPassword  string   `json:"initial_password"`
 }
 
-// --- Public Careers Endpoints ---
 
 func (h *RecruitmentHandler) GetPublicCareers(w http.ResponseWriter, r *http.Request) {
 	companyCode := strings.TrimSpace(chi.URLParam(r, "companyCode"))
@@ -301,7 +300,6 @@ func (h *RecruitmentHandler) handleCVParseError(w http.ResponseWriter, err error
 	}
 }
 
-// --- Manpower Requests ---
 
 func (h *RecruitmentHandler) ListManpowerRequests(w http.ResponseWriter, r *http.Request) {
 	status := strings.TrimSpace(r.URL.Query().Get("status"))
@@ -402,7 +400,6 @@ func (h *RecruitmentHandler) PublishManpowerRequest(w http.ResponseWriter, r *ht
 	response.Success(w, http.StatusOK, "Manpower request publication updated", updated)
 }
 
-// --- Applicants Pipeline, Offering & Auto-Onboarding ---
 
 func (h *RecruitmentHandler) ListApplicants(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()

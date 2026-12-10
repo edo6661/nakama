@@ -52,7 +52,6 @@ function FeatureScreenshotFrame({ src, titleId, title, caption, alt }: FeatureSc
   )
 }
 
-/** product moment 01: employee face attendance / geofence portal */
 export function FaceAttendanceMock() {
   const { t } = useTranslation('landing')
 
@@ -67,7 +66,6 @@ export function FaceAttendanceMock() {
   )
 }
 
-/** product moment 02: hc payroll engine with pph 21 ter + bpjs */
 export function PayrollPeriodMock() {
   const { t } = useTranslation('landing')
 
@@ -82,7 +80,6 @@ export function PayrollPeriodMock() {
   )
 }
 
-/** product moment 03: recruitment kanban through hire conversion */
 export function HiringConversionMock() {
   const { t } = useTranslation('landing')
 

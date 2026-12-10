@@ -15,7 +15,6 @@ interface FeatureMoment {
   mockFirstOnDesktop: boolean
 }
 
-/** three asymmetric product moments alternating copy and live system screenshots */
 export function FeaturesSection() {
   const { t } = useTranslation('landing')
 

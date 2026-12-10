@@ -106,7 +106,6 @@ def _chunk_section(
     for para in paragraphs:
         para_words = para.split()
         if len(para_words) > max_body_words:
-            # flush buffered paragraphs before sliding-window splitting an oversized paragraph
             if current_words:
                 _flush(current_words)
                 current_words = []

@@ -24,7 +24,6 @@ func NewMasterRepository(pool *pgxpool.Pool) *MasterRepository {
 	return &MasterRepository{pool: pool}
 }
 
-// --- Departments ---
 
 func (r *MasterRepository) ListDepartments(ctx context.Context, companyID uuid.UUID) ([]domain.Department, error) {
 	if companyID == uuid.Nil {
@@ -141,7 +140,6 @@ func (r *MasterRepository) DeleteDepartment(ctx context.Context, companyID, id u
 	return nil
 }
 
-// --- Positions ---
 
 func (r *MasterRepository) ListPositions(ctx context.Context, companyID uuid.UUID, departmentID *uuid.UUID) ([]domain.Position, error) {
 	if companyID == uuid.Nil {
@@ -304,7 +302,6 @@ func (r *MasterRepository) DeletePosition(ctx context.Context, companyID, id uui
 	return nil
 }
 
-// --- Branches ---
 
 func (r *MasterRepository) ListBranches(ctx context.Context, companyID uuid.UUID) ([]domain.Branch, error) {
 	if companyID == uuid.Nil {
@@ -427,7 +424,6 @@ func (r *MasterRepository) DeleteBranch(ctx context.Context, companyID, id uuid.
 	return nil
 }
 
-// --- Shifts ---
 
 func (r *MasterRepository) ListShifts(ctx context.Context, companyID uuid.UUID) ([]domain.Shift, error) {
 	if companyID == uuid.Nil {
@@ -550,7 +546,6 @@ func (r *MasterRepository) DeleteShift(ctx context.Context, companyID, id uuid.U
 	return nil
 }
 
-// --- Holidays ---
 
 func (r *MasterRepository) ListHolidays(ctx context.Context, companyID uuid.UUID, year *int) ([]domain.Holiday, error) {
 	if companyID == uuid.Nil {
@@ -681,7 +676,6 @@ func (r *MasterRepository) DeleteHoliday(ctx context.Context, companyID, id uuid
 	return nil
 }
 
-// --- Leave Types ---
 
 func (r *MasterRepository) ListLeaveTypes(ctx context.Context, companyID uuid.UUID) ([]domain.LeaveType, error) {
 	if companyID == uuid.Nil {
@@ -804,7 +798,6 @@ func (r *MasterRepository) DeleteLeaveType(ctx context.Context, companyID, id uu
 	return nil
 }
 
-// --- Company Users & Roles ---
 
 func (r *MasterRepository) ListCompanyUsers(ctx context.Context, companyID uuid.UUID) ([]domain.CompanyUserMember, error) {
 	if companyID == uuid.Nil {

@@ -424,7 +424,6 @@ export function OrgStructureTab() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      {/* Departments Panel */}
       <Card className="lg:col-span-5">
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -541,7 +540,6 @@ export function OrgStructureTab() {
         </CardContent>
       </Card>
 
-      {/* Positions Panel */}
       <Card className="lg:col-span-7">
         <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle as="h2" className="text-lg">{t('org.position.title')}</CardTitle>

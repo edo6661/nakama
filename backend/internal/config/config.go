@@ -12,7 +12,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// typed app configuration
 type Config struct {
 	AppEnv             string
 	AppPort            string

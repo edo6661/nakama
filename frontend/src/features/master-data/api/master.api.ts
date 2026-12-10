@@ -18,7 +18,6 @@ import type {
 import { apiClient, unwrapApiData } from '@/lib/api'
 import type { ApiEnvelope } from '@/types/api'
 
-// --- Branches ---
 
 export async function listBranches(): Promise<Branch[]> {
   const response = await apiClient.get<ApiEnvelope<Branch[]>>('/master/branches')
@@ -39,7 +38,6 @@ export async function deleteBranch(id: string): Promise<void> {
   await apiClient.delete<ApiEnvelope<null>>(`/master/branches/${id}`)
 }
 
-// --- Departments ---
 
 export async function listDepartments(): Promise<Department[]> {
   const response = await apiClient.get<ApiEnvelope<Department[]>>('/master/departments')
@@ -66,7 +64,6 @@ export async function deleteDepartment(id: string): Promise<void> {
   await apiClient.delete<ApiEnvelope<null>>(`/master/departments/${id}`)
 }
 
-// --- Positions ---
 
 export async function listPositions(departmentId?: string): Promise<Position[]> {
   const trimmedDeptId = departmentId?.trim()
@@ -90,7 +87,6 @@ export async function deletePosition(id: string): Promise<void> {
   await apiClient.delete<ApiEnvelope<null>>(`/master/positions/${id}`)
 }
 
-// --- Shifts ---
 
 export async function listShifts(): Promise<Shift[]> {
   const response = await apiClient.get<ApiEnvelope<Shift[]>>('/master/shifts')
@@ -111,7 +107,6 @@ export async function deleteShift(id: string): Promise<void> {
   await apiClient.delete<ApiEnvelope<null>>(`/master/shifts/${id}`)
 }
 
-// --- Holidays ---
 
 export async function listHolidays(year?: number): Promise<Holiday[]> {
   const response = await apiClient.get<ApiEnvelope<Holiday[]>>('/master/holidays', {
@@ -134,7 +129,6 @@ export async function deleteHoliday(id: string): Promise<void> {
   await apiClient.delete<ApiEnvelope<null>>(`/master/holidays/${id}`)
 }
 
-// --- Leave Types ---
 
 export async function listLeaveTypes(): Promise<LeaveType[]> {
   const response = await apiClient.get<ApiEnvelope<LeaveType[]>>('/master/leave-types')
@@ -158,7 +152,6 @@ export async function deleteLeaveType(id: string): Promise<void> {
   await apiClient.delete<ApiEnvelope<null>>(`/master/leave-types/${id}`)
 }
 
-// --- Company Users & Roles ---
 
 export async function listCompanyUsers(): Promise<CompanyUser[]> {
   const response = await apiClient.get<ApiEnvelope<CompanyUser[]>>('/admin/users')

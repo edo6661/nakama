@@ -427,7 +427,6 @@ export function TeamLeaveCalendar({ canViewTeam, scope = 'leave' }: TeamLeaveCal
                         ) : null}
                       </div>
 
-                      {/* mobile compact indicator */}
                       <div className="flex w-full items-center gap-1 sm:hidden">
                         {cell.leaves.length > 0 ? (
                           <span className="inline-flex items-center rounded bg-success/20 px-1 text-[10px] font-medium text-success-text">
@@ -436,7 +435,6 @@ export function TeamLeaveCalendar({ canViewTeam, scope = 'leave' }: TeamLeaveCal
                         ) : null}
                       </div>
 
-                      {/* desktop leave chips (max 2 + overflow) */}
                       <div className="hidden w-full space-y-0.5 sm:block">
                         {cell.holiday ? (
                           <p className="truncate rounded bg-warning/20 px-1 py-0.5 text-[10px] font-medium text-warning-text">

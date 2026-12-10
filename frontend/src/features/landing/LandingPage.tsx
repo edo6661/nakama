@@ -11,7 +11,6 @@ import { LandingNavbar } from './components/LandingNavbar'
 import { LifecycleSection } from './components/LifecycleSection'
 import { RolesSection } from './components/RolesSection'
 
-/** public landing page: composes section components; all copy lives in the `landing` namespace */
 export function LandingPage() {
   const { t, i18n } = useTranslation('landing')
 

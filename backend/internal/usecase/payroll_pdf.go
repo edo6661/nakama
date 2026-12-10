@@ -89,7 +89,6 @@ func (g *PayslipPDFGenerator) renderHeader(pdf *fpdf.Fpdf, p domain.PayslipDetai
 		pdf.CellFormat(leftColW, 4.5, fitPDFText(pdf, metaLine, leftColW-2), "", 1, "L", false, 0, "")
 	}
 
-	// status badge pill on top right below period
 	badgeW := 30.0
 	badgeX := pdfMargin + pdfContentWidth - badgeW
 	badgeY := pdfMargin + 14
@@ -203,7 +202,6 @@ func renderBreakdownColumn(
 	totalLabel, totalValue string,
 	isDeduction bool,
 ) float64 {
-	// soft corporate header bar with hairline border
 	pdf.SetXY(x, y)
 	pdf.SetFillColor(241, 245, 249)
 	pdf.SetDrawColor(203, 213, 225)
@@ -231,7 +229,6 @@ func renderBreakdownColumn(
 		curY += rowH
 	}
 
-	// total row
 	pdf.SetXY(x, curY)
 	pdf.SetFillColor(248, 250, 252)
 	pdf.SetDrawColor(203, 213, 225)

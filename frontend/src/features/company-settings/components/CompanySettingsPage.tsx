@@ -340,7 +340,6 @@ export function CompanySettingsPage() {
         </Card>
       ) : profile ? (
         <div className="grid gap-6 lg:grid-cols-3">
-          {/* Logo upload & preview card */}
           <Card className="lg:col-span-1">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -424,7 +423,6 @@ export function CompanySettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Profile, PDF signatory & careers branding form */}
           <Card className="lg:col-span-2">
             <form
               onSubmit={handleSubmit(onSubmit)}
@@ -497,7 +495,6 @@ export function CompanySettingsPage() {
                   </div>
                 </div>
 
-                {/* PDF Signatory section */}
                 <div className="space-y-4 border-t border-border pt-5">
                   <div>
                     <h2 className="text-sm font-semibold text-foreground">
@@ -545,7 +542,6 @@ export function CompanySettingsPage() {
                   </div>
                 </div>
 
-                {/* Careers Branding section */}
                 <div className="space-y-4 border-t border-border pt-5">
                   <div>
                     <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">

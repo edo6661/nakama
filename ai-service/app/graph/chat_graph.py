@@ -274,7 +274,6 @@ def build_chat_graph(
         if has_obvious_injection(latest):
             intent = ChatIntent.PROMPT_INJECTION
 
-        # in fake mode, use deterministic language detection for message language
         detected_lang: ChatLanguage = (
             detect_language(latest, state["lang_hint"])
             if settings.ai_fake_llm
@@ -697,7 +696,6 @@ def _outcome_label(state: ChatGraphState) -> str:
 
 
 def prepare_chat_request(request: ChatRequest, settings: Settings) -> ChatGraphState:
-    """Validate chat request bounds and build sanitized initial graph state."""
     return _validate_and_prepare_state(request, settings)
 
 

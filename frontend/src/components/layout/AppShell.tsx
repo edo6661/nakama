@@ -681,7 +681,6 @@ export function AppShell({
       </a>
 
       <div className="flex min-h-dvh">
-        {/* desktop sidebar */}
         <aside className="hidden w-64 shrink-0 border-r border-sidebar-border lg:block">
           <div className="sticky top-0 h-dvh">
             <SidebarContent
@@ -694,7 +693,6 @@ export function AppShell({
           </div>
         </aside>
 
-        {/* mobile navigation drawer using native modal dialog */}
         <dialog
           id={drawerId}
           ref={drawerRef}

@@ -352,7 +352,6 @@ export function PayrollConsolePage() {
         </Card>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-          {/* mobile period dropdown */}
           <div className="space-y-1.5 lg:hidden">
             <Label htmlFor="mobile-payroll-period">{t('console.periodSelect.title')}</Label>
             <Select
@@ -375,7 +374,6 @@ export function PayrollConsolePage() {
             </Select>
           </div>
 
-          {/* desktop period sidebar */}
           <aside className="hidden lg:block">
             <Card className="sticky top-22 overflow-hidden">
               <CardHeader className="border-b border-border pb-3">
@@ -424,7 +422,6 @@ export function PayrollConsolePage() {
             </Card>
           </aside>
 
-          {/* active period workspace */}
           <div className="min-w-0 space-y-6">
             {activePeriod ? (
               <>
@@ -557,7 +554,6 @@ export function PayrollConsolePage() {
                   </CardHeader>
                 </Card>
 
-                {/* 4 aggregate financial summary cards */}
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -647,7 +643,6 @@ export function PayrollConsolePage() {
                   </Card>
                 </div>
 
-                {/* employee payslips table */}
                 <Card>
                   <CardHeader className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
@@ -961,7 +956,6 @@ export function PayrollConsolePage() {
         }
       />
 
-      {/* finalize immutable confirmation dialog */}
       <Dialog
         open={isFinalizeConfirmOpen}
         onOpenChange={(open) => {
@@ -1049,7 +1043,6 @@ export function PayrollConsolePage() {
         </DialogContent>
       </Dialog>
 
-      {/* delete draft confirmation dialog */}
       <Dialog
         open={isDeleteConfirmOpen}
         onOpenChange={(open) => {
@@ -1102,7 +1095,6 @@ export function PayrollConsolePage() {
         </DialogContent>
       </Dialog>
 
-      {/* recalculate confirmation when period is already reviewed by HC */}
       <Dialog
         open={isRecalculateConfirmOpen}
         onOpenChange={(open) => {

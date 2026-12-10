@@ -38,7 +38,6 @@ func NewMasterUsecase(
 	}
 }
 
-// --- Departments ---
 
 func (u *MasterUsecase) ListDepartments(ctx context.Context) ([]domain.Department, error) {
 	companyID, err := domain.MustCompanyID(ctx)
@@ -121,7 +120,6 @@ func (u *MasterUsecase) DeleteDepartment(ctx context.Context, id uuid.UUID) erro
 	return nil
 }
 
-// --- Positions ---
 
 func (u *MasterUsecase) ListPositions(ctx context.Context, departmentID *uuid.UUID) ([]domain.Position, error) {
 	companyID, err := domain.MustCompanyID(ctx)
@@ -221,7 +219,6 @@ func (u *MasterUsecase) DeletePosition(ctx context.Context, id uuid.UUID) error 
 	return nil
 }
 
-// --- Branches ---
 
 func (u *MasterUsecase) ListBranches(ctx context.Context) ([]domain.Branch, error) {
 	companyID, err := domain.MustCompanyID(ctx)
@@ -308,7 +305,6 @@ func (u *MasterUsecase) DeleteBranch(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-// --- Shifts ---
 
 func (u *MasterUsecase) ListShifts(ctx context.Context) ([]domain.Shift, error) {
 	companyID, err := domain.MustCompanyID(ctx)
@@ -395,7 +391,6 @@ func (u *MasterUsecase) DeleteShift(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-// --- Holidays ---
 
 func (u *MasterUsecase) ListHolidays(ctx context.Context, year *int) ([]domain.Holiday, error) {
 	companyID, err := domain.MustCompanyID(ctx)
@@ -481,7 +476,6 @@ func (u *MasterUsecase) DeleteHoliday(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-// --- Leave Types ---
 
 func (u *MasterUsecase) ListLeaveTypes(ctx context.Context) ([]domain.LeaveType, error) {
 	companyID, err := domain.MustCompanyID(ctx)
@@ -564,7 +558,6 @@ func (u *MasterUsecase) DeleteLeaveType(ctx context.Context, id uuid.UUID) error
 	return nil
 }
 
-// --- Company Users & Roles ---
 
 func (u *MasterUsecase) ListCompanyUsers(ctx context.Context) ([]domain.CompanyUserMember, error) {
 	companyID, err := domain.MustCompanyID(ctx)
@@ -677,7 +670,6 @@ func (u *MasterUsecase) RemoveUserFromCompany(ctx context.Context, userID uuid.U
 	return nil
 }
 
-// --- Audit Logs ---
 
 func (u *MasterUsecase) ListAuditLogs(ctx context.Context, filter domain.AuditLogFilter) (*domain.AuditLogListResult, error) {
 	companyID, err := domain.MustCompanyID(ctx)

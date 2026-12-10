@@ -38,7 +38,6 @@ export function PayrollGuideDialog({ open, onOpenChange }: PayrollGuideDialogPro
         </DialogHeader>
 
         <div className="space-y-5 text-sm">
-          {/* section 1: 4-step lifecycle */}
           <section className="space-y-2.5">
             <h2 className="font-semibold text-foreground">{t('payroll:guide.lifecycle.title')}</h2>
             <ol className="space-y-2">
@@ -79,7 +78,6 @@ export function PayrollGuideDialog({ open, onOpenChange }: PayrollGuideDialogPro
 
           <Separator />
 
-          {/* section 2: calculation inputs */}
           <section className="space-y-2.5">
             <div className="flex items-center gap-2">
               <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -103,7 +101,6 @@ export function PayrollGuideDialog({ open, onOpenChange }: PayrollGuideDialogPro
 
           <Separator />
 
-          {/* section 3: why take-home differs between months */}
           <section className="space-y-2.5">
             <div className="flex items-center gap-2">
               <CalendarRange className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -125,7 +122,6 @@ export function PayrollGuideDialog({ open, onOpenChange }: PayrollGuideDialogPro
 
           <Separator />
 
-          {/* section 4: visibility rules */}
           <section className="space-y-2.5">
             <div className="flex items-center gap-2">
               <Eye className="h-4 w-4 text-primary" aria-hidden="true" />

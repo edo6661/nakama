@@ -77,7 +77,6 @@ export function MasterDataPage() {
         </Button>
       </div>
 
-      {/* semantic tab navigation bar */}
       <div
         role="tablist"
         aria-label={t('page.tabsLabel')}

@@ -387,7 +387,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """CLI entrypoint for golden-prompt evaluation."""
     args = _build_parser().parse_args(list(argv) if argv is not None else None)
     settings = _resolve_settings(args.fake)
     configure_logging(settings.log_level)

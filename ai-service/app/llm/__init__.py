@@ -1,4 +1,3 @@
-"""Gemini LLM wrapper package."""
 
 from app.llm.gemini import (
     AIBadOutputError,

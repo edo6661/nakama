@@ -6,7 +6,6 @@ import (
 	"net/http"
 )
 
-// standard api response wrapper
 type Envelope[T any] struct {
 	Success bool         `json:"success"`
 	Message string       `json:"message"`
@@ -14,7 +13,6 @@ type Envelope[T any] struct {
 	Error   *ErrorDetail `json:"error"`
 }
 
-// structured error payload
 type ErrorDetail struct {
 	Code    string            `json:"code,omitempty"`
 	Details string            `json:"details,omitempty"`

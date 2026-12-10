@@ -61,7 +61,6 @@ class _Out(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-# ---------- profile ----------
 
 
 class _BranchIn(_In):
@@ -119,7 +118,6 @@ def project_profile(src: ProfileIn) -> ProfileOut:
     )
 
 
-# ---------- leave ----------
 
 
 class LeaveBalanceIn(_In):
@@ -207,7 +205,6 @@ def project_leave_requests(
     )
 
 
-# ---------- attendance ----------
 
 
 class _AttendanceRowIn(_In):
@@ -303,7 +300,6 @@ def project_attendance_summary(src: AttendanceHistoryIn, *, month: str) -> Atten
     )
 
 
-# ---------- payroll ----------
 
 
 class PayslipIn(_In):
@@ -366,7 +362,6 @@ def project_latest_payslip(src: list[PayslipIn]) -> PayslipOut | None:
     )
 
 
-# ---------- kpi ----------
 
 
 class _KPIItemIn(_In):
@@ -415,7 +410,6 @@ def project_kpi_summary(src: KPISummaryIn) -> KPISummaryOut:
     )
 
 
-# ---------- pending items ----------
 
 
 class _PersonalStatsIn(_In):

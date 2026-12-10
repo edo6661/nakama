@@ -32,7 +32,6 @@ interface RoleEntry {
   cannot: readonly string[]
 }
 
-/** interactive role picker + rbac boundaries + merged demo cta */
 export function RolesSection() {
   const { t } = useTranslation('landing')
   const { isAuthenticated } = useAuth()

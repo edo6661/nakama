@@ -67,7 +67,6 @@ export function getMasterMutationErrorMessage(
   return getApiErrorMessage(err, fallback)
 }
 
-// --- Branches ---
 
 export function useBranchesQuery() {
   return useQuery({
@@ -136,7 +135,6 @@ export function useDeleteBranchMutation() {
   })
 }
 
-// --- Departments ---
 
 export function useDepartmentsQuery() {
   return useQuery({
@@ -208,7 +206,6 @@ export function useDeleteDepartmentMutation() {
   })
 }
 
-// --- Positions ---
 
 export function usePositionsQuery(departmentId?: string) {
   return useQuery({
@@ -277,7 +274,6 @@ export function useDeletePositionMutation() {
   })
 }
 
-// --- Shifts ---
 
 export function useShiftsQuery() {
   return useQuery({
@@ -346,7 +342,6 @@ export function useDeleteShiftMutation() {
   })
 }
 
-// --- Holidays ---
 
 export function useHolidaysQuery(year?: number) {
   return useQuery({
@@ -415,7 +410,6 @@ export function useDeleteHolidayMutation() {
   })
 }
 
-// --- Leave Types ---
 
 export function useLeaveTypesQuery() {
   return useQuery({
@@ -484,7 +478,6 @@ export function useDeleteLeaveTypeMutation() {
   })
 }
 
-// --- Company Users & Roles ---
 
 export function useCompanyUsersQuery() {
   return useQuery({

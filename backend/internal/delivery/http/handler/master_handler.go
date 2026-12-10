@@ -67,7 +67,6 @@ type updateUserRoleRequest struct {
 	Role string `json:"role"`
 }
 
-// --- Departments ---
 
 func (h *MasterHandler) ListDepartments(w http.ResponseWriter, r *http.Request) {
 	items, err := h.masterUsecase.ListDepartments(r.Context())
@@ -123,7 +122,6 @@ func (h *MasterHandler) DeleteDepartment(w http.ResponseWriter, r *http.Request)
 	response.SuccessMessage(w, http.StatusOK, "Department deleted successfully")
 }
 
-// --- Positions ---
 
 func (h *MasterHandler) ListPositions(w http.ResponseWriter, r *http.Request) {
 	var deptID *uuid.UUID
@@ -208,7 +206,6 @@ func (h *MasterHandler) DeletePosition(w http.ResponseWriter, r *http.Request) {
 	response.SuccessMessage(w, http.StatusOK, "Position deleted successfully")
 }
 
-// --- Branches ---
 
 func (h *MasterHandler) ListBranches(w http.ResponseWriter, r *http.Request) {
 	items, err := h.masterUsecase.ListBranches(r.Context())
@@ -274,7 +271,6 @@ func (h *MasterHandler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 	response.SuccessMessage(w, http.StatusOK, "Branch deleted successfully")
 }
 
-// --- Shifts ---
 
 func (h *MasterHandler) ListShifts(w http.ResponseWriter, r *http.Request) {
 	items, err := h.masterUsecase.ListShifts(r.Context())
@@ -330,7 +326,6 @@ func (h *MasterHandler) DeleteShift(w http.ResponseWriter, r *http.Request) {
 	response.SuccessMessage(w, http.StatusOK, "Shift deleted successfully")
 }
 
-// --- Holidays ---
 
 func (h *MasterHandler) ListHolidays(w http.ResponseWriter, r *http.Request) {
 	var year *int
@@ -399,7 +394,6 @@ func (h *MasterHandler) DeleteHoliday(w http.ResponseWriter, r *http.Request) {
 	response.SuccessMessage(w, http.StatusOK, "Holiday deleted successfully")
 }
 
-// --- Leave Types ---
 
 func (h *MasterHandler) ListLeaveTypes(w http.ResponseWriter, r *http.Request) {
 	items, err := h.masterUsecase.ListLeaveTypes(r.Context())
@@ -455,7 +449,6 @@ func (h *MasterHandler) DeleteLeaveType(w http.ResponseWriter, r *http.Request) 
 	response.SuccessMessage(w, http.StatusOK, "Leave type deleted successfully")
 }
 
-// --- Company Users & Roles ---
 
 func (h *MasterHandler) ListCompanyUsers(w http.ResponseWriter, r *http.Request) {
 	items, err := h.masterUsecase.ListCompanyUsers(r.Context())
@@ -516,7 +509,6 @@ func (h *MasterHandler) RemoveUserFromCompany(w http.ResponseWriter, r *http.Req
 	response.SuccessMessage(w, http.StatusOK, "User removed from company successfully")
 }
 
-// --- Audit Logs ---
 
 func (h *MasterHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()

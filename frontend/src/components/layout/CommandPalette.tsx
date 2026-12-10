@@ -75,7 +75,6 @@ export function CommandPalette({ open, onOpenChange, navGroups, user }: CommandP
     [onOpenChange],
   )
 
-  // global ctrl+k / cmd+k shortcut across all authenticated routes
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) {
@@ -90,7 +89,6 @@ export function CommandPalette({ open, onOpenChange, navGroups, user }: CommandP
     return () => window.removeEventListener('keydown', handleGlobalKeyDown)
   }, [open, handleOpenChange])
 
-  // focus search input when palette opens
   useEffect(() => {
     if (!open) {
       return

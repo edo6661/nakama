@@ -149,7 +149,6 @@ export function LandingNavbar() {
         </div>
       </div>
 
-      {/* mobile and tablet navigation drawer using native modal dialog */}
       <dialog
         id={drawerId}
         ref={drawerRef}

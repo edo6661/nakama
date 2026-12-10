@@ -1,4 +1,3 @@
-"""Internal routes package."""
 
 from app.routes.chat import router as chat_router
 from app.routes.cv import router as cv_router
